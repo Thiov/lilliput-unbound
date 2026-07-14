@@ -1,0 +1,18 @@
+{
+  "itemGroup.gulliverblocks.main": "Gulliver Blocks",
+  "block.gulliverblocks.micro_host": "Little Blocks",
+  "block.gulliverblocks.big_block": "Giant Block",
+  "item.gulliverblocks.resizing_wand": "Resizing Wand",
+  "item.gulliverblocks.resizing_wand.desc1": "Right-click a block or fluid to shrink it.",
+  "item.gulliverblocks.resizing_wand.desc2": "Sneak + right-click to grow it (needs room).",
+  "item.gulliverblocks.scaled_block": "Scaled Block",
+  "item.gulliverblocks.scaled_block.named": "%s %s",
+  "item.gulliverblocks.scaled_block.scale": "Scale: %s",
+  "gulliverblocks.wand.shrunk": "%s shrunk to %s",
+  "gulliverblocks.wand.grown": "%s grown to %s",
+  "gulliverblocks.wand.no_room": "Not enough room",
+  "gulliverblocks.wand.no_target": "No block targeted",
+  "gulliverblocks.wand.min_size": "Already at the smallest size (⅛×)",
+  "gulliverblocks.wand.max_size": "Already at the largest size (8×)",
+  "gulliverblocks.wand.cannot": "That can't be resized"
+}

@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "gulliverblocks:scaled_block",
+    "base": "gulliverblocks:item/scaled_block_base"
+  }
+}

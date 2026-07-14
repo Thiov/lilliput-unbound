@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "gulliverblocks.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "mixins": [
+    "MixinAbstractContainerMenuStillValid",
+    "MixinContainerStillValid",
+    "MixinLevelSetBlockRedirect",
+    "MixinServerLevelTickDispatch"
+  ],
+  "client": [
+    "client.MixinItemModels"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

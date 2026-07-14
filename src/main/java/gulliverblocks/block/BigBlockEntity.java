@@ -1,0 +1,194 @@
+package gulliverblocks.block;
+
+import gulliverblocks.common.EntryWriteGuard;
+import gulliverblocks.common.ScaleMath;
+import gulliverblocks.init.GBBlockEntities;
+import gulliverblocks.init.GBBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/**
+ * One cell of a 2x/4x/8x scaled block. The min-corner cell is the
+ * MASTER: it stores the contained state, renders the scaled model and
+ * hosts the guest block entity (a 4x furnace really smelts). All other
+ * cells are fillers that know their offset back to the master.
+ */
+public class BigBlockEntity extends BlockEntity {
+
+    public BlockState contained = Blocks.STONE.defaultBlockState();
+    public int step = 1;          // 1..3 -> scale 2/4/8
+    public int ox, oy, oz;        // offset from master (0,0,0 = master)
+    public CompoundTag guestNbt;
+    public BlockEntity guest;
+
+    public BigBlockEntity(BlockPos pos, BlockState state) {
+        super(GBBlockEntities.BIG_BLOCK, pos, state);
+    }
+
+    public boolean isMaster() {
+        return ox == 0 && oy == 0 && oz == 0;
+    }
+
+    public BlockPos masterPos() {
+        return worldPosition.offset(-ox, -oy, -oz);
+    }
+
+    public BigBlockEntity master() {
+        if (isMaster()) return this;
+        return level != null && level.getBlockEntity(masterPos()) instanceof BigBlockEntity be
+                ? be : null;
+    }
+
+    /** Contained state, resolved through the master. */
+    public BlockState getContained() {
+        BigBlockEntity m = master();
+        return m != null ? m.contained : contained;
+    }
+
+    public float scale() {
+        return ScaleMath.scaleOf(step);
+    }
+
+    public int edgeCells() {
+        return ScaleMath.cellSize(step);
+    }
+
+    // ------------------------------------------------------------ guest
+
+    public BlockEntity getGuest() {
+        if (guest != null) return guest;
+        if (level == null || !isMaster() || !(contained.getBlock() instanceof EntityBlock eb)) return null;
+        BlockEntity g = eb.newBlockEntity(worldPosition, contained);
+        if (g == null) return null;
+        g.setLevel(level);
+        if (guestNbt != null) {
+            try {
+                ValueInput in = TagValueInput.create(ProblemReporter.DISCARDING,
+                        level.registryAccess(), guestNbt);
+                g.loadCustomOnly(in);
+            } catch (Exception ignored) {
+            }
+        }
+        guest = g;
+        return g;
+    }
+
+    public void snapshotGuest() {
+        if (guest == null || level == null) return;
+        try {
+            TagValueOutput out = TagValueOutput.createWithContext(
+                    ProblemReporter.DISCARDING, level.registryAccess());
+            guest.saveCustomOnly(out);
+            guestNbt = out.buildResult();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public EntryWriteGuard.Sink sink() {
+        return (newState, flags) -> {
+            if (newState.is(GBBlocks.BIG_BLOCK)) return false;
+            if (newState.isAir()) {
+                return true; // contained block "broke itself" — swallow, wand can clean up
+            }
+            if (newState.getBlock() == contained.getBlock()) {
+                contained = newState;
+                if (guest != null) guest.setBlockState(newState);
+                markUpdated();
+                return true;
+            }
+            return true;
+        };
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, BigBlockEntity be) {
+        if (!be.isMaster()) return;
+        if (!(be.contained.getBlock() instanceof EntityBlock eb)) return;
+        BlockEntity guest = be.getGuest();
+        if (guest == null) return;
+        BlockEntityTicker<BlockEntity> ticker = tickerFor(eb, level, be, guest);
+        if (ticker == null) return;
+        EntryWriteGuard.run(level, pos, be.sink(),
+                () -> ticker.tick(level, pos, be.contained, guest));
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static BlockEntityTicker<BlockEntity> tickerFor(EntityBlock eb, Level level,
+                                                            BigBlockEntity be, BlockEntity guest) {
+        try {
+            return (BlockEntityTicker<BlockEntity>) eb.getTicker(level, be.contained,
+                    (BlockEntityType) guest.getType());
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------ removal
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null && !level.isClientSide()) {
+            BigBlock.onCellDestroyed(level, pos, this);
+        }
+    }
+
+    // ------------------------------------------------------------ sync
+
+    public void markUpdated() {
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    @Override
+    public void saveAdditional(ValueOutput out) {
+        super.saveAdditional(out);
+        snapshotGuest();
+        out.store("contained", BlockState.CODEC, contained);
+        out.putInt("step", step);
+        out.putInt("ox", ox);
+        out.putInt("oy", oy);
+        out.putInt("oz", oz);
+        if (guestNbt != null && !guestNbt.isEmpty()) {
+            out.store("guest", CompoundTag.CODEC, guestNbt);
+        }
+    }
+
+    @Override
+    public void loadAdditional(ValueInput in) {
+        super.loadAdditional(in);
+        contained = in.read("contained", BlockState.CODEC).orElse(Blocks.STONE.defaultBlockState());
+        step = Math.max(1, Math.min(3, in.getIntOr("step", 1)));
+        ox = in.getIntOr("ox", 0);
+        oy = in.getIntOr("oy", 0);
+        oz = in.getIntOr("oz", 0);
+        in.read("guest", CompoundTag.CODEC).ifPresent(tag -> guestNbt = tag);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
+    }
+}

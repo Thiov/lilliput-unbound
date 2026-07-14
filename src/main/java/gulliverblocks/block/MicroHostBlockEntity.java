@@ -1,0 +1,393 @@
+package gulliverblocks.block;
+
+import gulliverblocks.common.EntryWriteGuard;
+import gulliverblocks.common.MicroEntry;
+import gulliverblocks.common.ScaleMath;
+import gulliverblocks.init.GBBlockEntities;
+import gulliverblocks.init.GBBlocks;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.Containers;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Holds any number of sub-1-scale blocks (from any mod) on an 8x8x8
+ * micro grid, plus finite water/lava voxels on the same grid. Contained
+ * blocks keep their behavior: block entities are hosted as live
+ * "guests" (a 1/8 furnace smelts), scheduled/random ticks are
+ * forwarded, and state writes are redirected back into the entry by
+ * EntryWriteGuard.
+ */
+public class MicroHostBlockEntity extends BlockEntity {
+
+    public final List<MicroEntry> entries = new ArrayList<>();
+    /** 512-bit voxel sets, bit index = (y<<6) | (z<<3) | x. */
+    public final long[] water = new long[8];
+    public final long[] lava = new long[8];
+
+    private int fluidClock;
+
+    public MicroHostBlockEntity(BlockPos pos, BlockState state) {
+        super(GBBlockEntities.MICRO_HOST, pos, state);
+    }
+
+    // ------------------------------------------------------------ bits
+
+    public static int idx(int x, int y, int z) {
+        return (y << 6) | (z << 3) | x;
+    }
+
+    public static boolean bit(long[] bits, int i) {
+        return (bits[i >> 6] & (1L << (i & 63))) != 0;
+    }
+
+    public static void setBit(long[] bits, int i, boolean value) {
+        if (value) bits[i >> 6] |= (1L << (i & 63));
+        else bits[i >> 6] &= ~(1L << (i & 63));
+    }
+
+    public boolean hasFluid() {
+        for (int i = 0; i < 8; i++) if (water[i] != 0 || lava[i] != 0) return true;
+        return false;
+    }
+
+    public int fluidCount(long[] bits) {
+        int n = 0;
+        for (int i = 0; i < 8; i++) n += Long.bitCount(bits[i]);
+        return n;
+    }
+
+    public boolean isEmpty() {
+        return entries.isEmpty() && !hasFluid();
+    }
+
+    /** Solid occupancy of all entries, for the fluid sim and placement checks. */
+    public long[] solidBits() {
+        long[] solid = new long[8];
+        for (MicroEntry e : entries) {
+            for (int dy = 0; dy < e.size; dy++)
+                for (int dz = 0; dz < e.size; dz++)
+                    for (int dx = 0; dx < e.size; dx++)
+                        setBit(solid, idx(e.x + dx, e.y + dy, e.z + dz), true);
+        }
+        return solid;
+    }
+
+    // ------------------------------------------------------------ entries
+
+    public MicroEntry entryAt(Vec3 local) {
+        for (MicroEntry e : entries) {
+            if (e.contains(local)) return e;
+        }
+        return null;
+    }
+
+    /** Nearest entry hit by a world-space ray, for targeting. */
+    public MicroEntry entryAlongRay(Vec3 from, Vec3 to) {
+        MicroEntry best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (MicroEntry e : entries) {
+            AABB box = e.localBounds().move(worldPosition);
+            var clip = box.clip(from, to);
+            if (clip.isPresent()) {
+                double d = clip.get().distanceToSqr(from);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = e;
+                }
+            }
+        }
+        return best;
+    }
+
+    public boolean canPlace(int x, int y, int z, int size) {
+        if (x < 0 || y < 0 || z < 0 || x + size > ScaleMath.GRID
+                || y + size > ScaleMath.GRID || z + size > ScaleMath.GRID) return false;
+        for (MicroEntry e : entries) {
+            if (e.overlaps(x, y, z, size)) return false;
+        }
+        return true;
+    }
+
+    public MicroEntry addEntry(int x, int y, int z, int size, BlockState state, CompoundTag guestNbt) {
+        MicroEntry e = new MicroEntry(x, y, z, size, state);
+        e.guestNbt = guestNbt;
+        // placing displaces fluid voxels
+        for (int dy = 0; dy < size; dy++)
+            for (int dz = 0; dz < size; dz++)
+                for (int dx = 0; dx < size; dx++) {
+                    int i = idx(x + dx, y + dy, z + dz);
+                    setBit(water, i, false);
+                    setBit(lava, i, false);
+                }
+        entries.add(e);
+        markUpdated();
+        return e;
+    }
+
+    public void removeEntry(MicroEntry e, boolean dropGuestContents) {
+        if (dropGuestContents && level != null && !level.isClientSide()) {
+            dropGuestContentsOf(e);
+        }
+        if (e.guest != null) e.guest.setRemoved();
+        entries.remove(e);
+        markUpdated();
+    }
+
+    public void dropGuestContentsOf(MicroEntry e) {
+        BlockEntity g = e.guest;
+        if (g == null && e.guestNbt != null) g = guestFor(e);
+        if (g instanceof Container container) {
+            Containers.dropContents(level, worldPosition, container);
+        }
+    }
+
+    public boolean containsBlock(Block block) {
+        for (MicroEntry e : entries) {
+            if (e.state.is(block)) return true;
+        }
+        return false;
+    }
+
+    public boolean ownsGuest(BlockEntity be) {
+        for (MicroEntry e : entries) {
+            if (e.guest == be) return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------ guests
+
+    /** Lazily create the live guest block entity for an entry, if its block has one. */
+    public BlockEntity guestFor(MicroEntry e) {
+        if (e.guest != null) return e.guest;
+        if (level == null || !(e.state.getBlock() instanceof EntityBlock eb)) return null;
+        BlockEntity guest = eb.newBlockEntity(worldPosition, e.state);
+        if (guest == null) return null;
+        guest.setLevel(level);
+        if (e.guestNbt != null) {
+            try {
+                ValueInput in = TagValueInput.create(ProblemReporter.DISCARDING,
+                        level.registryAccess(), e.guestNbt);
+                guest.loadCustomOnly(in);
+            } catch (Exception ignored) {
+            }
+        }
+        e.guest = guest;
+        return guest;
+    }
+
+    /** Persist all live guests back into their entries' NBT. */
+    public void snapshotGuests() {
+        if (level == null) return;
+        for (MicroEntry e : entries) {
+            if (e.guest != null) {
+                try {
+                    TagValueOutput out = TagValueOutput.createWithContext(
+                            ProblemReporter.DISCARDING, level.registryAccess());
+                    e.guest.saveCustomOnly(out);
+                    e.guestNbt = out.buildResult();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    /** Redirect sink for forwarded callbacks of one entry. */
+    public EntryWriteGuard.Sink sinkFor(MicroEntry e) {
+        return (newState, flags) -> {
+            if (newState.is(GBBlocks.MICRO_HOST)) return false; // our own writes pass through
+            if (newState.isAir()) {
+                removeEntry(e, true);
+                return true;
+            }
+            if (newState.getBlock() == e.state.getBlock()) {
+                e.state = newState;
+                if (e.guest != null) e.guest.setBlockState(newState);
+                markUpdated();
+                return true;
+            }
+            return true; // swallow foreign writes rather than losing the host
+        };
+    }
+
+    // ------------------------------------------------------------ ticking
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, MicroHostBlockEntity be) {
+        // tick guest block entities (furnaces smelt, hoppers... at 1/8 scale)
+        if (!be.entries.isEmpty()) {
+            for (MicroEntry e : List.copyOf(be.entries)) {
+                if (!(e.state.getBlock() instanceof EntityBlock eb)) continue;
+                BlockEntity guest = be.guestFor(e);
+                if (guest == null) continue;
+                BlockEntityTicker<BlockEntity> ticker = getTickerFor(eb, level, e, guest);
+                if (ticker == null) continue;
+                EntryWriteGuard.run(level, pos, be.sinkFor(e),
+                        () -> ticker.tick(level, pos, e.state, guest));
+            }
+        }
+        // finite micro-fluid, every 4 ticks
+        if (++be.fluidClock >= 4) {
+            be.fluidClock = 0;
+            if (be.hasFluid()) {
+                gulliverblocks.common.MicroFluidSim.tick(be);
+            }
+        }
+        // dissolve empty hosts
+        if (be.isEmpty()) {
+            level.removeBlock(pos, false);
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static BlockEntityTicker<BlockEntity> getTickerFor(EntityBlock eb, Level level,
+                                                               MicroEntry e, BlockEntity guest) {
+        try {
+            return (BlockEntityTicker<BlockEntity>) eb.getTicker(level, e.state,
+                    (BlockEntityType) guest.getType());
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    public void forwardScheduledTick(Block block) {
+        if (!(level instanceof ServerLevel server)) return;
+        for (MicroEntry e : List.copyOf(entries)) {
+            if (e.state.is(block)) {
+                EntryWriteGuard.run(level, worldPosition, sinkFor(e),
+                        () -> e.state.tick(server, worldPosition, server.random));
+            }
+        }
+    }
+
+    public void forwardRandomTick(ServerLevel server, RandomSource random) {
+        for (MicroEntry e : List.copyOf(entries)) {
+            if (e.state.isRandomlyTicking()) {
+                EntryWriteGuard.run(server, worldPosition, sinkFor(e),
+                        () -> e.state.randomTick(server, worldPosition, random));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ removal
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null && !level.isClientSide()) {
+            for (MicroEntry e : List.copyOf(entries)) {
+                dropGuestContentsOf(e);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ light + sync
+
+    public int computeLight() {
+        int light = 0;
+        for (MicroEntry e : entries) {
+            light = Math.max(light, e.state.getLightEmission());
+        }
+        for (int i = 0; i < 8; i++) {
+            if (lava[i] != 0) {
+                light = Math.max(light, 10);
+                break;
+            }
+        }
+        return light;
+    }
+
+    public void markUpdated() {
+        setChanged();
+        if (level == null) return;
+        BlockState cur = getBlockState();
+        int light = computeLight();
+        if (cur.hasProperty(MicroHostBlock.LIGHT) && cur.getValue(MicroHostBlock.LIGHT) != light) {
+            level.setBlock(worldPosition, cur.setValue(MicroHostBlock.LIGHT, light), 3);
+        } else {
+            level.sendBlockUpdated(worldPosition, cur, cur, 3);
+        }
+        if (!level.isClientSide()) {
+            level.updateNeighborsAt(worldPosition, getBlockState().getBlock(), null);
+        }
+    }
+
+    // ------------------------------------------------------------ persist
+
+    @Override
+    public void saveAdditional(ValueOutput out) {
+        super.saveAdditional(out);
+        snapshotGuests();
+        ValueOutput.ValueOutputList list = out.childrenList("entries");
+        for (MicroEntry e : entries) {
+            e.save(list.addChild());
+        }
+        out.putIntArray("water", packBits(water));
+        out.putIntArray("lava", packBits(lava));
+    }
+
+    @Override
+    public void loadAdditional(ValueInput in) {
+        super.loadAdditional(in);
+        for (MicroEntry e : entries) {
+            if (e.guest != null) e.guest.setRemoved();
+        }
+        entries.clear();
+        for (ValueInput child : in.childrenListOrEmpty("entries")) {
+            entries.add(MicroEntry.load(child));
+        }
+        unpackBits(in.getIntArray("water").orElse(new int[0]), water);
+        unpackBits(in.getIntArray("lava").orElse(new int[0]), lava);
+    }
+
+    private static int[] packBits(long[] bits) {
+        int[] out = new int[16];
+        for (int i = 0; i < 8; i++) {
+            out[i * 2] = (int) (bits[i] >>> 32);
+            out[i * 2 + 1] = (int) bits[i];
+        }
+        return out;
+    }
+
+    private static void unpackBits(int[] in, long[] bits) {
+        for (int i = 0; i < 8; i++) {
+            if (in.length >= i * 2 + 2) {
+                bits[i] = ((long) in[i * 2] << 32) | (in[i * 2 + 1] & 0xFFFFFFFFL);
+            } else {
+                bits[i] = 0L;
+            }
+        }
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
+    }
+}

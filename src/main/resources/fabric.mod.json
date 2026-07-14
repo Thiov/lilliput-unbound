@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "gulliverblocks",
+  "version": "${version}",
+  "name": "Gulliver Blocks",
+  "description": "Little (and giant) blocks for everyone: resize ANY block or fluid — vanilla or modded — from 0.125x to 8x. Fully standalone; pairs perfectly with the Gulliver resizing mod.",
+  "icon": "assets/gulliverblocks/icon.png",
+  "authors": ["Gulliver Blocks Team"],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["gulliverblocks.GulliverBlocks"],
+    "client": ["gulliverblocks.client.GulliverBlocksClient"]
+  },
+  "mixins": [
+    "gulliverblocks.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.2",
+    "fabric-api": ">=0.146.1",
+    "minecraft": ">=26.1.2",
+    "java": ">=25"
+  },
+  "suggests": {
+    "gulliver": "*"
+  }
+}
