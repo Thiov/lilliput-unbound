@@ -93,26 +93,18 @@ public class MicroHostBlock extends Block implements EntityBlock {
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         MicroHostBlockEntity be = host(level, pos);
-        if (be == null || be.entries.isEmpty()) {
-            return be != null && be.hasFluid() ? Shapes.empty() : Shapes.block();
-        }
-        VoxelShape shape = Shapes.empty();
-        for (MicroEntry e : be.entries) {
-            shape = Shapes.or(shape, e.shape(level, pos));
-        }
-        return shape.isEmpty() ? Shapes.box(0, 0, 0, 1, 0.01, 1) : shape;
+        if (be == null) return Shapes.block();
+        if (be.isEmpty()) return Shapes.block();
+        // includes a targetable outline over fluid voxels so a fluid-only
+        // host can still be crosshaired / broken / resized.
+        return be.outlineShape();
     }
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
                                         CollisionContext context) {
         MicroHostBlockEntity be = host(level, pos);
-        if (be == null) return Shapes.empty();
-        VoxelShape shape = Shapes.empty();
-        for (MicroEntry e : be.entries) {
-            shape = Shapes.or(shape, e.collisionShape(level, pos));
-        }
-        return shape;
+        return be == null ? Shapes.empty() : be.collisionShape();
     }
 
     @Override
@@ -164,22 +156,23 @@ public class MicroHostBlock extends Block implements EntityBlock {
         MicroEntry e = entryFromHit(be, pos, hit);
         if (e == null) return InteractionResult.PASS;
 
-        // 1) let the contained block handle it (crafting table & friends)
+        // 1) container/menu guests FIRST (chest, furnace, barrel...). Their
+        // block's useWithoutItem looks up the BE at the world pos, finds OUR
+        // host instead of itself, opens nothing yet still returns SUCCESS
+        // unconditionally — so forwarding first would swallow the click and
+        // the guest menu could never open. Open the guest's own menu here.
+        if (be.guestFor(e) instanceof MenuProvider) {
+            if (!level.isClientSide()) {
+                player.openMenu((MenuProvider) be.guestFor(e));
+            }
+            return InteractionResult.SUCCESS;
+        }
+
+        // 2) otherwise let the contained block handle it (crafting table &
+        // friends use a SimpleMenuProvider, not the BE, so forwarding works)
         InteractionResult[] result = {InteractionResult.PASS};
         EntryWriteGuard.run(level, pos, be.sinkFor(e), () ->
                 result[0] = e.state.useWithoutItem(level, player, hit));
-        if (result[0].consumesAction()) return result[0];
-
-        // 2) container/menu guests (chest, furnace, barrel...)
-        if (!level.isClientSide()) {
-            BlockEntity guest = be.guestFor(e);
-            if (guest instanceof MenuProvider menu) {
-                player.openMenu(menu);
-                return InteractionResult.SUCCESS;
-            }
-        } else if (be.guestFor(e) instanceof MenuProvider) {
-            return InteractionResult.SUCCESS;
-        }
         return result[0];
     }
 

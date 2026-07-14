@@ -25,6 +25,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -120,7 +121,12 @@ public class ResizingWandItem extends Item {
 
     private boolean shrinkVanilla(Level level, BlockPos pos, BlockState state, Player player) {
         CompoundTag guestNbt = captureBlockEntity(level, pos);
-        level.setBlock(pos, GBBlocks.MICRO_HOST.defaultBlockState(), 3);
+        // SKIP_BLOCK_ENTITY_SIDEEFFECTS: the old block entity's contents are
+        // already captured into guestNbt; without this flag vanilla's
+        // preRemoveSideEffects also SPILLS a container's items on the floor,
+        // duplicating the whole inventory.
+        level.setBlock(pos, GBBlocks.MICRO_HOST.defaultBlockState(),
+                Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
         MicroHostBlockEntity host = MicroHostBlock.host(level, pos);
         if (host == null) return false;
         host.addEntry(2, 0, 2, 4, state, guestNbt); // 1/2 scale, centered on the floor
@@ -132,7 +138,10 @@ public class ResizingWandItem extends Item {
     private boolean growVanilla(Level level, BlockPos pos, BlockState state, Player player) {
         CompoundTag guestNbt = captureBlockEntity(level, pos);
         BlockState captured = state;
-        level.removeBlock(pos, false);
+        // clear via AIR with SKIP_BLOCK_ENTITY_SIDEEFFECTS so a captured
+        // container doesn't spill its (already-snapshotted) contents.
+        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
         if (!BigBlock.canPlaceStructure(level, pos, 1)) {
             level.setBlock(pos, captured, 3);
             restoreBlockEntity(level, pos, guestNbt);
@@ -197,6 +206,15 @@ public class ResizingWandItem extends Item {
         e.y = (byte) ny;
         e.z = (byte) nz;
         e.size = (byte) newSize;
+        // displace any fluid voxels the enlarged block now occupies, exactly
+        // like addEntry does — otherwise fluid is trapped inside the solid.
+        for (int dy = 0; dy < newSize; dy++)
+            for (int dz = 0; dz < newSize; dz++)
+                for (int dx = 0; dx < newSize; dx++) {
+                    int i = MicroHostBlockEntity.idx(nx + dx, ny + dy, nz + dz);
+                    MicroHostBlockEntity.setBit(host.water, i, false);
+                    MicroHostBlockEntity.setBit(host.lava, i, false);
+                }
         host.markUpdated();
         chime(level, pos, player, true);
         feedback(player, "gulliverblocks.wand.grown", e.state.getBlock().getName(),

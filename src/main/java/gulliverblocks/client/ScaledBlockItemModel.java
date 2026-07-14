@@ -52,6 +52,12 @@ public class ScaledBlockItemModel implements ItemModel {
         output.appendModelIdentityElement(this);
         output.appendModelIdentityElement(displayContext);
         if (data != null) output.appendModelIdentityElement(data);
+        // fluids render from the animated water_still/lava_still sprites, and
+        // foil sweeps — both must be redrawn per frame, not cached as a still.
+        if (item.hasFoil()
+                || (data != null && data.block() instanceof net.minecraft.world.level.block.LiquidBlock)) {
+            output.setAnimated();
+        }
         ItemStackRenderState.LayerRenderState layer = output.newLayer();
         if (item.hasFoil()) {
             layer.setFoilType(ItemStackRenderState.FoilType.STANDARD);

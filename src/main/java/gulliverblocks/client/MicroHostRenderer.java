@@ -16,7 +16,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -63,8 +62,13 @@ public class MicroHostRenderer
         BlockPos pos = be.getBlockPos();
         double u = 1.0 / ScaleMath.GRID;
 
+        // loop-invariant across all entries of this host — resolve once
+        var biome = level.getBiome(pos);
+        var cardinal = level.cardinalLighting();
+        var lightEngine = level.getLightEngine();
+
         for (MicroEntry e : be.entries) {
-            MovingBlockRenderState moving = RenderUtil.movingBlock(pos, e.state, level);
+            MovingBlockRenderState moving = RenderUtil.movingBlock(pos, e.state, biome, cardinal, lightEngine);
             BlockEntityRenderer<BlockEntity, BlockEntityRenderState> guestRenderer = null;
             BlockEntityRenderState guestState = null;
             BlockEntity guest = be.guestFor(e);
@@ -89,7 +93,8 @@ public class MicroHostRenderer
 
         if (be.hasFluid()) {
             state.waterTint = BiomeColors.getAverageWaterColor(
-                    RenderUtil.movingBlock(pos, be.getBlockState(), level), pos) | 0xFF000000;
+                    RenderUtil.movingBlock(pos, be.getBlockState(), biome, cardinal, lightEngine),
+                    pos) | 0xFF000000;
             collectFluidBoxes(be.water, false, state.fluidBoxes, u);
             collectFluidBoxes(be.lava, true, state.fluidBoxes, u);
         }
@@ -133,10 +138,8 @@ public class MicroHostRenderer
         }
 
         if (!state.fluidBoxes.isEmpty()) {
-            TextureAtlas atlas = Minecraft.getInstance().getAtlasManager()
-                    .getAtlasOrThrow(TextureAtlas.LOCATION_BLOCKS);
-            TextureAtlasSprite water = atlas.getSprite(WATER_STILL);
-            TextureAtlasSprite lavaSprite = atlas.getSprite(LAVA_STILL);
+            TextureAtlasSprite water = RenderUtil.blockSprite(WATER_STILL);
+            TextureAtlasSprite lavaSprite = RenderUtil.blockSprite(LAVA_STILL);
             int waterTint = state.waterTint;
             int light = state.lightCoords;
             List<FluidBox> boxes = List.copyOf(state.fluidBoxes);

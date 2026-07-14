@@ -12,18 +12,57 @@ import net.minecraft.world.phys.AABB;
 public final class RenderUtil {
     private RenderUtil() {}
 
+    private static final java.util.Set<String> REPORTED =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * Resolve a block-atlas sprite. 26.1's AtlasManager keys sprites by a
+     * SpriteId whose atlasLocation is the atlas TEXTURE path
+     * (minecraft:textures/atlas/blocks.png = TextureAtlas.LOCATION_BLOCKS),
+     * NOT the short atlas id (minecraft:blocks). Using the short id makes
+     * both the fast lookup AND the atlasByTexture fallback miss and throws
+     * "Invalid atlas id" — the crash this mod hit on first launch.
+     */
+    public static net.minecraft.client.renderer.texture.TextureAtlasSprite blockSprite(
+            net.minecraft.resources.Identifier texture) {
+        return net.minecraft.client.Minecraft.getInstance().getAtlasManager()
+                .get(new net.minecraft.client.resources.model.sprite.SpriteId(
+                        net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS, texture));
+    }
+
+    /** Log a render failure once per subject instead of crashing or spamming. */
+    public static void logRenderProblem(String subject, Exception ex) {
+        if (REPORTED.add(subject)) {
+            gulliverblocks.GulliverBlocks.LOGGER.warn("Render problem for {} (suppressed from now on)",
+                    subject, ex);
+        }
+    }
+
     /**
      * Build the render-state view vanilla uses for "a block that is not
      * really in the world" (same fields the piston renderer fills).
      */
     public static MovingBlockRenderState movingBlock(BlockPos pos, BlockState state, ClientLevel level) {
+        return movingBlock(pos, state, level.getBiome(pos), level.cardinalLighting(),
+                level.getLightEngine());
+    }
+
+    /**
+     * Overload with the loop-invariant lookups hoisted: a densely filled host
+     * shares one biome / lighting lookup across all its entries instead of
+     * re-resolving them (a quart-biome chunk lookup) per sub-block per frame.
+     */
+    public static MovingBlockRenderState movingBlock(BlockPos pos, BlockState state,
+            net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome,
+            net.minecraft.world.level.CardinalLighting cardinal,
+            net.minecraft.world.level.lighting.LevelLightEngine lightEngine) {
         MovingBlockRenderState render = new MovingBlockRenderState();
         render.blockPos = pos;
         render.randomSeedPos = pos;
         render.blockState = state;
-        render.biome = level.getBiome(pos);
-        render.cardinalLighting = level.cardinalLighting();
-        render.lightEngine = level.getLightEngine();
+        render.biome = biome;
+        render.cardinalLighting = cardinal;
+        render.lightEngine = lightEngine;
         return render;
     }
 

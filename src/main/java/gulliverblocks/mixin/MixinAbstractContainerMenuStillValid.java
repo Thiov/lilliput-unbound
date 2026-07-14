@@ -30,9 +30,17 @@ public abstract class MixinAbstractContainerMenuStillValid {
         if (cir.getReturnValueZ()) return;
         boolean hosted = access.evaluate((level, pos) -> {
             BlockEntity be = level.getBlockEntity(pos);
-            boolean contains = (be instanceof MicroHostBlockEntity host && host.containsBlock(block))
-                    || (be instanceof BigBlockEntity big && big.getContained().is(block));
-            return contains && player.isWithinBlockInteractionRange(pos, 4.0);
+            if (be instanceof MicroHostBlockEntity host && host.containsBlock(block)) {
+                return player.isWithinBlockInteractionRange(pos, 4.0);
+            }
+            if (be instanceof BigBlockEntity big && big.getContained().is(block)) {
+                // pos is the master (min-corner) cell; the player may be
+                // touching a face up to `edge` cells away, so widen the range.
+                BigBlockEntity master = big.master();
+                int edge = master != null ? master.edgeCells() : big.edgeCells();
+                return player.isWithinBlockInteractionRange(pos, 4.0 + edge);
+            }
+            return false;
         }, false);
         if (hosted) cir.setReturnValue(true);
     }

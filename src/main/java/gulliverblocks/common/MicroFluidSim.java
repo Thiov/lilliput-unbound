@@ -29,7 +29,7 @@ public final class MicroFluidSim {
     public static void tick(MicroHostBlockEntity be) {
         Level level = be.getLevel();
         if (level == null || level.isClientSide()) return;
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         boolean changed = false;
         changed |= tickFluid(be, be.water, be.lava, false, random);
         changed |= tickFluid(be, be.lava, be.water, true, random);
@@ -87,10 +87,16 @@ public final class MicroFluidSim {
                                     break;
                                 }
                             }
-                        } else if (flowIntoNeighborHost(level, pos, isLava, x, y, z, nx, nz)) {
-                            setBit(fluid, i, false);
-                            changed = true;
-                            break;
+                        } else {
+                            // same settling gate as in-host moves — without it a
+                            // boundary voxel ping-pongs A->B->A every tick forever,
+                            // spamming BE-sync packets on both hosts.
+                            boolean onHeap = y > 0 && bit(fluid, idx(x, y - 1, z));
+                            if (flowIntoNeighborHost(level, pos, isLava, x, y, z, nx, nz, onHeap)) {
+                                setBit(fluid, i, false);
+                                changed = true;
+                                break;
+                            }
                         }
                     }
                 }
@@ -132,7 +138,7 @@ public final class MicroFluidSim {
 
     /** Sideways overflow into an EXISTING adjacent host (never creates new hosts laterally). */
     private static boolean flowIntoNeighborHost(Level level, BlockPos pos, boolean isLava,
-                                                int x, int y, int z, int nx, int nz) {
+                                                int x, int y, int z, int nx, int nz, boolean sourceOnHeap) {
         BlockPos npos = pos.offset(nx < 0 ? -1 : nx > 7 ? 1 : 0, 0, nz < 0 ? -1 : nz > 7 ? 1 : 0);
         if (!(level.getBlockEntity(npos) instanceof MicroHostBlockEntity host)) return false;
         int wx = (nx + 8) & 7;
@@ -140,7 +146,14 @@ public final class MicroFluidSim {
         int i = idx(wx, y, wz);
         long[] target = isLava ? host.lava : host.water;
         long[] otherT = isLava ? host.water : host.lava;
-        if (bit(host.solidBits(), i) || bit(target, i) || bit(otherT, i)) return false;
+        long[] solid = host.solidBits();
+        if (bit(solid, i) || bit(target, i) || bit(otherT, i)) return false;
+        // settling gate: only overflow if the destination will fall inside the
+        // neighbor, or the source voxel sits on its own fluid. Without this the
+        // voxel oscillates across the boundary forever.
+        boolean targetFalls = y > 0 && !bit(solid, idx(wx, y - 1, wz))
+                && !bit(target, idx(wx, y - 1, wz)) && !bit(otherT, idx(wx, y - 1, wz));
+        if (!targetFalls && !sourceOnHeap) return false;
         setBit(target, i, true);
         host.markUpdated();
         return true;
@@ -159,7 +172,7 @@ public final class MicroFluidSim {
                         be.addEntry(x, y, z, 1, Blocks.COBBLESTONE.defaultBlockState(), null);
                         Level level = be.getLevel();
                         level.playSound(null, be.getBlockPos(), SoundEvents.LAVA_EXTINGUISH,
-                                SoundSource.BLOCKS, 0.3F, 2.0F + level.random.nextFloat() * 0.4F);
+                                SoundSource.BLOCKS, 0.3F, 2.0F + level.getRandom().nextFloat() * 0.4F);
                         changed = true;
                     }
                 }

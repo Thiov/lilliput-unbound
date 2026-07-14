@@ -67,9 +67,18 @@ Zero coupling, by design — the two mods compose:
 - Chunk-meshed AO is not applied to scaled models (they render through the
   block-entity pipeline).
 - `animateTick` particles of contained blocks (torch flames) are not forwarded.
-- Comparator readouts and chest-lid animations of guests are not forwarded.
+- Comparator readouts and chest-lid open/close animations of guests are not
+  forwarded.
 - Micro fluids support water and lava (modded fluids only at 1×/grown sizes).
 - Scaled blocks are not piston-movable (they block pistons instead of breaking).
+- Breaking one entry of a multi-entry host flickers the whole host for ~1 tick:
+  Minecraft's client predicts the whole block breaking, then the server's update
+  (which removed only the targeted entry) corrects it. Purely visual and
+  self-correcting; a proper fix needs a client prediction hook.
+- Forwarding `randomTick` to contained growth blocks (saplings, sugar cane…) is
+  intentionally sandboxed: their attempts to place full-size blocks in the world
+  are cancelled, so such a block simply stops growing at micro scale rather than
+  spawning a full-size tree/cane.
 
 ## Building
 

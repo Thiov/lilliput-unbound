@@ -129,6 +129,18 @@ public class ScaledBlockItem extends Item {
             long[] target = fluid.is(FluidTags.LAVA) ? host.lava
                     : fluid.is(FluidTags.WATER) ? host.water : null;
             if (target == null) return false; // only water/lava at micro scale
+            // every voxel must be free of BOTH fluids — a voxel holds at most
+            // one fluid (it is 1/512 of a block of exactly one kind); allowing
+            // water+lava in the same voxel breaks conservation and z-fights.
+            for (int dy = 0; dy < size; dy++)
+                for (int dz = 0; dz < size; dz++)
+                    for (int dx = 0; dx < size; dx++) {
+                        int i = MicroHostBlockEntity.idx(mx + dx, my + dy, mz + dz);
+                        if (MicroHostBlockEntity.bit(host.water, i)
+                                || MicroHostBlockEntity.bit(host.lava, i)) {
+                            return false;
+                        }
+                    }
             for (int dy = 0; dy < size; dy++)
                 for (int dz = 0; dz < size; dz++)
                     for (int dx = 0; dx < size; dx++)

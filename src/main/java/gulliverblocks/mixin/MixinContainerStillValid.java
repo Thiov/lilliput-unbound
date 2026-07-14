@@ -29,9 +29,15 @@ public interface MixinContainerStillValid {
         Level level = be.getLevel();
         if (level == null || be.isRemoved()) return;
         BlockEntity real = level.getBlockEntity(be.getBlockPos());
-        boolean hosted = (real instanceof MicroHostBlockEntity host && host.ownsGuest(be))
-                || (real instanceof BigBlockEntity big && big.getGuest() == be);
-        if (hosted && player.isWithinBlockInteractionRange(be.getBlockPos(), range)) {
+        float allowance = range;
+        boolean hosted = false;
+        if (real instanceof MicroHostBlockEntity host && host.ownsGuest(be)) {
+            hosted = true;
+        } else if (real instanceof BigBlockEntity big && big.getGuest() == be) {
+            hosted = true;
+            allowance += big.edgeCells(); // guest lives at the master corner of a scale^3 structure
+        }
+        if (hosted && player.isWithinBlockInteractionRange(be.getBlockPos(), allowance)) {
             cir.setReturnValue(true);
         }
     }

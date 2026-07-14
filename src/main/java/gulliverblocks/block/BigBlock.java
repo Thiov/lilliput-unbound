@@ -219,20 +219,19 @@ public class BigBlock extends Block implements EntityBlock {
         if (master == null) return InteractionResult.PASS;
         BlockPos masterPos = master.getBlockPos();
 
+        // container/menu guests FIRST (see MicroHostBlock.useWithoutItem):
+        // chest/furnace/barrel return SUCCESS even when their BE lookup finds
+        // our cell instead of themselves, so forwarding first is a dead end.
+        if (master.getGuest() instanceof MenuProvider) {
+            if (!level.isClientSide()) {
+                player.openMenu((MenuProvider) master.getGuest());
+            }
+            return InteractionResult.SUCCESS;
+        }
+
         InteractionResult[] result = {InteractionResult.PASS};
         EntryWriteGuard.run(level, masterPos, master.sink(), () ->
                 result[0] = master.contained.useWithoutItem(level, player, hit.withPosition(masterPos)));
-        if (result[0].consumesAction()) return result[0];
-
-        if (!level.isClientSide()) {
-            BlockEntity guest = master.getGuest();
-            if (guest instanceof MenuProvider menu) {
-                player.openMenu(menu);
-                return InteractionResult.SUCCESS;
-            }
-        } else if (master.getGuest() instanceof MenuProvider) {
-            return InteractionResult.SUCCESS;
-        }
         return result[0];
     }
 

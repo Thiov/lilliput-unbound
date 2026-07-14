@@ -152,9 +152,30 @@ public class BigBlockEntity extends BlockEntity {
 
     public void markUpdated() {
         setChanged();
-        if (level != null) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level == null) return;
+        // Keep every cell's LIGHT in sync with the contained block's current
+        // emission (a giant furnace that lights up, a redstone lamp toggling).
+        // Only the master knows `contained`; a same-block LIGHT change keeps
+        // each cell's BE (LevelChunk removes a BE only when the block itself
+        // changes), so this does not disturb the structure.
+        if (isMaster()) {
+            int light = contained.getLightEmission();
+            BlockState cur = getBlockState();
+            if (cur.hasProperty(BigBlock.LIGHT) && cur.getValue(BigBlock.LIGHT) != light) {
+                int n = edgeCells();
+                BlockState lit = cur.setValue(BigBlock.LIGHT, light);
+                for (int x = 0; x < n; x++)
+                    for (int y = 0; y < n; y++)
+                        for (int z = 0; z < n; z++) {
+                            BlockPos p = worldPosition.offset(x, y, z);
+                            if (level.getBlockState(p).is(GBBlocks.BIG_BLOCK)) {
+                                level.setBlock(p, lit, 3);
+                            }
+                        }
+                return; // the setBlock above already re-sent updates
+            }
         }
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
     @Override

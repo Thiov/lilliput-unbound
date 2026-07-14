@@ -31,6 +31,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Holds any number of sub-1-scale blocks (from any mod) on an 8x8x8
@@ -49,8 +52,72 @@ public class MicroHostBlockEntity extends BlockEntity {
 
     private int fluidClock;
 
+    /** Composed shapes, cached because Properties.dynamicShape() disables the
+     *  vanilla per-state cache and these are queried every frame / collision step. */
+    private VoxelShape cachedOutline;
+    private VoxelShape cachedCollision;
+
     public MicroHostBlockEntity(BlockPos pos, BlockState state) {
         super(GBBlockEntities.MICRO_HOST, pos, state);
+    }
+
+    // ------------------------------------------------------------ shapes
+
+    public void invalidateShapes() {
+        cachedOutline = null;
+        cachedCollision = null;
+    }
+
+    /** Targetable outline: entry shapes plus fluid voxels (so a fluid-only
+     *  host can still be crosshaired, broken and resized). */
+    public VoxelShape outlineShape() {
+        if (cachedOutline == null) {
+            cachedOutline = buildOutline();
+        }
+        return cachedOutline;
+    }
+
+    /** Solid collision from entries only (fluids never collide). */
+    public VoxelShape collisionShape() {
+        if (cachedCollision == null) {
+            cachedCollision = buildCollision();
+        }
+        return cachedCollision;
+    }
+
+    private VoxelShape buildOutline() {
+        VoxelShape shape = Shapes.empty();
+        for (MicroEntry e : entries) {
+            shape = Shapes.joinUnoptimized(shape, e.shape(level, worldPosition), BooleanOp.OR);
+        }
+        if (hasFluid()) {
+            double u = 1.0 / ScaleMath.GRID;
+            // merge fluid voxels into X-runs to keep the box count sane
+            for (int y = 0; y < ScaleMath.GRID; y++)
+                for (int z = 0; z < ScaleMath.GRID; z++) {
+                    int x = 0;
+                    while (x < ScaleMath.GRID) {
+                        int i = idx(x, y, z);
+                        if (!bit(water, i) && !bit(lava, i)) { x++; continue; }
+                        int start = x;
+                        while (x < ScaleMath.GRID
+                                && (bit(water, idx(x, y, z)) || bit(lava, idx(x, y, z)))) x++;
+                        shape = Shapes.joinUnoptimized(shape,
+                                Shapes.box(start * u, y * u, z * u, x * u, (y + 1) * u, (z + 1) * u),
+                                BooleanOp.OR);
+                    }
+                }
+        }
+        shape = shape.optimize();
+        return shape.isEmpty() ? Shapes.box(0, 0, 0, 1, 0.01, 1) : shape;
+    }
+
+    private VoxelShape buildCollision() {
+        VoxelShape shape = Shapes.empty();
+        for (MicroEntry e : entries) {
+            shape = Shapes.joinUnoptimized(shape, e.collisionShape(level, worldPosition), BooleanOp.OR);
+        }
+        return shape.optimize();
     }
 
     // ------------------------------------------------------------ bits
@@ -277,7 +344,7 @@ public class MicroHostBlockEntity extends BlockEntity {
         for (MicroEntry e : List.copyOf(entries)) {
             if (e.state.is(block)) {
                 EntryWriteGuard.run(level, worldPosition, sinkFor(e),
-                        () -> e.state.tick(server, worldPosition, server.random));
+                        () -> e.state.tick(server, worldPosition, server.getRandom()));
             }
         }
     }
@@ -320,6 +387,7 @@ public class MicroHostBlockEntity extends BlockEntity {
     }
 
     public void markUpdated() {
+        invalidateShapes();
         setChanged();
         if (level == null) return;
         BlockState cur = getBlockState();
@@ -360,6 +428,7 @@ public class MicroHostBlockEntity extends BlockEntity {
         }
         unpackBits(in.getIntArray("water").orElse(new int[0]), water);
         unpackBits(in.getIntArray("lava").orElse(new int[0]), lava);
+        invalidateShapes();
     }
 
     private static int[] packBits(long[] bits) {

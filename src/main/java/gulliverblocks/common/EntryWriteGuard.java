@@ -59,11 +59,29 @@ public final class EntryWriteGuard {
     public static boolean tryRedirect(Level level, BlockPos pos, BlockState newState, int flags) {
         ArrayDeque<Frame> stack = FRAMES.get();
         if (stack.isEmpty()) return false;
+        boolean frameOnThisLevel = false;
         for (Frame f : stack) {
-            if (f.level == level && f.pos.equals(pos)) {
-                return f.sink.accept(newState, flags);
+            if (f.level == level) {
+                frameOnThisLevel = true;
+                if (f.pos.equals(pos)) {
+                    return f.sink.accept(newState, flags);
+                }
             }
         }
+        // A contained block tried to write to a DIFFERENT position while its
+        // callback is being forwarded — e.g. sugar cane growing a full-size
+        // cane on top, or a sapling exploding into a full-size tree. Cancel
+        // it: a scaled block must never spill full-size blocks into the world.
+        // Our OWN structure writes (host / big-block cells, e.g. light
+        // propagation across filler cells) pass through untouched.
+        if (frameOnThisLevel && !isOwnBlock(newState)) {
+            return true;
+        }
         return false;
+    }
+
+    private static boolean isOwnBlock(BlockState state) {
+        return state.is(gulliverblocks.init.GBBlocks.MICRO_HOST)
+                || state.is(gulliverblocks.init.GBBlocks.BIG_BLOCK);
     }
 }

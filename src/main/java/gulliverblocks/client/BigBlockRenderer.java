@@ -79,11 +79,19 @@ public class BigBlockRenderer
 
     @Override
     public boolean shouldRenderOffScreen() {
-        return true; // the model extends far beyond the master cell
+        return true; // the master's model extends far beyond its own cell
+    }
+
+    @Override
+    public boolean shouldRender(BigBlockEntity be, Vec3 cameraPos) {
+        // Only the master draws anything; rejecting fillers here stops
+        // tryExtractRenderState from allocating a render-state per filler cell
+        // every frame (an 8x block would otherwise churn 512 states/frame).
+        return be.isMaster() && BlockEntityRenderer.super.shouldRender(be, cameraPos);
     }
 
     @Override
     public int getViewDistance() {
-        return 256;
+        return 128;
     }
 }

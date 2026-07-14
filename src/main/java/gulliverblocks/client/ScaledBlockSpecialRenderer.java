@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -35,7 +34,6 @@ import org.joml.Vector3fc;
  */
 public class ScaledBlockSpecialRenderer implements SpecialModelRenderer<ScaledBlockData> {
 
-    private static final int[] WHITE_TINTS = {-1, -1, -1, -1, -1, -1, -1, -1};
     private static final Identifier WATER_STILL = Identifier.withDefaultNamespace("block/water_still");
     private static final Identifier LAVA_STILL = Identifier.withDefaultNamespace("block/lava_still");
 
@@ -58,29 +56,55 @@ public class ScaledBlockSpecialRenderer implements SpecialModelRenderer<ScaledBl
         poseStack.translate(off, off, off);
         poseStack.scale(display, display, display);
 
-        if (state.getBlock() instanceof LiquidBlock) {
-            FluidState fluid = state.getFluidState();
-            boolean lava = fluid.is(FluidTags.LAVA);
-            TextureAtlas atlas = Minecraft.getInstance().getAtlasManager()
-                    .getAtlasOrThrow(TextureAtlas.LOCATION_BLOCKS);
-            TextureAtlasSprite sprite = atlas.getSprite(lava ? LAVA_STILL : WATER_STILL);
-            int color = lava ? 0xFFFFFFFF : 0xFF3F76E4;
-            collector.submitCustomGeometry(poseStack, Sheets.translucentBlockSheet(),
-                    (pose, consumer) -> RenderUtil.box(pose, consumer,
-                            new AABB(0, 0, 0, 1, 1, 1),
-                            sprite.getU(0.0F), sprite.getV(0.0F), sprite.getU(1.0F), sprite.getV(1.0F),
-                            color, 0xF000F0));
-        } else {
-            BlockStateModel model = Minecraft.getInstance().getModelManager()
-                    .getBlockStateModelSet().get(state);
-            List<BlockStateModelPart> parts = new ArrayList<>();
-            RandomSource random = RandomSource.create();
-            random.setSeed(42L);
-            model.collectParts(random, parts);
-            collector.submitBlockModel(poseStack, pickRenderType(parts), parts,
-                    WHITE_TINTS, light, overlay, outlineColor);
+        try {
+            if (state.getBlock() instanceof LiquidBlock) {
+                FluidState fluid = state.getFluidState();
+                boolean lava = fluid.is(FluidTags.LAVA);
+                TextureAtlasSprite sprite = RenderUtil.blockSprite(lava ? LAVA_STILL : WATER_STILL);
+                int color = lava ? 0xFFFFFFFF : 0xFF3F76E4;
+                collector.submitCustomGeometry(poseStack, Sheets.translucentBlockSheet(),
+                        (pose, consumer) -> RenderUtil.box(pose, consumer,
+                                new AABB(0, 0, 0, 1, 1, 1),
+                                sprite.getU(0.0F), sprite.getV(0.0F), sprite.getU(1.0F), sprite.getV(1.0F),
+                                color, 0xF000F0));
+            } else {
+                BlockStateModel model = Minecraft.getInstance().getModelManager()
+                        .getBlockStateModelSet().get(state);
+                List<BlockStateModelPart> parts = new ArrayList<>();
+                RandomSource random = RandomSource.create();
+                random.setSeed(42L);
+                model.collectParts(random, parts);
+                collector.submitBlockModel(poseStack, pickRenderType(parts), parts,
+                        tintsFor(state), light, overlay, outlineColor);
+            }
+        } catch (Exception ex) {
+            // never let one odd block's model take the whole game down
+            RenderUtil.logRenderProblem("scaled item " + data.blockId(), ex);
+        } finally {
+            poseStack.popPose();
         }
-        poseStack.popPose();
+    }
+
+    /**
+     * Default (out-of-world) tint per index, so grass, leaves, ferns, vines,
+     * lily pads etc. render green instead of white in the item form. 26.1
+     * replaced BlockColors.getColor with a BlockTintSource per index whose
+     * color(state) yields the default plains-style tint.
+     */
+    private static int[] tintsFor(BlockState state) {
+        net.minecraft.client.color.block.BlockColors colors =
+                Minecraft.getInstance().getBlockColors();
+        int[] tints = new int[8];
+        for (int i = 0; i < tints.length; i++) {
+            int color = -1;
+            try {
+                net.minecraft.client.color.block.BlockTintSource src = colors.getTintSource(state, i);
+                if (src != null) color = 0xFF000000 | src.color(state);
+            } catch (Exception ignored) {
+            }
+            tints[i] = color;
+        }
+        return tints;
     }
 
     private static RenderType pickRenderType(List<BlockStateModelPart> parts) {
