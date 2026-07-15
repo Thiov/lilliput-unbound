@@ -54,6 +54,22 @@ public final class BreakHandler {
         MicroEntry e = MicroHostBlock.targetEntry(host, player);
         if (e == null) e = host.entries.get(0);
 
+        // two-part blocks (doors/beds/tall plants): remove the paired half too,
+        // and only the base half yields an item so one door -> one drop.
+        net.minecraft.core.Direction pairDir =
+                gulliverblocks.common.DoubleBlocks.pairDirection(e.state);
+        if (pairDir != null) {
+            int size = e.size;
+            int gx = pos.getX() * 8 + e.x + pairDir.getStepX() * size;
+            int gy = pos.getY() * 8 + e.y + pairDir.getStepY() * size;
+            int gz = pos.getZ() * 8 + e.z + pairDir.getStepZ() * size;
+            MicroHostBlockEntity.removeMicroAt(level, gx, gy, gz, size);
+        }
+
+        // drop exactly one item whichever half is broken: both halves are the
+        // same block, and the paired half is removed above WITHOUT dropping, so
+        // dropping unconditionally here yields one door/bed/plant (guarding on
+        // isSecondaryHalf would drop nothing when the top half is mined).
         if (!player.getAbilities().instabuild) {
             Block.popResource(level, pos, ScaledBlockItem.of(e.state.getBlock(), e.step()));
         }
@@ -73,6 +89,8 @@ public final class BreakHandler {
             return true; // orphaned filler: let vanilla clean it up
         }
 
+        // drop one item whichever half is mined (paired structure is torn down
+        // below without dropping) — guarding on isSecondaryHalf would drop nothing.
         if (!player.getAbilities().instabuild) {
             Block.popResource(level, pos,
                     ScaledBlockItem.of(master.contained.getBlock(), master.step));
@@ -85,6 +103,15 @@ public final class BreakHandler {
         AABB bounds = new AABB(Vec3.atLowerCornerOf(master.getBlockPos()),
                 Vec3.atLowerCornerOf(master.getBlockPos().offset(n, n, n)));
         breakEffects(level, pos, master.contained, bounds, master.scale());
+        // two-part blocks: tear down the paired structure too
+        net.minecraft.core.Direction pairDir =
+                gulliverblocks.common.DoubleBlocks.pairDirection(master.contained);
+        if (pairDir != null) {
+            BlockPos pairedMaster = master.getBlockPos().relative(pairDir, n);
+            if (level.getBlockEntity(pairedMaster) instanceof BigBlockEntity pbe && pbe.isMaster()) {
+                BigBlock.teardown(level, pbe);
+            }
+        }
         BigBlock.teardown(level, master);
         return false;
     }

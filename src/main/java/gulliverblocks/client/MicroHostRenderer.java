@@ -187,7 +187,13 @@ public class MicroHostRenderer
             int waterTint = state.waterTint;
             int light = state.lightCoords;
             List<FluidVoxel> voxels = List.copyOf(state.fluidVoxels);
-            collector.submitCustomGeometry(poseStack, Sheets.translucentBlockSheet(),
+            // NO-CULL translucent sheet: vanilla fluids are double-sided so the
+            // surface/walls stay visible from underwater and from inside the
+            // volume. The culling sheet dropped every face except the one seen
+            // from outside ("only the top face renders" while swimming).
+            collector.submitCustomGeometry(poseStack,
+                    net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(
+                            net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS),
                     (pose, consumer) -> {
                         for (FluidVoxel v : voxels) {
                             TextureAtlasSprite sprite = v.lava()

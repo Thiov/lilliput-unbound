@@ -14,5 +14,6 @@
   "gulliverblocks.wand.no_target": "No block targeted",
   "gulliverblocks.wand.min_size": "Already at the smallest size (⅛×)",
   "gulliverblocks.wand.max_size": "Already at the largest size (8×)",
-  "gulliverblocks.wand.cannot": "That can't be resized"
+  "gulliverblocks.wand.cannot": "That can't be resized",
+  "gulliverblocks.fluid.micro_only": "Only water and lava shrink below 1× — other fluids work at 1× and larger"
 }

@@ -87,12 +87,25 @@ public class MicroHostBlockEntity extends BlockEntity {
         return cachedOutline;
     }
 
-    /** Solid collision from entries only (fluids never collide). */
+    /** Solid collision from entries only (fluids never collide), empty context. */
     public VoxelShape collisionShape() {
         if (cachedCollision == null) {
-            cachedCollision = buildCollision();
+            cachedCollision = buildCollision(net.minecraft.world.phys.shapes.CollisionContext.empty());
         }
         return cachedCollision;
+    }
+
+    /**
+     * Collision for a specific query context. The cached shape is only valid for
+     * the empty (context-free) case (pathfinding, light, etc.); an entity query
+     * carries a real CollisionContext that context-sensitive guests need, so it
+     * is built fresh and never cached.
+     */
+    public VoxelShape collisionShape(net.minecraft.world.phys.shapes.CollisionContext ctx) {
+        if (ctx == net.minecraft.world.phys.shapes.CollisionContext.empty()) {
+            return collisionShape();
+        }
+        return buildCollision(ctx);
     }
 
     private VoxelShape buildOutline() {
@@ -122,10 +135,10 @@ public class MicroHostBlockEntity extends BlockEntity {
         return shape.isEmpty() ? Shapes.box(0, 0, 0, 1, 0.01, 1) : shape;
     }
 
-    private VoxelShape buildCollision() {
+    private VoxelShape buildCollision(net.minecraft.world.phys.shapes.CollisionContext ctx) {
         VoxelShape shape = Shapes.empty();
         for (MicroEntry e : entries) {
-            shape = Shapes.joinUnoptimized(shape, e.collisionShape(level, worldPosition), BooleanOp.OR);
+            shape = Shapes.joinUnoptimized(shape, e.collisionShape(level, worldPosition, ctx), BooleanOp.OR);
         }
         return shape.optimize();
     }
@@ -367,6 +380,34 @@ public class MicroHostBlockEntity extends BlockEntity {
         }
     }
 
+    /** Client-side: tick each guest's own client ticker so block-entity
+     *  animations run (e.g. a scaled chest's lid). */
+    public static void clientTick(Level level, BlockPos pos, BlockState state, MicroHostBlockEntity be) {
+        for (MicroEntry e : List.copyOf(be.entries)) {
+            if (!(e.state.getBlock() instanceof EntityBlock eb)) continue;
+            BlockEntity guest = be.guestFor(e);
+            if (guest == null) continue;
+            BlockEntityTicker<BlockEntity> ticker = getTickerFor(eb, level, e, guest);
+            if (ticker != null) {
+                try {
+                    ticker.tick(level, pos, e.state, guest);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    /** Forward a block event (e.g. chest lid open, id 1) to the guest entities so
+     *  their animation triggers. See MixinServerLevelBlockEvent for delivery. */
+    public boolean triggerGuestEvent(int id, int param) {
+        boolean handled = false;
+        for (MicroEntry e : entries) {
+            BlockEntity g = guestFor(e);
+            if (g != null && g.triggerEvent(id, param)) handled = true;
+        }
+        return handled;
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static BlockEntityTicker<BlockEntity> getTickerFor(EntityBlock eb, Level level,
                                                                MicroEntry e, BlockEntity guest) {
@@ -412,6 +453,40 @@ public class MicroHostBlockEntity extends BlockEntity {
      * structure is taller/wider than the eight micro units of one cell.
      */
     private void growEntry(ServerLevel server, MicroEntry e, RandomSource random) {
+        captureGrow(server, e, () -> e.state.randomTick(server, worldPosition, random));
+    }
+
+    /** The entry a bonemeal click should affect (stashed at click time, else the
+     *  first bonemealable entry for the dispenser path). */
+    public transient MicroEntry pendingBonemeal;
+
+    public MicroEntry bonemealTarget() {
+        if (pendingBonemeal != null && entries.contains(pendingBonemeal)
+                && pendingBonemeal.state.getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock) {
+            return pendingBonemeal;
+        }
+        for (MicroEntry e : entries) {
+            if (e.state.getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock) return e;
+        }
+        return null;
+    }
+
+    /** Bonemeal a scaled crop/sapling: growers rebuild at scale (capture), crops
+     *  advance in place through the sink — same split as random-tick growth. */
+    public void bonemealEntry(ServerLevel server, MicroEntry e, RandomSource random) {
+        net.minecraft.world.level.block.BonemealableBlock bmb =
+                (net.minecraft.world.level.block.BonemealableBlock) e.state.getBlock();
+        Runnable action = () -> bmb.performBonemeal(server, random, worldPosition, e.state);
+        if (gulliverblocks.common.GrowthCapture.isGrower(e.state)) {
+            captureGrow(server, e, action);
+        } else {
+            EntryWriteGuard.run(server, worldPosition, sinkFor(e), action);
+        }
+    }
+
+    /** Run a grow/bonemeal action under capture and rebuild whatever it grew at
+     *  this entry's 1/8 scale. */
+    private void captureGrow(ServerLevel server, MicroEntry e, Runnable growAction) {
         final int sz = e.size;
         final int gx = worldPosition.getX() * ScaleMath.GRID + e.x;
         final int gy = worldPosition.getY() * ScaleMath.GRID + e.y;
@@ -419,8 +494,7 @@ public class MicroHostBlockEntity extends BlockEntity {
         EntryWriteGuard.CaptureEnv env = (rx, ry, rz) ->
                 scaledLookup(server, gx + rx * sz, gy + ry * sz, gz + rz * sz, sz);
         java.util.Map<BlockPos, BlockState> writes = EntryWriteGuard.runCapturing(
-                server, worldPosition, env,
-                () -> e.state.randomTick(server, worldPosition, random));
+                server, worldPosition, env, growAction);
         if (writes.isEmpty()) return;
 
         boolean anySolid = false;
@@ -470,8 +544,41 @@ public class MicroHostBlockEntity extends BlockEntity {
     /** Place one scaled block as a micro entry at global-micro (mx,my,mz),
      *  creating a host cell if the target cell has none. Skips silently when the
      *  cell is blocked by a real block or the micro slot is already occupied. */
-    private static void placeMicroScaled(ServerLevel server, int mx, int my, int mz,
-                                         int size, BlockState state) {
+    /** Remove the entry occupying the global-micro cell (mx,my,mz) of any host,
+     *  without dropping it — for tearing down the paired half of a scaled door/bed. */
+    public static void removeMicroAt(Level level, int mx, int my, int mz, int size) {
+        BlockPos cell = new BlockPos(Math.floorDiv(mx, ScaleMath.GRID),
+                Math.floorDiv(my, ScaleMath.GRID), Math.floorDiv(mz, ScaleMath.GRID));
+        MicroHostBlockEntity h = MicroHostBlock.host(level, cell);
+        if (h == null) return;
+        double u = 1.0 / ScaleMath.GRID;
+        Vec3 center = new Vec3(
+                (Math.floorMod(mx, ScaleMath.GRID) + size / 2.0) * u,
+                (Math.floorMod(my, ScaleMath.GRID) + size / 2.0) * u,
+                (Math.floorMod(mz, ScaleMath.GRID) + size / 2.0) * u);
+        MicroEntry hit = h.entryAt(center);
+        if (hit != null) {
+            h.removeEntry(hit, false);
+            if (h.isEmpty()) level.removeBlock(cell, false);
+        }
+    }
+
+    /** Whether a scaled entry could be placed at the global-micro cell (mx,my,mz):
+     *  an existing host has the slot free, or the world cell is air/replaceable. */
+    public static boolean canPlaceMicroScaled(Level level, int mx, int my, int mz, int size) {
+        BlockPos cell = new BlockPos(Math.floorDiv(mx, ScaleMath.GRID),
+                Math.floorDiv(my, ScaleMath.GRID), Math.floorDiv(mz, ScaleMath.GRID));
+        MicroHostBlockEntity h = MicroHostBlock.host(level, cell);
+        if (h != null) {
+            return h.canPlace(Math.floorMod(mx, ScaleMath.GRID), Math.floorMod(my, ScaleMath.GRID),
+                    Math.floorMod(mz, ScaleMath.GRID), size);
+        }
+        BlockState cs = level.getBlockState(cell);
+        return cs.isAir() || cs.canBeReplaced();
+    }
+
+    public static void placeMicroScaled(ServerLevel server, int mx, int my, int mz,
+                                        int size, BlockState state) {
         BlockPos cell = new BlockPos(Math.floorDiv(mx, ScaleMath.GRID),
                 Math.floorDiv(my, ScaleMath.GRID), Math.floorDiv(mz, ScaleMath.GRID));
         int lx = Math.floorMod(mx, ScaleMath.GRID);

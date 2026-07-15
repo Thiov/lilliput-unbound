@@ -72,9 +72,16 @@ public final class MicroEntry {
                 x * u, y * u, z * u, true);
     }
 
-    public VoxelShape collisionShape(BlockGetter level, BlockPos pos) {
+    /**
+     * Collision shape, threading the vanilla CollisionContext through so
+     * context-sensitive blocks (snow layers, carpets, scaffolding, and a
+     * shrunk Gulliver player's own collision mixins) compute against the real
+     * querying entity instead of an empty context.
+     */
+    public VoxelShape collisionShape(BlockGetter level, BlockPos pos,
+                                     net.minecraft.world.phys.shapes.CollisionContext ctx) {
         double u = 1.0 / ScaleMath.GRID;
-        return ShapeUtil.scaleTranslate(state.getCollisionShape(level, pos), scale(),
+        return ShapeUtil.scaleTranslate(state.getCollisionShape(level, pos, ctx), scale(),
                 x * u, y * u, z * u, true);
     }
 

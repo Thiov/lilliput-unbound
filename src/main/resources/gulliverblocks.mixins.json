@@ -8,10 +8,12 @@
     "MixinContainerStillValid",
     "MixinLevelGetBlockRedirect",
     "MixinLevelSetBlockRedirect",
+    "MixinServerLevelBlockEvent",
     "MixinServerLevelTickDispatch"
   ],
   "client": [
     "client.MixinItemModels",
+    "client.MixinClientLevelParticles",
     "client.MixinLevelRendererDestruction"
   ],
   "injectors": {

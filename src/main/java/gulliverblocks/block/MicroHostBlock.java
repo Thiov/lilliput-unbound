@@ -48,7 +48,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * from ANY mod keeps its shape, signal, tick behavior, drops and menus
  * at 1/8, 1/4 or 1/2 scale.
  */
-public class MicroHostBlock extends Block implements EntityBlock {
+public class MicroHostBlock extends Block
+        implements EntityBlock, net.minecraft.world.level.block.BonemealableBlock {
 
     public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
     public static final MapCodec<MicroHostBlock> CODEC = simpleCodec(MicroHostBlock::new);
@@ -82,10 +83,11 @@ public class MicroHostBlock extends Block implements EntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
                                                                   BlockEntityType<T> type) {
-        if (level.isClientSide()) return null;
-        return type == gulliverblocks.init.GBBlockEntities.MICRO_HOST
-                ? (lvl, pos, st, be) -> MicroHostBlockEntity.serverTick(lvl, pos, st, (MicroHostBlockEntity) be)
-                : null;
+        if (type != gulliverblocks.init.GBBlockEntities.MICRO_HOST) return null;
+        // client ticker too, so guest block entities animate (a scaled chest lid)
+        return level.isClientSide()
+                ? (lvl, pos, st, be) -> MicroHostBlockEntity.clientTick(lvl, pos, st, (MicroHostBlockEntity) be)
+                : (lvl, pos, st, be) -> MicroHostBlockEntity.serverTick(lvl, pos, st, (MicroHostBlockEntity) be);
     }
 
     // ------------------------------------------------------------ shapes
@@ -104,7 +106,7 @@ public class MicroHostBlock extends Block implements EntityBlock {
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
                                         CollisionContext context) {
         MicroHostBlockEntity be = host(level, pos);
-        return be == null ? Shapes.empty() : be.collisionShape();
+        return be == null ? Shapes.empty() : be.collisionShape(context);
     }
 
     @Override
@@ -185,6 +187,12 @@ public class MicroHostBlock extends Block implements EntityBlock {
                 || stack.getItem() instanceof ScaledBlockItem) {
             return InteractionResult.PASS; // our items handle hosts themselves
         }
+        if (stack.getItem() instanceof net.minecraft.world.item.BoneMealItem) {
+            // remember which entry the crosshair is on, then let vanilla
+            // BoneMealItem.useOn drive our BonemealableBlock methods (+ particles).
+            be.pendingBonemeal = entryFromHit(be, pos, hit);
+            return InteractionResult.PASS;
+        }
         MicroEntry e = entryFromHit(be, pos, hit);
         if (e == null) return InteractionResult.PASS;
         InteractionResult[] result = {InteractionResult.PASS};
@@ -199,6 +207,34 @@ public class MicroHostBlock extends Block implements EntityBlock {
         MicroEntry e = be.entryAt(inward.subtract(pos.getX(), pos.getY(), pos.getZ()));
         if (e == null && !be.entries.isEmpty()) e = be.entries.get(0);
         return e;
+    }
+
+    // ------------------------------------------------------------ bonemeal
+
+    @Override
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
+        MicroHostBlockEntity be = host(level, pos);
+        if (be == null) return false;
+        MicroEntry e = be.bonemealTarget();
+        return e != null && e.state.getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock bmb
+                && bmb.isValidBonemealTarget(level, pos, e.state);
+    }
+
+    @Override
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
+        MicroHostBlockEntity be = host(level, pos);
+        if (be == null) return false;
+        MicroEntry e = be.bonemealTarget();
+        return e != null && e.state.getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock bmb
+                && bmb.isBonemealSuccess(level, random, pos, e.state);
+    }
+
+    @Override
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+        MicroHostBlockEntity be = host(level, pos);
+        if (be == null) return;
+        MicroEntry e = be.bonemealTarget();
+        if (e != null) be.bonemealEntry(level, e, random);
     }
 
     // ------------------------------------------------------------ redstone
@@ -257,6 +293,25 @@ public class MicroHostBlock extends Block implements EntityBlock {
         if (be != null) be.forwardRandomTick(level, random);
     }
 
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        // forward each entry's ambient client particles (torch smoke, furnace
+        // glow, redstone dust...), remapped into its scaled sub-cell.
+        MicroHostBlockEntity be = host(level, pos);
+        if (be == null) return;
+        double u = 1.0 / ScaleMath.GRID;
+        for (MicroEntry e : List.copyOf(be.entries)) {
+            gulliverblocks.common.ParticleRemap.run(pos, e.x * u, e.y * u, e.z * u, e.size * u,
+                    () -> e.state.getBlock().animateTick(e.state, level, pos, random));
+        }
+    }
+
+    @Override
+    public boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        MicroHostBlockEntity be = host(level, pos);
+        return be != null && be.triggerGuestEvent(id, param);
+    }
+
     // ------------------------------------------------------------ inside effects
 
     @Override
@@ -285,7 +340,9 @@ public class MicroHostBlock extends Block implements EntityBlock {
         BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (be instanceof MicroHostBlockEntity host) {
             for (MicroEntry e : host.entries) {
-                drops.add(ScaledBlockItem.of(e.state.getBlock(), e.step()));
+                if (!gulliverblocks.common.DoubleBlocks.isSecondaryHalf(e.state)) {
+                    drops.add(ScaledBlockItem.of(e.state.getBlock(), e.step()));
+                }
             }
         }
         return drops;

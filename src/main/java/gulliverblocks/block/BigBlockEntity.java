@@ -153,22 +153,35 @@ public class BigBlockEntity extends BlockEntity {
     public void forwardRandomTick(net.minecraft.server.level.ServerLevel server,
                                   net.minecraft.util.RandomSource random) {
         if (!isMaster() || !contained.isRandomlyTicking()) return;
+        grow(server, random, () -> contained.randomTick(server, worldPosition, random));
+    }
+
+    /** Bonemeal the contained crop/sapling (growers rebuild at scale, crops
+     *  advance in place) — same split as {@link #forwardRandomTick}. */
+    public void bonemeal(net.minecraft.server.level.ServerLevel server,
+                         net.minecraft.util.RandomSource random) {
+        if (!isMaster()) return;
+        grow(server, random, () -> ((net.minecraft.world.level.block.BonemealableBlock)
+                contained.getBlock()).performBonemeal(server, random, worldPosition, contained));
+    }
+
+    private void grow(net.minecraft.server.level.ServerLevel server,
+                      net.minecraft.util.RandomSource random, Runnable action) {
         if (gulliverblocks.common.GrowthCapture.isGrower(contained)) {
-            growContained(server, random);
+            growContained(server, random, action);
         } else {
-            EntryWriteGuard.run(server, worldPosition, sink(),
-                    () -> contained.randomTick(server, worldPosition, random));
+            EntryWriteGuard.run(server, worldPosition, sink(), action);
         }
     }
 
     private void growContained(net.minecraft.server.level.ServerLevel server,
-                               net.minecraft.util.RandomSource random) {
+                               net.minecraft.util.RandomSource random, Runnable action) {
         final int n = edgeCells();
         final BlockPos pm = worldPosition;
         EntryWriteGuard.CaptureEnv env = (rx, ry, rz) ->
                 bigScaledLookup(server, pm.offset(rx * n, ry * n, rz * n));
         java.util.Map<BlockPos, BlockState> writes = EntryWriteGuard.runCapturing(
-                server, pm, env, () -> contained.randomTick(server, pm, random));
+                server, pm, env, action);
         if (writes.isEmpty()) return;
 
         long cells = 0;
@@ -203,6 +216,27 @@ public class BigBlockEntity extends BlockEntity {
         if (be == null) return null;
         BigBlockEntity m = be.master();
         return m != null && m.getBlockPos().equals(pos) ? m.contained : null;
+    }
+
+    /** Client-side: tick the master guest's own client ticker so its block-entity
+     *  animation runs (e.g. a scaled chest's lid). */
+    public static void clientTick(Level level, BlockPos pos, BlockState state, BigBlockEntity be) {
+        if (!be.isMaster() || !(be.contained.getBlock() instanceof EntityBlock eb)) return;
+        BlockEntity guest = be.getGuest();
+        if (guest == null) return;
+        BlockEntityTicker<BlockEntity> ticker = tickerFor(eb, level, be, guest);
+        if (ticker != null) {
+            try {
+                ticker.tick(level, pos, be.contained, guest);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** Forward a block event (chest lid open, etc.) to the master's guest entity. */
+    public boolean triggerGuestEvent(int id, int param) {
+        BlockEntity g = getGuest();
+        return g != null && g.triggerEvent(id, param);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

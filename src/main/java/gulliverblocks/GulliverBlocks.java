@@ -1,6 +1,7 @@
 package gulliverblocks;
 
 import gulliverblocks.common.BreakHandler;
+import gulliverblocks.common.WandInteraction;
 import gulliverblocks.init.GBBlockEntities;
 import gulliverblocks.init.GBBlocks;
 import gulliverblocks.init.GBCreativeTab;
@@ -31,6 +32,7 @@ public class GulliverBlocks implements ModInitializer {
         GBParticles.init();
         GBCreativeTab.init();
         BreakHandler.register();
+        WandInteraction.register();
         if (FabricLoader.getInstance().isModLoaded("gulliver")) {
             LOGGER.info("Gulliver detected — player-size break speed and relative sound "
                     + "pitch compose with scaled blocks automatically. Enjoy both sides of scale.");

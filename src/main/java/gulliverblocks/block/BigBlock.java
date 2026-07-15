@@ -44,7 +44,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * collide exactly like they look. Breaking any cell fells the whole
  * structure (once), harder proportionally to its size.
  */
-public class BigBlock extends Block implements EntityBlock {
+public class BigBlock extends Block
+        implements EntityBlock, net.minecraft.world.level.block.BonemealableBlock {
 
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty LIGHT =
             MicroHostBlock.LIGHT;
@@ -148,10 +149,16 @@ public class BigBlock extends Block implements EntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
                                                                   BlockEntityType<T> type) {
-        if (level.isClientSide()) return null;
-        return type == gulliverblocks.init.GBBlockEntities.BIG_BLOCK
-                ? (lvl, pos, st, be) -> BigBlockEntity.serverTick(lvl, pos, st, (BigBlockEntity) be)
-                : null;
+        if (type != gulliverblocks.init.GBBlockEntities.BIG_BLOCK) return null;
+        return level.isClientSide()
+                ? (lvl, pos, st, be) -> BigBlockEntity.clientTick(lvl, pos, st, (BigBlockEntity) be)
+                : (lvl, pos, st, be) -> BigBlockEntity.serverTick(lvl, pos, st, (BigBlockEntity) be);
+    }
+
+    @Override
+    public boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        BigBlockEntity m = master(level, pos);
+        return m != null && m.triggerGuestEvent(id, param);
     }
 
     // ------------------------------------------------------------ shapes
@@ -162,10 +169,12 @@ public class BigBlock extends Block implements EntityBlock {
      * slice of the giant shape that falls inside it (else entities drop through
      * every non-master cell). Clipped to the unit cell.
      */
-    private VoxelShape collisionFor(BlockGetter level, BlockPos pos) {
+    private VoxelShape collisionFor(BlockGetter level, BlockPos pos, CollisionContext ctx) {
         BigBlockEntity be = cell(level, pos);
         if (be == null) return Shapes.block();
-        VoxelShape base = be.getContained().getCollisionShape(level, be.masterPos());
+        // thread the query context so context-sensitive contained blocks (and a
+        // shrunk player's collision mixins) see the real querying entity.
+        VoxelShape base = be.getContained().getCollisionShape(level, be.masterPos(), ctx);
         if (base == Shapes.block() || base.isEmpty()) {
             return base; // fast path: full cube (or none) fills this cell exactly
         }
@@ -187,7 +196,7 @@ public class BigBlock extends Block implements EntityBlock {
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
                                         CollisionContext context) {
-        return collisionFor(level, pos);
+        return collisionFor(level, pos, context);
     }
 
     @Override
@@ -280,6 +289,36 @@ public class BigBlock extends Block implements EntityBlock {
         return be == null ? 0 : be.getContained().getDirectSignal(level, pos, dir);
     }
 
+    // ------------------------------------------------------------ bonemeal
+
+    private static BigBlockEntity master(BlockGetter level, BlockPos pos) {
+        BigBlockEntity be = cell(level, pos);
+        return be != null ? be.master() : null;
+    }
+
+    @Override
+    public boolean isValidBonemealTarget(net.minecraft.world.level.LevelReader level, BlockPos pos,
+                                         BlockState state) {
+        BigBlockEntity m = master(level, pos);
+        return m != null && m.getContained().getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock bmb
+                && bmb.isValidBonemealTarget(level, m.getBlockPos(), m.getContained());
+    }
+
+    @Override
+    public boolean isBonemealSuccess(Level level, net.minecraft.util.RandomSource random, BlockPos pos,
+                                     BlockState state) {
+        BigBlockEntity m = master(level, pos);
+        return m != null && m.getContained().getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock bmb
+                && bmb.isBonemealSuccess(level, random, m.getBlockPos(), m.getContained());
+    }
+
+    @Override
+    public void performBonemeal(net.minecraft.server.level.ServerLevel level,
+                                net.minecraft.util.RandomSource random, BlockPos pos, BlockState state) {
+        BigBlockEntity m = master(level, pos);
+        if (m != null) m.bonemeal(level, random);
+    }
+
     // ------------------------------------------------------------ ticks
 
     @Override
@@ -296,13 +335,25 @@ public class BigBlock extends Block implements EntityBlock {
         }
     }
 
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos,
+                            net.minecraft.util.RandomSource random) {
+        // master forwards the contained block's ambient particles, spread over
+        // the whole structure (each cell is a candidate; master-only avoids n^3).
+        BigBlockEntity be = cell(level, pos);
+        if (be == null || !be.isMaster()) return;
+        gulliverblocks.common.ParticleRemap.run(pos, 0, 0, 0, be.edgeCells(),
+                () -> be.contained.getBlock().animateTick(be.contained, level, pos, random));
+    }
+
     // ------------------------------------------------------------ drops & removal
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         List<ItemStack> drops = new ArrayList<>();
         BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
-        if (be instanceof BigBlockEntity big && big.isMaster()) {
+        if (be instanceof BigBlockEntity big && big.isMaster()
+                && !gulliverblocks.common.DoubleBlocks.isSecondaryHalf(big.contained)) {
             drops.add(ScaledBlockItem.of(big.contained.getBlock(), big.step));
         }
         return drops;

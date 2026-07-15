@@ -128,7 +128,18 @@ public class ScaledBlockItem extends Item {
             FluidState fluid = block.defaultBlockState().getFluidState();
             byte[] target = fluid.is(FluidTags.LAVA) ? host.lava
                     : fluid.is(FluidTags.WATER) ? host.water : null;
-            if (target == null) return false; // only water/lava at micro scale
+            if (target == null) {
+                // sub-block micro fluid can only model water/lava (Minecraft reads
+                // fluid from a real per-block FluidState, which a sub-cell can't be).
+                // Any other fluid — including modded — works at 1x and larger, where
+                // it is placed as real source blocks with full native behaviour.
+                Player p = context.getPlayer();
+                if (p != null) {
+                    p.sendOverlayMessage(Component.translatable("gulliverblocks.fluid.micro_only")
+                            .withStyle(ChatFormatting.RED));
+                }
+                return false;
+            }
             // every voxel must be free of BOTH fluids — a voxel holds at most
             // one fluid (it is 1/512 of a block of exactly one kind); allowing
             // water+lava in the same voxel breaks conservation and z-fights.
@@ -149,8 +160,24 @@ public class ScaledBlockItem extends Item {
             host.markUpdated();
         } else {
             BlockState placeState = stateForPlacement(context, block);
+            // two-part blocks (doors/beds/tall plants): compute the other half and
+            // pre-check its slot BEFORE placing, so we never leave a lone half or
+            // consume the item when the second half doesn't fit.
+            gulliverblocks.common.DoubleBlocks.Secondary sec =
+                    gulliverblocks.common.DoubleBlocks.secondaryHalf(placeState);
+            int sx = 0, sy = 0, sz = 0;
+            if (sec != null) {
+                Direction d = sec.dir();
+                sx = cell.getX() * ScaleMath.GRID + mx + d.getStepX() * size;
+                sy = cell.getY() * ScaleMath.GRID + my + d.getStepY() * size;
+                sz = cell.getZ() * ScaleMath.GRID + mz + d.getStepZ() * size;
+                if (!MicroHostBlockEntity.canPlaceMicroScaled(level, sx, sy, sz, size)) return false;
+            }
             host.addEntry(mx, my, mz, size, placeState, null);
             playScaledSound(level, cell, placeState, size / 8.0F);
+            if (sec != null && level instanceof net.minecraft.server.level.ServerLevel server) {
+                MicroHostBlockEntity.placeMicroScaled(server, sx, sy, sz, size, sec.state());
+            }
         }
         return true;
     }
@@ -186,10 +213,17 @@ public class ScaledBlockItem extends Item {
             return true;
         }
 
-        if (!BigBlock.canPlaceStructure(level, min, step)) return false;
-        if (level.isClientSide()) return true;
         BlockState placeState = stateForPlacement(context, block);
+        // two-part blocks (doors, beds, tall plants) place BOTH halves as their
+        // own scaled structures so they don't come out "cut in half".
+        gulliverblocks.common.DoubleBlocks.Secondary sec =
+                gulliverblocks.common.DoubleBlocks.secondaryHalf(placeState);
+        BlockPos secMin = sec != null ? min.relative(sec.dir(), n) : null;
+        if (!BigBlock.canPlaceStructure(level, min, step)) return false;
+        if (secMin != null && !BigBlock.canPlaceStructure(level, secMin, step)) return false;
+        if (level.isClientSide()) return true;
         BigBlock.placeStructure(level, min, placeState, step, null);
+        if (sec != null) BigBlock.placeStructure(level, secMin, sec.state(), step, null);
         playScaledSound(level, min, placeState, ScaleMath.scaleOf(step));
         return true;
     }
