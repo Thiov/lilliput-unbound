@@ -240,9 +240,11 @@ public class ScaledBlockItem extends Item {
     }
 
     public static void playScaledSound(Level level, BlockPos pos, BlockState state, float scale) {
+        // Play the RAW place sound; MixinClientLevelSound scales it once by the
+        // scaled block now present at pos (pre-scaling here would double it).
         SoundType sound = state.getSoundType();
         level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS,
-                (sound.getVolume() + 1.0F) / 2.0F * ScaleMath.volumeFor(scale),
-                sound.getPitch() * ScaleMath.pitchFor(scale));
+                (sound.getVolume() + 1.0F) / 2.0F,
+                sound.getPitch());
     }
 }

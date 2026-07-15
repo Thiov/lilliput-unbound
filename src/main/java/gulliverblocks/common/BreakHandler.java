@@ -124,10 +124,12 @@ public final class BreakHandler {
      */
     public static void breakEffects(Level level, BlockPos pos, BlockState state,
                                     AABB bounds, float scale) {
+        // Play the RAW break sound; MixinClientLevelSound scales pitch+range by
+        // the block still present at pos (scaling here too would double it).
         SoundType sound = state.getSoundType();
         level.playSound(null, pos, sound.getBreakSound(), SoundSource.BLOCKS,
-                (sound.getVolume() + 1.0F) / 2.0F * ScaleMath.volumeFor(scale),
-                sound.getPitch() * 0.8F * ScaleMath.pitchFor(scale));
+                (sound.getVolume() + 1.0F) / 2.0F,
+                sound.getPitch() * 0.8F);
         if (level instanceof ServerLevel server) {
             float sizeMul = Mth.clamp(scale, 0.4F, 5.0F);
             int count = Mth.clamp(Math.round(24.0F * scale), 6, 100);

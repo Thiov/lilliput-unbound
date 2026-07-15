@@ -122,8 +122,18 @@ public class MicroHostRenderer
             state.waterTint = BiomeColors.getAverageWaterColor(
                     RenderUtil.movingBlock(pos, be.getBlockState(), biome, cardinal, lightEngine),
                     pos) | 0xFF000000;
-            collectFluid(be.water, false, state.fluidVoxels);
-            collectFluid(be.lava, true, state.fluidVoxels);
+            // when the eye is inside a fluid voxel of this host, force that voxel's
+            // faces on (interior faces are otherwise culled) so there's a water
+            // shell around the camera instead of empty space.
+            int cx = -1, cy = -1, cz = -1;
+            double clx = (cameraPos.x - pos.getX()) * ScaleMath.GRID;
+            double cly = (cameraPos.y - pos.getY()) * ScaleMath.GRID;
+            double clz = (cameraPos.z - pos.getZ()) * ScaleMath.GRID;
+            if (clx >= 0 && clx < 8 && cly >= 0 && cly < 8 && clz >= 0 && clz < 8) {
+                cx = (int) clx; cy = (int) cly; cz = (int) clz;
+            }
+            collectFluid(be.water, false, state.fluidVoxels, cx, cy, cz);
+            collectFluid(be.lava, true, state.fluidVoxels, cx, cy, cz);
         }
     }
 
@@ -133,7 +143,11 @@ public class MicroHostRenderer
      * cells, and only the faces exposed to non-fluid so a pool draws as a
      * surface, not a mille-feuille of quads.
      */
-    private static void collectFluid(byte[] fluid, boolean lava, List<FluidVoxel> out) {
+    private static final int F_ALL = RenderUtil.F_UP | RenderUtil.F_DOWN | RenderUtil.F_NORTH
+            | RenderUtil.F_SOUTH | RenderUtil.F_WEST | RenderUtil.F_EAST;
+
+    private static void collectFluid(byte[] fluid, boolean lava, List<FluidVoxel> out,
+                                     int camX, int camY, int camZ) {
         for (int y = 0; y < 8; y++) {
             for (int z = 0; z < 8; z++) {
                 for (int x = 0; x < 8; x++) {
@@ -150,6 +164,8 @@ public class MicroHostRenderer
                     if (!(x < 7 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x + 1, y, z)) > 0)) faces |= RenderUtil.F_EAST;
                     if (!(z > 0 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x, y, z - 1)) > 0)) faces |= RenderUtil.F_NORTH;
                     if (!(z < 7 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x, y, z + 1)) > 0)) faces |= RenderUtil.F_SOUTH;
+                    // eye submerged in this voxel: draw its full shell so you see water
+                    if (x == camX && y == camY && z == camZ) faces = F_ALL;
                     if (faces != 0) out.add(new FluidVoxel(x, y, z, top, lava, !still, faces));
                 }
             }

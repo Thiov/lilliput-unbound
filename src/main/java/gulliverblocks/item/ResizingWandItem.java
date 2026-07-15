@@ -10,6 +10,8 @@ import gulliverblocks.init.GBBlocks;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -120,6 +122,9 @@ public class ResizingWandItem extends Item {
     // ------------------------------------------------------------ vanilla blocks (scale 1)
 
     private boolean shrinkVanilla(Level level, BlockPos pos, BlockState state, Player player) {
+        if (gulliverblocks.common.DoubleBlocks.pairDirection(state) != null) {
+            return shrinkDoubleBlock(level, pos, state, player);
+        }
         CompoundTag guestNbt = captureBlockEntity(level, pos);
         // SKIP_BLOCK_ENTITY_SIDEEFFECTS: the old block entity's contents are
         // already captured into guestNbt; without this flag vanilla's
@@ -135,7 +140,135 @@ public class ResizingWandItem extends Item {
         return true;
     }
 
+    /**
+     * Shrink a REAL two-part block (door/bed/tall plant) to ½× — both halves
+     * become stacked scaled entries in one host so it never comes out half.
+     */
+    private boolean shrinkDoubleBlock(Level level, BlockPos pos, BlockState state, Player player) {
+        BlockPos basePos = gulliverblocks.common.DoubleBlocks.isSecondaryHalf(state)
+                ? pos.relative(gulliverblocks.common.DoubleBlocks.pairDirection(state)) : pos;
+        BlockState baseState = basePos.equals(pos) ? state : level.getBlockState(basePos);
+        gulliverblocks.common.DoubleBlocks.Secondary sec =
+                gulliverblocks.common.DoubleBlocks.secondaryHalf(baseState);
+        if (sec == null) return false;
+        if (level.isClientSide()) return true;
+        Direction d = sec.dir();
+        BlockPos secPos = basePos.relative(d);
+        // clear both real blocks without spilling BE contents (doors/beds have none)
+        level.setBlock(secPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+        level.setBlock(basePos, GBBlocks.MICRO_HOST.defaultBlockState(),
+                Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+        MicroHostBlockEntity host = MicroHostBlock.host(level, basePos);
+        if (host == null) return false;
+        int size = 4; // ½×
+        int[] bo = pairBaseOffset(d, size);
+        host.addEntry(bo[0], bo[1], bo[2], size, baseState, null);
+        if (level instanceof ServerLevel server) {
+            MicroHostBlockEntity.placeMicroScaled(server,
+                    basePos.getX() * 8 + bo[0] + d.getStepX() * size,
+                    basePos.getY() * 8 + bo[1] + d.getStepY() * size,
+                    basePos.getZ() * 8 + bo[2] + d.getStepZ() * size, size, sec.state());
+        }
+        chime(level, basePos, player, false);
+        feedback(player, "gulliverblocks.wand.shrunk", baseState.getBlock().getName(), "½×");
+        return true;
+    }
+
+    /** Floor-resting, centered base-half offset for a double-block pair of the
+     *  given size (vertical doors sit on the floor; horizontal beds are centered
+     *  along their shared axis) — keeps both halves inside one host cell. */
+    private static int[] pairBaseOffset(Direction d, int size) {
+        int perp = (8 - size) / 2;
+        int dirStart = (8 - 2 * size) / 2;
+        int bx = d.getStepX() != 0 ? (d.getStepX() > 0 ? dirStart : dirStart + size) : perp;
+        int bz = d.getStepZ() != 0 ? (d.getStepZ() > 0 ? dirStart : dirStart + size) : perp;
+        return new int[]{bx, 0, bz};
+    }
+
+    /** The paired half-entry in the same host, or null. */
+    private static MicroEntry findPaired(MicroHostBlockEntity host, MicroEntry e, Direction pairDir) {
+        int px = e.x + pairDir.getStepX() * e.size;
+        int py = e.y + pairDir.getStepY() * e.size;
+        int pz = e.z + pairDir.getStepZ() * e.size;
+        for (MicroEntry o : host.entries) {
+            if (o != e && o.x == px && o.y == py && o.z == pz && o.size == e.size) return o;
+        }
+        return null;
+    }
+
+    /** Resize both halves of a scaled double-block together (same host). */
+    private boolean resizeDoublePair(Level level, BlockPos pos, MicroHostBlockEntity host,
+                                     MicroEntry e, MicroEntry paired, int newSize, Player player) {
+        boolean grow = newSize > e.size; // capture BEFORE mutating e.size (e aliases baseE/secE)
+        MicroEntry baseE = gulliverblocks.common.DoubleBlocks.isSecondaryHalf(e.state) ? paired : e;
+        MicroEntry secE = baseE == e ? paired : e;
+        Direction d = gulliverblocks.common.DoubleBlocks.secondaryHalf(baseE.state).dir();
+        int[] bo = pairBaseOffset(d, newSize);
+        baseE.x = (byte) bo[0]; baseE.y = (byte) bo[1]; baseE.z = (byte) bo[2]; baseE.size = (byte) newSize;
+        secE.x = (byte) (bo[0] + d.getStepX() * newSize);
+        secE.y = (byte) (bo[1] + d.getStepY() * newSize);
+        secE.z = (byte) (bo[2] + d.getStepZ() * newSize);
+        secE.size = (byte) newSize;
+        host.markUpdated();
+        chime(level, pos, player, grow);
+        feedback(player, grow ? "gulliverblocks.wand.grown" : "gulliverblocks.wand.shrunk",
+                baseE.state.getBlock().getName(), ScaleMath.fractionName(baseE.step()));
+        return true;
+    }
+
+    /** Grow a ½× scaled double-block back to two real full-size blocks. */
+    private boolean growPairToReal(Level level, BlockPos pos, MicroHostBlockEntity host,
+                                   MicroEntry e, MicroEntry paired, Player player) {
+        if (host.entries.size() > 2 || host.hasFluid()) return fail(player, "gulliverblocks.wand.no_room");
+        MicroEntry baseE = gulliverblocks.common.DoubleBlocks.isSecondaryHalf(e.state) ? paired : e;
+        BlockState baseState = baseE.state;
+        gulliverblocks.common.DoubleBlocks.Secondary sec =
+                gulliverblocks.common.DoubleBlocks.secondaryHalf(baseState);
+        if (sec == null) return false;
+        BlockPos secPos = pos.relative(sec.dir());
+        BlockState occ = level.getBlockState(secPos);
+        if (!occ.isAir() && !occ.canBeReplaced()) return fail(player, "gulliverblocks.wand.no_room");
+        host.entries.clear();
+        level.setBlock(pos, baseState, 3);
+        level.setBlock(secPos, sec.state(), 3);
+        chime(level, pos, player, true);
+        feedback(player, "gulliverblocks.wand.grown", baseState.getBlock().getName(), "1×");
+        return true;
+    }
+
+    /** Grow a REAL two-part block to 2× — both halves become adjacent 2× structures. */
+    private boolean growDoubleBlock(Level level, BlockPos pos, BlockState state, Player player) {
+        BlockPos basePos = gulliverblocks.common.DoubleBlocks.isSecondaryHalf(state)
+                ? pos.relative(gulliverblocks.common.DoubleBlocks.pairDirection(state)) : pos;
+        BlockState baseState = basePos.equals(pos) ? state : level.getBlockState(basePos);
+        gulliverblocks.common.DoubleBlocks.Secondary sec =
+                gulliverblocks.common.DoubleBlocks.secondaryHalf(baseState);
+        if (sec == null) return false;
+        Direction d = sec.dir();
+        BlockPos secPos = basePos.relative(d);
+        BlockPos secMin = basePos.relative(d, 2); // 2x cells
+        if (level.isClientSide()) return true;
+        level.setBlock(secPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+        level.setBlock(basePos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+        if (!BigBlock.canPlaceStructure(level, basePos, 1) || !BigBlock.canPlaceStructure(level, secMin, 1)) {
+            level.setBlock(basePos, baseState, 3);
+            level.setBlock(secPos, sec.state(), 3);
+            return fail(player, "gulliverblocks.wand.no_room");
+        }
+        BigBlock.placeStructure(level, basePos, baseState, 1, null);
+        BigBlock.placeStructure(level, secMin, sec.state(), 1, null);
+        chime(level, basePos, player, true);
+        feedback(player, "gulliverblocks.wand.grown", baseState.getBlock().getName(), "2×");
+        return true;
+    }
+
     private boolean growVanilla(Level level, BlockPos pos, BlockState state, Player player) {
+        if (gulliverblocks.common.DoubleBlocks.pairDirection(state) != null) {
+            return growDoubleBlock(level, pos, state, player);
+        }
         CompoundTag guestNbt = captureBlockEntity(level, pos);
         BlockState captured = state;
         // clear via AIR with SKIP_BLOCK_ENTITY_SIDEEFFECTS so a captured
@@ -160,6 +293,12 @@ public class ResizingWandItem extends Item {
         if (e.size <= 1) {
             return fail(player, "gulliverblocks.wand.min_size");
         }
+        // two-part block: shrink both halves together so it stays whole
+        Direction pd = gulliverblocks.common.DoubleBlocks.pairDirection(e.state);
+        MicroEntry paired = pd != null ? findPaired(host, e, pd) : null;
+        if (paired != null) {
+            return resizeDoublePair(level, pos, host, e, paired, e.size / 2, player);
+        }
         int newSize = e.size / 2;
         int off = (e.size - newSize) / 2;
         e.x = (byte) clampOrigin(e.x + off, newSize);
@@ -176,6 +315,14 @@ public class ResizingWandItem extends Item {
     private boolean growEntry(Level level, BlockPos pos, MicroHostBlockEntity host,
                               MicroEntry e, Player player) {
         if (e.size >= 8) return false;
+        // two-part block: grow both halves together
+        Direction pd = gulliverblocks.common.DoubleBlocks.pairDirection(e.state);
+        MicroEntry paired = pd != null ? findPaired(host, e, pd) : null;
+        if (paired != null) {
+            return e.size >= 4
+                    ? growPairToReal(level, pos, host, e, paired, player)
+                    : resizeDoublePair(level, pos, host, e, paired, e.size * 2, player);
+        }
         if (e.size == 4) {
             // back to a real, full-size block
             if (host.entries.size() > 1 || host.hasFluid()) {

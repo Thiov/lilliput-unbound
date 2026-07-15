@@ -263,11 +263,26 @@ public class BigBlock extends Block
             return InteractionResult.PASS;
         }
         BlockPos masterPos = master.getBlockPos();
+        boolean tnt = master.contained.getBlock() instanceof net.minecraft.world.level.block.TntBlock;
+        if (tnt) pushTntContext(master);
         InteractionResult[] result = {InteractionResult.PASS};
-        EntryWriteGuard.run(level, masterPos, master.sink(), () ->
-                result[0] = master.contained.useItemOn(stack, level, player, hand,
-                        hit.withPosition(masterPos)));
+        try {
+            EntryWriteGuard.run(level, masterPos, master.sink(), () ->
+                    result[0] = master.contained.useItemOn(stack, level, player, hand,
+                            hit.withPosition(masterPos)));
+        } finally {
+            if (tnt) gulliverblocks.common.TntSpawnContext.clear();
+        }
         return result[0];
+    }
+
+    /** Carry the structure's foot-centre + scale to the primed-TNT spawn mixin
+     *  (feet at the structure bottom so the scaled render sits on the ground). */
+    private static void pushTntContext(BigBlockEntity master) {
+        int n = master.edgeCells();
+        BlockPos pm = master.getBlockPos();
+        gulliverblocks.common.TntSpawnContext.push(new net.minecraft.world.phys.Vec3(
+                pm.getX() + n / 2.0, pm.getY(), pm.getZ() + n / 2.0), master.scale());
     }
 
     // ------------------------------------------------------------ redstone

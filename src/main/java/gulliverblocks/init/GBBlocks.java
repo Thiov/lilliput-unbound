@@ -40,6 +40,18 @@ public final class GBBlocks {
                     .dynamicShape()
                     .pushReaction(PushReaction.BLOCK)
                     .sound(BIG_SOUND)
+                    // The collision full-block flag is cached with an empty world (BE
+                    // absent) so it defaults to TRUE, which would suffocate you and
+                    // black out the screen while walking through an OPEN big gate/door.
+                    // Delegate these LIVE predicates to the contained block instead.
+                    .isSuffocating((s, l, p) -> {
+                        gulliverblocks.block.BigBlockEntity be = BigBlock.cell(l, p);
+                        return be != null && be.getContained().isSuffocating(l, be.masterPos());
+                    })
+                    .isViewBlocking((s, l, p) -> {
+                        gulliverblocks.block.BigBlockEntity be = BigBlock.cell(l, p);
+                        return be != null && be.getContained().isViewBlocking(l, be.masterPos());
+                    })
                     .lightLevel(state -> state.getValue(BigBlock.LIGHT))));
 
     private static <T extends Block> T register(String name,

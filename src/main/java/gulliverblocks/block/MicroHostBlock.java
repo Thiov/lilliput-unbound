@@ -195,10 +195,27 @@ public class MicroHostBlock extends Block
         }
         MicroEntry e = entryFromHit(be, pos, hit);
         if (e == null) return InteractionResult.PASS;
+        boolean tnt = e.state.getBlock() instanceof net.minecraft.world.level.block.TntBlock;
+        if (tnt) pushTntContext(pos, e); // scale a flint&steel/fire-charge ignite
         InteractionResult[] result = {InteractionResult.PASS};
-        EntryWriteGuard.run(level, pos, be.sinkFor(e), () ->
-                result[0] = e.state.useItemOn(stack, level, player, hand, hit));
+        try {
+            EntryWriteGuard.run(level, pos, be.sinkFor(e), () ->
+                    result[0] = e.state.useItemOn(stack, level, player, hand, hit));
+        } finally {
+            if (tnt) gulliverblocks.common.TntSpawnContext.clear();
+        }
         return result[0];
+    }
+
+    /** Carry the entry's foot-centre + scale to the primed-TNT spawn mixin. The
+     *  primed entity's origin is its feet and the render scales up from there,
+     *  so Y is the entry's BOTTOM (it sits in its cell), X/Z centred. */
+    private static void pushTntContext(BlockPos pos, MicroEntry e) {
+        double u = 1.0 / ScaleMath.GRID;
+        gulliverblocks.common.TntSpawnContext.push(new Vec3(
+                pos.getX() + (e.x + e.size / 2.0) * u,
+                pos.getY() + e.y * u,
+                pos.getZ() + (e.z + e.size / 2.0) * u), e.scale());
     }
 
     private static MicroEntry entryFromHit(MicroHostBlockEntity be, BlockPos pos, BlockHitResult hit) {
@@ -272,10 +289,14 @@ public class MicroHostBlock extends Block
         MicroHostBlockEntity be = host(level, pos);
         if (be == null || level.isClientSide()) return;
         for (MicroEntry e : List.copyOf(be.entries)) {
+            boolean tnt = e.state.getBlock() instanceof net.minecraft.world.level.block.TntBlock;
+            if (tnt) pushTntContext(pos, e); // scale a redstone-triggered ignite
             try {
                 EntryWriteGuard.run(level, pos, be.sinkFor(e), () ->
                         e.state.handleNeighborChanged(level, pos, neighborBlock, orientation, movedByPiston));
             } catch (Exception ignored) {
+            } finally {
+                if (tnt) gulliverblocks.common.TntSpawnContext.clear();
             }
         }
     }
