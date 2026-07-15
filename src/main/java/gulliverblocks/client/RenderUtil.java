@@ -66,6 +66,67 @@ public final class RenderUtil {
         return render;
     }
 
+    // Exposed-face flags for fluid voxels.
+    public static final int F_UP = 1, F_DOWN = 2, F_NORTH = 4, F_SOUTH = 8, F_WEST = 16, F_EAST = 32;
+
+    /**
+     * Draw one micro fluid voxel (grid cell ix,iy,iz on the 1/8 grid) with its
+     * top at height fraction {@code top} of a cell, only the {@code faces} that
+     * are exposed, and the sprite tiled 1:1 across the block so the water/lava
+     * texture reads exactly like the real fluid, just smaller.
+     */
+    public static void fluidVoxel(PoseStack.Pose pose, VertexConsumer c,
+                                  int ix, int iy, int iz, float top, int faces,
+                                  net.minecraft.client.renderer.texture.TextureAtlasSprite sp,
+                                  int color, int light) {
+        final double u = 1.0 / 8.0;
+        double x0 = ix * u, x1 = (ix + 1) * u;
+        double z0 = iz * u, z1 = (iz + 1) * u;
+        double y0 = iy * u, y1 = (iy + top) * u;
+        // sprite coordinates tiled by grid position (and by height on the sides)
+        float ux0 = sp.getU(ix / 8.0F), ux1 = sp.getU((ix + 1) / 8.0F);
+        float uz0 = sp.getU(iz / 8.0F), uz1 = sp.getU((iz + 1) / 8.0F);
+        float vx0 = sp.getV(ix / 8.0F), vx1 = sp.getV((ix + 1) / 8.0F);
+        float vz0 = sp.getV(iz / 8.0F), vz1 = sp.getV((iz + 1) / 8.0F);
+        float vyTop = sp.getV(iy / 8.0F), vyBot = sp.getV((iy + top) / 8.0F);
+        if ((faces & F_UP) != 0) {
+            quad(pose, c, color, light, 0, 1, 0,
+                    (float) x0, (float) y1, (float) z0, (float) x0, (float) y1, (float) z1,
+                    (float) x1, (float) y1, (float) z1, (float) x1, (float) y1, (float) z0,
+                    ux0, vz0, ux1, vz1);
+        }
+        if ((faces & F_DOWN) != 0) {
+            quad(pose, c, color, light, 0, -1, 0,
+                    (float) x0, (float) y0, (float) z1, (float) x0, (float) y0, (float) z0,
+                    (float) x1, (float) y0, (float) z0, (float) x1, (float) y0, (float) z1,
+                    ux0, vz0, ux1, vz1);
+        }
+        if ((faces & F_NORTH) != 0) {
+            quad(pose, c, color, light, 0, 0, -1,
+                    (float) x1, (float) y1, (float) z0, (float) x1, (float) y0, (float) z0,
+                    (float) x0, (float) y0, (float) z0, (float) x0, (float) y1, (float) z0,
+                    ux0, vyTop, ux1, vyBot);
+        }
+        if ((faces & F_SOUTH) != 0) {
+            quad(pose, c, color, light, 0, 0, 1,
+                    (float) x0, (float) y1, (float) z1, (float) x0, (float) y0, (float) z1,
+                    (float) x1, (float) y0, (float) z1, (float) x1, (float) y1, (float) z1,
+                    ux0, vyTop, ux1, vyBot);
+        }
+        if ((faces & F_WEST) != 0) {
+            quad(pose, c, color, light, -1, 0, 0,
+                    (float) x0, (float) y1, (float) z0, (float) x0, (float) y0, (float) z0,
+                    (float) x0, (float) y0, (float) z1, (float) x0, (float) y1, (float) z1,
+                    uz0, vyTop, uz1, vyBot);
+        }
+        if ((faces & F_EAST) != 0) {
+            quad(pose, c, color, light, 1, 0, 0,
+                    (float) x1, (float) y1, (float) z1, (float) x1, (float) y0, (float) z1,
+                    (float) x1, (float) y0, (float) z0, (float) x1, (float) y1, (float) z0,
+                    uz0, vyTop, uz1, vyBot);
+        }
+    }
+
     /** Emit an axis-aligned textured box (local coords) into a vertex consumer. */
     public static void box(PoseStack.Pose pose, VertexConsumer consumer, AABB b,
                            float u0, float v0, float u1, float v1,

@@ -46,11 +46,21 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class MicroHostBlockEntity extends BlockEntity {
 
     public final List<MicroEntry> entries = new ArrayList<>();
-    /** 512-bit voxel sets, bit index = (y<<6) | (z<<3) | x. */
-    public final long[] water = new long[8];
-    public final long[] lava = new long[8];
+    /**
+     * Per-voxel fluid, one byte per micro cell (index = (y&lt;&lt;6)|(z&lt;&lt;3)|x).
+     * Encoded like a scaled-down vanilla fluid: bits 0-3 = amount 1..8 (0 =
+     * empty), 0x10 = source, 0x20 = falling. Water/lava behave like the real
+     * liquids (sources feed decreasing-level flow, water pours straight down),
+     * just 1:1 smaller.
+     */
+    public final byte[] water = new byte[512];
+    public final byte[] lava = new byte[512];
 
-    private int fluidClock;
+    public static final int FL_AMOUNT = 0x0F;
+    public static final int FL_SOURCE = 0x10;
+    public static final int FL_FALLING = 0x20;
+
+    public int fluidClock;
 
     /** Composed shapes, cached because Properties.dynamicShape() disables the
      *  vanilla per-state cache and these are queried every frame / collision step. */
@@ -126,6 +136,7 @@ public class MicroHostBlockEntity extends BlockEntity {
         return (y << 6) | (z << 3) | x;
     }
 
+    // --- entry-occupancy bitset (long[8], 1 bit per voxel) ---
     public static boolean bit(long[] bits, int i) {
         return (bits[i >> 6] & (1L << (i & 63))) != 0;
     }
@@ -135,14 +146,42 @@ public class MicroHostBlockEntity extends BlockEntity {
         else bits[i >> 6] &= ~(1L << (i & 63));
     }
 
+    // --- fluid voxels (byte[512], amount + flags) ---
+    /** Fluid amount 1..8 in this voxel, 0 if empty. */
+    public static int amt(byte[] fluid, int i) {
+        return fluid[i] & FL_AMOUNT;
+    }
+
+    public static boolean isSource(byte[] fluid, int i) {
+        return (fluid[i] & FL_SOURCE) != 0;
+    }
+
+    public static boolean isFalling(byte[] fluid, int i) {
+        return (fluid[i] & FL_FALLING) != 0;
+    }
+
+    public static void set(byte[] fluid, int i, int amount, boolean source, boolean falling) {
+        fluid[i] = (byte) ((amount & FL_AMOUNT) | (source ? FL_SOURCE : 0) | (falling ? FL_FALLING : 0));
+    }
+
+    /** Presence overload so placement/clear call sites read naturally; placing
+     *  sets a full source, clearing empties the voxel. */
+    public static boolean bit(byte[] fluid, int i) {
+        return fluid[i] != 0;
+    }
+
+    public static void setBit(byte[] fluid, int i, boolean value) {
+        fluid[i] = value ? (byte) (8 | FL_SOURCE) : 0;
+    }
+
     public boolean hasFluid() {
-        for (int i = 0; i < 8; i++) if (water[i] != 0 || lava[i] != 0) return true;
+        for (int i = 0; i < 512; i++) if (water[i] != 0 || lava[i] != 0) return true;
         return false;
     }
 
-    public int fluidCount(long[] bits) {
+    public int fluidCount(byte[] fluid) {
         int n = 0;
-        for (int i = 0; i < 8; i++) n += Long.bitCount(bits[i]);
+        for (int i = 0; i < 512; i++) if (fluid[i] != 0) n++;
         return n;
     }
 
@@ -315,12 +354,12 @@ public class MicroHostBlockEntity extends BlockEntity {
                         () -> ticker.tick(level, pos, e.state, guest));
             }
         }
-        // finite micro-fluid, every 4 ticks
-        if (++be.fluidClock >= 4) {
+        // scaled vanilla fluid: water updates every 5 ticks, lava every 30
+        if (be.hasFluid()) {
+            be.fluidClock++;
+            gulliverblocks.common.MicroFluidSim.tick(be, be.fluidClock);
+        } else {
             be.fluidClock = 0;
-            if (be.hasFluid()) {
-                gulliverblocks.common.MicroFluidSim.tick(be);
-            }
         }
         // dissolve empty hosts
         if (be.isEmpty()) {
@@ -351,11 +390,103 @@ public class MicroHostBlockEntity extends BlockEntity {
 
     public void forwardRandomTick(ServerLevel server, RandomSource random) {
         for (MicroEntry e : List.copyOf(entries)) {
-            if (e.state.isRandomlyTicking()) {
+            if (!e.state.isRandomlyTicking()) continue;
+            if (gulliverblocks.common.GrowthCapture.isGrower(e.state)) {
+                // saplings/cane/cactus/stems grow by placing blocks elsewhere:
+                // capture that structure and rebuild it at this entry's scale.
+                growEntry(server, e, random);
+            } else {
                 EntryWriteGuard.run(server, worldPosition, sinkFor(e),
                         () -> e.state.randomTick(server, worldPosition, random));
             }
         }
+    }
+
+    // ------------------------------------------------------------ scaled growth
+
+    /**
+     * Run a grower entry's random tick with writes captured and the world
+     * presented as a scaled-down view of itself, then rebuild whatever it grew
+     * (a tree, a taller stalk, a fruit) as micro entries at the same 1/8-grid
+     * scale — spilling into neighbouring host cells (created as needed) when the
+     * structure is taller/wider than the eight micro units of one cell.
+     */
+    private void growEntry(ServerLevel server, MicroEntry e, RandomSource random) {
+        final int sz = e.size;
+        final int gx = worldPosition.getX() * ScaleMath.GRID + e.x;
+        final int gy = worldPosition.getY() * ScaleMath.GRID + e.y;
+        final int gz = worldPosition.getZ() * ScaleMath.GRID + e.z;
+        EntryWriteGuard.CaptureEnv env = (rx, ry, rz) ->
+                scaledLookup(server, gx + rx * sz, gy + ry * sz, gz + rz * sz, sz);
+        java.util.Map<BlockPos, BlockState> writes = EntryWriteGuard.runCapturing(
+                server, worldPosition, env,
+                () -> e.state.randomTick(server, worldPosition, random));
+        if (writes.isEmpty()) return;
+
+        boolean anySolid = false;
+        for (BlockState s : writes.values()) {
+            if (!s.isAir()) { anySolid = true; break; }
+        }
+        // the growing entry is transforming (or self-destructing) — remove it
+        // first, then rebuild the captured structure at scale.
+        removeEntry(e, false);
+        if (!anySolid) {
+            markUpdated();
+            return;
+        }
+        for (java.util.Map.Entry<BlockPos, BlockState> w : writes.entrySet()) {
+            BlockState s = w.getValue();
+            if (s.isAir()) continue;
+            BlockPos rel = w.getKey();
+            int mx = gx + rel.getX() * sz;
+            int my = gy + rel.getY() * sz;
+            int mz = gz + rel.getZ() * sz;
+            // align to the entry's own size grid so a scaled block placed near a
+            // cell edge never straddles two host cells (harmless no-op when sz==1).
+            mx -= Math.floorMod(mx, sz);
+            my -= Math.floorMod(my, sz);
+            mz -= Math.floorMod(mz, sz);
+            placeMicroScaled(server, mx, my, mz, sz, s);
+        }
+    }
+
+    /** The scaled block occupying the micro cell at global-micro (mx,my,mz), or
+     *  null — so a growing plant sees its own already-placed segments (correct
+     *  vanilla height/adjacency at scale). */
+    private static BlockState scaledLookup(ServerLevel server, int mx, int my, int mz, int sz) {
+        BlockPos cell = new BlockPos(Math.floorDiv(mx, ScaleMath.GRID),
+                Math.floorDiv(my, ScaleMath.GRID), Math.floorDiv(mz, ScaleMath.GRID));
+        MicroHostBlockEntity h = MicroHostBlock.host(server, cell);
+        if (h == null) return null;
+        double u = 1.0 / ScaleMath.GRID;
+        Vec3 center = new Vec3(
+                (Math.floorMod(mx, ScaleMath.GRID) + sz / 2.0) * u,
+                (Math.floorMod(my, ScaleMath.GRID) + sz / 2.0) * u,
+                (Math.floorMod(mz, ScaleMath.GRID) + sz / 2.0) * u);
+        MicroEntry hit = h.entryAt(center);
+        return hit != null ? hit.state : null;
+    }
+
+    /** Place one scaled block as a micro entry at global-micro (mx,my,mz),
+     *  creating a host cell if the target cell has none. Skips silently when the
+     *  cell is blocked by a real block or the micro slot is already occupied. */
+    private static void placeMicroScaled(ServerLevel server, int mx, int my, int mz,
+                                         int size, BlockState state) {
+        BlockPos cell = new BlockPos(Math.floorDiv(mx, ScaleMath.GRID),
+                Math.floorDiv(my, ScaleMath.GRID), Math.floorDiv(mz, ScaleMath.GRID));
+        int lx = Math.floorMod(mx, ScaleMath.GRID);
+        int ly = Math.floorMod(my, ScaleMath.GRID);
+        int lz = Math.floorMod(mz, ScaleMath.GRID);
+        MicroHostBlockEntity h = MicroHostBlock.host(server, cell);
+        if (h == null) {
+            BlockState cs = server.getBlockState(cell);
+            if (!cs.isAir() && !cs.canBeReplaced()) return; // a real block is in the way
+            server.setBlock(cell, GBBlocks.MICRO_HOST.defaultBlockState(), 3);
+            h = MicroHostBlock.host(server, cell);
+            if (h == null) return;
+        }
+        if (!h.canPlace(lx, ly, lz, size)) return; // slot already taken — skip
+        h.addEntry(lx, ly, lz, size, state, null);
     }
 
     // ------------------------------------------------------------ removal
@@ -377,7 +508,7 @@ public class MicroHostBlockEntity extends BlockEntity {
         for (MicroEntry e : entries) {
             light = Math.max(light, e.state.getLightEmission());
         }
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 512; i++) {
             if (lava[i] != 0) {
                 light = Math.max(light, 10);
                 break;
@@ -412,8 +543,8 @@ public class MicroHostBlockEntity extends BlockEntity {
         for (MicroEntry e : entries) {
             e.save(list.addChild());
         }
-        out.putIntArray("water", packBits(water));
-        out.putIntArray("lava", packBits(lava));
+        out.putIntArray("water", packFluid(water));
+        out.putIntArray("lava", packFluid(lava));
     }
 
     @Override
@@ -426,27 +557,30 @@ public class MicroHostBlockEntity extends BlockEntity {
         for (ValueInput child : in.childrenListOrEmpty("entries")) {
             entries.add(MicroEntry.load(child));
         }
-        unpackBits(in.getIntArray("water").orElse(new int[0]), water);
-        unpackBits(in.getIntArray("lava").orElse(new int[0]), lava);
+        unpackFluid(in.getIntArray("water").orElse(new int[0]), water);
+        unpackFluid(in.getIntArray("lava").orElse(new int[0]), lava);
         invalidateShapes();
     }
 
-    private static int[] packBits(long[] bits) {
-        int[] out = new int[16];
-        for (int i = 0; i < 8; i++) {
-            out[i * 2] = (int) (bits[i] >>> 32);
-            out[i * 2 + 1] = (int) bits[i];
+    /** Pack 512 fluid bytes into 128 ints (there is no putByteArray on ValueOutput). */
+    private static int[] packFluid(byte[] fluid) {
+        int[] out = new int[128];
+        for (int i = 0; i < 128; i++) {
+            out[i] = (fluid[i * 4] & 0xFF)
+                    | ((fluid[i * 4 + 1] & 0xFF) << 8)
+                    | ((fluid[i * 4 + 2] & 0xFF) << 16)
+                    | ((fluid[i * 4 + 3] & 0xFF) << 24);
         }
         return out;
     }
 
-    private static void unpackBits(int[] in, long[] bits) {
-        for (int i = 0; i < 8; i++) {
-            if (in.length >= i * 2 + 2) {
-                bits[i] = ((long) in[i * 2] << 32) | (in[i * 2 + 1] & 0xFFFFFFFFL);
-            } else {
-                bits[i] = 0L;
-            }
+    private static void unpackFluid(int[] in, byte[] fluid) {
+        for (int i = 0; i < 128; i++) {
+            int v = i < in.length ? in[i] : 0;
+            fluid[i * 4] = (byte) v;
+            fluid[i * 4 + 1] = (byte) (v >> 8);
+            fluid[i * 4 + 2] = (byte) (v >> 16);
+            fluid[i * 4 + 3] = (byte) (v >> 24);
         }
     }
 

@@ -6,6 +6,7 @@ import gulliverblocks.init.GBBlocks;
 import gulliverblocks.init.GBCreativeTab;
 import gulliverblocks.init.GBDataComponents;
 import gulliverblocks.init.GBItems;
+import gulliverblocks.init.GBParticles;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
@@ -27,6 +28,7 @@ public class GulliverBlocks implements ModInitializer {
         GBBlockEntities.init();
         GBDataComponents.init();
         GBItems.init();
+        GBParticles.init();
         GBCreativeTab.init();
         BreakHandler.register();
         if (FabricLoader.getInstance().isModLoaded("gulliver")) {

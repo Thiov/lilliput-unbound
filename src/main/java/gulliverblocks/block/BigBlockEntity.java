@@ -41,6 +41,21 @@ public class BigBlockEntity extends BlockEntity {
         super(GBBlockEntities.BIG_BLOCK, pos, state);
     }
 
+    /**
+     * The whole structure's silhouette: the contained shape scaled up by the
+     * cell count, in master-local coordinates (spans [0,n]). Callers translate
+     * it into their own cell frame. Computed fresh — getShape only runs for the
+     * single highlighted block plus a few raytraces, so this is cheap and never
+     * goes stale when the contained state changes.
+     */
+    public net.minecraft.world.phys.shapes.VoxelShape outlineShapeLocal(
+            net.minecraft.world.level.BlockGetter level) {
+        net.minecraft.world.phys.shapes.VoxelShape base =
+                getContained().getShape(level, masterPos());
+        return gulliverblocks.common.ShapeUtil
+                .scaleTranslate(base, edgeCells(), 0, 0, 0, false).optimize();
+    }
+
     public boolean isMaster() {
         return ox == 0 && oy == 0 && oz == 0;
     }
@@ -125,6 +140,69 @@ public class BigBlockEntity extends BlockEntity {
         if (ticker == null) return;
         EntryWriteGuard.run(level, pos, be.sink(),
                 () -> ticker.tick(level, pos, be.contained, guest));
+    }
+
+    // ------------------------------------------------------------ scaled growth
+
+    /**
+     * Forward the master's random tick to the contained block. Growers
+     * (saplings/cane/cactus/stems) capture their placements and rebuild them as
+     * scaled structures; everything else advances in place through the sink
+     * (a giant crop ripening, a giant lamp toggling).
+     */
+    public void forwardRandomTick(net.minecraft.server.level.ServerLevel server,
+                                  net.minecraft.util.RandomSource random) {
+        if (!isMaster() || !contained.isRandomlyTicking()) return;
+        if (gulliverblocks.common.GrowthCapture.isGrower(contained)) {
+            growContained(server, random);
+        } else {
+            EntryWriteGuard.run(server, worldPosition, sink(),
+                    () -> contained.randomTick(server, worldPosition, random));
+        }
+    }
+
+    private void growContained(net.minecraft.server.level.ServerLevel server,
+                               net.minecraft.util.RandomSource random) {
+        final int n = edgeCells();
+        final BlockPos pm = worldPosition;
+        EntryWriteGuard.CaptureEnv env = (rx, ry, rz) ->
+                bigScaledLookup(server, pm.offset(rx * n, ry * n, rz * n));
+        java.util.Map<BlockPos, BlockState> writes = EntryWriteGuard.runCapturing(
+                server, pm, env, () -> contained.randomTick(server, pm, random));
+        if (writes.isEmpty()) return;
+
+        long cells = 0;
+        for (BlockState s : writes.values()) {
+            if (!s.isAir()) cells += (long) n * n * n;
+        }
+        if (cells == 0) return;
+        if (cells > gulliverblocks.common.GrowthCapture.MAX_BIG_GROWTH_CELLS) {
+            gulliverblocks.GulliverBlocks.LOGGER.info(
+                    "Scaled growth skipped: {} cells exceeds budget {} (block was left as-is)",
+                    cells, gulliverblocks.common.GrowthCapture.MAX_BIG_GROWTH_CELLS);
+            return;
+        }
+        // clear the source structure, then rebuild each captured block as a
+        // scaled structure at n cells per vanilla block.
+        BigBlock.teardown(server, this);
+        for (java.util.Map.Entry<BlockPos, BlockState> w : writes.entrySet()) {
+            BlockState s = w.getValue();
+            if (s.isAir()) continue;
+            BlockPos rel = w.getKey();
+            BlockPos min = pm.offset(rel.getX() * n, rel.getY() * n, rel.getZ() * n);
+            if (BigBlock.canPlaceStructure(server, min, step)) {
+                BigBlock.placeStructure(server, min, s, step, null);
+            }
+        }
+    }
+
+    /** The contained state of a scaled structure whose master sits at {@code pos},
+     *  or null — lets a growing plant see its own already-placed scaled segments. */
+    private static BlockState bigScaledLookup(net.minecraft.server.level.ServerLevel server, BlockPos pos) {
+        BigBlockEntity be = BigBlock.cell(server, pos);
+        if (be == null) return null;
+        BigBlockEntity m = be.master();
+        return m != null && m.getBlockPos().equals(pos) ? m.contained : null;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

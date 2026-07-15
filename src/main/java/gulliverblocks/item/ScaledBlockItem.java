@@ -126,7 +126,7 @@ public class ScaledBlockItem extends Item {
 
         if (block instanceof LiquidBlock) {
             FluidState fluid = block.defaultBlockState().getFluidState();
-            long[] target = fluid.is(FluidTags.LAVA) ? host.lava
+            byte[] target = fluid.is(FluidTags.LAVA) ? host.lava
                     : fluid.is(FluidTags.WATER) ? host.water : null;
             if (target == null) return false; // only water/lava at micro scale
             // every voxel must be free of BOTH fluids — a voxel holds at most

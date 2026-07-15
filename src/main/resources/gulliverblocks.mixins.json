@@ -6,11 +6,13 @@
   "mixins": [
     "MixinAbstractContainerMenuStillValid",
     "MixinContainerStillValid",
+    "MixinLevelGetBlockRedirect",
     "MixinLevelSetBlockRedirect",
     "MixinServerLevelTickDispatch"
   ],
   "client": [
-    "client.MixinItemModels"
+    "client.MixinItemModels",
+    "client.MixinLevelRendererDestruction"
   ],
   "injectors": {
     "defaultRequire": 1

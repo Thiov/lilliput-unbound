@@ -26,6 +26,9 @@ public class BigBlockRenderer
         float scale = 1.0F;
         BlockEntityRenderer<BlockEntity, BlockEntityRenderState> guestRenderer;
         BlockEntityRenderState guestState;
+        net.minecraft.world.level.block.state.BlockState contained;
+        net.minecraft.core.BlockPos masterPos;
+        int crackProgress = -1;
     }
 
     @Override
@@ -40,9 +43,15 @@ public class BigBlockRenderer
         state.block = null;
         state.guestRenderer = null;
         state.guestState = null;
+        state.crackProgress = -1;
         if (!be.isMaster() || !(be.getLevel() instanceof ClientLevel level)) return;
         state.block = RenderUtil.movingBlock(be.getBlockPos(), be.contained, level);
         state.scale = be.scale();
+        state.contained = be.contained;
+        state.masterPos = be.getBlockPos();
+        // the mined cell is often a filler that renders nothing, so read the
+        // whole structure's destroy progress from the master and crack it all.
+        state.crackProgress = CrumblingUtil.maxProgressInBounds(be.getBlockPos(), be.edgeCells());
         BlockEntity guest = be.getGuest();
         if (guest != null) {
             try {
@@ -67,6 +76,10 @@ public class BigBlockRenderer
         poseStack.pushPose();
         poseStack.scale(state.scale, state.scale, state.scale);
         collector.submitMovingBlock(poseStack, state.block);
+        if (state.crackProgress >= 0 && state.contained != null) {
+            CrumblingUtil.submitCrack(poseStack, collector, state.contained,
+                    state.masterPos, state.crackProgress);
+        }
         if (state.guestRenderer != null && state.guestState != null) {
             try {
                 state.guestState.lightCoords = state.lightCoords;

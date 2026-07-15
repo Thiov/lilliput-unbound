@@ -20,7 +20,6 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -33,19 +32,26 @@ public class MicroHostRenderer
         implements BlockEntityRenderer<MicroHostBlockEntity, MicroHostRenderer.State> {
 
     private static final Identifier WATER_STILL = Identifier.withDefaultNamespace("block/water_still");
+    private static final Identifier WATER_FLOW = Identifier.withDefaultNamespace("block/water_flow");
     private static final Identifier LAVA_STILL = Identifier.withDefaultNamespace("block/lava_still");
+    private static final Identifier LAVA_FLOW = Identifier.withDefaultNamespace("block/lava_flow");
 
     public static class State extends BlockEntityRenderState {
         final List<EntryState> entries = new ArrayList<>();
-        final List<FluidBox> fluidBoxes = new ArrayList<>();
+        final List<FluidVoxel> fluidVoxels = new ArrayList<>();
         int waterTint = -1;
+        BlockPos hostPos;
+        int crackProgress = -1;
+        int crackEntry = -1;
     }
 
     record EntryState(MovingBlockRenderState block, float scale, float dx, float dy, float dz,
                       BlockEntityRenderer<BlockEntity, BlockEntityRenderState> guestRenderer,
                       BlockEntityRenderState guestState) {}
 
-    record FluidBox(AABB box, boolean lava) {}
+    /** One micro fluid cell: grid position, surface height fraction, kind, whether
+     *  it renders with the flow (vs still) sprite, and which faces are exposed. */
+    record FluidVoxel(int x, int y, int z, float top, boolean lava, boolean flow, int faces) {}
 
     @Override
     public State createRenderState() {
@@ -57,17 +63,38 @@ public class MicroHostRenderer
                                    Vec3 cameraPos, ModelFeatureRenderer.CrumblingOverlay overlay) {
         BlockEntityRenderer.super.extractRenderState(be, state, partialTicks, cameraPos, overlay);
         state.entries.clear();
-        state.fluidBoxes.clear();
+        state.fluidVoxels.clear();
+        state.crackProgress = -1;
+        state.crackEntry = -1;
         if (!(be.getLevel() instanceof ClientLevel level)) return;
         BlockPos pos = be.getBlockPos();
+        state.hostPos = pos;
         double u = 1.0 / ScaleMath.GRID;
+
+        // whole host shares one destroy-progress; crack only the entry the
+        // player is actually mining (the crosshair-targeted one).
+        MicroEntry crackTarget = null;
+        if (state.breakProgress != null) {
+            state.crackProgress = state.breakProgress.progress();
+            var player = Minecraft.getInstance().player;
+            if (player != null) {
+                Vec3 eye = player.getEyePosition(partialTicks);
+                Vec3 end = eye.add(player.getViewVector(partialTicks)
+                        .scale(player.blockInteractionRange() + 1.0));
+                crackTarget = be.entryAlongRay(eye, end);
+            }
+            if (crackTarget == null && !be.entries.isEmpty()) crackTarget = be.entries.get(0);
+        }
 
         // loop-invariant across all entries of this host — resolve once
         var biome = level.getBiome(pos);
         var cardinal = level.cardinalLighting();
         var lightEngine = level.getLightEngine();
 
+        int entryIndex = 0;
         for (MicroEntry e : be.entries) {
+            if (e == crackTarget) state.crackEntry = entryIndex;
+            entryIndex++;
             MovingBlockRenderState moving = RenderUtil.movingBlock(pos, e.state, biome, cardinal, lightEngine);
             BlockEntityRenderer<BlockEntity, BlockEntityRenderState> guestRenderer = null;
             BlockEntityRenderState guestState = null;
@@ -95,25 +122,35 @@ public class MicroHostRenderer
             state.waterTint = BiomeColors.getAverageWaterColor(
                     RenderUtil.movingBlock(pos, be.getBlockState(), biome, cardinal, lightEngine),
                     pos) | 0xFF000000;
-            collectFluidBoxes(be.water, false, state.fluidBoxes, u);
-            collectFluidBoxes(be.lava, true, state.fluidBoxes, u);
+            collectFluid(be.water, false, state.fluidVoxels);
+            collectFluid(be.lava, true, state.fluidVoxels);
         }
     }
 
-    /** Merge voxel runs along X into boxes to keep the quad count sane. */
-    private static void collectFluidBoxes(long[] bits, boolean lava, List<FluidBox> out, double u) {
+    /**
+     * Turn the fluid grid into renderable voxels: surface height from the amount
+     * (full when the same fluid stacks above), flow sprite for flowing/falling
+     * cells, and only the faces exposed to non-fluid so a pool draws as a
+     * surface, not a mille-feuille of quads.
+     */
+    private static void collectFluid(byte[] fluid, boolean lava, List<FluidVoxel> out) {
         for (int y = 0; y < 8; y++) {
             for (int z = 0; z < 8; z++) {
-                int x = 0;
-                while (x < 8) {
-                    if (!MicroHostBlockEntity.bit(bits, MicroHostBlockEntity.idx(x, y, z))) {
-                        x++;
-                        continue;
-                    }
-                    int start = x;
-                    while (x < 8 && MicroHostBlockEntity.bit(bits, MicroHostBlockEntity.idx(x, y, z))) x++;
-                    out.add(new FluidBox(new AABB(start * u, y * u, z * u,
-                            x * u, (y + 1) * u - 0.01 * u, (z + 1) * u), lava));
+                for (int x = 0; x < 8; x++) {
+                    int i = MicroHostBlockEntity.idx(x, y, z);
+                    int a = MicroHostBlockEntity.amt(fluid, i);
+                    if (a <= 0) continue;
+                    boolean aboveFluid = y < 7 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x, y + 1, z)) > 0;
+                    float top = aboveFluid ? 1.0F : a / 8.0F;
+                    boolean still = a >= 8 && !MicroHostBlockEntity.isFalling(fluid, i);
+                    int faces = 0;
+                    if (!aboveFluid) faces |= RenderUtil.F_UP;
+                    if (!(y > 0 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x, y - 1, z)) > 0)) faces |= RenderUtil.F_DOWN;
+                    if (!(x > 0 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x - 1, y, z)) > 0)) faces |= RenderUtil.F_WEST;
+                    if (!(x < 7 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x + 1, y, z)) > 0)) faces |= RenderUtil.F_EAST;
+                    if (!(z > 0 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x, y, z - 1)) > 0)) faces |= RenderUtil.F_NORTH;
+                    if (!(z < 7 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x, y, z + 1)) > 0)) faces |= RenderUtil.F_SOUTH;
+                    if (faces != 0) out.add(new FluidVoxel(x, y, z, top, lava, !still, faces));
                 }
             }
         }
@@ -122,11 +159,16 @@ public class MicroHostRenderer
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector,
                        CameraRenderState camera) {
-        for (EntryState e : state.entries) {
+        for (int i = 0; i < state.entries.size(); i++) {
+            EntryState e = state.entries.get(i);
             poseStack.pushPose();
             poseStack.translate(e.dx(), e.dy(), e.dz());
             poseStack.scale(e.scale(), e.scale(), e.scale());
             collector.submitMovingBlock(poseStack, e.block());
+            if (i == state.crackEntry && state.crackProgress >= 0) {
+                CrumblingUtil.submitCrack(poseStack, collector, e.block().blockState,
+                        state.hostPos, state.crackProgress);
+            }
             if (e.guestRenderer() != null && e.guestState() != null) {
                 try {
                     e.guestState().lightCoords = state.lightCoords;
@@ -137,22 +179,23 @@ public class MicroHostRenderer
             poseStack.popPose();
         }
 
-        if (!state.fluidBoxes.isEmpty()) {
-            TextureAtlasSprite water = RenderUtil.blockSprite(WATER_STILL);
-            TextureAtlasSprite lavaSprite = RenderUtil.blockSprite(LAVA_STILL);
+        if (!state.fluidVoxels.isEmpty()) {
+            TextureAtlasSprite waterStill = RenderUtil.blockSprite(WATER_STILL);
+            TextureAtlasSprite waterFlow = RenderUtil.blockSprite(WATER_FLOW);
+            TextureAtlasSprite lavaStill = RenderUtil.blockSprite(LAVA_STILL);
+            TextureAtlasSprite lavaFlow = RenderUtil.blockSprite(LAVA_FLOW);
             int waterTint = state.waterTint;
             int light = state.lightCoords;
-            List<FluidBox> boxes = List.copyOf(state.fluidBoxes);
+            List<FluidVoxel> voxels = List.copyOf(state.fluidVoxels);
             collector.submitCustomGeometry(poseStack, Sheets.translucentBlockSheet(),
                     (pose, consumer) -> {
-                        for (FluidBox fb : boxes) {
-                            TextureAtlasSprite sprite = fb.lava() ? lavaSprite : water;
-                            int color = fb.lava() ? 0xFFFFFFFF : waterTint;
-                            float u0 = sprite.getU(0.0F), v0 = sprite.getV(0.0F);
-                            float u1 = sprite.getU((float) fb.box().getXsize());
-                            float v1 = sprite.getV((float) fb.box().getZsize());
-                            RenderUtil.box(pose, consumer, fb.box(), u0, v0, u1, v1, color,
-                                    fb.lava() ? 0xF000F0 : light);
+                        for (FluidVoxel v : voxels) {
+                            TextureAtlasSprite sprite = v.lava()
+                                    ? (v.flow() ? lavaFlow : lavaStill)
+                                    : (v.flow() ? waterFlow : waterStill);
+                            int color = v.lava() ? 0xFFFFFFFF : waterTint;
+                            RenderUtil.fluidVoxel(pose, consumer, v.x(), v.y(), v.z(), v.top(),
+                                    v.faces(), sprite, color, v.lava() ? 0xF000F0 : light);
                         }
                     });
         }

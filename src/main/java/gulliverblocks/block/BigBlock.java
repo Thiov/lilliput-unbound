@@ -156,30 +156,38 @@ public class BigBlock extends Block implements EntityBlock {
 
     // ------------------------------------------------------------ shapes
 
-    private VoxelShape shapeFor(BlockGetter level, BlockPos pos, boolean collision) {
+    /**
+     * COLLISION stays per-cell: the collision broadphase only queries block
+     * positions the entity's AABB actually overlaps, so each cell must own the
+     * slice of the giant shape that falls inside it (else entities drop through
+     * every non-master cell). Clipped to the unit cell.
+     */
+    private VoxelShape collisionFor(BlockGetter level, BlockPos pos) {
         BigBlockEntity be = cell(level, pos);
         if (be == null) return Shapes.block();
-        BlockState contained = be.getContained();
-        VoxelShape base = collision
-                ? contained.getCollisionShape(level, be.masterPos())
-                : contained.getShape(level, be.masterPos());
+        VoxelShape base = be.getContained().getCollisionShape(level, be.masterPos());
         if (base == Shapes.block() || base.isEmpty()) {
-            // fast path: full cube (or none) everywhere
-            return base;
+            return base; // fast path: full cube (or none) fills this cell exactly
         }
-        return ShapeUtil.scaleTranslate(base, be.scale(), -be.ox, -be.oy, -be.oz, true);
+        return ShapeUtil.scaleTranslate(base, be.edgeCells(), -be.ox, -be.oy, -be.oz, true);
     }
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        VoxelShape s = shapeFor(level, pos, false);
-        return s.isEmpty() ? Shapes.block() : s;
+        // OUTLINE + crosshair raytrace read this. Return the WHOLE structure's
+        // silhouette (in this cell's local frame, NOT clipped to the cell) so a
+        // 2x/4x/8x block reads as one hitbox — pointing at any cell highlights the
+        // full shape. A solid cube collapses to a single n^3 AABB.
+        BigBlockEntity be = cell(level, pos);
+        if (be == null) return Shapes.block();
+        VoxelShape whole = be.outlineShapeLocal(level).move(-be.ox, -be.oy, -be.oz);
+        return whole.isEmpty() ? Shapes.block() : whole;
     }
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
                                         CollisionContext context) {
-        return shapeFor(level, pos, true);
+        return collisionFor(level, pos);
     }
 
     @Override
@@ -270,6 +278,22 @@ public class BigBlock extends Block implements EntityBlock {
     public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction dir) {
         BigBlockEntity be = cell(level, pos);
         return be == null ? 0 : be.getContained().getDirectSignal(level, pos, dir);
+    }
+
+    // ------------------------------------------------------------ ticks
+
+    @Override
+    public boolean isRandomlyTicking(BlockState state) {
+        return true; // the master forwards to the contained block; fillers no-op
+    }
+
+    @Override
+    public void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level,
+                           BlockPos pos, net.minecraft.util.RandomSource random) {
+        BigBlockEntity be = cell(level, pos);
+        if (be != null && be.isMaster()) {
+            be.forwardRandomTick(level, random);
+        }
     }
 
     // ------------------------------------------------------------ drops & removal

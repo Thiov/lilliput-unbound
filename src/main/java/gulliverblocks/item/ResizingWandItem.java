@@ -279,7 +279,7 @@ public class ResizingWandItem extends Item {
         level.setBlock(pos, GBBlocks.MICRO_HOST.defaultBlockState(), 3);
         MicroHostBlockEntity host = MicroHostBlock.host(level, pos);
         if (host == null) return false;
-        long[] target = lava ? host.lava : host.water;
+        byte[] target = lava ? host.lava : host.water;
         for (int y = 0; y < 4; y++)
             for (int z = 2; z < 6; z++)
                 for (int x = 2; x < 6; x++)

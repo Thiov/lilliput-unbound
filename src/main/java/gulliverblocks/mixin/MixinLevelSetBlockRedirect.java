@@ -24,7 +24,13 @@ public abstract class MixinLevelSetBlockRedirect {
     private void gulliverblocks$redirectGuardedWrites(BlockPos pos, BlockState state, int flags,
                                                       int recursionLeft,
                                                       CallbackInfoReturnable<Boolean> cir) {
-        if (EntryWriteGuard.tryRedirect((Level) (Object) this, pos, state, flags)) {
+        Level self = (Level) (Object) this;
+        // growth capture takes precedence: record the write instead of applying it
+        if (EntryWriteGuard.tryCapture(self, pos, state, flags)) {
+            cir.setReturnValue(true);
+            return;
+        }
+        if (EntryWriteGuard.tryRedirect(self, pos, state, flags)) {
             cir.setReturnValue(true);
         }
     }

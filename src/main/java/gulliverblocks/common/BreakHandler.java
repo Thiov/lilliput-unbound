@@ -8,9 +8,8 @@ import gulliverblocks.init.GBBlocks;
 import gulliverblocks.item.ScaledBlockItem;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
@@ -90,7 +89,12 @@ public final class BreakHandler {
         return false;
     }
 
-    /** Scaled break sound + a particle burst sized to the broken volume. */
+    /**
+     * Scaled break sound + a particle burst made of the block's OWN texture,
+     * with each shard sized to the block's scale and the count scaled with it:
+     * a big block hurls a few large chunks, a micro block puffs a handful of
+     * tiny specks — never the fixed-size 400-particle cloud vanilla would make.
+     */
     public static void breakEffects(Level level, BlockPos pos, BlockState state,
                                     AABB bounds, float scale) {
         SoundType sound = state.getSoundType();
@@ -98,10 +102,11 @@ public final class BreakHandler {
                 (sound.getVolume() + 1.0F) / 2.0F * ScaleMath.volumeFor(scale),
                 sound.getPitch() * 0.8F * ScaleMath.pitchFor(scale));
         if (level instanceof ServerLevel server) {
-            int count = Math.max(4, (int) (24 * scale * scale));
-            server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
-                    bounds.getCenter().x, bounds.getCenter().y, bounds.getCenter().z,
-                    Math.min(count, 400),
+            float sizeMul = Mth.clamp(scale, 0.4F, 5.0F);
+            int count = Mth.clamp(Math.round(24.0F * scale), 6, 100);
+            Vec3 c = bounds.getCenter();
+            server.sendParticles(new gulliverblocks.common.ScaledBlockParticleOption(state, sizeMul),
+                    c.x, c.y, c.z, count,
                     bounds.getXsize() / 3.0, bounds.getYsize() / 3.0, bounds.getZsize() / 3.0,
                     0.05);
         }

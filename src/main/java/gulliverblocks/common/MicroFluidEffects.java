@@ -6,7 +6,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import static gulliverblocks.block.MicroHostBlockEntity.bit;
+import static gulliverblocks.block.MicroHostBlockEntity.amt;
 import static gulliverblocks.block.MicroHostBlockEntity.idx;
 
 /**
@@ -31,14 +31,15 @@ public final class MicroFluidEffects {
             for (int z = 0; z < 8; z++) {
                 for (int x = 0; x < 8; x++) {
                     int i = idx(x, y, z);
-                    boolean w = bit(be.water, i);
-                    boolean l = bit(be.lava, i);
-                    if (!w && !l) continue;
+                    int wa = amt(be.water, i);
+                    int la = amt(be.lava, i);
+                    if (wa == 0 && la == 0) continue;
                     AABB voxel = new AABB(pos.getX() + x * u, pos.getY() + y * u, pos.getZ() + z * u,
                             pos.getX() + (x + 1) * u, pos.getY() + (y + 1) * u, pos.getZ() + (z + 1) * u);
                     if (!bb.intersects(voxel)) continue;
-                    if (w) { anyWater = true; waterVolume += voxelVolume; }
-                    else { anyLava = true; lavaVolume += voxelVolume; }
+                    // weight by how full the voxel is, so a shallow flow is gentler
+                    if (wa > 0) { anyWater = true; waterVolume += voxelVolume * (wa / 8.0); }
+                    else { anyLava = true; lavaVolume += voxelVolume * (la / 8.0); }
                 }
             }
         }
