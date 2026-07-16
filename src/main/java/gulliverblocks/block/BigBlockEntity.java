@@ -119,7 +119,14 @@ public class BigBlockEntity extends BlockEntity {
         return (newState, flags) -> {
             if (newState.is(GBBlocks.BIG_BLOCK)) return false;
             if (newState.isAir()) {
-                return true; // contained block "broke itself" — swallow, wand can clean up
+                // The contained block removed itself (TNT priming, a plant
+                // popping). Swallowing this left the whole structure standing —
+                // an ignited big TNT stayed put and could be re-lit forever.
+                if (level != null && !level.isClientSide()) {
+                    BigBlockEntity m = master();
+                    if (m != null) BigBlock.teardown(level, m);
+                }
+                return true;
             }
             if (newState.getBlock() == contained.getBlock()) {
                 contained = newState;

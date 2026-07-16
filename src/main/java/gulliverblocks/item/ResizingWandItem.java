@@ -77,12 +77,64 @@ public class ResizingWandItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         // right-click in air: reach for a fluid source
         BlockHitResult hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
-        if (hit.getType() != HitResult.Type.BLOCK) return InteractionResult.PASS;
-        BlockPos pos = hit.getBlockPos();
-        if (level.getFluidState(pos).isEmpty()) return InteractionResult.PASS;
-        if (level.isClientSide()) return InteractionResult.SUCCESS;
-        return apply(level, pos, player, player.isShiftKeyDown(), hit.getLocation())
-                ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            BlockPos pos = hit.getBlockPos();
+            if (!level.getFluidState(pos).isEmpty()) {
+                if (level.isClientSide()) return InteractionResult.SUCCESS;
+                return apply(level, pos, player, player.isShiftKeyDown(), hit.getLocation())
+                        ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
+            }
+        }
+        // Micro fluid has no outline (it behaves like real water), so no normal
+        // ray finds it — the wand needs its own fluid raycast to stay the way to
+        // remove or restore a micro puddle.
+        BlockPos micro = pickMicroFluid(level, player);
+        if (micro != null) {
+            if (level.isClientSide()) return InteractionResult.SUCCESS;
+            return applyMicroFluid(level, micro, player, player.isShiftKeyDown())
+                    ? InteractionResult.SUCCESS_SERVER : InteractionResult.FAIL;
+        }
+        return InteractionResult.PASS;
+    }
+
+    /** Nearest micro-fluid host the player is looking at. */
+    private static BlockPos pickMicroFluid(Level level, Player player) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        double reach = player.blockInteractionRange();
+        Vec3 end = eye.add(look.scale(reach));
+        BlockPos last = null;
+        for (double d = 0.0; d <= reach; d += 0.1) {
+            BlockPos bp = BlockPos.containing(eye.add(look.scale(d)));
+            if (bp.equals(last)) continue;
+            last = bp;
+            MicroHostBlockEntity h = MicroHostBlock.host(level, bp);
+            if (h != null && h.hasFluid() && h.fluidShape().clip(eye, end, bp) != null) {
+                return bp.immutable();
+            }
+        }
+        return null;
+    }
+
+    /** Wand on micro fluid: shrink = remove it, grow = restore a full-size source. */
+    private boolean applyMicroFluid(Level level, BlockPos pos, Player player, boolean grow) {
+        MicroHostBlockEntity host = MicroHostBlock.host(level, pos);
+        if (host == null || !host.hasFluid()) return false;
+        boolean lava = host.fluidCount(host.lava) > host.fluidCount(host.water);
+        java.util.Arrays.fill(host.water, (byte) 0);
+        java.util.Arrays.fill(host.lava, (byte) 0);
+        Block fluidBlock = lava ? Blocks.LAVA : Blocks.WATER;
+        if (grow && host.isEmpty()) {
+            level.setBlock(pos, fluidBlock.defaultBlockState(), 3);
+            chime(level, pos, player, true);
+            feedback(player, "gulliverblocks.wand.grown", fluidBlock.getName(), "1×");
+        } else {
+            host.markUpdated();
+            if (host.isEmpty()) level.removeBlock(pos, false);
+            chime(level, pos, player, false);
+            feedback(player, "gulliverblocks.wand.shrunk", fluidBlock.getName(), "—");
+        }
+        return true;
     }
 
     // ------------------------------------------------------------ dispatch
@@ -154,11 +206,11 @@ public class ResizingWandItem extends Item {
         if (level.isClientSide()) return true;
         Direction d = sec.dir();
         BlockPos secPos = basePos.relative(d);
-        // clear both real blocks without spilling BE contents (doors/beds have none)
-        level.setBlock(secPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
-                Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
-        level.setBlock(basePos, GBBlocks.MICRO_HOST.defaultBlockState(),
-                Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+        // Clear BOTH halves with drops + shape-cascade suppressed: clearing one
+        // half of a door/bed otherwise makes vanilla destroy AND DROP the partner.
+        level.setBlock(secPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), CLEAR_HALF_FLAGS);
+        level.setBlock(basePos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), CLEAR_HALF_FLAGS);
+        level.setBlock(basePos, GBBlocks.MICRO_HOST.defaultBlockState(), Block.UPDATE_ALL);
         MicroHostBlockEntity host = MicroHostBlock.host(level, basePos);
         if (host == null) return false;
         int size = 4; // ½×
@@ -174,6 +226,12 @@ public class ResizingWandItem extends Item {
         feedback(player, "gulliverblocks.wand.shrunk", baseState.getBlock().getName(), "½×");
         return true;
     }
+
+    /** Clearing one half of a door/bed makes vanilla destroy AND drop the other,
+     *  and placing one half alone makes it self-destruct before its partner
+     *  exists — suppress drops + the shape cascade for both. */
+    private static final int CLEAR_HALF_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+    private static final int PLACE_HALF_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     /** Floor-resting, centered base-half offset for a double-block pair of the
      *  given size (vertical doors sit on the floor; horizontal beds are centered
@@ -230,8 +288,11 @@ public class ResizingWandItem extends Item {
         BlockState occ = level.getBlockState(secPos);
         if (!occ.isAir() && !occ.canBeReplaced()) return fail(player, "gulliverblocks.wand.no_room");
         host.entries.clear();
-        level.setBlock(pos, baseState, 3);
-        level.setBlock(secPos, sec.state(), 3);
+        // place both halves with the shape cascade suppressed so the first one
+        // doesn't self-destruct before its partner exists, then settle them
+        level.setBlock(pos, baseState, PLACE_HALF_FLAGS);
+        level.setBlock(secPos, sec.state(), PLACE_HALF_FLAGS);
+        level.updateNeighborsAt(pos, baseState.getBlock(), null);
         chime(level, pos, player, true);
         feedback(player, "gulliverblocks.wand.grown", baseState.getBlock().getName(), "1×");
         return true;
@@ -249,13 +310,11 @@ public class ResizingWandItem extends Item {
         BlockPos secPos = basePos.relative(d);
         BlockPos secMin = basePos.relative(d, 2); // 2x cells
         if (level.isClientSide()) return true;
-        level.setBlock(secPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
-                Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
-        level.setBlock(basePos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
-                Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+        level.setBlock(secPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), CLEAR_HALF_FLAGS);
+        level.setBlock(basePos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), CLEAR_HALF_FLAGS);
         if (!BigBlock.canPlaceStructure(level, basePos, 1) || !BigBlock.canPlaceStructure(level, secMin, 1)) {
-            level.setBlock(basePos, baseState, 3);
-            level.setBlock(secPos, sec.state(), 3);
+            level.setBlock(basePos, baseState, PLACE_HALF_FLAGS);
+            level.setBlock(secPos, sec.state(), PLACE_HALF_FLAGS);
             return fail(player, "gulliverblocks.wand.no_room");
         }
         BigBlock.placeStructure(level, basePos, baseState, 1, null);

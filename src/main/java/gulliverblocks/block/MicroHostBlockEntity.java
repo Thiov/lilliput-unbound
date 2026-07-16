@@ -66,6 +66,7 @@ public class MicroHostBlockEntity extends BlockEntity {
      *  vanilla per-state cache and these are queried every frame / collision step. */
     private VoxelShape cachedOutline;
     private VoxelShape cachedCollision;
+    private VoxelShape cachedFluid;
 
     public MicroHostBlockEntity(BlockPos pos, BlockState state) {
         super(GBBlockEntities.MICRO_HOST, pos, state);
@@ -76,6 +77,7 @@ public class MicroHostBlockEntity extends BlockEntity {
     public void invalidateShapes() {
         cachedOutline = null;
         cachedCollision = null;
+        cachedFluid = null;
     }
 
     /** Targetable outline: entry shapes plus fluid voxels (so a fluid-only
@@ -108,20 +110,33 @@ public class MicroHostBlockEntity extends BlockEntity {
         return buildCollision(ctx);
     }
 
+    /**
+     * Targetable outline from ENTRIES only. Fluid is deliberately excluded so a
+     * micro puddle behaves like real water — the crosshair passes through it and
+     * it can't be mined. (The wand removes it via its own fluid raycast.)
+     */
     private VoxelShape buildOutline() {
         VoxelShape shape = Shapes.empty();
         for (MicroEntry e : entries) {
             shape = Shapes.joinUnoptimized(shape, e.shape(level, worldPosition), BooleanOp.OR);
         }
-        if (hasFluid()) {
+        shape = shape.optimize();
+        // safety valve: an entry whose state has no shape would otherwise leave
+        // the host untargetable and stuck. A fluid-only host stays truly empty.
+        return !entries.isEmpty() && shape.isEmpty() ? Shapes.box(0, 0, 0, 1, 0.01, 1) : shape;
+    }
+
+    /** Fluid voxels merged into X-runs — used by the wand's fluid raycast (the
+     *  outline no longer contains them). Cached like the other shapes. */
+    public VoxelShape fluidShape() {
+        if (cachedFluid == null) {
+            VoxelShape shape = Shapes.empty();
             double u = 1.0 / ScaleMath.GRID;
-            // merge fluid voxels into X-runs to keep the box count sane
             for (int y = 0; y < ScaleMath.GRID; y++)
                 for (int z = 0; z < ScaleMath.GRID; z++) {
                     int x = 0;
                     while (x < ScaleMath.GRID) {
-                        int i = idx(x, y, z);
-                        if (!bit(water, i) && !bit(lava, i)) { x++; continue; }
+                        if (!bit(water, idx(x, y, z)) && !bit(lava, idx(x, y, z))) { x++; continue; }
                         int start = x;
                         while (x < ScaleMath.GRID
                                 && (bit(water, idx(x, y, z)) || bit(lava, idx(x, y, z)))) x++;
@@ -130,9 +145,9 @@ public class MicroHostBlockEntity extends BlockEntity {
                                 BooleanOp.OR);
                     }
                 }
+            cachedFluid = shape.optimize();
         }
-        shape = shape.optimize();
-        return shape.isEmpty() ? Shapes.box(0, 0, 0, 1, 0.01, 1) : shape;
+        return cachedFluid;
     }
 
     private VoxelShape buildCollision(net.minecraft.world.phys.shapes.CollisionContext ctx) {
@@ -394,6 +409,29 @@ public class MicroHostBlockEntity extends BlockEntity {
                 } catch (Exception ignored) {
                 }
             }
+        }
+    }
+
+    /**
+     * After a scaled door/bed half changes (opened, powered, occupied), copy its
+     * shared properties onto the paired half so BOTH move together instead of
+     * only the half the player pointed at.
+     */
+    public void syncDoublePair(MicroEntry e) {
+        net.minecraft.core.Direction d = gulliverblocks.common.DoubleBlocks.pairDirection(e.state);
+        if (d == null) return;
+        int px = e.x + d.getStepX() * e.size;
+        int py = e.y + d.getStepY() * e.size;
+        int pz = e.z + d.getStepZ() * e.size;
+        for (MicroEntry o : entries) {
+            if (o == e || o.size != e.size || o.x != px || o.y != py || o.z != pz) continue;
+            if (o.state.getBlock() != e.state.getBlock()) continue;
+            BlockState synced = gulliverblocks.common.DoubleBlocks.syncHalf(e.state, o.state);
+            if (synced != o.state) {
+                o.state = synced;
+                markUpdated();
+            }
+            return;
         }
     }
 

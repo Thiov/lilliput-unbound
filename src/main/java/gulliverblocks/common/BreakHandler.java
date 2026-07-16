@@ -48,7 +48,7 @@ public final class BreakHandler {
 
     private static boolean handleMicro(Level level, Player player, BlockPos pos, BlockEntity be) {
         if (!(be instanceof MicroHostBlockEntity host)) return true;
-        if (host.entries.isEmpty()) return true; // fluid-only host: break it whole
+        if (host.entries.isEmpty()) return false; // fluid-only host: not mineable, like real water
         if (level.isClientSide()) return false;  // server decides which entry goes
 
         MicroEntry e = MicroHostBlock.targetEntry(host, player);

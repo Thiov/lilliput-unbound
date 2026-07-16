@@ -134,7 +134,8 @@ public class MicroHostBlock extends Block
     @Override
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         MicroHostBlockEntity be = host(level, pos);
-        if (be == null || be.entries.isEmpty()) return 1.0F; // fluid-only: instant
+        // fluid-only host: unbreakable, like real water (0 = mining never completes)
+        if (be == null || be.entries.isEmpty()) return 0.0F;
         MicroEntry target = targetEntry(be, player);
         if (target == null) target = be.entries.get(0);
         float base = target.state.getDestroyProgress(player, level, pos);
@@ -175,6 +176,7 @@ public class MicroHostBlock extends Block
         InteractionResult[] result = {InteractionResult.PASS};
         EntryWriteGuard.run(level, pos, be.sinkFor(e), () ->
                 result[0] = e.state.useWithoutItem(level, player, hit));
+        be.syncDoublePair(e); // a door/bed toggles BOTH halves, not just this one
         return result[0];
     }
 
@@ -205,6 +207,55 @@ public class MicroHostBlock extends Block
             if (tnt) gulliverblocks.common.TntSpawnContext.clear();
         }
         return result[0];
+    }
+
+    // ------------------------------------------------------------ TNT detonation
+
+    /** A nearby explosion re-primes contained TNT at its own scale (chain
+     *  detonation) instead of just deleting it with the host. */
+    @Override
+    public void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos,
+                               net.minecraft.world.level.Explosion explosion,
+                               java.util.function.BiConsumer<ItemStack, BlockPos> drops) {
+        MicroHostBlockEntity be = host(level, pos);
+        if (be != null) {
+            for (MicroEntry e : List.copyOf(be.entries)) {
+                if (!(e.state.getBlock() instanceof net.minecraft.world.level.block.TntBlock)) continue;
+                gulliverblocks.common.TntSpawnContext.spawnScaledTnt(level, entryCenter(pos, e),
+                        e.scale(), gulliverblocks.common.TntSpawnContext.chainFuse(level.getRandom()),
+                        explosion.getIndirectSourceEntity());
+            }
+        }
+        super.onExplosionHit(state, level, pos, explosion, drops);
+    }
+
+    /** A flaming arrow lights a scaled TNT, at its scale. */
+    @Override
+    public void onProjectileHit(Level level, BlockState state, BlockHitResult hit,
+                                net.minecraft.world.entity.projectile.Projectile projectile) {
+        if (level instanceof ServerLevel server && projectile.isOnFire()) {
+            MicroHostBlockEntity be = host(level, hit.getBlockPos());
+            if (be != null) {
+                BlockPos pos = hit.getBlockPos();
+                for (MicroEntry e : List.copyOf(be.entries)) {
+                    if (!(e.state.getBlock() instanceof net.minecraft.world.level.block.TntBlock)) continue;
+                    gulliverblocks.common.TntSpawnContext.spawnScaledTnt(server, entryCenter(pos, e),
+                            e.scale(), 80,
+                            net.minecraft.world.level.Explosion.getIndirectSourceEntity(projectile));
+                    be.removeEntry(e, false);
+                }
+                if (be.isEmpty()) level.removeBlock(pos, false);
+            }
+        }
+        super.onProjectileHit(level, state, hit, projectile);
+    }
+
+    /** Foot-centre of an entry in world coords (feet at its bottom). */
+    private static Vec3 entryCenter(BlockPos pos, MicroEntry e) {
+        double u = 1.0 / ScaleMath.GRID;
+        return new Vec3(pos.getX() + (e.x + e.size / 2.0) * u,
+                pos.getY() + e.y * u,
+                pos.getZ() + (e.z + e.size / 2.0) * u);
     }
 
     /** Carry the entry's foot-centre + scale to the primed-TNT spawn mixin. The
@@ -294,6 +345,7 @@ public class MicroHostBlock extends Block
             try {
                 EntryWriteGuard.run(level, pos, be.sinkFor(e), () ->
                         e.state.handleNeighborChanged(level, pos, neighborBlock, orientation, movedByPiston));
+                be.syncDoublePair(e); // redstone-opened door moves BOTH halves
             } catch (Exception ignored) {
             } finally {
                 if (tnt) gulliverblocks.common.TntSpawnContext.clear();

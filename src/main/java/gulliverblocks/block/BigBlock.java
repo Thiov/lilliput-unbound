@@ -276,6 +276,47 @@ public class BigBlock extends Block
         return result[0];
     }
 
+    // ------------------------------------------------------------ TNT detonation
+
+    /** A nearby explosion re-primes a contained TNT at its own scale (chain
+     *  detonation). Only the master spawns it; the rest is torn down as usual. */
+    @Override
+    public void onExplosionHit(BlockState state, net.minecraft.server.level.ServerLevel level,
+                               BlockPos pos, net.minecraft.world.level.Explosion explosion,
+                               java.util.function.BiConsumer<ItemStack, BlockPos> drops) {
+        BigBlockEntity be = cell(level, pos);
+        if (be != null && be.isMaster()
+                && be.contained.getBlock() instanceof net.minecraft.world.level.block.TntBlock) {
+            gulliverblocks.common.TntSpawnContext.spawnScaledTnt(level, structureFoot(be),
+                    be.scale(), gulliverblocks.common.TntSpawnContext.chainFuse(level.getRandom()),
+                    explosion.getIndirectSourceEntity());
+        }
+        super.onExplosionHit(state, level, pos, explosion, drops);
+    }
+
+    /** A flaming arrow lights a scaled TNT, at its scale. */
+    @Override
+    public void onProjectileHit(Level level, BlockState state, BlockHitResult hit,
+                                net.minecraft.world.entity.projectile.Projectile projectile) {
+        if (level instanceof net.minecraft.server.level.ServerLevel server && projectile.isOnFire()) {
+            BigBlockEntity be = cell(level, hit.getBlockPos());
+            BigBlockEntity m = be != null ? be.master() : null;
+            if (m != null && m.contained.getBlock() instanceof net.minecraft.world.level.block.TntBlock) {
+                gulliverblocks.common.TntSpawnContext.spawnScaledTnt(server, structureFoot(m),
+                        m.scale(), 80,
+                        net.minecraft.world.level.Explosion.getIndirectSourceEntity(projectile));
+                teardown(level, m);
+            }
+        }
+        super.onProjectileHit(level, state, hit, projectile);
+    }
+
+    private static net.minecraft.world.phys.Vec3 structureFoot(BigBlockEntity master) {
+        int n = master.edgeCells();
+        BlockPos pm = master.getBlockPos();
+        return new net.minecraft.world.phys.Vec3(pm.getX() + n / 2.0, pm.getY(), pm.getZ() + n / 2.0);
+    }
+
     /** Carry the structure's foot-centre + scale to the primed-TNT spawn mixin
      *  (feet at the structure bottom so the scaled render sits on the ground). */
     private static void pushTntContext(BigBlockEntity master) {

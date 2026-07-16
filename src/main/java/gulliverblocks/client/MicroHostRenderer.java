@@ -1,6 +1,7 @@
 package gulliverblocks.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import gulliverblocks.block.MicroHostBlock;
 import gulliverblocks.block.MicroHostBlockEntity;
 import gulliverblocks.common.MicroEntry;
 import gulliverblocks.common.ScaleMath;
@@ -50,8 +51,11 @@ public class MicroHostRenderer
                       BlockEntityRenderState guestState) {}
 
     /** One micro fluid cell: grid position, surface height fraction, kind, whether
-     *  it renders with the flow (vs still) sprite, and which faces are exposed. */
-    record FluidVoxel(int x, int y, int z, float top, boolean lava, boolean flow, int faces) {}
+     *  it renders with the flow (vs still) sprite, which faces are exposed, and
+     *  the neighbour height each side face starts at (so a side only covers the
+     *  band this voxel stands above its neighbour). */
+    record FluidVoxel(int x, int y, int z, float top, boolean lava, boolean flow, int faces,
+                      float wBot, float eBot, float nBot, float sBot) {}
 
     @Override
     public State createRenderState() {
@@ -132,9 +136,44 @@ public class MicroHostRenderer
             if (clx >= 0 && clx < 8 && cly >= 0 && cly < 8 && clz >= 0 && clz < 8) {
                 cx = (int) clx; cy = (int) cly; cz = (int) clz;
             }
-            collectFluid(be.water, false, state.fluidVoxels, cx, cy, cz);
-            collectFluid(be.lava, true, state.fluidVoxels, cx, cy, cz);
+            // the six neighbouring hosts, so fluid culls against the adjacent
+            // cell's fluid instead of always drawing a face at the grid seam
+            MicroHostBlockEntity[] nb = {
+                    MicroHostBlock.host(level, pos.above()), MicroHostBlock.host(level, pos.below()),
+                    MicroHostBlock.host(level, pos.west()), MicroHostBlock.host(level, pos.east()),
+                    MicroHostBlock.host(level, pos.north()), MicroHostBlock.host(level, pos.south())};
+            collectFluid(be, nb, false, state.fluidVoxels, cx, cy, cz);
+            collectFluid(be, nb, true, state.fluidVoxels, cx, cy, cz);
         }
+    }
+
+    /**
+     * Surface height (0 = no fluid) of the same fluid at grid coords, crossing
+     * into the neighbouring host when out of range. nb = {up,down,west,east,north,south}.
+     */
+    private static float topAt(MicroHostBlockEntity self, MicroHostBlockEntity[] nb, boolean lava,
+                               int x, int y, int z) {
+        MicroHostBlockEntity h = self;
+        if (x < 0) { h = nb[2]; x = 7; }
+        else if (x > 7) { h = nb[3]; x = 0; }
+        else if (z < 0) { h = nb[4]; z = 7; }
+        else if (z > 7) { h = nb[5]; z = 0; }
+        else if (y < 0) { h = nb[1]; y = 7; }
+        else if (y > 7) { h = nb[0]; y = 0; }
+        if (h == null) return 0.0F;
+        byte[] arr = lava ? h.lava : h.water;
+        int a = MicroHostBlockEntity.amt(arr, MicroHostBlockEntity.idx(x, y, z));
+        if (a <= 0) return 0.0F;
+        boolean aboveFluid;
+        if (y < 7) {
+            aboveFluid = MicroHostBlockEntity.amt(arr, MicroHostBlockEntity.idx(x, y + 1, z)) > 0;
+        } else {
+            MicroHostBlockEntity up = h == self ? nb[0] : null;
+            aboveFluid = up != null
+                    && MicroHostBlockEntity.amt(lava ? up.lava : up.water,
+                            MicroHostBlockEntity.idx(x, 0, z)) > 0;
+        }
+        return aboveFluid ? 1.0F : a / 8.0F;
     }
 
     /**
@@ -146,27 +185,39 @@ public class MicroHostRenderer
     private static final int F_ALL = RenderUtil.F_UP | RenderUtil.F_DOWN | RenderUtil.F_NORTH
             | RenderUtil.F_SOUTH | RenderUtil.F_WEST | RenderUtil.F_EAST;
 
-    private static void collectFluid(byte[] fluid, boolean lava, List<FluidVoxel> out,
-                                     int camX, int camY, int camZ) {
+    private static void collectFluid(MicroHostBlockEntity be, MicroHostBlockEntity[] nb, boolean lava,
+                                     List<FluidVoxel> out, int camX, int camY, int camZ) {
+        byte[] fluid = lava ? be.lava : be.water;
         for (int y = 0; y < 8; y++) {
             for (int z = 0; z < 8; z++) {
                 for (int x = 0; x < 8; x++) {
                     int i = MicroHostBlockEntity.idx(x, y, z);
                     int a = MicroHostBlockEntity.amt(fluid, i);
                     if (a <= 0) continue;
-                    boolean aboveFluid = y < 7 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x, y + 1, z)) > 0;
-                    float top = aboveFluid ? 1.0F : a / 8.0F;
+                    float top = topAt(be, nb, lava, x, y, z);
                     boolean still = a >= 8 && !MicroHostBlockEntity.isFalling(fluid, i);
+                    // neighbour surface heights (0 = nothing there) — cross-host aware
+                    float tW = topAt(be, nb, lava, x - 1, y, z);
+                    float tE = topAt(be, nb, lava, x + 1, y, z);
+                    float tN = topAt(be, nb, lava, x, y, z - 1);
+                    float tS = topAt(be, nb, lava, x, y, z + 1);
                     int faces = 0;
-                    if (!aboveFluid) faces |= RenderUtil.F_UP;
-                    if (!(y > 0 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x, y - 1, z)) > 0)) faces |= RenderUtil.F_DOWN;
-                    if (!(x > 0 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x - 1, y, z)) > 0)) faces |= RenderUtil.F_WEST;
-                    if (!(x < 7 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x + 1, y, z)) > 0)) faces |= RenderUtil.F_EAST;
-                    if (!(z > 0 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x, y, z - 1)) > 0)) faces |= RenderUtil.F_NORTH;
-                    if (!(z < 7 && MicroHostBlockEntity.amt(fluid, MicroHostBlockEntity.idx(x, y, z + 1)) > 0)) faces |= RenderUtil.F_SOUTH;
-                    // eye submerged in this voxel: draw its full shell so you see water
-                    if (x == camX && y == camY && z == camZ) faces = F_ALL;
-                    if (faces != 0) out.add(new FluidVoxel(x, y, z, top, lava, !still, faces));
+                    if (topAt(be, nb, lava, x, y + 1, z) == 0.0F) faces |= RenderUtil.F_UP;
+                    if (topAt(be, nb, lava, x, y - 1, z) == 0.0F) faces |= RenderUtil.F_DOWN;
+                    // a side is only drawn for the band this voxel stands above its
+                    // neighbour — culling on mere presence left a slit wherever the
+                    // levels differ (i.e. all through a flowing gradient).
+                    if (tW < top) faces |= RenderUtil.F_WEST;
+                    if (tE < top) faces |= RenderUtil.F_EAST;
+                    if (tN < top) faces |= RenderUtil.F_NORTH;
+                    if (tS < top) faces |= RenderUtil.F_SOUTH;
+                    if (x == camX && y == camY && z == camZ) { // eye submerged: full shell
+                        faces = F_ALL;
+                        tW = tE = tN = tS = 0.0F;
+                    }
+                    if (faces != 0) {
+                        out.add(new FluidVoxel(x, y, z, top, lava, !still, faces, tW, tE, tN, tS));
+                    }
                 }
             }
         }
@@ -217,7 +268,8 @@ public class MicroHostRenderer
                                     : (v.flow() ? waterFlow : waterStill);
                             int color = v.lava() ? 0xFFFFFFFF : waterTint;
                             RenderUtil.fluidVoxel(pose, consumer, v.x(), v.y(), v.z(), v.top(),
-                                    v.faces(), sprite, color, v.lava() ? 0xF000F0 : light);
+                                    v.faces(), v.wBot(), v.eBot(), v.nBot(), v.sBot(),
+                                    sprite, color, v.lava() ? 0xF000F0 : light);
                         }
                     });
         }

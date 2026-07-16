@@ -56,6 +56,27 @@ public final class DoubleBlocks {
         return null;
     }
 
+    /**
+     * Copy every shared property (everything except the half discriminator) from
+     * one half onto the other, so toggling one half of a scaled door/bed moves
+     * BOTH (vanilla keeps the halves' OPEN/POWERED/OCCUPIED identical).
+     */
+    public static BlockState syncHalf(BlockState from, BlockState to) {
+        if (from.getBlock() != to.getBlock()) return to;
+        BlockState result = to;
+        for (net.minecraft.world.level.block.state.properties.Property<?> p : from.getProperties()) {
+            if (p == BlockStateProperties.DOUBLE_BLOCK_HALF || p == BlockStateProperties.BED_PART) continue;
+            result = copyProperty(result, from, p);
+        }
+        return result;
+    }
+
+    private static <T extends Comparable<T>> BlockState copyProperty(
+            BlockState to, BlockState from,
+            net.minecraft.world.level.block.state.properties.Property<T> p) {
+        return to.hasProperty(p) ? to.setValue(p, from.getValue(p)) : to;
+    }
+
     /** True if this state is the NON-base half (UPPER / HEAD) — used to suppress
      *  a duplicate item drop from the second structure. */
     public static boolean isSecondaryHalf(BlockState state) {

@@ -17,6 +17,7 @@
     "client.MixinItemModels",
     "client.MixinClientLevelParticles",
     "client.MixinClientLevelSound",
+    "client.MixinEntityRendererShadow",
     "client.MixinLevelRendererDestruction",
     "client.MixinTntRenderer",
     "client.MixinTntRenderState"

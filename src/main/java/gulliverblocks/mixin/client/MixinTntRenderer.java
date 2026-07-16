@@ -18,8 +18,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(TntRenderer.class)
 public abstract class MixinTntRenderer {
 
+    // HEAD, not TAIL: the base extract computes the ground shadow (via
+    // getShadowRadius(state)) during this call, so the scale must already be on
+    // the render state or the shadow stays normal-size.
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/item/PrimedTnt;Lnet/minecraft/client/renderer/entity/state/TntRenderState;F)V",
-            at = @At("TAIL"))
+            at = @At("HEAD"))
     private void gulliverblocks$extractScale(PrimedTnt tnt, TntRenderState state, float partial,
                                              CallbackInfo ci) {
         ((ScaledTntRenderState) state).gulliverblocks$scale(((ScaledTnt) tnt).gulliverblocks$getScale());

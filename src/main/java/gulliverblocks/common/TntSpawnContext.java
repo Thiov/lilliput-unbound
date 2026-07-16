@@ -33,4 +33,28 @@ public final class TntSpawnContext {
     public static void clear() {
         CTX.set(null);
     }
+
+    /**
+     * Spawn a primed TNT already carrying its scale + scaled explosion power —
+     * used where we detonate a scaled TNT ourselves (chain detonation from a
+     * nearby blast, a flaming projectile) rather than forwarding to vanilla's
+     * spawn. No context needed: everything is set before it is added.
+     */
+    public static void spawnScaledTnt(net.minecraft.server.level.ServerLevel level,
+                                      Vec3 center, float scale, int fuse,
+                                      net.minecraft.world.entity.LivingEntity owner) {
+        net.minecraft.world.entity.item.PrimedTnt tnt =
+                new net.minecraft.world.entity.item.PrimedTnt(level, center.x, center.y, center.z, owner);
+        tnt.setFuse(fuse);
+        ScaledTnt st = (ScaledTnt) tnt;
+        st.gulliverblocks$setScale(scale);
+        st.gulliverblocks$setExplosionPower(
+                net.minecraft.util.Mth.clamp(4.0F * scale, 0.0F, 128.0F));
+        level.addFreshEntity(tnt);
+    }
+
+    /** Vanilla's chain-detonation fuse jitter so a cluster doesn't go off at once. */
+    public static int chainFuse(net.minecraft.util.RandomSource random) {
+        return random.nextInt(80 / 4) + 80 / 8;
+    }
 }

@@ -77,6 +77,7 @@ public final class RenderUtil {
      */
     public static void fluidVoxel(PoseStack.Pose pose, VertexConsumer c,
                                   int ix, int iy, int iz, float top, int faces,
+                                  float wBot, float eBot, float nBot, float sBot,
                                   net.minecraft.client.renderer.texture.TextureAtlasSprite sp,
                                   int color, int light) {
         final double u = 1.0 / 8.0;
@@ -86,9 +87,7 @@ public final class RenderUtil {
         // sprite coordinates tiled by grid position (and by height on the sides)
         float ux0 = sp.getU(ix / 8.0F), ux1 = sp.getU((ix + 1) / 8.0F);
         float uz0 = sp.getU(iz / 8.0F), uz1 = sp.getU((iz + 1) / 8.0F);
-        float vx0 = sp.getV(ix / 8.0F), vx1 = sp.getV((ix + 1) / 8.0F);
         float vz0 = sp.getV(iz / 8.0F), vz1 = sp.getV((iz + 1) / 8.0F);
-        float vyTop = sp.getV(iy / 8.0F), vyBot = sp.getV((iy + top) / 8.0F);
         if ((faces & F_UP) != 0) {
             quad(pose, c, color, light, 0, 1, 0,
                     (float) x0, (float) y1, (float) z0, (float) x0, (float) y1, (float) z1,
@@ -101,29 +100,37 @@ public final class RenderUtil {
                     (float) x1, (float) y0, (float) z0, (float) x1, (float) y0, (float) z1,
                     ux0, vz0, ux1, vz1);
         }
+        // Side faces span only the band this voxel's fluid stands ABOVE its
+        // neighbour's — culling a whole side just because a neighbour has some
+        // fluid leaves an open slit wherever the levels differ (the sim makes a
+        // decreasing gradient, so that was nearly every interior boundary).
         if ((faces & F_NORTH) != 0) {
+            double ya = (iy + nBot) * u;
             quad(pose, c, color, light, 0, 0, -1,
-                    (float) x1, (float) y1, (float) z0, (float) x1, (float) y0, (float) z0,
-                    (float) x0, (float) y0, (float) z0, (float) x0, (float) y1, (float) z0,
-                    ux0, vyTop, ux1, vyBot);
+                    (float) x1, (float) y1, (float) z0, (float) x1, (float) ya, (float) z0,
+                    (float) x0, (float) ya, (float) z0, (float) x0, (float) y1, (float) z0,
+                    ux0, sp.getV((iy + nBot) / 8.0F), ux1, sp.getV((iy + top) / 8.0F));
         }
         if ((faces & F_SOUTH) != 0) {
+            double ya = (iy + sBot) * u;
             quad(pose, c, color, light, 0, 0, 1,
-                    (float) x0, (float) y1, (float) z1, (float) x0, (float) y0, (float) z1,
-                    (float) x1, (float) y0, (float) z1, (float) x1, (float) y1, (float) z1,
-                    ux0, vyTop, ux1, vyBot);
+                    (float) x0, (float) y1, (float) z1, (float) x0, (float) ya, (float) z1,
+                    (float) x1, (float) ya, (float) z1, (float) x1, (float) y1, (float) z1,
+                    ux0, sp.getV((iy + sBot) / 8.0F), ux1, sp.getV((iy + top) / 8.0F));
         }
         if ((faces & F_WEST) != 0) {
+            double ya = (iy + wBot) * u;
             quad(pose, c, color, light, -1, 0, 0,
-                    (float) x0, (float) y1, (float) z0, (float) x0, (float) y0, (float) z0,
-                    (float) x0, (float) y0, (float) z1, (float) x0, (float) y1, (float) z1,
-                    uz0, vyTop, uz1, vyBot);
+                    (float) x0, (float) y1, (float) z0, (float) x0, (float) ya, (float) z0,
+                    (float) x0, (float) ya, (float) z1, (float) x0, (float) y1, (float) z1,
+                    uz0, sp.getV((iy + wBot) / 8.0F), uz1, sp.getV((iy + top) / 8.0F));
         }
         if ((faces & F_EAST) != 0) {
+            double ya = (iy + eBot) * u;
             quad(pose, c, color, light, 1, 0, 0,
-                    (float) x1, (float) y1, (float) z1, (float) x1, (float) y0, (float) z1,
-                    (float) x1, (float) y0, (float) z0, (float) x1, (float) y1, (float) z0,
-                    uz0, vyTop, uz1, vyBot);
+                    (float) x1, (float) y1, (float) z1, (float) x1, (float) ya, (float) z1,
+                    (float) x1, (float) ya, (float) z0, (float) x1, (float) y1, (float) z0,
+                    uz0, sp.getV((iy + eBot) / 8.0F), uz1, sp.getV((iy + top) / 8.0F));
         }
     }
 
