@@ -23,5 +23,6 @@ public final class GulliverBlocks {
     public static void init() {
         GBConfig.load();
         gulliverblocks.matter.Exporter.install();
+        gulliverblocks.frame.GulliverFrames.install();
     }
 }

@@ -40,6 +40,11 @@ public final class Bodies {
         return Math.max(GBConfig.INSTANCE.minLattice, Math.min(GBConfig.INSTANCE.maxLattice, k));
     }
 
+    /** The self-test size of a body, or null (only bodies given one by {@link #setTestSize}). */
+    public static Double testSize(Entity e) {
+        return TEST.isEmpty() ? null : TEST.get(e);
+    }
+
     /** Self-test hook: a size for this body, independent of Gulliver (null clears it). */
     public static void setTestSize(Entity e, Double size) {
         if (size == null) TEST.remove(e);
