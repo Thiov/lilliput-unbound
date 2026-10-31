@@ -13,6 +13,7 @@ import gulliverblocks.GulliverBlocks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DynamicGpuData;
 import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -26,6 +27,8 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -255,6 +258,7 @@ public final class LatticeRenderer {
                     double wx = t.toWorldX(p.getX()), wy = t.toWorldY(p.getY()), wz = t.toWorldZ(p.getZ());
                     BlockEntityRenderState state = extract(dispatcher, be, partial, camLevel, wx, wy, wz, cam);
                     if (state == null) continue;
+                    state.lightCoords = composedLight(e.getKey(), state.lightCoords, t.cellCentre(p.getX(), p.getY(), p.getZ()));
                     poseStack.pushPose();
                     poseStack.translate(wx - cam.x, wy - cam.y, wz - cam.z);
                     poseStack.scale(s, s, s);
@@ -279,6 +283,15 @@ public final class LatticeRenderer {
         S state = renderer.createRenderState();
         renderer.extractRenderState(be, state, partial, camLevel, null);
         return state;
+    }
+
+    /** A block entity's light composed with the world's at its cell centre (14.3, D38), like the meshes'. */
+    private static int composedLight(ClientLatticeLevel level, int own, double[] centre) {
+        if (own == LightCoordsUtil.FULL_BRIGHT) return own;
+        BlockPos at = BlockPos.containing(centre[0], centre[1], centre[2]);
+        ClientLevel world = level.parent();
+        return LightCoordsUtil.pack(ComposedLight.block(LightCoordsUtil.block(own), world.getBrightness(LightLayer.BLOCK, at)),
+                ComposedLight.sky(LightCoordsUtil.sky(own), world.getBrightness(LightLayer.SKY, at)));
     }
 
     /** Lattice sections with a mesh (self-test, debug). */

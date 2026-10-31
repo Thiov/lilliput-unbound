@@ -113,7 +113,8 @@ public final class LatticeChunkTracker {
         for (LatticeLevel l : w.latticeLevels()) {
             int k = l.lattice();
             LongArrayList list = new LongArrayList();
-            for (long key : l.index().chunks()) {
+            for (var keys = l.index().chunks().iterator(); keys.hasNext(); ) {
+                long key = keys.nextLong();
                 int cx = ChunkPos.getX(key), cz = ChunkPos.getZ(key);
                 if (LatticeTracking.inRange(k, l.toAbsChunkX(cx), l.toAbsChunkZ(cz), x, z, viewChunks)) list.add(key);
             }

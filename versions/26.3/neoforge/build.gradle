@@ -25,6 +25,8 @@ neoForge {
         client {
             client()
             if (project.hasProperty('selftest')) programArguments.addAll('--quickPlaySingleplayer', 'selftest')
+            // P1 golden images (docs/status/P1.md): only when the owner allows a client.
+            if (project.hasProperty('golden')) programArguments.addAll('--quickPlaySingleplayer', 'golden')
         }
         server {
             server()
@@ -33,6 +35,7 @@ neoForge {
         configureEach {
             if (project.hasProperty('selftest')) systemProperty 'gulliver_blocks.selftest', 'true'
             if (project.hasProperty('selftestPhase')) systemProperty 'gulliver_blocks.selftest.phase', project.selftestPhase.toString()
+            if (project.hasProperty('golden')) systemProperty 'gulliver_blocks.golden', 'true'
             logLevel = org.slf4j.event.Level.INFO
         }
     }
