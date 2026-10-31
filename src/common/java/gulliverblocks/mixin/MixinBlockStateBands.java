@@ -27,12 +27,12 @@ public abstract class MixinBlockStateBands {
     @Inject(method = "handleNeighborChanged", at = @At("HEAD"), cancellable = true)
     private void gb$inertNeighbour(Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston,
                                    CallbackInfo ci) {
-        if (level instanceof LatticeLevel l && l.isBand(pos.getX(), pos.getZ())) ci.cancel();
+        if (level instanceof LatticeLevel l && l.isBand(pos.getX(), pos.getY(), pos.getZ())) ci.cancel();
     }
 
     @Inject(method = "updateShape", at = @At("HEAD"), cancellable = true)
     private void gb$inertShape(LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos,
                                BlockState neighbourState, RandomSource random, CallbackInfoReturnable<BlockState> cir) {
-        if (level instanceof LatticeLevel l && l.isBand(pos.getX(), pos.getZ())) cir.setReturnValue((BlockState) (Object) this);
+        if (level instanceof LatticeLevel l && l.isBand(pos.getX(), pos.getY(), pos.getZ())) cir.setReturnValue((BlockState) (Object) this);
     }
 }

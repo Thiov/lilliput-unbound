@@ -4,6 +4,9 @@
 # on a fresh world, then phase "verify" after the restart - and waits for
 # the PASS/FAIL line of each.
 #   scripts/selftest.sh <mc-version> <loader> [both|place|verify]
+# The run's config/gulliver_blocks.json is written every time: the defaults
+# (-3..+3), or minLattice from GB_SELFTEST_MIN_LATTICE (e.g. -5 enables the
+# P8 page self-test, debug/SelfTestPages).
 # Runs of different checkouts (worktrees) may overlap; two runs in the same
 # checkout may not.
 set -u
@@ -21,6 +24,8 @@ echo "eula=true" > "$RUN/eula.txt"
     echo "server-port=$((20000 + RANDOM % 20000))"
     echo "level-seed=gulliver"
 } > "$RUN/server.properties"
+mkdir -p "$RUN/config"
+printf '{\n  "minLattice": %d,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' "${GB_SELFTEST_MIN_LATTICE:--3}" > "$RUN/config/gulliver_blocks.json"
 
 status=0
 run_phase() { # phase timeout-seconds

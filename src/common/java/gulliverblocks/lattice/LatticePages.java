@@ -134,4 +134,14 @@ public record LatticePages(int lattice, int absMin, int absMax, int count, int h
     public static String idSuffix(int n) {
         return "/p" + n;
     }
+
+    /**
+     * Path of a fine lattice level's id under the mod namespace:
+     * {@code lattice/<ns>/<path>/<k>/<tx>_<tz>}, with {@link #idSuffix} only
+     * for a page ({@code page >= 0}), so unpaged tiles keep their ids (D102).
+     */
+    public static String levelPath(String namespace, String path, int k, int tileX, int tileZ, int page) {
+        String base = "lattice/" + namespace + "/" + path + "/" + k + "/" + tileX + "_" + tileZ;
+        return page < 0 ? base : base + idSuffix(page);
+    }
 }

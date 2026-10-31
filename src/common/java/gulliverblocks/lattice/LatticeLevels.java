@@ -64,10 +64,15 @@ public final class LatticeLevels {
 
     /** Id of one tile of a fine lattice (DESIGN.md 5.3). */
     public static ResourceKey<Level> key(ResourceKey<Level> parent, int k, int tileX, int tileZ) {
+        return key(parent, k, tileX, tileZ, -1);
+    }
+
+    /** Id of one tile of a fine lattice, of one of its pages when {@code page >= 0} (D102). */
+    public static ResourceKey<Level> key(ResourceKey<Level> parent, int k, int tileX, int tileZ, int page) {
         if (k > 0) return key(parent, k);
         Identifier p = parent.identifier();
         return ResourceKey.create(Registries.DIMENSION, GulliverBlocks.id(
-                "lattice/" + p.getNamespace() + "/" + p.getPath() + "/" + k + "/" + tileX + "_" + tileZ));
+                LatticePages.levelPath(p.getNamespace(), p.getPath(), k, tileX, tileZ, page)));
     }
 
     // ------------------------------------------------------------------ server lifecycle (mixins)
@@ -82,7 +87,7 @@ public final class LatticeLevels {
         Path root = acc.gb$storageSource().getDimensionPath(ResourceKey.create(Registries.DIMENSION, GulliverBlocks.id("lattice")));
         if (!Files.isDirectory(root)) return;
         List<Path> files;
-        try (Stream<Path> walk = Files.walk(root, 6)) {
+        try (Stream<Path> walk = Files.walk(root, 7)) {
             files = walk.filter(p -> p.getFileName().toString().equals(LatticeIndex.FILE)).sorted().toList();
         } catch (IOException e) {
             GulliverBlocks.LOGGER.error("Couldn't scan saved lattices in {}", root, e);
@@ -145,7 +150,7 @@ public final class LatticeLevels {
         MinecraftServer s = parent.getServer();
         MinecraftServerAccessor acc = (MinecraftServerAccessor) s;
         int k = index.geometry().lattice();
-        ResourceKey<Level> key = key(parent.dimension(), k, index.tileX(), index.tileZ());
+        ResourceKey<Level> key = key(parent.dimension(), k, index.tileX(), index.tileZ(), index.page());
         Holder<Biome> voidBiome = s.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID);
         FlatLevelGeneratorSettings flat = new FlatLevelGeneratorSettings(Optional.of(HolderSet.empty()), voidBiome, List.of());
         LevelStem stem = new LevelStem(Holder.direct(index.geometry().dimensionType(parent.dimensionType())), new FlatLevelSource(flat));
@@ -170,7 +175,7 @@ public final class LatticeLevels {
         List<LatticeLevel> lattices = new ArrayList<>();
         for (ServerLevel l : before.values()) if (l instanceof LatticeLevel ll) lattices.add(ll);
         lattices.sort(java.util.Comparator.comparingInt(LatticeLevel::lattice).thenComparingInt(LatticeLevel::tileX)
-                .thenComparingInt(LatticeLevel::tileZ));
+                .thenComparingInt(LatticeLevel::tileZ).thenComparingInt(LatticeLevel::page));
         levels.clear();
         for (ServerLevel l : before.values()) {
             if (l instanceof LatticeLevel) continue;

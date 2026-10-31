@@ -32,14 +32,21 @@ public final class LatticeIndex {
     private final ResourceKey<Level> parent;
     private final LatticeGeometry geometry;
     private final int tileX, tileZ;
+    /** Vertical page of a lattice taller than a level (DESIGN.md 5.3, D100), -1 when unpaged. */
+    private final int page;
     private final LongSet chunks = new LongOpenHashSet();
     private boolean dirty;
 
     public LatticeIndex(ResourceKey<Level> parent, LatticeGeometry geometry, int tileX, int tileZ) {
+        this(parent, geometry, tileX, tileZ, -1);
+    }
+
+    public LatticeIndex(ResourceKey<Level> parent, LatticeGeometry geometry, int tileX, int tileZ, int page) {
         this.parent = parent;
         this.geometry = geometry;
         this.tileX = tileX;
         this.tileZ = tileZ;
+        this.page = page;
         this.dirty = true;
     }
 
@@ -50,6 +57,11 @@ public final class LatticeIndex {
 
     public int tileZ() {
         return tileZ;
+    }
+
+    /** Page of a paged lattice (D100), -1 for every lattice that fits one level. */
+    public int page() {
+        return page;
     }
 
     public ResourceKey<Level> parent() {
@@ -87,6 +99,7 @@ public final class LatticeIndex {
         tag.put("geometry", geometry.save());
         tag.putInt("tile_x", tileX);
         tag.putInt("tile_z", tileZ);
+        if (page >= 0) tag.putInt("page", page);
         tag.putLongArray("chunks", chunks.toLongArray());
         try {
             Files.createDirectories(dimensionDir);
@@ -110,7 +123,7 @@ public final class LatticeIndex {
                 return null;
             }
             LatticeIndex index = new LatticeIndex(ResourceKey.create(Registries.DIMENSION, parentId), geometry,
-                    tag.getIntOr("tile_x", 0), tag.getIntOr("tile_z", 0));
+                    tag.getIntOr("tile_x", 0), tag.getIntOr("tile_z", 0), tag.getIntOr("page", -1));
             for (long c : tag.getLongArray("chunks").orElse(new long[0])) index.chunks.add(c);
             index.dirty = false;
             return index;

@@ -54,7 +54,7 @@ final class LevelCellStore implements CellStore<BlockState> {
             if (y < w.getMinY() || y > w.getMaxY()) return AIR;
             return w.getBlockState(new BlockPos(x, y, z));
         }
-        LatticeLevel l = world.tileAt(k, x, z);
+        LatticeLevel l = world.tileAt(k, x, y, z);
         if (l == null) return AIR;
         return l.readStored(l.toLocalX(x), l.geometry().toLevelY(y), l.toLocalZ(z));
     }
@@ -70,7 +70,7 @@ final class LevelCellStore implements CellStore<BlockState> {
             Trusted.write(w, pos, () -> w.setBlock(pos, state, flags));
             return;
         }
-        LatticeLevel l = state.isAir() ? world.tileAt(k, x, z) : world.levelOrCreate(k, x, z);
+        LatticeLevel l = state.isAir() ? world.tileAt(k, x, y, z) : world.levelOrCreate(k, x, y, z);
         if (l == null) return;
         BlockPos pos = l.levelPos(x, y, z);
         if (state.isAir() && !l.index().has(pos.getX() >> 4, pos.getZ() >> 4)) return; // nothing stored there to clear
@@ -84,7 +84,8 @@ final class LevelCellStore implements CellStore<BlockState> {
             return y >= w.getMinY() && y <= w.getMaxY() && Math.abs((long) x) < BOUND && Math.abs((long) z) < BOUND;
         }
         LatticeGeometry g = world.geometry(k);
-        if (g == null || !g.holdsAbsY(y)) return false;
+        LatticePages pages = world.pages(k);
+        if (pages != null ? !pages.holds(y) : g == null || !g.holdsAbsY(y)) return false;
         // The world's bound in lattice units: with tiles, fine lattices reach as far as the world (DESIGN.md 5.4).
         long bound = k < 0 ? BOUND << -k : Math.max(1, BOUND >> k);
         return Math.abs((long) x) < bound && Math.abs((long) z) < bound;
@@ -105,14 +106,26 @@ final class LevelCellStore implements CellStore<BlockState> {
             if (l != null) scan(l, l, x0, y0, z0, x1, y1, z1, visitor);
             return;
         }
+        LatticePages pages = world.pages(k);
+        int n0 = 0, n1 = 0;
+        if (pages != null) {
+            int py0 = Math.max(y0, pages.absMin()), py1 = Math.min(y1, pages.absMax() - 1);
+            if (py0 > py1) return;
+            n0 = pages.pageOf(py0);
+            n1 = pages.pageOf(py1);
+        }
         for (int tx = LatticeLevel.tileOf(x0); tx <= LatticeLevel.tileOf(x1); tx++) {
             for (int tz = LatticeLevel.tileOf(z0); tz <= LatticeLevel.tileOf(z1); tz++) {
-                LatticeLevel t = world.tile(k, tx, tz);
-                if (t == null) continue;
-                // Only the tile's own cells: its bands are copies of other tiles.
-                int ox0 = Math.max(x0, t.toAbsX(-LatticeLevel.HALF)), ox1 = Math.min(x1, t.toAbsX(LatticeLevel.HALF - 1));
-                int oz0 = Math.max(z0, t.toAbsZ(-LatticeLevel.HALF)), oz1 = Math.min(z1, t.toAbsZ(LatticeLevel.HALF - 1));
-                if (ox0 <= ox1 && oz0 <= oz1) scan(t, t, ox0, y0, oz0, ox1, y1, oz1, visitor);
+                for (int n = n0; n <= n1; n++) {
+                    LatticeLevel t = pages == null ? world.tile(k, tx, tz) : world.tile(k, tx, tz, n);
+                    if (t == null) continue;
+                    // Only the tile's own cells: its bands are copies of other tiles (and pages).
+                    int ox0 = Math.max(x0, t.toAbsX(-LatticeLevel.HALF)), ox1 = Math.min(x1, t.toAbsX(LatticeLevel.HALF - 1));
+                    int oz0 = Math.max(z0, t.toAbsZ(-LatticeLevel.HALF)), oz1 = Math.min(z1, t.toAbsZ(LatticeLevel.HALF - 1));
+                    int oy0 = pages == null ? y0 : Math.max(y0, pages.pageMin(n));
+                    int oy1 = pages == null ? y1 : Math.min(y1, pages.pageMax(n) - 1);
+                    if (ox0 <= ox1 && oz0 <= oz1 && oy0 <= oy1) scan(t, t, ox0, oy0, oz0, ox1, oy1, oz1, visitor);
+                }
             }
         }
     }
