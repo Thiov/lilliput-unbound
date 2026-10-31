@@ -20,11 +20,19 @@ its reason (section 20).
 
 Updated 2026-10-31.
 
+Scope (owner, 2026-10-31): Minecraft 26.3 only, Fabric and NeoForge; finish
+P0–P8 there, then the owner play-tests; no ports (P9) until the owner says so.
+The owner's design changes of the same day (tiles, cross-scale pistons,
+boundary stamping, scale-aware world queries, light from the finer field,
+conserved non-renewable fluids, one remaining limit) are written into the
+sections below and logged as D27–D33.
+
 | Phase | State |
 |---|---|
 | **P0 Foundation** | **Built and verified** on Minecraft 26.3, Fabric and NeoForge (`versions/26.3/{fabric,neoforge}`). See below. |
-| P1 See it | Next. Nothing of P1–P9 exists yet. |
-| P2–P9 | Not started. |
+| P0b Range (tiles) | Next: P0 still stores each fine lattice in one level (range ±30M / 2^\|k\| world blocks). |
+| P1–P8 | Not started. |
+| P9 | Waits for the owner. |
 
 **What P0 contains** (`src/common/java/gulliverblocks`):
 - `lattice/octree` — the ownership octree of section 4, written once against an
@@ -236,8 +244,10 @@ config enables −3..+3, matching Gulliver's default body range.
 
 For every dimension D that has scaled content and every lattice k ≠ 0, Gulliver
 Blocks creates a server level with id
-`gulliver_blocks:lattice/<D namespace>/<D path>/<k>` (e.g.
-`gulliver_blocks:lattice/minecraft/overworld/-3`). It is a subclass
+`gulliver_blocks:lattice/<D namespace>/<D path>/<k>` for a coarse lattice (e.g.
+`gulliver_blocks:lattice/minecraft/overworld/3`) and
+`gulliver_blocks:lattice/<D namespace>/<D path>/<k>/<tx>_<tz>` for each tile of
+a fine one (e.g. `gulliver_blocks:lattice/minecraft/overworld/-3/0_0`, 5.3). It is a subclass
 `LatticeLevel extends ServerLevel`, created at server start for every lattice
 that has saved data and on demand for new ones, registered in the server's level
 map so vanilla saving, chunk storage, ticking and lighting all work (the
@@ -308,23 +318,41 @@ mesher, structure saving) see them without going through the overrides. The
 view function and the markers always agree; a debug command
 `/gulliver_blocks verify` checks it.
 
-### 5.3 Paged lattices (1/16 and 1/32)
+### 5.3 Pages (vertical) and tiles (horizontal)
 
-A dimension type may be at most 4064 blocks tall. Overworld at 1/16 needs 6144.
-Lattices −4 and −5 therefore store the parent's height in **pages**: page n
-holds parent heights [n·H, (n+1)·H) at X offset n·2^24 lattice blocks. Each page
-carries a 16-block **seam band** above and below: read-only mirrors of the
-neighbouring page's border rows, kept in sync on every block change, so all
-local neighbour reads are exact; writes into a seam band are forwarded to the
-owning page. Long-range vertical effects (falling fluids, beacon beams, light
-columns, falling blocks) cross the seam through those forwarded writes. Pages
-cost nothing until used.
+A level is bounded twice: at most 4064 blocks tall (y in [−2032, 2032)), and
+±30,000,000 blocks wide. Fine lattices outgrow both, so a fine lattice is not
+one level but a set of **lattice levels, one per occupied piece**:
+
+- **Tiles (horizontal, every fine lattice).** A fine lattice k < 0 is cut into
+  square tiles of W × W world blocks with W · 2^|k| ≤ 2^24 (lattice −1:
+  W = 2^23, −2: 2^22, −3: 2^21, −4: 2^20, −5: 2^19). Tile (tx, tz) covers world
+  x in [tx·W, (tx+1)·W) (same for z) and is its own lattice level, keyed by
+  (dimension, k, tx, tz), with level coordinate
+  `x_level = (x_world − tx·W) · 2^|k| − 2^23`, so every tile's coordinates stay
+  inside [−2^23, 2^23), far within the level bound.
+- **Pages (vertical, only where a fine lattice is taller than 4064).** Overworld
+  at 1/16 needs 6144: page n holds parent heights [n·H, (n+1)·H). Pages and
+  tiles combine: a level is keyed by (dimension, k, tx, tz, page).
+- **Seam bands.** Every tile and page carries a 16-block band along each edge
+  it shares with a neighbour: read-only mirrors of the neighbour's border rows,
+  kept in sync on every block change, so every local neighbour read (fluids,
+  redstone, shapes, light) is exact across the seam. Writes into a band are
+  forwarded to the owning level. Long-range effects (falling fluids, beacon
+  beams, light columns, falling blocks, pistons) cross a seam through those
+  forwarded writes.
+- **Lazy.** A tile or page is created on the first write into it and costs
+  nothing before. Coarse lattices need neither (their coordinates shrink).
+- The octree works in absolute lattice coordinates (world · 2^k, at most
+  ±2^30 at 1/32, an int); only the cell store maps them to (level, position).
+  Scale Frames (7) pick the tile containing the body; a body straddling a tile
+  edge reads the seam band.
 
 ### 5.4 Range
 
-Lattice levels inherit the ±30,000,000 level bound, so lattice −3 covers world
-|x|,|z| < 3,750,000 and lattice −5 < 937,500. Splitting is refused beyond that
-(message to the player). Big lattices have no range limit.
+With tiles, scaled content and scaled bodies work anywhere inside the
+±30,000,000 world, at every enabled lattice. The cost is one extra level per
+occupied tile or page.
 
 ## 6. How lattices touch each other
 
@@ -453,10 +481,22 @@ cobblestone at the boundary — not the whole lake).
 **Buckets** pick up and place fluid at the bucket's scale (10.6). A ⅛ bucket
 emptied into normal space places a ⅛ source (splitting as needed).
 
-**Volume.** A source at lattice k is 2^(3k) world block volumes. Splitting a
-source makes 8 sources (vanilla sources are not conserved either: two sources
-make a third). Converting buckets between scales in the Gulliver Press (11.4)
-conserves volume exactly (1 bucket ↔ 8 half-buckets).
+**Volume.** A source at lattice k is 2^(3k) world block volumes, and splitting
+a source into 2^(3|Δ|) finer sources conserves that volume exactly.
+
+- **Renewable fluids** (water, and modded fluids whose `FlowingFluid` makes
+  new sources, `canConvertToSource`) stay fully vanilla at every scale:
+  infinite-source rules apply in every lattice as usual.
+- **Non-renewable fluids** (lava, and modded fluids not marked infinite) are
+  conserved across scales. A coarse source becomes fine sources only by being
+  consumed: when finer content takes fluid from it (a fine bucket, a fine
+  flow pulling a source out of a slice), the coarse source cell is split into
+  its 2^(3|Δ|) fine sources and the taken one is removed; the coarse source
+  is gone. Slices of a coarse non-renewable source let fine fluid *flow* from
+  them but never count as sources a fine lattice can multiply. Flowing fluid
+  never creates a source across a seam in either direction.
+- Converting buckets between scales in the Gulliver Press (11.4) conserves
+  volume exactly (1 bucket ↔ 8 half-buckets).
 
 ### 6.6 Light
 
@@ -473,11 +513,20 @@ What a lattice-k position finally shows is composed:
   for sky and block light separately (so a ⅛ room under a normal roof is dark,
   and sunlight through a normal window falls on a ⅛ floor exactly where the
   window's light reaches).
-Coarser lattices receive fine light through the split aggregate's `emission`
-property (6.2), which the coarse engine propagates.
-The composed value is what mob spawning, crop growth, daylight sensors, the
-client renderer and smooth lighting read (`getBrightness`/`getRawBrightness`
-overrides plus the client region's light getter, 14.3).
+Coarser lattices see fine light **from the finer field itself, with no
+rounding**: every gameplay light query at a coarse position (block light, raw
+brightness, `getMaxLocalRawBrightness`, the light read by mob spawning, crop
+growth, mob burning, daylight sensors) returns
+`max(coarse light, the finest light at that position)`, where the finest light
+is the light the finest lattice holding content around that position has
+computed there (its own engine, its own block units, mapped to the position).
+A 1/8 torch therefore lights exactly 14 1/8-blocks — 1.75 world blocks — in
+the eyes of every scale: a normal zombie 1 world block from it stands in its
+light just as a 1/8 zombie would. The split aggregate's `emission` (6.2) is
+only a hint for the coarse light engine's own propagation; queries never
+round to it.
+The client composes the same way (14.3), so what is drawn and what gameplay
+sees agree.
 
 ### 6.7 Sounds and particles
 
@@ -491,6 +540,28 @@ A particle emitted in lattice k is mapped to world coordinates, its velocity
 multiplied by 2^k, and its size multiplied by 2^k (a `ScaledParticleOption`
 wrapper for every particle type, applied through the particle engine's
 `createParticle` hook, so modded particles scale too).
+
+### 6.8 World queries see every lattice
+
+Code that never runs inside a lattice still sees scaled content where it
+asks the world about blocks. These world queries are scale-aware and answer in
+world units, built from the slices and split-cell aggregates:
+
+- block collision shapes for a box (`getBlockCollisions`, `noCollision`,
+  `collidesWithSuffocatingBlock`, `findSupportingBlock`): a split cell
+  contributes the exact union of its children's shapes, a cover the slice of
+  its owner;
+- ray casts (`clip`, `clipWithInteractionOverride`): the ray continues into
+  split cells and hits the real fine block, returning a lattice hit (9.1);
+- fluid state and fluid height (`getFluidState`, the fluid-height scan of
+  `updateFluidHeightAndDoFluidPushing`, `isInWater`-style checks): split cells
+  report the aggregate fluid with its real surface height.
+
+So an entity whose movement never reaches vanilla's `move`/`travel` (a modded
+vehicle, a custom projectile) still collides with, stands on and floats in
+scaled blocks. The Scale Frame (7) stays the way bodies get vanilla movement
+*feel* at their own scale; these queries are what makes everything else
+correct.
 
 ## 7. Bodies at scale: the Scale Frame
 
@@ -790,6 +861,9 @@ crafting tables and every container behave vanilla). Menus opened from a
 lattice level carry a `ContainerLevelAccess` of that level; its `stillValid`
 distance check is evaluated in the player's frame units for that lattice, so a ⅛
 player at 8 ⅛-blocks from a ⅛ chest keeps it open and loses it beyond — vanilla.
+Items moving through such a menu cross the lattice boundary (11.2): a slot of
+a lattice-k block entity takes only scale-k items, stripped of their scale on
+the way in and stamped with it on the way out.
 
 Sleeping in a lattice-k bed: the player (of lattice k_e = k) sleeps in frame
 terms; the respawn point is stored as a lattice position (dimension, k, pos) and
@@ -864,8 +938,9 @@ Edible and drinkable stacks get a second component, `gulliver_blocks:portion`
 
 Buckets, bottles, bowls, shulker boxes and bundles carry their contents at
 their own scale: a ⅛ bucket holds a ⅛ source; filling a bottle from normal water
-with a ⅛ bottle gives a ⅛ water bottle. Bundles and shulker boxes accept items
-up to their own scale (12.3).
+with a ⅛ bottle gives a ⅛ water bottle. Bundles and shulker boxes hold items of
+exactly their own scale, stored without the scale component (the container
+defines it), the same boundary rule as block entities (11.2, D29).
 
 ## 11. Crafting, smelting and obtaining
 
@@ -883,22 +958,47 @@ vanilla `RecipeManager` lookups):
 3. Remainders (buckets, bottles) keep their scale.
 
 So ⅛ planks come from a ⅛ log, ⅛ sticks from ⅛ planks, a ⅛ pickaxe from ⅛ sticks
-and ⅛ cobblestone — never from normal ones (R8). Mod machines with custom
-matchers get a small adapter where needed (17).
+and ⅛ cobblestone — never from normal ones (R8). The wrapper is for crafting
+that doesn't happen inside a lattice block entity: the player's 2×2 grid,
+crafting tables and other stations without a block entity, wherever they
+stand. Machines that are block entities need no wrapper and no adapter at all
+(11.2).
 
-### 11.2 Stations
+### 11.2 Stations and machines: boundary stamping
 
-Any crafting station of any scale accepts any one-scale ingredient set: the
-table's size doesn't decide the product, the ingredients do (a giant can make ⅛
-sticks on a normal table — fiddly, see 12.1 — and a ⅛ player crafts on a ⅛
-table). The player's 2×2 grid works the same.
+**Stations without a block entity** (crafting tables, stonecutters, looms,
+smithing tables, the 2×2 grid) accept any one-scale ingredient set through the
+recipe wrapper: the table's size doesn't decide the product, the ingredients
+do (a giant can make ⅛ sticks on a normal table — fiddly, see 12.1 — and a ⅛
+player crafts on a ⅛ table).
 
-Fuel is energy by volume: burn time × (fuel scale / furnace scale)³. A normal
-coal lump in a ⅛ furnace burns 512× as long; a ⅛ coal in a normal furnace burns
-1/512 as long (it still smelts a ⅛ item fully if the input is ⅛: smelting time
-is the furnace's own, per item, at the input's scale — a ⅛ furnace smelts a ⅛
-ore in 10 seconds, like any furnace). Furnace inputs and outputs: same-scale
-rule. XP from furnaces: × input volume.
+**Machines and containers that are block entities** — furnaces, brewing
+stands, hoppers, chests, crafters and every modded machine — use **boundary
+stamping**:
+
+- A block entity living in lattice k keeps its items **without** the scale
+  component. The lattice defines their scale. So every vanilla and modded
+  machine runs completely unmodified on normal-looking items, with its own
+  recipes, fuel and timings, and needs no adapter: a ⅛ furnace smelts a ⅛ ore
+  in 10 seconds on ⅛ coal, exactly like any furnace.
+- The scale exists only where items cross the lattice boundary. **In** (a
+  player's menu slot, a hopper or pipe or transfer capability reaching in from
+  another lattice, an item entity picked up): only items of scale k are
+  accepted, and their scale component is stripped. **Out** (taking from a
+  menu, extraction by hoppers, pipes and capabilities from outside, drops
+  when the block breaks, item entities the block entity spawns): the
+  lattice's scale is stamped on.
+- The hooks: menu slots (`Slot` / container menus of lattice block
+  entities), hopper transfer, the 26.3 transfer APIs (Fabric Transfer API
+  `Storage`, NeoForge item handler capabilities) and block-entity drops.
+- Energy and fluids crossing a seam through a port (6.4) convert by volume,
+  × 2^(3k) from lattice k to the world.
+- Block entities in the normal world are simply lattice 0: they accept only
+  scale-0 items. A ⅛ coal can't fuel a normal furnace; the Gulliver Press
+  (11.4) converts matter between scales.
+
+XP from machines is vanilla inside the lattice; exported XP orbs carry the
+volume rule of 8.1.
 
 ### 11.3 Recipe book and viewers
 
@@ -949,10 +1049,12 @@ Let `q = block scale / body size`.
 
 ### 12.3 Containers and items
 
-A container slot of scale c accepts an item of scale i when i ≤ c (a thing fits
-in a box at least its own size). Hoppers, droppers and pipes between lattices
-follow the same rule at both ends. Stack sizes stay vanilla (a stack is a stack
-at its own scale).
+A container of scale c (a block entity in lattice c, or a container item of
+scale c) holds items of exactly scale c, stored without the component (11.2,
+D29). Hoppers, droppers and pipes between lattices follow the boundary rule at
+both ends, so items only ever move between containers of their own scale;
+crossing scales is the Gulliver Press's job. Stack sizes stay vanilla (a stack
+is a stack at its own scale).
 
 ### 12.4 Cross-scale effects summary
 
@@ -964,9 +1066,37 @@ at its own scale).
 | Light | composed (6.6) |
 | Neighbour/shape updates | through ports with slice/aggregate states (6.3) |
 | Fire spread, ignition | Appendix B (chance × area ratio) |
-| Pistons | push only their own lattice; splits and covers are immovable (a piston can push a whole split cell only if the Lattice Wand's "rigid" flag was set on it — then the subtree moves with it) |
+| Pistons | push across scales (12.5): a split cell moves as a rigid group, covers move with their big block, a finer piston can't move a coarser block, fine blocks pushed into coarse air split it |
 | Growth (trees, bamboo, vines, sculk, chorus) | grows into its own lattice; into coarser space only through air splitting; never overwrites other lattices' blocks |
 | Explosions | per lattice with power / 2^k (8.5) |
+
+### 12.5 Pistons across scales
+
+A piston pushes and pulls by vanilla rules in its own lattice; at the seams:
+
+- **Coarse piston, split cell in the way.** The split cell's whole finer
+  content moves as one rigid group, by one block of the piston's lattice. In
+  every finer lattice the content is shown and animated as vanilla moving
+  blocks (moving-piston block entities in that lattice), and arrives as real
+  blocks at the destination cell, which must be air or replaceable at every
+  lattice (else the push fails, as for any blocked push).
+- **Push limit by volume.** Each pushed cell counts its filled volume against
+  vanilla's limit of 12: a full cell counts 1, a partly filled split cell its
+  filled fraction rounded up (a split cell with one ⅛ torch counts 1, an empty
+  one — air — doesn't exist, it would have coalesced).
+- **Immovable inside.** If any fine block inside a pushed split cell is
+  immovable by vanilla rules (obsidian, bedrock, extended pistons, block
+  entities that vanilla won't push), the whole cell is immovable; destroy-on-push
+  fine blocks are destroyed and drop at their scale, as vanilla.
+- **Glue.** A coarse slime or honey block's face drags the fine blocks touching
+  that face, by vanilla's sticky rules applied in the fine lattice (honey and
+  slime don't stick to each other, across scales too).
+- **Fine piston, coarse block in the way.** Treated as immovable, like
+  obsidian: a ⅛ piston can't move a normal block by an eighth.
+- **Fine blocks pushed into coarse air.** The air splits to make room, the
+  same way fluids claim it (6.5).
+- **Big blocks.** A coarse piston in a coarse lattice pushes big blocks by
+  vanilla rules; their covers in finer lattices and the world move with them.
 
 ## 13. Every block family, checked
 
@@ -980,11 +1110,11 @@ needs explicit code. "Auto" = no code beyond the seam rules.
 | Doors, trapdoors, fence gates | auto | push rule (12.2) |
 | Beds | auto | respawn as lattice position (9.5) |
 | Redstone wire, torches, repeaters, comparators, observers, targets, lamps, rails (powered/detector/activator) | auto | ports (6.4); observers see slice/aggregate changes through ports |
-| Pistons, sticky pistons, slime/honey blocks | auto within lattice | immovable seams (12.4) |
+| Pistons, sticky pistons, slime/honey blocks | auto within lattice | cross-scale pushing, volume push limit, glue across faces (12.5) |
 | Crops, saplings, stems, sugar cane, cactus, bamboo, kelp, vines, cave vines, glow berries, chorus, mushrooms, nether wart, sweet berries, pitcher, torchflower | auto (light composed, soil read through slices: a ⅛ wheat grows on a ⅛ farmland, or on the top slice of a normal farmland when hydrated by water in its own lattice) | growth into coarse air splits it (12.4) |
 | Fluids, waterlogging, bubble columns, kelp, sea pickles, conduits | auto | 6.5; conduit effect radius × 2^k in world units for bodies |
 | Fire, soul fire, campfires, candles, lanterns | auto | Appendix B for spreading into coarser fuel |
-| Containers (chests, barrels, shulkers, hoppers, droppers, dispensers, crafters, furnaces, brewing stands, decorated pots, chiseled bookshelves) | auto | slot scale rule (12.3); comparators through ports |
+| Containers and machines (chests, barrels, shulkers, hoppers, droppers, dispensers, crafters, furnaces, brewing stands, decorated pots, chiseled bookshelves, every modded machine) | auto: items inside carry no scale | boundary stamping (11.2); comparators through ports; energy/fluid by volume through ports |
 | Crafting/enchanting/anvil/grindstone/smithing/loom/cartography/stonecutter | auto (enchanting table counts bookshelves of its own lattice, read through the view: normal bookshelves around a ⅛ table count only if the slice between is air, which never happens at 2 ⅛-blocks — so build ⅛ bookshelves) | scale-stamped results (11.1) |
 | Signs, banners, item frames (entity), paintings (entity), armor stands (entity) | signs/banners auto; frames/paintings/stands are entities exported with size | — |
 | Spawners, trial spawners, vaults | auto | spawned mobs exported with size (8.1) |
@@ -994,7 +1124,7 @@ needs explicit code. "Auto" = no code beyond the seam rules.
 | Portals (nether, end, gateway) | auto frames | lattice-matched destinations (8.6) |
 | Respawn anchors, lodestones, compasses | auto | positions stored as lattice positions |
 | Gravity blocks | auto | exported falling blocks with home lattice (8.2) |
-| Leaves decay, snow and ice forming/melting, farmland drying, concrete hardening, copper weathering | auto (weather and biome read from the parent at the mapped position) | — |
+| Leaves decay, snow and ice forming/melting, farmland drying, concrete hardening, copper weathering | auto (weather, time and biome are the real world's at that spot, by design: a ⅛ field lies in the same rain and the same season as the normal field around it) | — |
 | TNT | auto | power per lattice (8.5) |
 | Beehives, nests, turtle eggs, frogspawn, sniffer eggs | auto | bees/babies exported with size |
 | Structure blocks, jigsaws, command blocks | work in the lattice; command blocks execute at the mapped world position | — |
@@ -1047,7 +1177,7 @@ children's top textures. Fine detail never costs frame time at distance.
 The client composes light exactly like the server (6.6): `LatticeRenderRegion`
 returns `max(lattice block light, interpolated parent light)` per vertex.
 
-### 14.4 Sodium, Iris, and friends
+### 14.4 Sodium, Iris, and friends (P8)
 
 Sodium/Embeddium/Nvidium replace vanilla chunk meshing. Gulliver Blocks does not
 need theirs: lattice meshes are its own buffers drawn in the terrain pass via
@@ -1127,13 +1257,16 @@ lattice 0). Without Gulliver, players can't become small — the Lattice Wand's
 - **WorldEdit/Axiom**: lattice 0 edits that hit splits/covers are rejected or
   applied to owners (a schematic copy carries `gulliver_blocks:lattice_data`
   for the subtree so pasting restores scaled content).
-- **Create**: contraptions treat splits and covers as immovable unless the
-  rigid flag is set (12.4); a later compat module can move subtrees.
+- **Create**: contraptions move split cells as rigid groups and covers with
+  their big blocks, by the same rules as pistons (12.5), through Create's
+  block-moving API (P8 compat module).
 - **JEI/EMI/REI, Jade/WTHIT**: scale selector (11.3); tooltips via
   `LatticeBlockHitResult`.
-- **Recipe-heavy mods with custom matchers** (Mekanism, Thermal, AE2...):
-  adapters that apply the same-scale rule to their inputs; until an adapter
-  exists, scaled ingredients are refused by those machines (never miscounted).
+- **Machines of every mod** (Mekanism, Thermal, AE2, Create...): no adapters.
+  Inside a lattice they run on unscaled items (boundary stamping, 11.2); their
+  item, fluid and energy transfer crosses lattices only through the boundary
+  hooks (Fabric Transfer API, NeoForge capabilities) and ports, by scale for
+  items and by volume for fluids and energy.
 
 ## 18. Persistence, migration, repair
 
@@ -1176,14 +1309,14 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D4 | Lattice levels hold no entities (export rule) | one rule makes drops, mobs, projectiles, falling blocks, vehicles scale correctly |
 | D5 | Kinematics in frame, body rules Gulliver's (two-layer) | R5 needs vanilla kinematics; Gulliver's square–cube taste is a feature worth keeping for damage and health |
 | D6 | Markers (`split`, `cover`) materialized in lattice 0 and in lattice chunks with data | every vanilla code path that reads chunks directly stays correct without patches |
-| D7 | Redstone crosses scales; fluids cross by splitting air; pistons don't push across | redstone is signal, not matter; fluids are matter and must find room; pushing across scales would need moving subtrees (opt-in rigid flag) |
+| D7 | Redstone crosses scales; fluids cross by splitting air; pistons push across scales (12.5, amended 2026-10-31 by the owner, see D30) | redstone is signal, not matter; fluids are matter and must find room |
 | D8 | Item stats by handling ratio r, matching = vanilla | one law, physically motivated, never touches the r = 1 case |
 | D9 | Same-scale recipe rule by input wrapping | works for every recipe type and most mod machines with no per-recipe data |
 | D10 | Volume-conserving Gulliver Press; chipping for survival | no bootstrap dead-ends (a tiny can always obtain tiny materials), no free matter |
-| D11 | Lattices −3..+5 core, −4/−5 paged later | dimension height limit; paging is mechanical but large |
-| D12 | Fine light reaches coarse as emission × scale | light falloff is per block of its own lattice |
+| D11 | Lattices −3..+5 core; −4/−5 with pages (5.3) on 26.3 when needed (amended 2026-10-31, D27) | dimension height limit; pages share the seam-band machinery of tiles |
+| D12 | Fine light reaches coarse queries from the finer field itself, no rounding (6.6; amended 2026-10-31 by the owner, see D32) | light falloff is per block of its own lattice, and every scale must see the same light |
 | D13 | Own lattice mesher, not Sodium's | lattice meshes need a transform and composed light; owning the mesher keeps it renderer-independent |
-| D14 | Start on Minecraft 26.3 (Fabric + NeoForge) in Gulliver's shared-source layout, port down later | newest APIs, one codebase with Gulliver's preprocessor; the seam code is version-sensitive and should be written once against the newest names |
+| D14 | Minecraft 26.3 (Fabric + NeoForge) in Gulliver's shared-source layout. Owner decision 2026-10-31: 26.3 only until P0–P8 are complete; no ports (P9) until the owner says so | newest APIs, one codebase with Gulliver's preprocessor; finishing every phase on one version before porting avoids porting moving code |
 | D15 | (P0) What a stored cell means depends on its lattice. Coarse lattices (k > 0): air = not owned here, anything else is a real big block; there is no "big air". Lattice 0: `split`, `cover` or a real block. Fine lattices (k < 0): `split` or, when the parent is split, a real block (air included); otherwise covered, stored as air. Covers are materialized only in lattice 0. This deviates from 5.2's "markers materialized in loaded lattice chunks with data" | materializing covers over whole 1/8 chunk columns would make up to 192 non-empty sections per chunk (light data alone ~384 KB); the meaning above is unambiguous from the split chain, writes into covered cells are caught by the guard (D20), and reads get the real answer from the view function (P2). Lattice 0 keeps its markers because the world is visible and vanilla runs there |
 | D16 | (P0) Lattice levels may store cells with a vertical offset | a level holds y in [−2032, 2032) (12-bit packed Y); the 1/8 Overworld spans [−512, 2560) and the 1/8 Nether [0, 2048). The offset is 0 whenever the pure range fits, chosen to centre the range otherwise, and saved with the level so it never changes for existing data |
 | D17 | (P0) One `lattice.dat` per lattice level (parent, geometry, chunks with data) instead of a `lattice_index.dat` per region | one small file written atomically with the level's save; 8 bytes per chunk with data. Lattices are found at start by scanning `dimensions/gulliver_blocks/lattice/` for it |
@@ -1196,6 +1329,13 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D24 | (P0) Markers are invisible and shapeless until P2 | any fixed shape is wrong for some content (a split air cell holding a 1/8 torch must not be a wall; a split stone must not be walk-through); P2 gives them the slice/aggregate properties of 6.1/6.2 |
 | D25 | (P0) Lattice levels copy the parent's `has_skylight` and run their own sky light | weather, daylight sensors, crop growth and many mods key off `has_skylight`; turning it off would break vanilla behaviour inside lattices. 6.6's composition (P2) replaces the values where coarse content shades fine content |
 | D26 | (P0) The octree's trust covers exactly one chunk write: the first write of the block it is writing, at that level and position. Everything vanilla does in reaction, including a later write to the same position, is untrusted and passes the guard | found by the in-game property test, twice: trusting a whole operation let a 4x torch that popped during it skip the guard; trusting "this position" let a just-placed 4x short grass that couldn't survive be removed again without uncovering its world cells. Both left covers without an owner |
+| D27 | (owner, 2026-10-31) Fine lattices are tiled horizontally into levels of W × W world blocks with W · 2^|k| ≤ 2^24, keyed by (dimension, k, tile), with 16-block seam bands shared with neighbours; pages add the same vertically where needed (5.3, 5.4) | replaces the range limit: scaled content and bodies work anywhere in the ±30M world, for one extra level per occupied tile |
+| D28 | (owner, 2026-10-31) No honest limits except the 32× block cap (23) | every other former limit is now designed away (tiles, conserving fluids, cross-scale pistons, boundary stamping, scale-aware world queries, light from the finer field) or is intended behaviour or planned work |
+| D29 | (owner, 2026-10-31) Boundary stamping: items inside a lattice block entity carry no scale component; the scale is checked and stripped on the way in and stamped on the way out (menus, hoppers, transfer APIs, drops) (11.2). Containers hold exactly their own scale | every vanilla and modded machine runs unmodified, with no adapters; replaces the per-mod adapters of 17 and the "fits in a bigger box" rule of 12.3, which would have put stamped items inside machines that don't understand them. Fuel and ingredients therefore never mix scales inside a machine; the Press converts |
+| D30 | (owner, 2026-10-31) Pistons push across scales: split cells as rigid groups counted by filled volume, immovable if anything inside is, glue across faces, finer pistons treat coarser blocks as immovable, fine pushes split coarse air, covers move with their block (12.5) | no rigid flag needed; physically sensible for every combination |
+| D31 | (owner, 2026-10-31) Renewable fluids stay vanilla (infinite); non-renewable ones are conserved by volume across scales (6.5) | a coarse lava source must not become a free supply of fine lava; water is infinite in vanilla anyway |
+| D32 | (owner, 2026-10-31) Gameplay light queries take max(coarse light, finest light at that position) (6.6) | a 1/8 torch lights exactly what it lights at 1/8, in every scale's eyes, with no rounding |
+| D33 | (owner, 2026-10-31) World block-collision, ray-cast and fluid queries are scale-aware (6.8) | entities with fully custom movement still collide with, stand on and float in scaled blocks; the Scale Frame remains for vanilla movement feel |
 
 ## 21. Testing: the Scale Equivalence Harness
 
@@ -1279,23 +1419,27 @@ one PASS/FAIL line), on every target.
 
 ## 22. Roadmap
 
-Each phase ends green on its tests before the next starts. Play-test checkpoints
-(the owner plays) after P1, P3, P5 and P6. Sizes are rough line counts.
+Each phase ends green on its tests before the next starts. Scope (owner,
+2026-10-31): Minecraft 26.3 only, all of P0–P8 finished there before the owner
+play-tests, with no intermediate play-test checkpoints; P9's ports wait until
+the owner says so. Tests and harness stay exactly as specified. Sizes are
+rough line counts.
 
 | Phase | Builds | Exit criteria | Size |
 |---|---|---|---|
 | **P0 Foundation** ✅ | `LatticeLevel`, generated dimension types, coordinate maps, region index, chunk-ticket mirroring, save/load, `split`/`cover` markers, split/join/place/remove with coalescing, `/gulliver_blocks` debug commands (place at lattice, verify, stats) | ownership property test green; blocks placed by command at −3..+3 survive restart — **met 2026-10-31** | 3k |
+| **P0b Range** | tiles of fine lattices keyed by (dimension, k, tile), seam bands with mirrored border rows and forwarded writes, pages where a fine lattice is taller than a level (5.3, 5.4) | the P0 tests and self-test pass with tiles; a block placed far beyond ±3.75M at 1/8 works; fluid and redstone scenarios across a tile seam match the same scenario inside a tile | 1.5k |
 | **P1 See it** | client lattice levels, lattice chunk packets, `LatticeSectionCompiler`, transforms, block-entity renderers, culling across lattices, composed client light, outline and crumbling | golden images equal vanilla scaled (R2) | 4k |
-| **P2 Seams** | slices and aggregates (shapes, occlusion, opacity, emission, surface, fluid), ports (neighbour + shape updates, redstone, comparators), light composition, sound and particle scaling | seam scenarios 21.4 for redstone, shapes, light green | 3k |
+| **P2 Seams** | slices and aggregates (shapes, occlusion, opacity, emission, surface, fluid), ports (neighbour + shape updates, redstone, comparators), light composition from the finer field (6.6), scale-aware world queries (6.8), sound and particle scaling | seam scenarios 21.4 for redstone, shapes, light green | 3.5k |
 | **P3 Bodies** | Scale Frame (server and client prediction), Entity Window, fall/damage deferral, Gulliver 1.4 `ScaleFrame` and `ItemScale` APIs | body scenarios 21.3 bit-exact at −3..+3 (R5) | 3k |
 | **P4 Hands** | lattice targeting and hit results, breaking (ratio law, chipping, sweeping), placing in frame, using blocks and menus, beds and respawn, Chisel, Lattice Wand | R6 scenarios; chipping a ⅛ tunnel; ⅛ bed respawn | 2.5k |
-| **P5 Matter** | fluids across lattices (slice sources, flow-driven splitting, coalescing), buckets, entity export (drops, XP, mobs, falling blocks, projectiles, vehicles), explosions per lattice, portals, escalation table | R4 and R9 scenarios | 3k |
-| **P6 Things** | item scale component, rendering and badge, handling window and laws, portions, recipe wrapper, fuel by volume, Gulliver Press, creative tab, recipe viewer plugins | R7, R8, Appendix C tests | 3k |
+| **P5 Matter** | fluids across lattices (slice sources, flow-driven splitting, coalescing, conservation of non-renewables), buckets, entity export (drops, XP, mobs, falling blocks, projectiles, vehicles), explosions per lattice, pistons across scales (12.5), portals, escalation table | R4 and R9 scenarios | 4k |
+| **P6 Things** | item scale component, rendering and badge, handling window and laws, portions, recipe wrapper, boundary stamping (menus, hoppers, Fabric Transfer API, NeoForge item handlers, drops; energy/fluid by volume through ports), Gulliver Press, creative tab, recipe viewer plugins | R7, R8, Appendix C tests | 3.5k |
 | **P7 Life** | spawning per lattice with caps, path finding in frame, POI bridge (lightning rods, beds, workstations for ⅛ villagers) | ⅛ villages that work: ⅛ villagers claim ⅛ beds and workstations, ⅛ iron golems spawn | 1.5k |
 | **P8 Ship** | Sodium/Iris/Jade/JEI/EMI/claims/map compat, config screen, 15 languages, 1.x migration, store page | compat smoke green; 1.x world converts | 3k |
-| **P9 Deeper and older** | paged lattices −4/−5, ports to 26.2, 26.1, 1.21.x, 1.20.1 through the shared preprocessor | all targets green | 3k |
+| **P9 Older versions** (waits for the owner) | ports to 26.2, 26.1, 1.21.x, 1.20.1 through the shared preprocessor | all targets green | 2k |
 
-Total ≈ 29k lines. P0–P3 are the risky core and should be built first and
+Total ≈ 32k lines. P0–P3 are the risky core and should be built first and
 verified hardest; P4–P8 are wide but straightforward once frames and seams
 exist.
 
@@ -1311,27 +1455,26 @@ portions, recipes, press, chisel), `client` (levels, mesher, renderers, net),
 
 ## 23. Honest limits
 
-Things this design does not do, on purpose or by the game's limits:
+One, by the game's own limits:
 
-1. **Range of tiny lattices**: ⅛ content only within 3,750,000 blocks of the
-   world origin (1/32: 937,500). The game's coordinate limit.
-2. **Random-tick order**: random ticks at a scale are statistically identical to
-   vanilla, not tick-for-tick (21.2).
-3. **Fine light into coarse space is rounded** (emission × scale, floored): a ⅛
-   torch lights 1 normal block of the coarse world, not 1.75.
-4. **Fluid sources aren't conserved** when splitting — like vanilla, where two
-   sources make a third. The Gulliver Press conserves buckets.
-5. **Pistons don't push across scales** unless a split cell is marked rigid.
-6. **Machines from mods with their own recipe matchers** refuse scaled inputs
-   until an adapter exists — never a wrong product.
-7. **Renderer mods** need the compat modules of 14.4; the vanilla renderer is
-   the reference.
-8. **Mod entities with fully custom movement** (that never call vanilla's
-   `move`/`travel`) keep moving in world units; frames can't reach code that
-   doesn't exist in vanilla.
-9. **Weather, time, biome and world border** of a lattice are the parent
-   dimension's at the mapped position.
-10. **Largest block scale is 32×** (a 64× block is taller than the Overworld).
+1. **Largest block scale is 32×.** A 64× block is taller than the Overworld.
+
+Things that are deliberate behaviour or planned work, not limits:
+
+- **Random-tick order** at a scale is statistically identical to vanilla, not
+  tick-for-tick: random ticks are random in vanilla too, and the harness
+  compares their distributions (21.2).
+- **Weather, time and biome** of scaled content are the real world's at that
+  spot, by design (13): a ⅛ garden is in the same rain, night and biome as the
+  world around it.
+- **Renderer mods** (Sodium, Iris, Distant Horizons) are covered by the compat
+  modules of 14.4, built in P8; the vanilla renderer is the reference.
+
+The former limits on range, fine light, fluid sources, pistons, mod machines
+and entities with custom movement are designed away: tiles (5.3, 5.4), light
+from the finer field (6.6), conserving non-renewable fluids (6.5), pistons
+across scales (12.5), boundary stamping (11.2) and scale-aware world queries
+(6.8).
 
 ## Appendix A — Scale Frame method list
 
@@ -1382,8 +1525,10 @@ area ratio), v = 8^(−Δ) (volume ratio).
 |---|---|---|
 | fire spread, lava ignition | a flammable owner | owner catches fire at its lattice with chance × a |
 | fluid flow | an owner with empty collision that fluids can replace (grass, flowers) | fluid passes through the cover's volume (the cover holds the fine fluid); the owner is not washed away |
+| taking fluid (bucket, flow pulling a source) | a coarse non-renewable source | the source is consumed: split into its fine sources, the taken one removed (6.5) |
 | fluid flow | anything else | refused (the slice is solid) |
-| piston | any | refused |
+| piston | any | the coarser block is immovable for the finer piston (12.5) |
+| piston pushing fine blocks into a cover of coarse air | coarse air | the air splits to make room (12.5) |
 | growth, placement, feature generation | any | refused |
 | bone meal (finer item on a coarser plant) | a growable owner | applies with chance × v |
 | falling block landing | any | lands on the slice (no write) |
@@ -1394,7 +1539,7 @@ area ratio), v = 8^(−Δ) (volume ratio).
 |---|---|---|
 | fire spread | a split with flammable children | burn odds = volume-weighted mean of the children's; on success the fine children on that face get fine fire in front of them |
 | fluid flow | any | refused (the fine side floods through slices instead, 6.5) |
-| piston | any | refused unless the split is rigid (then the subtree moves with it) |
+| piston | any | the split cell moves as a rigid group, counted by filled volume; immovable if anything inside is (12.5) |
 | placement, growth | any | refused unless the subtree is all air (then it has already coalesced) |
 | mob griefing (endermen, ravagers, silverfish, withers) | any | refused (giant mobs sweep through Gulliver's rules, 9.2) |
 | lightning | the column's top owner | strikes the topmost real content at that point, fire placed in its lattice; lightning rods in lattice levels are found through the POI bridge |
