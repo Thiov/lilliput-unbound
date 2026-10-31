@@ -1,5 +1,9 @@
 # Gulliver Blocks
 
+> **2.0 is being redesigned from the ground up — see [docs/DESIGN.md](docs/DESIGN.md)**
+> (the Lattice: every block, fluid and item running as real vanilla at every scale,
+> bodies moving in their own scale's frame). This README describes 1.x.
+
 **Every block. Every size.** A standalone Fabric mod for Minecraft 26.1.2 that lets you
 resize ANY block or fluid — vanilla or from any other mod — through the full
 Gulliver range: **⅛× · ¼× · ½× · 1× · 2× · 4× · 8×**.
