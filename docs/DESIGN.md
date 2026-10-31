@@ -31,7 +31,7 @@ sections below and logged as D27–D33.
 |---|---|
 | **P0 Foundation** | **Built and verified** on Minecraft 26.3, Fabric and NeoForge (`versions/26.3/{fabric,neoforge}`). See below. |
 | **P0b Range (tiles)** | **Built and verified**: fine lattices are tiled, with seam bands (5.3, D34). Pages for −4/−5 are not built (D35). |
-| **P2 Seams (server part)** | **Built and verified** (P2a below): marker properties and live shapes, the view, the cover shell, ports for neighbour updates, redstone and comparators, light from every scale, scale-aware world collision/fluid queries, sound forwarding. Still open in P2: coarse lattices' view of finer content and coarse light (P2b), surface properties (with P3), occlusion bits and particle scaling (client, with P1). |
+| **P2 Seams (server part)** | **Built and verified** (P2a below): marker properties and live shapes, the view, the cover shell, ports for neighbour updates, redstone and comparators, light from every scale, scale-aware world collision/fluid queries, sound forwarding. P2b: coarse lattices see the finer content inside their empty cells (D39). Still open in P2: light of coarse light sources over terrain (D39), surface properties (with P3), occlusion bits and particle scaling (client, with P1). |
 | P1 See it | Built after P2/P3 (D37): its verification needs a game client. |
 | P3–P8 | Not started. |
 | P9 | Waits for the owner. |
@@ -120,7 +120,10 @@ lattice play in the world, volume × 2^k, pitch × 2^(−k/2).
   the 1/8 lattice sees the inside of a normal block as its slice; a split cell
   half full of 1/2 water is water of amount 4 to the world; a 1/8 torch
   lights the world 1 block away with 6 (14 − 8), not the rounded 0.
-  Result 2026-10-31: 90 + 20 checks pass on both Fabric and NeoForge 26.3.
+  P2b adds: the 2x lattice sees a normal redstone block's cell as a split
+  cell, the block powers a 2x wire next to it (15), and the wire goes dark (0)
+  when the block is removed (through the world cover's port).
+  Result 2026-10-31: 94 + 20 checks pass on both Fabric and NeoForge 26.3.
 - `scripts/quickcheck.sh`: builds both targets (with the tests) and runs the
   static mixin checker.
 
@@ -1382,6 +1385,7 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D36 | (P2) In fine lattices, covers are materialized as a one-cell shell: a covered cell whose owner isn't air and that touches an owned cell stores a cover with the owner's slice properties; every other covered cell stores air and is answered by the view. Covers of coarse air are never materialized | vanilla code that reads chunk sections directly (light engine, block collisions, path regions) sees real content next to everything it touches, at the cost of a thin shell instead of whole columns (D15); covers of air must stay air so that fine fluids and growth can claim the space by splitting it |
 | D37 | (P2) Build order on 26.3: P0, P0b, P2, P3, then P1 and the rest | P1's exit test (golden images) needs a game client, which can't run during development (no game windows until the owner's play-test); P1 also uses P2's occlusion and composed light. P2 and P3 are verified completely on dedicated servers |
 | D38 | (P2) Light is one field over all scales: block light at a point is the brightest any lattice's engine computed there, sky light the darkest (an occluder at any scale shades it); lattices without data at the point don't take part | the same formula serves world queries (D32) and fine-lattice queries (6.6) without recursion, and needs no rounding |
+| D39 | (P2b) An empty cell of a coarse lattice presents, through the view, the slice of a coarser big block covering it, else a split cell with the aggregate of the finer content inside it, or plain air when all of that is air (cached per cell, invalidated by every world and coarse write below it). Open: a big light source's light in its own lattice still spreads through those cells as if they were air, because the coarse light engine reads chunk sections; until a coarse shell of aggregates is materialized within light range (like D36), the gameplay light of big light sources is taken from the world engine only (their world covers emit) | vanilla in a coarse lattice must see the world the way a big body would (a 2x wire powered by a normal redstone block, 2x water treating normal stone as solid and claiming only empty space); empty volumes must read as air so coarse fluids and growth can claim them |
 
 ## 21. Testing: the Scale Equivalence Harness
 

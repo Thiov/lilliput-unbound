@@ -270,7 +270,7 @@ public final class SelfTest {
         check(covers == 8, "a 2x block covers its 8 world cells (" + covers + ")");
         check(w.place(0, bx << 1, by << 1, bz << 1, Blocks.DIRT.defaultBlockState(), false) != null, "a normal block can't go into a 2x block unforced");
         check(w.place(0, bx << 1, by << 1, bz << 1, Blocks.DIRT.defaultBlockState(), true) == null
-                && w.lattice(1).getBlockState(levelPos(w, 1, bx, by, bz)).isAir()
+                && w.lattice(1).rawState(levelPos(w, 1, bx, by, bz)).isAir()
                 && world.getBlockState(new BlockPos((bx << 1) + 1, (by << 1) + 1, (bz << 1) + 1)).isAir(), "forced, the 2x block goes whole");
 
         // 5. /setblock over a split cell (repair checked two ticks later).
@@ -473,7 +473,7 @@ public final class SelfTest {
 
     // ------------------------------------------------------------------ P2: seams (DESIGN.md 6, 21.4)
 
-    private static final int S1 = OX + 40, S2 = OX + 44, S3 = OX + 48, S4 = OX + 52, S5 = OX + 56, S6 = OX + 60;
+    private static final int S1 = OX + 40, S2 = OX + 44, S3 = OX + 48, S4 = OX + 52, S5 = OX + 56, S6 = OX + 60, S7 = OX + 66;
 
     private static void seamsSetup(ServerLevel world, LatticeWorld w) {
         BlockState stone = Blocks.STONE.defaultBlockState();
@@ -499,6 +499,16 @@ public final class SelfTest {
             Cell c = new Cell(0, S6, OY, OZ).child(i);
             w.place(-1, c.x(), c.y(), c.z(), ((i >> 1) & 1) == 0 ? Blocks.WATER.defaultBlockState() : stone, true);
         }
+        // 7. A normal redstone block next to a 2x wire on a 2x stone (P2b: the coarse lattice sees the world).
+        world.setBlock(new BlockPos(S7 - 1, OY, OZ), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        check(w.place(1, S7 >> 1, (OY - 2) >> 1, OZ >> 1, stone, false) == null
+                && w.place(1, S7 >> 1, OY >> 1, OZ >> 1, Blocks.REDSTONE_WIRE.defaultBlockState(), false) == null, "a 2x wire on a 2x stone");
+    }
+
+    private static int bigWire(LatticeWorld w) {
+        LatticeLevel big = w.lattice(1);
+        BlockState st = big.getBlockState(big.levelPos(S7 >> 1, OY >> 1, OZ >> 1));
+        return st.getBlock() == Blocks.REDSTONE_WIRE ? st.getValue(net.minecraft.world.level.block.RedstoneWireBlock.POWER) : -1;
     }
 
     private static void seamsStep(ServerLevel world, LatticeWorld w, int t) {
@@ -531,11 +541,18 @@ public final class SelfTest {
             var fluid = world.getFluidState(new BlockPos(S6, OY, OZ));
             check(fluid.is(Fluids.WATER) || fluid.is(Fluids.FLOWING_WATER), "a split cell half full of 1/2 water is water to the world (" + fluid + ")");
             check(!fluid.isSource() && fluid.getAmount() == 4, "with half a block of it (amount " + fluid.getAmount() + ")");
+            BlockState view = w.lattice(1).getBlockState(w.lattice(1).levelPos((S7 >> 1) - 1, OY >> 1, OZ >> 1));
+            check(view.getBlock() == GBBlocks.SPLIT, "the 2x lattice sees the normal redstone block's cell as a split cell (" + view + ")");
+            int big = bigWire(w);
+            check(big == 15, "a normal redstone block powers the 2x wire next to it (" + big + ")");
+            world.setBlock(new BlockPos(S7 - 1, OY, OZ), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         } else if (t == 4) {
             check(fine.getBlockState(torch).is(Blocks.TORCH), "the 1/8 torch stays when the stone under it becomes dirt");
             world.setBlock(new BlockPos(S1, OY, OZ), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             check(wire3 == 0, "the 1/8 wire goes dark when the normal redstone block is gone (" + wire3 + ")");
             check(wire4 == 0, "the normal wire goes dark when the 1/8 redstone block is gone (" + wire4 + ")");
+            int big = bigWire(w);
+            check(big == 0, "the 2x wire goes dark when the normal redstone block is gone (" + big + ")");
         } else {
             check(!fine.getBlockState(torch).is(Blocks.TORCH), "the 1/8 torch drops once nothing holds it up");
         }

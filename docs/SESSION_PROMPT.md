@@ -1,4 +1,4 @@
-# Next session: Gulliver Blocks 2, continue on 26.3 (P2b, then P3)
+# Next session: Gulliver Blocks 2, continue on 26.3 (P3 next)
 
 Paste this as the first message of the next session.
 
@@ -19,13 +19,13 @@ DESIGN.md section 20. No game windows during development (dedicated-server
 self-tests only). Never enter or store tokens.
 
 Read `docs/DESIGN.md` first: the **Status** section at the top (what is built
-and how it is verified), decisions D15–D38 in section 20 (many deviate from
+and how it is verified), decisions D15–D39 in section 20 (many deviate from
 the original text on purpose; D27–D33 are the owner's own changes), the
-roadmap in section 22. Build order on 26.3 (D37): P0 ✅, P0b ✅, P2a ✅, then
-**P2b** (coarse lattices' view of finer content as split aggregates, coarse
-light composition), **P3** (Scale Frame, Entity Window, surface properties),
-then P1 (client; needs a game client to verify, so verify it last or with the
-owner), P4, P5, P6, P7, P8.
+roadmap in section 22. Build order on 26.3 (D37): P0 ✅, P0b ✅, P2a ✅, P2b ✅
+(coarse view; the coarse-light shell of D39 is still open), then **P3**
+(Scale Frame, Entity Window, surface properties, Gulliver's ScaleFrame/ItemScale
+API contract of 16.1), then P1 (client; needs a game client to verify, so
+verify it last or with the owner), P4, P5, P6, P7, P8.
 
 Checks (never two at once; selftest stops the JVMs it started):
 

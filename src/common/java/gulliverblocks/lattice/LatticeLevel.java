@@ -212,14 +212,17 @@ public final class LatticeLevel extends ServerLevel {
     @Override
     public BlockState getBlockState(BlockPos pos) {
         BlockState st = super.getBlockState(pos);
-        if (!tiled || !st.isAir() || isBand(pos.getX(), pos.getZ())) return st;
+        if (!st.isAir() || isBand(pos.getX(), pos.getZ())) return st;
         if (pos.getY() < geometry.minY() || pos.getY() >= geometry.minY() + geometry.height()) return st;
+        if (!tiled) {
+            return LatticeWorld.of(parent).coarseView(new gulliverblocks.lattice.octree.LatticeOctree.Cell(lattice,
+                    pos.getX(), geometry.toAbsY(pos.getY()), pos.getZ()));
+        }
         return LatticeWorld.of(parent).viewOfAir(this, pos);
     }
 
     @Override
     public net.minecraft.world.level.material.FluidState getFluidState(BlockPos pos) {
-        if (!tiled) return super.getFluidState(pos);
         return getBlockState(pos).getFluidState();
     }
 

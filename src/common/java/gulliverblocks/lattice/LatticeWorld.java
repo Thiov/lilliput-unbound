@@ -51,6 +51,8 @@ public final class LatticeWorld {
     private final LinkedHashSet<Cell> shellDirty = new LinkedHashSet<>();
     /** Real cells whose covers (world covers of big blocks, fine covers) must show their new slice. */
     private final LinkedHashSet<Cell> ownerDirty = new LinkedHashSet<>();
+    /** What empty cells of coarse lattices present (the aggregate of the finer content inside), cached. */
+    private final java.util.HashMap<Cell, BlockState> coarseViews = new java.util.HashMap<>();
     /** Aggregate shapes of split cells, by kind (Seams.Kind ordinal). */
     private final java.util.HashMap<Cell, net.minecraft.world.phys.shapes.VoxelShape[]> shapes = new java.util.HashMap<>();
     private final List<Repair> repairs = new ArrayList<>();
@@ -414,10 +416,50 @@ public final class LatticeWorld {
             BlockPos pos = new BlockPos(c.x(), c.y(), c.z());
             return new At(level, pos, level.getBlockState(pos));
         }
-        LatticeLevel l = tileAt(c.k(), c.x(), c.z());
+        LatticeLevel l = c.k() > 0 ? latticeOrCreate(c.k()) : tileAt(c.k(), c.x(), c.z());
         if (l == null) return null;
         BlockPos pos = l.levelPos(c.x(), c.y(), c.z());
-        return new At(l, pos, l.readStored(pos.getX(), pos.getY(), pos.getZ()));
+        BlockState stored = l.readStored(pos.getX(), pos.getY(), pos.getZ());
+        // An empty coarse cell is split by definition: it presents the finer content inside it.
+        if (c.k() > 0 && stored.isAir()) stored = coarseView(c);
+        return new At(l, pos, stored);
+    }
+
+    /**
+     * What vanilla code in a coarse lattice reads where no big block stands
+     * (5.2, 6.2): the slice of a coarser big block covering it, else a split
+     * cell with the aggregate of the finer content inside, or plain air when
+     * that content is all air.
+     */
+    BlockState coarseView(Cell c) {
+        BlockState cached = coarseViews.get(c);
+        if (cached != null) return cached;
+        BlockState view;
+        Cell big = octree.coarseOwner(c);
+        if (big != null) {
+            view = sliceStateOf(big, c);
+        } else {
+            BlockState[] children = new BlockState[8];
+            boolean empty = true;
+            for (int i = 0; i < 8; i++) {
+                At ch = at(c.child(i));
+                children[i] = ch == null ? store.air() : ch.state();
+                if (!children[i].isAir()) empty = false;
+            }
+            view = empty ? store.air() : gulliverblocks.seam.Seams.aggregate(children).apply(GBBlocks.split());
+        }
+        if (coarseViews.size() > 262144) coarseViews.clear();
+        coarseViews.put(c, view);
+        return view;
+    }
+
+    /** A world or coarse cell changed: the coarse views and split shapes above it are stale. */
+    private void invalidateCoarse(Cell changed) {
+        for (int j = Math.max(changed.k() + 1, 1); j <= maxLattice; j++) {
+            Cell a = changed.ancestor(j);
+            coarseViews.remove(a);
+            shapes.remove(a);
+        }
     }
 
     /** The real block whose volume holds a covered cell, or null (owner air, not covered). */
@@ -473,16 +515,29 @@ public final class LatticeWorld {
 
     /** A coarse lattice's cell was written: its covers must show the new block. */
     void onCoarseWrite(LatticeLevel l, BlockPos pos) {
-        ownerDirty.add(new Cell(l.lattice(), pos.getX(), pos.getY(), pos.getZ()));
+        Cell c = new Cell(l.lattice(), pos.getX(), pos.getY(), pos.getZ());
+        ownerDirty.add(c);
+        coarseViews.remove(c);
+        invalidateCoarse(c);
+        // A big block appearing or going changes what the cells below it present.
+        for (int j = l.lattice() - 1; j >= 1; j--) {
+            Box vol = c.box();
+            for (int x = Box.cellMin(j, vol.minX()); x <= Box.cellMax(j, vol.maxX()); x++)
+                for (int y = Box.cellMin(j, vol.minY()); y <= Box.cellMax(j, vol.maxY()); y++)
+                    for (int z = Box.cellMin(j, vol.minZ()); z <= Box.cellMax(j, vol.maxZ()); z++) coarseViews.remove(new Cell(j, x, y, z));
+        }
     }
 
     /** A world block changed (LevelChunk mixin): covers of it in fine lattices must follow. */
     public static void onWorldWrite(ServerLevel world, BlockPos pos, BlockState old, BlockState now) {
         if (world instanceof LatticeLevel) return;
         LatticeWorld w = WORLDS.get(world);
-        if (w == null || !w.hasFineTiles()) return;
+        if (w == null) return;
+        Cell c = new Cell(0, pos.getX(), pos.getY(), pos.getZ());
+        if (!w.coarseViews.isEmpty() || !w.shapes.isEmpty()) w.invalidateCoarse(c);
+        if (!w.hasFineTiles()) return;
         if (LatticeMarkerBlock.is(old) && LatticeMarkerBlock.is(now)) return;
-        w.ownerDirty.add(new Cell(0, pos.getX(), pos.getY(), pos.getZ()));
+        w.ownerDirty.add(c);
     }
 
     private boolean hasFineTiles() {
