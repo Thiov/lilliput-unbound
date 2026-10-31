@@ -5,6 +5,7 @@ import gulliverblocks.lattice.LatticeLevel;
 import gulliverblocks.lattice.LatticeWorld;
 import gulliverblocks.mixin.EntityFrameAccessor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.entity.EntityInLevelCallback;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -39,8 +41,8 @@ import java.util.Optional;
  * wrote (D41), so the frame trajectory stays exactly vanilla's.
  *
  * Damage applied to a framed body (falls, cactus, suffocation, freezing)
- * is recorded and applied after the outermost frame ends, in world units
- * (Appendix A "Deferred").
+ * is recorded and applied after the outermost frame ends, in world units,
+ * and its game events are emitted in the world too (Appendix A "Deferred").
  */
 public final class ScaleFrame {
     /** Hysteresis of frame selection (DESIGN.md 7.2): log2(size) must pass the midpoint by this much. */
@@ -331,6 +333,16 @@ public final class ScaleFrame {
             if (!e.isRemoved()) e.causeFallDamage(world, multiplier, source);
         });
         return true;
+    }
+
+    /** A game event of the framed body in its lattice level: also emitted in the world at the mapped position, after the frame. */
+    public static void deferGameEvent(LatticeLevel l, Holder<GameEvent> event, Vec3 pos, GameEvent.Context context) {
+        Entity e = framedIn(l);
+        if (e == null || context.sourceEntity() != e) return;
+        State s = activeFrame(e);
+        if (s == null || !(s.world instanceof ServerLevel world)) return;
+        Vec3 at = toWorld(l, pos);
+        s.deferred.add(() -> world.gameEvent(event, at, context));
     }
 
     // ------------------------------------------------------------------ coordinates

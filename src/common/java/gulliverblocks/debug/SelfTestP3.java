@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BubbleColumnBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.entity.SculkSensorBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
@@ -236,6 +237,9 @@ public final class SelfTestP3 implements SelfTestPart {
                 }
             }
         }
+        // a world sculk sensor beside the 2x walker's path: it can only hear the framed body if its steps reach the world
+        Pair walker = pair(1, 0);
+        if (walker != null) world.setBlock(sensorPos(walker), Blocks.SCULK_SENSOR.defaultBlockState(), Block.UPDATE_ALL);
         SelfTest.settle(w);
         SelfTest.check(placed, "P3: every scenario is built in the world and through the octree at lattices -1, -2, -3, 1 and 2");
     }
@@ -368,6 +372,11 @@ public final class SelfTestP3 implements SelfTestPart {
             SelfTest.check(what == null, "P3 " + p.name() + ": the scenario happened" + (what == null ? "" : " - " + what));
         }
         fallDamage();
+        Pair walker = pair(1, 0);
+        if (walker != null && world.getBlockEntity(sensorPos(walker)) instanceof SculkSensorBlockEntity sensor)
+            SelfTest.check(sensor.getLastVibrationFrequency() > 0, "P3: a world sculk sensor hears the 2x body's steps made in its frame (frequency "
+                    + sensor.getLastVibrationFrequency() + ")");
+        else SelfTest.check(false, "P3: the sculk sensor beside the 2x walker is missing");
         entityWindow();
         deferral();
         hysteresis();
@@ -382,6 +391,16 @@ public final class SelfTestP3 implements SelfTestPart {
             AABB b = worldBox(w, p.k, p.ax - 2, p.ay - 2, p.az - 2, p.ax + 14, p.ay + 8, p.az + 6);
             SelfTest.forceArea(world, (int) Math.floor(b.minX), (int) Math.floor(b.minZ), (int) Math.floor(b.maxX), (int) Math.floor(b.maxZ), false);
         }
+    }
+
+    private @org.jspecify.annotations.Nullable Pair pair(int k, int s) {
+        for (Pair p : pairs) if (p.k == k && p.s == s) return p;
+        return null;
+    }
+
+    /** 6 world blocks beside the 2x walker's path, level with its feet. */
+    private static BlockPos sensorPos(Pair p) {
+        return new BlockPos(2 * p.ax + 6, 2 * p.ay, 2 * p.az - 3);
     }
 
     private double walked(int k) {

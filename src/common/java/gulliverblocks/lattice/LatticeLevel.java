@@ -365,6 +365,14 @@ public final class LatticeLevel extends ServerLevel {
         }
     };
 
+    /** A framed body's game events are heard here and, after its frame, in the world at the mapped position (Appendix A). */
+    @Override
+    public void gameEvent(net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> event, net.minecraft.world.phys.Vec3 pos,
+                          net.minecraft.world.level.gameevent.GameEvent.Context context) {
+        super.gameEvent(event, pos, context);
+        gulliverblocks.frame.ScaleFrame.deferGameEvent(this, event, pos, context);
+    }
+
     /** The view at a level position; chunks without data are answered by the view alone, never loaded. */
     public BlockState viewState(BlockPos pos) {
         if (index.has(pos.getX() >> 4, pos.getZ() >> 4)) return getBlockState(pos);
