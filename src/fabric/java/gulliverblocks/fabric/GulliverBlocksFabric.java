@@ -19,6 +19,7 @@ public final class GulliverBlocksFabric implements ModInitializer {
         GBBlocks.register((id, block) -> Registry.register(BuiltInRegistries.BLOCK, id, block));
         GBTickets.register((id, type) -> Registry.register(BuiltInRegistries.TICKET_TYPE, id, type));
         GBComponents.register((id, type) -> Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id, type));
+        FabricNetworking.registerCommon();
         CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> GBCommands.register(dispatcher, context));
     }
 }

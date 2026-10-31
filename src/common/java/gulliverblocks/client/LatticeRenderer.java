@@ -1,0 +1,290 @@
+package gulliverblocks.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.IndexType;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import gulliverblocks.GulliverBlocks;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.DynamicGpuData;
+import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
+import net.minecraft.client.renderer.chunk.SectionCompiler;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.jspecify.annotations.Nullable;
+
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Meshes and draws the client lattice levels (DESIGN.md 14.2). Dirty
+ * sections are re-meshed on the client thread by {@link LatticeSectionCompiler}
+ * (a budget per tick), uploaded into their own vertex buffers, and drawn in
+ * vanilla's terrain passes (solid and cutout after the world's opaque
+ * terrain, translucent after the world's translucent terrain) with the
+ * lattice pipelines and a model matrix translate(origin) · scale(2^k) per
+ * lattice level. Block entities of drawn sections are submitted with the
+ * same pose, so their vanilla renderers draw them at their scale.
+ */
+public final class LatticeRenderer {
+    /** Sections re-meshed per client tick. */
+    static final int COMPILES_PER_TICK = 16;
+
+    private static final Map<ClientLatticeLevel, Long2ObjectOpenHashMap<Mesh>> MESHES = new IdentityHashMap<>();
+    private static final Map<ClientLatticeLevel, LongLinkedOpenHashSet> DIRTY = new IdentityHashMap<>();
+    private static @Nullable LatticeSectionCompiler compiler;
+    private static @Nullable DynamicGpuDataStorageMapped<DynamicGpuData.ChunkSectionInfo> sectionInfos;
+    private static Matrix4f modelView = new Matrix4f();
+    /** Frames drawn and sections drawn in the last frame (self-test, debug). */
+    static int sectionsDrawn;
+
+    private LatticeRenderer() {}
+
+    private record LayerMesh(GpuBuffer vertices, @Nullable GpuBuffer indices, IndexType indexType, int indexCount) {
+        void close() {
+            vertices.close();
+            if (indices != null) indices.close();
+        }
+    }
+
+    private static final class Mesh {
+        final EnumMap<ChunkSectionLayer, LayerMesh> layers = new EnumMap<>(ChunkSectionLayer.class);
+        final List<BlockEntity> blockEntities = new ArrayList<>();
+
+        void close() {
+            layers.values().forEach(LayerMesh::close);
+            layers.clear();
+        }
+    }
+
+    // ------------------------------------------------------------------ dirt
+
+    static void blockChanged(ClientLatticeLevel level, BlockPos pos) {
+        int sx = SectionPos.blockToSectionCoord(pos.getX()), sy = SectionPos.blockToSectionCoord(pos.getY()),
+                sz = SectionPos.blockToSectionCoord(pos.getZ());
+        // Neighbouring sections too when the block is on a section edge (their culling and AO change).
+        int x0 = (pos.getX() & 15) == 0 ? sx - 1 : sx, x1 = (pos.getX() & 15) == 15 ? sx + 1 : sx;
+        int y0 = (pos.getY() & 15) == 0 ? sy - 1 : sy, y1 = (pos.getY() & 15) == 15 ? sy + 1 : sy;
+        int z0 = (pos.getZ() & 15) == 0 ? sz - 1 : sz, z1 = (pos.getZ() & 15) == 15 ? sz + 1 : sz;
+        sectionsDirty(level, x0, y0, z0, x1, y1, z1);
+    }
+
+    static void sectionsDirty(ClientLatticeLevel level, int x0, int y0, int z0, int x1, int y1, int z1) {
+        LongLinkedOpenHashSet set = DIRTY.computeIfAbsent(level, l -> new LongLinkedOpenHashSet());
+        int minY = level.getMinSectionY(), maxY = level.getMaxSectionY();
+        for (int x = x0; x <= x1; x++)
+            for (int z = z0; z <= z1; z++)
+                for (int y = Math.max(y0, minY); y <= Math.min(y1, maxY); y++) set.add(SectionPos.asLong(x, y, z));
+    }
+
+    static void dropChunk(ClientLatticeLevel level, int cx, int cz) {
+        Long2ObjectOpenHashMap<Mesh> meshes = MESHES.get(level);
+        if (meshes == null) return;
+        for (int y = level.getMinSectionY(); y <= level.getMaxSectionY(); y++) {
+            Mesh m = meshes.remove(SectionPos.asLong(cx, y, cz));
+            if (m != null) m.close();
+        }
+    }
+
+    static void dropLevel(ClientLatticeLevel level) {
+        Long2ObjectOpenHashMap<Mesh> meshes = MESHES.remove(level);
+        if (meshes != null) meshes.values().forEach(Mesh::close);
+        DIRTY.remove(level);
+    }
+
+    static void clear() {
+        for (Long2ObjectOpenHashMap<Mesh> meshes : MESHES.values()) meshes.values().forEach(Mesh::close);
+        MESHES.clear();
+        DIRTY.clear();
+        if (compiler != null) compiler.invalidate();
+    }
+
+    // ------------------------------------------------------------------ meshing
+
+    /** Re-meshes up to {@link #COMPILES_PER_TICK} dirty sections, nearest lattice levels first (client thread). */
+    static void compileDirty(Vec3 camera) {
+        if (DIRTY.isEmpty()) return;
+        if (compiler == null) compiler = new LatticeSectionCompiler();
+        int budget = COMPILES_PER_TICK;
+        for (var it = DIRTY.entrySet().iterator(); it.hasNext() && budget > 0; ) {
+            var e = it.next();
+            ClientLatticeLevel level = e.getKey();
+            LongLinkedOpenHashSet set = e.getValue();
+            LatticeTransform t = level.transform();
+            double cx = t.toLevelX(camera.x), cy = t.toLevelY(camera.y), cz = t.toLevelZ(camera.z);
+            while (!set.isEmpty() && budget > 0) {
+                long node = set.removeFirstLong();
+                budget--;
+                compileOne(level, SectionPos.of(node), cx, cy, cz);
+            }
+            if (set.isEmpty()) it.remove();
+        }
+    }
+
+    private static void compileOne(ClientLatticeLevel level, SectionPos pos, double cx, double cy, double cz) {
+        Long2ObjectOpenHashMap<Mesh> meshes = MESHES.computeIfAbsent(level, l -> new Long2ObjectOpenHashMap<>());
+        Mesh old = meshes.remove(pos.asLong());
+        if (old != null) old.close();
+        if (level.isBandChunk(pos.x(), pos.z())) return; // bands are read for culling and AO, drawn by their own tile
+        if (level.getChunkSource().getChunk(pos.x(), pos.z(), false) == null) return;
+        if (level.getChunk(pos.x(), pos.z()).getSection(level.getSectionIndexFromSectionY(pos.y())).hasOnlyAir()) return;
+        SectionCompiler.Results results;
+        try {
+            results = compiler.compile(level, pos, cx, cy, cz);
+        } catch (RuntimeException ex) {
+            GulliverBlocks.LOGGER.warn("Couldn't mesh lattice section {} of lattice {}: {}", pos, level.key(), ex.toString());
+            return;
+        }
+        Mesh mesh = new Mesh();
+        try {
+            for (Map.Entry<ChunkSectionLayer, MeshData> le : results.renderedLayers.entrySet()) {
+                LayerMesh lm = upload(le.getKey(), le.getValue());
+                if (lm != null) mesh.layers.put(le.getKey(), lm);
+            }
+            mesh.blockEntities.addAll(results.blockEntities);
+        } finally {
+            results.release();
+        }
+        if (!mesh.layers.isEmpty() || !mesh.blockEntities.isEmpty()) meshes.put(pos.asLong(), mesh);
+    }
+
+    private static @Nullable LayerMesh upload(ChunkSectionLayer layer, MeshData data) {
+        MeshData.DrawState state = data.drawState();
+        if (state.indexCount() == 0) return null;
+        String label = "Gulliver Blocks lattice " + layer.label();
+        GpuBuffer vertices = RenderSystem.getDevice().createBuffer(() -> label + " vertices", GpuBuffer.USAGE_VERTEX, data.vertexBuffer());
+        ByteBuffer sorted = data.indexBuffer();
+        GpuBuffer indices = sorted == null ? null
+                : RenderSystem.getDevice().createBuffer(() -> label + " indices", GpuBuffer.USAGE_INDEX, sorted);
+        return new LayerMesh(vertices, indices, state.indexType(), state.indexCount());
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    /** The frame's terrain model-view matrix and a fresh frame for the section UBOs (MixinLevelRendererLattice). */
+    public static void beginFrame(Matrix4fc terrainModelView) {
+        modelView = new Matrix4f(terrainModelView);
+        if (sectionInfos != null) sectionInfos.endFrame();
+        sectionsDrawn = 0;
+    }
+
+    /** Draws every lattice section's layers of {@code group} into vanilla's terrain pass (MixinLevelRendererLattice). */
+    public static void draw(ChunkSectionLayerGroup group, RenderPass pass) {
+        if (MESHES.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 cam = mc.gameRenderer.mainCamera().position();
+        BlockPos camBlock = BlockPos.containing(cam);
+        GpuTextureView atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        if (sectionInfos == null) {
+            sectionInfos = new DynamicGpuDataStorageMapped<>("Gulliver Blocks lattice sections", DynamicGpuData.CHUNK_SECTION_UBO_SIZE,
+                    GpuBuffer.USAGE_UNIFORM, 8);
+        }
+        RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+        for (Map.Entry<ClientLatticeLevel, Long2ObjectOpenHashMap<Mesh>> e : MESHES.entrySet()) {
+            Long2ObjectOpenHashMap<Mesh> meshes = e.getValue();
+            if (meshes.isEmpty()) continue;
+            LatticeTransform t = e.getKey().transform();
+            LatticeTransform.Camera c = t.camera(cam.x, cam.y, cam.z);
+            Matrix4f mv = new Matrix4f(modelView).translate(c.rx(), c.ry(), c.rz());
+            pass.setUniform("TerrainUniform", RenderSystem.getDynamicUniforms().writeTerrainTransform(mv, atlas.getWidth(0), atlas.getHeight(0)));
+            for (ChunkSectionLayer layer : group.layers()) {
+                boolean pipelineSet = false;
+                for (var me : meshes.long2ObjectEntrySet()) {
+                    LayerMesh lm = me.getValue().layers.get(layer);
+                    if (lm == null) continue;
+                    if (!pipelineSet) {
+                        pass.setPipeline(RenderSystem.getCompiledPipeline(LatticePipelines.of(layer)));
+                        pipelineSet = true;
+                    }
+                    long node = me.getLongKey();
+                    // ChunkPosition - CameraBlockPos = section origin - camera cell (lattice cells, exact ints).
+                    GpuBufferSlice info = sectionInfos.writeData(new DynamicGpuData.ChunkSectionInfo(
+                            (SectionPos.x(node) << 4) - c.qx() + camBlock.getX(),
+                            (SectionPos.y(node) << 4) - c.qy() + camBlock.getY(),
+                            (SectionPos.z(node) << 4) - c.qz() + camBlock.getZ(),
+                            (float) t.scale()));
+                    pass.setUniform("ChunkSection", info);
+                    pass.setVertexBuffer(0, lm.vertices().slice());
+                    if (lm.indices() != null) pass.setIndexBuffer(lm.indices(), lm.indexType());
+                    else pass.setIndexBuffer(quads.getBuffer(lm.indexCount()), quads.type());
+                    pass.drawIndexed(lm.indexCount(), 1, 0, 0, 0);
+                    sectionsDrawn++;
+                }
+            }
+        }
+    }
+
+    /** Block entities of the drawn lattice sections, with the lattice pose (MixinLevelRendererLattice). */
+    public static void submitBlockEntities(PoseStack poseStack, CameraRenderState camera, SubmitNodeCollector collector) {
+        if (MESHES.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        BlockEntityRenderDispatcher dispatcher = mc.levelRenderer.blockEntityRenderDispatcher();
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        Vec3 cam = camera.pos;
+        for (Map.Entry<ClientLatticeLevel, Long2ObjectOpenHashMap<Mesh>> e : MESHES.entrySet()) {
+            LatticeTransform t = e.getKey().transform();
+            Vec3 camLevel = new Vec3(t.toLevelX(cam.x), t.toLevelY(cam.y), t.toLevelZ(cam.z));
+            float s = (float) t.scale();
+            for (Mesh mesh : e.getValue().values()) {
+                for (BlockEntity be : mesh.blockEntities) {
+                    if (be.isRemoved()) continue;
+                    BlockPos p = be.getBlockPos();
+                    double wx = t.toWorldX(p.getX()), wy = t.toWorldY(p.getY()), wz = t.toWorldZ(p.getZ());
+                    BlockEntityRenderState state = extract(dispatcher, be, partial, camLevel, wx, wy, wz, cam);
+                    if (state == null) continue;
+                    poseStack.pushPose();
+                    poseStack.translate(wx - cam.x, wy - cam.y, wz - cam.z);
+                    poseStack.scale(s, s, s);
+                    dispatcher.submit(state, poseStack, collector, camera);
+                    poseStack.popPose();
+                }
+            }
+        }
+    }
+
+    /**
+     * The renderer's own extraction, with the camera in lattice cells (where
+     * the block entity is) and the view distance checked in world blocks.
+     */
+    private static <E extends BlockEntity, S extends BlockEntityRenderState> @Nullable S extract(
+            BlockEntityRenderDispatcher dispatcher, E be, float partial, Vec3 camLevel, double wx, double wy, double wz, Vec3 cam) {
+        BlockEntityRenderer<E, S> renderer = dispatcher.getRenderer(be);
+        if (renderer == null || !be.hasLevel() || !be.getType().isValid(be.getBlockState())) return null;
+        double dx = wx - cam.x, dy = wy - cam.y, dz = wz - cam.z;
+        double view = renderer.getViewDistance();
+        if (dx * dx + dy * dy + dz * dz > view * view) return null;
+        S state = renderer.createRenderState();
+        renderer.extractRenderState(be, state, partial, camLevel, null);
+        return state;
+    }
+
+    /** Lattice sections with a mesh (self-test, debug). */
+    public static int meshedSections() {
+        int n = 0;
+        for (Long2ObjectOpenHashMap<Mesh> m : MESHES.values()) n += m.size();
+        return n;
+    }
+}

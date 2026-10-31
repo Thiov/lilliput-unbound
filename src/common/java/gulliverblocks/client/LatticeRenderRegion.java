@@ -1,0 +1,67 @@
+package gulliverblocks.client;
+
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.chunk.RenderSectionRegion;
+import net.minecraft.client.renderer.chunk.SectionCopy;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.chunk.LevelChunk;
+
+/**
+ * The client view a lattice section is meshed against (DESIGN.md 14.2,
+ * 14.3): vanilla's render region over the lattice level's 3 x 3 x 3
+ * sections (real blocks, the cover shell and split markers for culling and
+ * AO), with light composed with the world's at the same spot (D38) and
+ * biome tints taken from the world there (grass in a 1/8 garden is the
+ * world's grass colour).
+ */
+public final class LatticeRenderRegion extends RenderSectionRegion {
+    private final ClientLatticeLevel lattice;
+    private final ClientLevel world;
+    private final LatticeTransform t;
+    private final BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+
+    private LatticeRenderRegion(ClientLatticeLevel lattice, int minX, int minY, int minZ, SectionCopy[] sections) {
+        super(lattice, minX, minY, minZ, sections);
+        this.lattice = lattice;
+        this.world = lattice.parent();
+        this.t = lattice.transform();
+    }
+
+    public static LatticeRenderRegion create(ClientLatticeLevel level, SectionPos centre) {
+        int minX = centre.x() - 1, minY = centre.y() - 1, minZ = centre.z() - 1;
+        SectionCopy[] sections = new SectionCopy[27];
+        for (int z = minZ; z <= minZ + 2; z++) {
+            for (int y = minY; y <= minY + 2; y++) {
+                for (int x = minX; x <= minX + 2; x++) {
+                    LevelChunk chunk = level.getChunk(x, z);
+                    sections[RenderSectionRegion.index(minX, minY, minZ, x, y, z)] = new SectionCopy(chunk, chunk.getSectionIndexFromSectionY(y));
+                }
+            }
+        }
+        return new LatticeRenderRegion(level, minX, minY, minZ, sections);
+    }
+
+    private BlockPos worldPos(BlockPos pos) {
+        double[] c = t.cellCentre(pos.getX(), pos.getY(), pos.getZ());
+        return probe.set(Math.floor(c[0]), Math.floor(c[1]), Math.floor(c[2]));
+    }
+
+    @Override
+    public int getBrightness(LightLayer layer, BlockPos pos) {
+        int own = getLightEngine().getLayerListener(layer).getLightValue(pos);
+        int there = world.getBrightness(layer, worldPos(pos));
+        return layer == LightLayer.BLOCK ? ComposedLight.block(own, there) : ComposedLight.sky(own, there);
+    }
+
+    @Override
+    public int getBlockTint(BlockPos pos, ColorResolver resolver) {
+        return world.getBlockTint(worldPos(pos), resolver);
+    }
+
+    public ClientLatticeLevel lattice() {
+        return lattice;
+    }
+}

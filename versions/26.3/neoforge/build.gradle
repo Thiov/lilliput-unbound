@@ -43,3 +43,6 @@ neoForge {
         }
     }
 }
+
+// The lattice packet round-trip tests (src/test/java) use Minecraft's byte buffers and NBT, as on Fabric.
+neoForge.addModdingDependenciesTo(sourceSets.test)
