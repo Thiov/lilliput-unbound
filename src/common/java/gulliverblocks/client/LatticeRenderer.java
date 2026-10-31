@@ -202,7 +202,12 @@ public final class LatticeRenderer {
         }
     }
 
-    /** Re-meshes up to {@link #COMPILES_PER_TICK} dirty sections, nearest lattice levels first (client thread). */
+    /**
+     * Re-meshes up to {@link #COMPILES_PER_TICK} dirty sections (client thread).
+     * Empty sections, band sections and sections of chunks not received cost
+     * nothing against the budget: a fresh 1/8 chunk column marks 3 x 192 x 3
+     * sections, almost all of them empty.
+     */
     static void compileDirty(Vec3 camera) {
         resortTranslucent(camera);
         if (DIRTY.isEmpty()) return;
@@ -216,26 +221,26 @@ public final class LatticeRenderer {
             double cx = t.toLevelX(camera.x), cy = t.toLevelY(camera.y), cz = t.toLevelZ(camera.z);
             while (!set.isEmpty() && budget > 0) {
                 long node = set.removeFirstLong();
-                budget--;
-                compileOne(level, SectionPos.of(node), cx, cy, cz);
+                if (compileOne(level, SectionPos.of(node), cx, cy, cz)) budget--;
             }
             if (set.isEmpty()) it.remove();
         }
     }
 
-    private static void compileOne(ClientLatticeLevel level, SectionPos pos, double cx, double cy, double cz) {
+    /** Meshes one section; false when there was nothing to mesh (no compiler run). */
+    private static boolean compileOne(ClientLatticeLevel level, SectionPos pos, double cx, double cy, double cz) {
         Long2ObjectOpenHashMap<Mesh> meshes = MESHES.computeIfAbsent(level, l -> new Long2ObjectOpenHashMap<>());
         Mesh old = meshes.remove(pos.asLong());
         if (old != null) old.close();
-        if (level.isBandChunk(pos.x(), pos.z())) return; // bands are read for culling and AO, drawn by their own tile
-        if (level.getChunkSource().getChunk(pos.x(), pos.z(), false) == null) return;
-        if (level.getChunk(pos.x(), pos.z()).getSection(level.getSectionIndexFromSectionY(pos.y())).hasOnlyAir()) return;
+        if (level.isBandChunk(pos.x(), pos.z())) return false; // bands are read for culling and AO, drawn by their own tile
+        if (level.getChunkSource().getChunk(pos.x(), pos.z(), false) == null) return false;
+        if (level.getChunk(pos.x(), pos.z()).getSection(level.getSectionIndexFromSectionY(pos.y())).hasOnlyAir()) return false;
         SectionCompiler.Results results;
         try {
             results = compiler.compile(level, pos, cx, cy, cz);
         } catch (RuntimeException ex) {
             GulliverBlocks.LOGGER.warn("Couldn't mesh lattice section {} of lattice {}: {}", pos, level.key(), ex.toString());
-            return;
+            return true;
         }
         Mesh mesh = new Mesh();
         try {
@@ -248,6 +253,7 @@ public final class LatticeRenderer {
             results.release();
         }
         if (!mesh.layers.isEmpty() || !mesh.blockEntities.isEmpty()) meshes.put(pos.asLong(), mesh);
+        return true;
     }
 
     private static @Nullable LayerMesh upload(ChunkSectionLayer layer, MeshData data) {
