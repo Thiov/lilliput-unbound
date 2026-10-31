@@ -310,6 +310,73 @@ public final class LatticeLevel extends ServerLevel {
         return EntityExport.get().export(this, entity);
     }
 
+    // ------------------------------------------------------------------ bodies in frames (DESIGN.md 7.3)
+
+    // While a body's Scale Frame is active in this level, entity queries go
+    // through the Entity Window and collisions see the view (covers and
+    // splits included) without creating chunks that hold no data.
+
+    @Override
+    public List<Entity> getEntities(@Nullable Entity except, net.minecraft.world.phys.AABB bb, java.util.function.Predicate<? super Entity> selector) {
+        return gulliverblocks.frame.EntityWindow.entities(this, except, bb, selector);
+    }
+
+    @Override
+    public <T extends Entity> void getEntities(net.minecraft.world.level.entity.EntityTypeTest<Entity, T> type, net.minecraft.world.phys.AABB bb,
+                                               java.util.function.Predicate<? super T> selector, List<? super T> output, int maxResults) {
+        gulliverblocks.frame.EntityWindow.entities(this, type, bb, selector, output, maxResults);
+    }
+
+    @Override
+    public List<net.minecraft.world.phys.shapes.VoxelShape> getEntityCollisions(@Nullable Entity source, net.minecraft.world.phys.AABB area) {
+        return gulliverblocks.frame.EntityWindow.collisions(this, source, area);
+    }
+
+    @Override
+    public net.minecraft.world.level.@Nullable BlockGetter getChunkForCollisions(int chunkX, int chunkZ) {
+        if (gulliverblocks.frame.ScaleFrame.framedIn(this) == null) return super.getChunkForCollisions(chunkX, chunkZ);
+        return viewGetter;
+    }
+
+    private final net.minecraft.world.level.BlockGetter viewGetter = new net.minecraft.world.level.BlockGetter() {
+        @Override
+        public @Nullable BlockEntity getBlockEntity(BlockPos pos) {
+            return index.has(pos.getX() >> 4, pos.getZ() >> 4) ? LatticeLevel.this.getBlockEntity(pos) : null;
+        }
+
+        @Override
+        public BlockState getBlockState(BlockPos pos) {
+            return viewState(pos);
+        }
+
+        @Override
+        public net.minecraft.world.level.material.FluidState getFluidState(BlockPos pos) {
+            return viewState(pos).getFluidState();
+        }
+
+        @Override
+        public int getHeight() {
+            return LatticeLevel.this.getHeight();
+        }
+
+        @Override
+        public int getMinY() {
+            return LatticeLevel.this.getMinY();
+        }
+    };
+
+    /** The view at a level position; chunks without data are answered by the view alone, never loaded. */
+    public BlockState viewState(BlockPos pos) {
+        if (index.has(pos.getX() >> 4, pos.getZ() >> 4)) return getBlockState(pos);
+        if (isBand(pos.getX(), pos.getZ())) return AIR;
+        if (pos.getY() < geometry.minY() || pos.getY() >= geometry.minY() + geometry.height()) return AIR;
+        if (!tiled) {
+            return LatticeWorld.of(parent).coarseView(new gulliverblocks.lattice.octree.LatticeOctree.Cell(lattice,
+                    pos.getX(), geometry.toAbsY(pos.getY()), pos.getZ()));
+        }
+        return LatticeWorld.of(parent).viewOfAir(this, pos);
+    }
+
     // ------------------------------------------------------------------ saving
 
     @Override

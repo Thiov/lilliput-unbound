@@ -29,7 +29,7 @@ public interface SelfTestPart {
 
     /** Every part, one line per phase. */
     List<SelfTestPart> ALL = List.of(
-            // P3: new gulliverblocks.debug.SelfTestP3(),
+            new gulliverblocks.debug.SelfTestP3()
             // P5: new gulliverblocks.debug.SelfTestP5(),
             // P6: new gulliverblocks.debug.SelfTestP6()
     );

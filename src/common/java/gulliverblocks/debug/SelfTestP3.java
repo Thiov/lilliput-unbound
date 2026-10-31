@@ -1,0 +1,382 @@
+package gulliverblocks.debug;
+
+import gulliverblocks.api.Bodies;
+import gulliverblocks.frame.ScaleFrame;
+import gulliverblocks.frame.TestDrive;
+import gulliverblocks.lattice.LatticeGeometry;
+import gulliverblocks.lattice.LatticeLevel;
+import gulliverblocks.lattice.LatticeWorld;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BubbleColumnBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * P3 self-test: the Scale Equivalence Harness for bodies (DESIGN.md 21.3).
+ * Every scenario is built twice: at lattice 0 in region A, and through the
+ * octree at lattice k in region B, placed so that B's frame coordinates are
+ * A's world coordinates. A scripted pig of size 1 runs in A and one of size
+ * 2^k in B with the same inputs; every tick, B's frame position must equal
+ * A's position bit for bit, B's velocity divided by 2^k A's velocity, and
+ * the ground, collision and fluid flags must agree.
+ */
+public final class SelfTestP3 implements SelfTestPart {
+    private static final int X0 = SelfTestPart.origin(1), Z0 = SelfTestPart.origin(1);
+    private static final int[] LATTICES = {-1, -3, 1};
+    /** "ice": region B has no lattice content; the body walks on world ice seen from its frame as covers (fine) or split cells (coarse). */
+    private static final String[] SCENARIOS = {"walk", "fall", "step", "swim", "bubble", "ice"};
+    /** Built at tick 1 (after the main test's tick-0 checks of an empty 1/8 tile), compared from START + 1 on. */
+    private static final int BUILD = 1, START = 41, TICKS = 60, WALK = 30;
+
+    private final List<Pair> pairs = new ArrayList<>();
+
+    @Override
+    public String name() {
+        return "P3 bodies";
+    }
+
+    /** A world y for region A of lattice k: B (at A x 2^k, through the y offset) must lie in the world and above the terrain. */
+    private static int baseY(int k) {
+        return switch (k) {
+            case 1 -> 140;
+            case -1 -> 300;
+            default -> 152; // (152 + 1024) / 8 is a whole world block: the "ice" scenario's world floor ends exactly at frame y 152
+        };
+    }
+
+    private record Cell(int dx, int dy, int dz, BlockState state) {}
+
+    private static List<Cell> template(int s) {
+        List<Cell> c = new ArrayList<>();
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        switch (s) {
+            case 0, 1 -> {
+                for (int x = 0; x < 12; x++) for (int z = 0; z < 4; z++) c.add(new Cell(x, -1, z, stone));
+            }
+            case 5 -> {
+                for (int x = 0; x < 12; x++) for (int z = 0; z < 4; z++) c.add(new Cell(x, -1, z, Blocks.ICE.defaultBlockState()));
+            }
+            case 2 -> {
+                for (int x = 0; x < 12; x++) for (int z = 0; z < 4; z++) c.add(new Cell(x, -1, z, stone));
+                BlockState slab = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+                for (int x = 3; x < 12; x++) for (int z = 0; z < 4; z++) c.add(new Cell(x, 0, z, slab));
+            }
+            case 3 -> {
+                for (int x = 0; x < 7; x++) for (int z = 0; z < 4; z++) {
+                    c.add(new Cell(x, -1, z, stone));
+                    for (int y = 0; y < 4; y++) {
+                        boolean wall = x == 0 || x == 6 || z == 0 || z == 3;
+                        c.add(new Cell(x, y, z, wall ? stone : Blocks.WATER.defaultBlockState()));
+                    }
+                }
+            }
+            default -> {
+                for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) {
+                    boolean mid = x == 1 && z == 1;
+                    c.add(new Cell(x, -1, z, mid ? Blocks.SOUL_SAND.defaultBlockState() : stone));
+                    for (int y = 0; y < 5; y++) {
+                        if (!mid) c.add(new Cell(x, y, z, stone));
+                        else if (y < 4) c.add(new Cell(x, y, z, Blocks.BUBBLE_COLUMN.defaultBlockState().setValue(BubbleColumnBlock.DRAG_DOWN, false)));
+                    }
+                }
+            }
+        }
+        return c;
+    }
+
+    /** Where the body starts, relative to the region's corner (frame units). */
+    private static Vec3 start(int s) {
+        return switch (s) {
+            case 1 -> new Vec3(2.5D, 3.0D, 1.5D);
+            case 3 -> new Vec3(1.5D, 0.0D, 1.5D);
+            case 4 -> new Vec3(1.5D, 0.0D, 1.5D);
+            default -> new Vec3(0.5D, 0.0D, 1.5D);
+        };
+    }
+
+    /** One scenario at one lattice: the two bodies and what has been seen so far. */
+    private static final class Pair {
+        final int k, s, ax, ay, az;
+        Pig a, b;
+        int same;
+        String mismatch;
+        double maxX = -1e9, maxY = -1e9, endY, slide;
+        boolean wet, landed, framed = true;
+
+        Pair(int k, int s, int ax, int ay, int az) {
+            this.k = k;
+            this.s = s;
+            this.ax = ax;
+            this.ay = ay;
+            this.az = az;
+        }
+
+        String name() {
+            return SCENARIOS[s] + " at lattice " + k;
+        }
+    }
+
+    // ------------------------------------------------------------------ phase 1
+
+    @Override
+    public void place(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {
+        if (tick == BUILD) build(world, w);
+        else if (tick == START) spawn(world, w);
+        else if (tick > START && tick <= START + TICKS) compare(w);
+        else if (tick == START + TICKS + 1) finish(world, w);
+    }
+
+    @Override
+    public void verify(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {
+    }
+
+    private static int offX(int k) {
+        return k < 0 ? LatticeLevel.HALF : 0;
+    }
+
+    private static int offY(LatticeWorld w, int k) {
+        LatticeGeometry g = w.geometry(k);
+        return g == null ? 0 : g.yOffset();
+    }
+
+    /** World box of a region-B frame box. */
+    private static AABB worldBox(LatticeWorld w, int k, double x0, double y0, double z0, double x1, double y1, double z1) {
+        int ox = offX(k), oy = offY(w, k);
+        return new AABB(Math.scalb(x0 + ox, k), Math.scalb(y0 + oy, k), Math.scalb(z0 + ox, k),
+                Math.scalb(x1 + ox, k), Math.scalb(y1 + oy, k), Math.scalb(z1 + ox, k));
+    }
+
+    private void build(ServerLevel world, LatticeWorld w) {
+        boolean placed = true;
+        for (int li = 0; li < LATTICES.length; li++) {
+            int k = LATTICES[li];
+            for (int s = 0; s < SCENARIOS.length; s++) {
+                int ax = X0 + 16 * s, ay = baseY(k), az = Z0 + 16 * li;
+                Pair p = new Pair(k, s, ax, ay, az);
+                pairs.add(p);
+                SelfTest.forceArea(world, ax - 2, az - 2, ax + 14, az + 6, true);
+                clear(world, new AABB(ax - 2, ay - 2, az - 2, ax + 14, ay + 8, az + 6));
+                AABB b = worldBox(w, k, ax - 2, ay - 2, az - 2, ax + 14, ay + 8, az + 6);
+                SelfTest.forceArea(world, (int) Math.floor(b.minX), (int) Math.floor(b.minZ), (int) Math.floor(b.maxX), (int) Math.floor(b.maxZ), true);
+                clear(world, b);
+            }
+        }
+        for (Pair p : pairs) {
+            int ox = offX(p.k), oy = offY(w, p.k);
+            if (p.s == 5) {
+                // B's floor is real world ice under the frame floor: its top layer of world blocks ends at frame y = ay
+                AABB f = worldBox(w, p.k, p.ax, p.ay - 1, p.az, p.ax + 12, p.ay, p.az + 4);
+                int y = (int) Math.ceil(f.maxY) - 1;
+                for (int x = (int) Math.floor(f.minX); x < Math.ceil(f.maxX); x++)
+                    for (int z = (int) Math.floor(f.minZ); z < Math.ceil(f.maxZ); z++)
+                        world.setBlock(new BlockPos(x, y, z), Blocks.ICE.defaultBlockState(), Block.UPDATE_ALL);
+            }
+            for (Cell c : template(p.s)) {
+                world.setBlock(new BlockPos(p.ax + c.dx, p.ay + c.dy, p.az + c.dz), c.state, Block.UPDATE_ALL);
+                if (p.s == 5) continue;
+                String err = w.place(p.k, p.ax + c.dx + ox, p.ay + c.dy + oy, p.az + c.dz + ox, c.state, false);
+                if (err != null) {
+                    placed = false;
+                    SelfTest.check(false, "P3 " + p.name() + ": lattice placement refused (" + err + ")");
+                }
+            }
+        }
+        SelfTest.settle(w);
+        SelfTest.check(placed, "P3: every scenario is built in the world and through the octree at lattices -1, -3 and 1");
+    }
+
+    private static void clear(ServerLevel world, AABB box) {
+        BlockState air = Blocks.AIR.defaultBlockState();
+        for (int x = (int) Math.floor(box.minX); x < Math.ceil(box.maxX); x++)
+            for (int y = (int) Math.floor(box.minY); y < Math.ceil(box.maxY); y++)
+                for (int z = (int) Math.floor(box.minZ); z < Math.ceil(box.maxZ); z++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    if (!world.getBlockState(pos).isAir()) world.setBlock(pos, air, Block.UPDATE_CLIENTS);
+                }
+    }
+
+    private void spawn(ServerLevel world, LatticeWorld w) {
+        for (Pair p : pairs) {
+            Vec3 at = start(p.s).add(p.ax, p.ay, p.az);
+            p.a = pig(world, at, null);
+            int ox = offX(p.k), oy = offY(w, p.k);
+            Vec3 bw = new Vec3(Math.scalb(at.x + ox, p.k), Math.scalb(at.y + oy, p.k), Math.scalb(at.z + ox, p.k));
+            p.b = pig(world, bw, Math.scalb(1.0D, p.k));
+            int s = p.s;
+            for (Pig pig : new Pig[]{p.a, p.b}) TestDrive.set(pig, e -> drive(e, s));
+        }
+        boolean big = true;
+        for (Pair p : pairs) big &= Math.abs(p.b.getBbWidth() - p.a.getBbWidth() * Math.scalb(1.0F, p.k)) < 1e-6;
+        SelfTest.check(big, "P3: test bodies have real dimensions (width x 2^k)");
+    }
+
+    private static Pig pig(ServerLevel world, Vec3 at, Double size) {
+        Pig pig = EntityTypes.PIG.create(world, EntitySpawnReason.COMMAND);
+        if (size != null) Bodies.setTestSize(pig, size);
+        pig.refreshDimensions();
+        pig.snapTo(at.x, at.y, at.z, -90.0F, 0.0F);
+        pig.setYHeadRot(-90.0F);
+        pig.setYBodyRot(-90.0F);
+        pig.setDeltaMovement(Vec3.ZERO);
+        pig.setPersistenceRequired();
+        pig.setSilent(true);
+        pig.setPermanentlyInvulnerable(true);
+        pig.getGoalSelector().removeAllGoals(g -> true);
+        world.addFreshEntity(pig);
+        return pig;
+    }
+
+    /** The recorded inputs: walking scenarios walk east for WALK ticks, then stand; swimming ones also hold jump. */
+    private static void drive(net.minecraft.world.entity.LivingEntity e, int s) {
+        boolean walk = (s == 0 || s == 2 || s == 3 || s == 5) && e.tickCount < WALK;
+        if (e instanceof Mob m) m.setSpeed(walk ? 0.1F : 0.0F);
+        e.zza = walk ? 1.0F : 0.0F;
+        e.xxa = 0.0F;
+        e.setJumping(s == 3);
+        e.setYRot(-90.0F);
+        e.setYHeadRot(-90.0F);
+        e.setYBodyRot(-90.0F);
+    }
+
+    private void compare(LatticeWorld w) {
+        for (Pair p : pairs) {
+            if (p.mismatch != null || p.a.isRemoved() || p.b.isRemoved()) {
+                if (p.mismatch == null) p.mismatch = "a body was removed";
+                continue;
+            }
+            ScaleFrame.State st = ScaleFrame.state(p.b);
+            if (st == null || st.lattice() != p.k || st.frameLevel() == null || st.frameLevel().lattice() != p.k) {
+                p.framed = false;
+                p.mismatch = "the size-2^k body is not in lattice " + p.k + "'s frame (" + (st == null ? "no frame" : st.lattice()) + ")";
+                continue;
+            }
+            Vec3 pa = p.a.position(), fb = st.framePosition();
+            Vec3 va = p.a.getDeltaMovement(), vb = p.b.getDeltaMovement().scale(Math.scalb(1.0D, -p.k));
+            LatticeLevel l = st.frameLevel();
+            Vec3 wb = p.b.position(), wexp = ScaleFrame.toWorld(l, pa);
+            String m = null;
+            if (!bits(pa, fb)) m = "position " + pa + " vs frame " + fb;
+            else if (!bits(va, vb)) m = "velocity " + va + " vs " + vb;
+            else if (Math.abs(wb.x - wexp.x) > Math.ulp(wexp.x) || Math.abs(wb.y - wexp.y) > Math.ulp(wexp.y) || Math.abs(wb.z - wexp.z) > Math.ulp(wexp.z))
+                m = "world position " + wb + " vs " + wexp;
+            else if (p.a.onGround() != p.b.onGround()) m = "onGround " + p.a.onGround() + " vs " + p.b.onGround();
+            else if (p.a.horizontalCollision != p.b.horizontalCollision) m = "horizontalCollision";
+            else if (p.a.verticalCollision != p.b.verticalCollision) m = "verticalCollision";
+            else if (p.a.isInWater() != p.b.isInWater()) m = "isInWater " + p.a.isInWater() + " vs " + p.b.isInWater();
+            else if (p.a.isUnderWater() != p.b.isUnderWater()) m = "eyes in water";
+            else if (Double.compare(p.a.fallDistance, Math.scalb(p.b.fallDistance, -p.k)) != 0)
+                m = "fallDistance " + p.a.fallDistance + " vs " + Math.scalb(p.b.fallDistance, -p.k);
+            if (m != null) {
+                p.mismatch = "tick " + p.same + ": " + m;
+                continue;
+            }
+            p.same++;
+            p.maxX = Math.max(p.maxX, pa.x - p.ax);
+            p.maxY = Math.max(p.maxY, pa.y - p.ay);
+            p.endY = pa.y - p.ay;
+            p.wet |= p.a.isInWater();
+            p.landed = p.a.onGround();
+            if (p.a.tickCount == WALK + 8) p.slide = va.x;
+        }
+    }
+
+    private static boolean bits(Vec3 a, Vec3 b) {
+        return Double.doubleToRawLongBits(a.x) == Double.doubleToRawLongBits(b.x)
+                && Double.doubleToRawLongBits(a.y) == Double.doubleToRawLongBits(b.y)
+                && Double.doubleToRawLongBits(a.z) == Double.doubleToRawLongBits(b.z);
+    }
+
+    private void finish(ServerLevel world, LatticeWorld w) {
+        for (Pair p : pairs) {
+            SelfTest.check(p.mismatch == null && p.same == TICKS, "P3 " + p.name() + ": the size-2^k body moves bit-identically to size 1 in its frame for "
+                    + p.same + "/" + TICKS + " ticks" + (p.mismatch == null ? "" : " (first mismatch at " + p.mismatch + ")"));
+            String what = switch (p.s) {
+                case 0 -> p.maxX > 1.5D ? null : "walked only " + p.maxX;
+                case 1 -> p.landed && p.endY == 0.0D ? null : "didn't land on the floor (" + p.endY + ")";
+                case 2 -> p.landed && p.endY == 0.5D ? null : "didn't step up onto the slab (" + p.endY + ")";
+                case 3 -> p.wet ? null : "never in water";
+                case 4 -> p.maxY > 1.0D ? null : "the bubble column didn't lift it (" + p.maxY + ")";
+                default -> p.landed && p.endY == 0.0D && p.slide > 0.05D && slid(p.k) < 0.01D ? null
+                        : "didn't slide on the ice (x velocity 8 ticks after stopping " + p.slide + ", on stone " + slid(p.k) + ", y " + p.endY + ")";
+            };
+            SelfTest.check(what == null, "P3 " + p.name() + ": the scenario happened" + (what == null ? "" : " - " + what));
+        }
+        entityWindow();
+        deferral();
+        for (Pair p : pairs) {
+            for (Pig pig : new Pig[]{p.a, p.b}) {
+                if (pig == null) continue;
+                TestDrive.set(pig, null);
+                Bodies.setTestSize(pig, null);
+                pig.discard();
+            }
+            SelfTest.forceArea(world, p.ax - 2, p.az - 2, p.ax + 14, p.az + 6, false);
+            AABB b = worldBox(w, p.k, p.ax - 2, p.ay - 2, p.az - 2, p.ax + 14, p.ay + 8, p.az + 6);
+            SelfTest.forceArea(world, (int) Math.floor(b.minX), (int) Math.floor(b.minZ), (int) Math.floor(b.maxX), (int) Math.floor(b.maxZ), false);
+        }
+    }
+
+    /** How fast the stone walker still moves 8 ticks after it stopped walking. */
+    private double slid(int k) {
+        for (Pair p : pairs) if (p.k == k && p.s == 0) return p.slide;
+        return 1.0D;
+    }
+
+    /** From inside a frame, entity queries of the lattice see the world's bodies by their world boxes and the framed body by its frame box. */
+    private void entityWindow() {
+        Pair p = pairs.get(0);
+        Pair other = pairs.get(1);
+        if (!ScaleFrame.enter(p.b)) {
+            SelfTest.check(false, "P3: the Entity Window test body can't enter its frame");
+            return;
+        }
+        boolean self, near, far;
+        try {
+            AABB box = p.b.getBoundingBox().inflate(0.5D);
+            List<Pig> seen = p.b.level().getEntitiesOfClass(Pig.class, box);
+            self = seen.contains(p.b);
+            far = !seen.contains(other.b) && !seen.contains(p.a);
+            // the frame box around the walk scenario's world pig A: mapped, it is far away; mapping A's box into the frame finds it
+            AABB around = gulliverblocks.frame.EntityWindow.toFrame(ScaleFrame.state(p.b).frameLevel(), p.a.getBoundingBox());
+            List<Pig> atA = p.b.level().getEntitiesOfClass(Pig.class, around);
+            near = atA.contains(p.a) && !atA.contains(p.b);
+        } finally {
+            ScaleFrame.exit(p.b);
+        }
+        SelfTest.check(self && near && far, "P3: the Entity Window maps lattice queries to the world (self " + self + ", world body " + near + ", nothing else " + far + ")");
+    }
+
+    /** Damage taken inside a frame is applied after it, in the world. */
+    private void deferral() {
+        Pig b = pairs.get(0).b;
+        b.setPermanentlyInvulnerable(false);
+        float before = b.getHealth();
+        boolean inside;
+        if (!ScaleFrame.enter(b)) {
+            SelfTest.check(false, "P3: the deferral test body can't enter its frame");
+            return;
+        }
+        try {
+            b.hurtServer((ServerLevel) b.level(), b.damageSources().generic(), 2.0F);
+            inside = b.getHealth() == before;
+        } finally {
+            ScaleFrame.exit(b);
+        }
+        SelfTest.check(inside && b.getHealth() == before - 2.0F, "P3: damage inside a frame is deferred and applied after it (health "
+                + before + " -> " + b.getHealth() + ", unchanged inside " + inside + ")");
+    }
+}
