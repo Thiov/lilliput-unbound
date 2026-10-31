@@ -32,6 +32,7 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestP3(), // P3
             new gulliverblocks.debug.SelfTestP5(), // P5
             new gulliverblocks.debug.SelfTestP6(), // P6
+            new gulliverblocks.debug.SelfTestPages(), // P8 (index 6, only with minLattice -5)
             new gulliverblocks.debug.SelfTestP1() // P1 (index 7)
     );
 }
