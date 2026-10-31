@@ -223,7 +223,7 @@ public final class SelfTestP5 implements SelfTestPart {
     private static int xp(ServerLevel world, Vec3 at) {
         int sum = 0;
         for (ExperienceOrb orb : world.getEntitiesOfClass(ExperienceOrb.class, new AABB(at, at).inflate(1.5))) {
-            sum += orb.getValue();
+            sum += orb.getValue() * ((gulliverblocks.mixin.ExperienceOrbAccessor) orb).gb$count();
             orb.discard();
         }
         return sum;
@@ -387,6 +387,22 @@ public final class SelfTestP5 implements SelfTestPart {
         check(world.getBlockState(wool).is(Blocks.FIRE) && world.getBlockState(wool.east(2)).is(Blocks.STONE),
                 "P5: a 1/2 fire sets a normal hay block on fire in the world after " + ticks + " fire ticks; a normal stone never burns");
         world.setBlock(wool, AIR, Block.UPDATE_CLIENTS);
+
+        // A normal fire next to a split cell with a 1/8 hay floor: mean burn odds 20 x 64/512; the hay on the facing side burns.
+        BlockPos fire = new BlockPos(O + 44, Y, RZ);
+        boolean floor = true;
+        for (int dx = 0; dx < 8; dx++) for (int dz = 0; dz < 8; dz++) floor &= w.place(-3, ((O + 45) << 3) + dx, Y << 3, (RZ << 3) + dz, Blocks.HAY_BLOCK.defaultBlockState(), false) == null;
+        int fireTicks = 0, west = 0, east = 0;
+        while (fireTicks < 2000 && west == 0) {
+            gulliverblocks.matter.Escalation.fireTick(world, fire, random);
+            fireTicks++;
+            west = 0;
+            for (int dz = 0; dz < 8; dz++) if (w.classify(-3, (O + 45) << 3, Y << 3, (RZ << 3) + dz).state().is(Blocks.FIRE)) west++;
+        }
+        for (int dz = 0; dz < 8; dz++) if (w.classify(-3, ((O + 45) << 3) + 7, Y << 3, (RZ << 3) + dz).state().is(Blocks.FIRE)) east++;
+        check(floor && west == 8 && east == 0, "P5: a normal fire sets the 1/8 hay on the facing side of a split cell on fire after " + fireTicks
+                + " fire ticks (" + west + " of 8 there, " + east + " on the far side)");
+        for (int dz = 0; dz < 8; dz++) w.remove(-3, (O + 45) << 3, Y << 3, (RZ << 3) + dz);
     }
 
     // ------------------------------------------------------------------ 12.5 pistons
