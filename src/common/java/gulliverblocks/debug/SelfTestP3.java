@@ -7,6 +7,7 @@ import gulliverblocks.lattice.LatticeGeometry;
 import gulliverblocks.lattice.LatticeLevel;
 import gulliverblocks.lattice.LatticeWorld;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BubbleColumnBlock;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -38,7 +40,8 @@ public final class SelfTestP3 implements SelfTestPart {
     private static final int X0 = SelfTestPart.origin(1), Z0 = SelfTestPart.origin(1);
     private static final int[] LATTICES = {-1, -2, -3, 1, 2};
     /** "ice": region B has no lattice content; the body walks on world ice seen from its frame as covers (fine) or split cells (coarse). */
-    private static final String[] SCENARIOS = {"walk", "fall", "step", "swim", "bubble", "ice"};
+    private static final String[] SCENARIOS = {"walk", "fall", "step", "swim", "bubble", "ice", "jump", "ladder", "cobweb", "slime",
+            "soul sand", "honey", "powder snow"};
     /** Built at tick 1 (after the main test's tick-0 checks of an empty 1/8 tile), compared from START + 1 on. */
     private static final int BUILD = 1, START = 41, TICKS = 60, WALK = 30;
 
@@ -85,6 +88,24 @@ public final class SelfTestP3 implements SelfTestPart {
                     }
                 }
             }
+            case 6 -> floor(c, 12, stone);
+            case 7 -> {
+                floor(c, 6, stone);
+                BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.WEST);
+                for (int y = 0; y < 6; y++) for (int z = 0; z < 4; z++) c.add(new Cell(3, y, z, stone));
+                for (int y = 0; y < 6; y++) for (int z = 0; z < 4; z++) c.add(new Cell(2, y, z, ladder));
+            }
+            case 8 -> {
+                floor(c, 12, stone);
+                for (int x = 3; x < 6; x++) for (int z = 0; z < 4; z++) c.add(new Cell(x, 0, z, Blocks.COBWEB.defaultBlockState()));
+            }
+            case 9 -> floor(c, 4, Blocks.SLIME_BLOCK.defaultBlockState());
+            case 10 -> floor(c, 12, Blocks.SOUL_SAND.defaultBlockState());
+            case 11 -> floor(c, 12, Blocks.HONEY_BLOCK.defaultBlockState());
+            case 12 -> {
+                floor(c, 12, stone);
+                for (int x = 3; x < 7; x++) for (int z = 0; z < 4; z++) c.add(new Cell(x, 0, z, Blocks.POWDER_SNOW.defaultBlockState()));
+            }
             default -> {
                 for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) {
                     boolean mid = x == 1 && z == 1;
@@ -99,10 +120,15 @@ public final class SelfTestP3 implements SelfTestPart {
         return c;
     }
 
+    private static void floor(List<Cell> c, int length, BlockState state) {
+        for (int x = 0; x < length; x++) for (int z = 0; z < 4; z++) c.add(new Cell(x, -1, z, state));
+    }
+
     /** Where the body starts, relative to the region's corner (frame units). */
     private static Vec3 start(int s) {
         return switch (s) {
             case 1 -> new Vec3(2.5D, 3.0D, 1.5D);
+            case 9 -> new Vec3(1.5D, 3.0D, 1.5D);
             case 3 -> new Vec3(1.5D, 0.0D, 1.5D);
             case 4 -> new Vec3(1.5D, 0.0D, 1.5D);
             default -> new Vec3(0.5D, 0.0D, 1.5D);
@@ -116,7 +142,7 @@ public final class SelfTestP3 implements SelfTestPart {
         int same;
         String mismatch;
         double maxX = -1e9, maxY = -1e9, endY, slide;
-        boolean wet, landed, framed = true;
+        boolean wet, landed, bounced, powder, framed = true;
 
         Pair(int k, int s, int ax, int ay, int az) {
             this.k = k;
@@ -259,11 +285,11 @@ public final class SelfTestP3 implements SelfTestPart {
 
     /** The recorded inputs: walking scenarios walk east for WALK ticks, then stand; swimming ones also hold jump. */
     private static void drive(net.minecraft.world.entity.LivingEntity e, int s) {
-        boolean walk = (s == 0 || s == 2 || s == 3 || s == 5) && e.tickCount < WALK;
+        boolean walk = s != 1 && s != 4 && s != 9 && e.tickCount < WALK;
         if (e instanceof Mob m) m.setSpeed(walk ? 0.1F : 0.0F);
         e.zza = walk ? 1.0F : 0.0F;
         e.xxa = 0.0F;
-        e.setJumping(s == 3);
+        e.setJumping(s == 3 || ((s == 6 || s == 11) && e.tickCount < WALK));
         e.setYRot(-90.0F);
         e.setYHeadRot(-90.0F);
         e.setYBodyRot(-90.0F);
@@ -306,6 +332,8 @@ public final class SelfTestP3 implements SelfTestPart {
             p.maxY = Math.max(p.maxY, pa.y - shift(p.k) - p.ay);
             p.endY = pa.y - shift(p.k) - p.ay;
             p.wet |= p.a.isInWater();
+            p.bounced |= p.a.tickCount > 5 && va.y > 0.1D;
+            p.powder |= p.a.isInPowderSnow;
             p.landed = p.a.onGround();
             if (p.a.tickCount == WALK + 8) p.slide = va.x;
         }
@@ -327,8 +355,15 @@ public final class SelfTestP3 implements SelfTestPart {
                 case 2 -> p.landed && p.endY == 0.5D ? null : "didn't step up onto the slab (" + p.endY + ")";
                 case 3 -> p.wet ? null : "never in water";
                 case 4 -> p.maxY > 1.0D ? null : "the bubble column didn't lift it (" + p.maxY + ")";
-                default -> p.landed && p.endY == 0.0D && p.slide > 0.05D && slid(p.k) < 0.01D ? null
+                case 5 -> p.landed && p.endY == 0.0D && p.slide > 0.05D && slid(p.k) < 0.01D ? null
                         : "didn't slide on the ice (x velocity 8 ticks after stopping " + p.slide + ", on stone " + slid(p.k) + ", y " + p.endY + ")";
+                case 6 -> p.maxY > 1.0D ? null : "didn't jump (" + p.maxY + ")";
+                case 7 -> p.maxY > 2.0D ? null : "didn't climb the ladder (" + p.maxY + ")";
+                case 8 -> p.maxX < walked(p.k) - 2.0D ? null : "the cobweb didn't hold it (" + p.maxX + " vs " + walked(p.k) + ")";
+                case 9 -> p.bounced ? null : "didn't bounce on the slime";
+                case 10, 11 -> p.maxX < 0.7D * walked(p.k) && (p.s == 10 || p.maxY < 0.5D) ? null
+                        : "the surface didn't slow it (" + p.maxX + " vs " + walked(p.k) + ", jump " + p.maxY + ")";
+                default -> p.powder ? null : "never in powder snow";
             };
             SelfTest.check(what == null, "P3 " + p.name() + ": the scenario happened" + (what == null ? "" : " - " + what));
         }
@@ -347,6 +382,11 @@ public final class SelfTestP3 implements SelfTestPart {
             AABB b = worldBox(w, p.k, p.ax - 2, p.ay - 2, p.az - 2, p.ax + 14, p.ay + 8, p.az + 6);
             SelfTest.forceArea(world, (int) Math.floor(b.minX), (int) Math.floor(b.minZ), (int) Math.floor(b.maxX), (int) Math.floor(b.maxZ), false);
         }
+    }
+
+    private double walked(int k) {
+        for (Pair p : pairs) if (p.k == k && p.s == 0) return p.maxX;
+        return 0.0D;
     }
 
     /** How fast the stone walker still moves 8 ticks after it stopped walking. */
