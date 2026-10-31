@@ -205,7 +205,7 @@ public final class LatticeWorld {
         LatticeGeometry g = LatticeGeometry.forPage(level.dimensionType(), p, n);
         LatticeLevel t = LatticeLevels.create(level, new LatticeIndex(level.dimension(), g, tx, tz, n));
         col[n] = t;
-        // P8 (not wired yet): bands across tile and page seams (initBands over the 26 neighbours).
+        initBands(t);
         return t;
     }
 
@@ -258,43 +258,54 @@ public final class LatticeWorld {
     /** An own cell near a tile edge changed: update the copies in the neighbouring tiles' bands. */
     void mirrorToNeighbours(LatticeLevel l, BlockPos pos, BlockState state) {
         int ax = l.toAbsX(pos.getX()), az = l.toAbsZ(pos.getZ()), ay = l.geometry().toAbsY(pos.getY());
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                if (dx == 0 && dz == 0) continue;
-                LatticeLevel n = tile(l.lattice(), l.tileX() + dx, l.tileZ() + dz);
-                if (n != null && n.reaches(ax, az)) n.mirrorWrite(n.levelPos(ax, ay, az), state);
-            }
-        }
-    }
-
-    /** A new tile copies its neighbours' border rows into its bands. */
-    private void initBands(LatticeLevel t) {
-        int k = t.lattice();
-        int half = LatticeLevel.HALF_CHUNKS;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                if (dx == 0 && dz == 0) continue;
-                LatticeLevel n = tile(k, t.tileX() + dx, t.tileZ() + dz);
-                if (n == null) continue;
-                for (long key : n.index().chunks().toLongArray()) {
-                    int cx = ChunkPos.getX(key), cz = ChunkPos.getZ(key);
-                    if (n.isBandChunk(cx, cz)) continue;
-                    // The same chunk in t's local chunk coordinates.
-                    int tcx = cx + ((n.tileX() - t.tileX()) << (LatticeLevel.TILE_BITS - 4));
-                    int tcz = cz + ((n.tileZ() - t.tileZ()) << (LatticeLevel.TILE_BITS - 4));
-                    if (tcx < -half - 1 || tcx > half || tcz < -half - 1 || tcz > half || !t.isBandChunk(tcx, tcz)) continue;
-                    copyChunk(n, cx, cz, t);
+        int dyMax = l.page() < 0 ? 0 : 1;
+        for (int dy = -dyMax; dy <= dyMax; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    LatticeLevel n = tile(l.lattice(), l.tileX() + dx, l.tileZ() + dz, l.page() < 0 ? -1 : l.page() + dy);
+                    if (n != null && n.reaches(ax, ay, az)) n.mirrorWrite(n.levelPos(ax, ay, az), state);
                 }
             }
         }
     }
 
+    /** A new tile (or page) copies its neighbours' border rows into its bands, over tile and page seams. */
+    private void initBands(LatticeLevel t) {
+        int k = t.lattice();
+        int half = LatticeLevel.HALF_CHUNKS;
+        int dyMax = t.page() < 0 ? 0 : 1;
+        for (int dy = -dyMax; dy <= dyMax; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    LatticeLevel n = tile(k, t.tileX() + dx, t.tileZ() + dz, t.page() < 0 ? -1 : t.page() + dy);
+                    if (n == null) continue;
+                    for (long key : n.index().chunks().toLongArray()) {
+                        int cx = ChunkPos.getX(key), cz = ChunkPos.getZ(key);
+                        if (n.isBandChunk(cx, cz)) continue;
+                        // The same chunk in t's local chunk coordinates.
+                        int tcx = cx + ((n.tileX() - t.tileX()) << (LatticeLevel.TILE_BITS - 4));
+                        int tcz = cz + ((n.tileZ() - t.tileZ()) << (LatticeLevel.TILE_BITS - 4));
+                        if (tcx < -half - 1 || tcx > half || tcz < -half - 1 || tcz > half) continue;
+                        // A page above or below reaches every column of the tile; a tile neighbour only t's band chunks.
+                        if (dy == 0 && !t.isBandChunk(tcx, tcz)) continue;
+                        copyChunk(n, cx, cz, t);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Copies a chunk's own cells (not its page bands) that the other level stores into that level's bands. */
     private static void copyChunk(LatticeLevel from, int cx, int cz, LatticeLevel to) {
         LevelChunk chunk = from.getChunk(cx, cz);
         for (int si = 0; si < chunk.getSectionsCount(); si++) {
             LevelChunkSection section = chunk.getSection(si);
             if (section.hasOnlyAir()) continue;
-            int baseY = chunk.getSectionYFromSectionIndex(si) << 4;
+            int sy = chunk.getSectionYFromSectionIndex(si);
+            if (from.isBandSection(sy)) continue;
+            int baseY = sy << 4;
             for (int x = 0; x < 16; x++)
                 for (int y = 0; y < 16; y++)
                     for (int z = 0; z < 16; z++) {
@@ -302,6 +313,7 @@ public final class LatticeWorld {
                         if (st.isAir()) continue;
                         int ax = from.toAbsX((cx << 4) + x), az = from.toAbsZ((cz << 4) + z);
                         int ay = from.geometry().toAbsY(baseY + y);
+                        if (!to.reaches(ax, ay, az)) continue;
                         to.mirrorWrite(to.levelPos(ax, ay, az), st);
                     }
         }
@@ -314,16 +326,19 @@ public final class LatticeWorld {
             for (LatticeLevel t : tiles(k)) {
                 for (long key : t.index().chunks().toLongArray()) {
                     int cx = ChunkPos.getX(key), cz = ChunkPos.getZ(key);
-                    if (!t.isBandChunk(cx, cz)) continue;
+                    boolean bandChunk = t.isBandChunk(cx, cz);
+                    if (!bandChunk && t.page() < 0) continue;
                     LevelChunk chunk = t.getChunk(cx, cz);
                     for (int si = 0; si < chunk.getSectionsCount(); si++) {
                         if (chunk.getSection(si).hasOnlyAir()) continue;
-                        int baseY = chunk.getSectionYFromSectionIndex(si) << 4;
+                        int sy = chunk.getSectionYFromSectionIndex(si);
+                        if (!bandChunk && !t.isBandSection(sy)) continue;
+                        int baseY = sy << 4;
                         for (int x = 0; x < 16; x++)
                             for (int y = 0; y < 16; y++)
                                 for (int z = 0; z < 16; z++) {
                                     int lx = (cx << 4) + x, lz = (cz << 4) + z;
-                                    if (!t.isBand(lx, lz)) continue;
+                                    if (!t.isBand(lx, baseY + y, lz)) continue;
                                     BlockState copy = chunk.getSection(si).getBlockState(x, y, z);
                                     int ax = t.toAbsX(lx), az = t.toAbsZ(lz), ay = t.geometry().toAbsY(baseY + y);
                                     BlockState real = store.get(k, ax, ay, az);
@@ -442,7 +457,7 @@ public final class LatticeWorld {
 
     private void markerOverwritten(ServerLevel where, BlockPos pos, BlockState old) {
         if (where instanceof LatticeLevel l) {
-            if (old.getBlock() != GBBlocks.SPLIT || l.isBand(pos.getX(), pos.getZ())) return;
+            if (old.getBlock() != GBBlocks.SPLIT || l.isBand(pos.getX(), pos.getY(), pos.getZ())) return;
             repairs.add(new Repair(new Cell(l.lattice(), l.toAbsX(pos.getX()), l.geometry().toAbsY(pos.getY()), l.toAbsZ(pos.getZ())), true));
         } else {
             repairs.add(new Repair(new Cell(0, pos.getX(), pos.getY(), pos.getZ()), old.getBlock() == GBBlocks.SPLIT));

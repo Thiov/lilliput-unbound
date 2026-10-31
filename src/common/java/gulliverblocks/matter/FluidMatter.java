@@ -57,7 +57,7 @@ public final class FluidMatter {
     public static void wake(Level level, BlockPos pos, BlockState marker) {
         if (!(level instanceof LatticeLevel l) || l.lattice() >= 0 || marker.getBlock() != GBBlocks.COVER) return;
         FluidState f = marker.getFluidState();
-        if (f.isEmpty() || l.isBand(pos.getX(), pos.getZ())) return;
+        if (f.isEmpty() || l.isBand(pos.getX(), pos.getY(), pos.getZ())) return;
         if (!l.getFluidTicks().hasScheduledTick(pos, f.getType())) l.scheduleTick(pos, f.getType(), f.getType().getTickDelay(l));
     }
 }

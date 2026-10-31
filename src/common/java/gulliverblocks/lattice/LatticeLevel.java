@@ -50,6 +50,8 @@ public final class LatticeLevel extends ServerLevel {
     private final int tileX, tileZ;
     /** Vertical page (D100), -1 when the lattice fits one level. */
     private final int page;
+    /** The lattice's pages when it is paged, else null. */
+    private final @Nullable LatticePages pages;
     private final LatticeGeometry geometry;
     private final LatticeIndex index;
     private final Path dimensionDir;
@@ -65,6 +67,7 @@ public final class LatticeLevel extends ServerLevel {
         this.tileX = index.tileX();
         this.tileZ = index.tileZ();
         this.page = index.page();
+        this.pages = page >= 0 ? LatticeGeometry.pages(parent.dimensionType(), lattice) : null;
         this.geometry = index.geometry();
         this.index = index;
         this.dimensionDir = storage.getDimensionPath(key);
@@ -88,6 +91,11 @@ public final class LatticeLevel extends ServerLevel {
 
     public int page() {
         return page;
+    }
+
+    /** The lattice's pages when this level is one of them, else null. */
+    public @Nullable LatticePages pages() {
+        return pages;
     }
 
     public LatticeGeometry geometry() {
@@ -156,9 +164,24 @@ public final class LatticeLevel extends ServerLevel {
         return tiled && (cx < -HALF_CHUNKS || cx >= HALF_CHUNKS || cz < -HALF_CHUNKS || cz >= HALF_CHUNKS);
     }
 
+    /** Whether a level position lies in a band of a tile or (paged lattice) of a page: it belongs to a neighbour. */
+    public boolean isBand(int x, int y, int z) {
+        return isBand(x, z) || pages != null && pages.isBandY(y);
+    }
+
+    /** Whether section y of this level is a page band (whole sections, D101); never for unpaged levels. */
+    public boolean isBandSection(int sectionY) {
+        return pages != null && pages.isBandSection(sectionY);
+    }
+
     /** Whether an own position is close enough to the tile edge to be mirrored into a neighbour's band. */
     boolean nearEdge(int x, int z) {
         return tiled && (x < -HALF + 16 || x >= HALF - 16 || z < -HALF + 16 || z >= HALF - 16);
+    }
+
+    /** Whether an own position is mirrored into a neighbour's band, a tile's or (paged lattice) a page's. */
+    boolean nearEdge(int x, int y, int z) {
+        return nearEdge(x, z) || pages != null && pages.nearEdge(page, geometry.toAbsY(y)) != 0;
     }
 
     /** Whether an absolute cell is inside this level's own cells or its bands. */
@@ -167,12 +190,17 @@ public final class LatticeLevel extends ServerLevel {
         return x >= -HALF - 16 && x < HALF + 16 && z >= -HALF - 16 && z < HALF + 16;
     }
 
+    /** As {@link #reaches(int, int)}, and for a page also within the page's own rows or its bands. */
+    boolean reaches(int absX, int absY, int absZ) {
+        return reaches(absX, absZ) && (pages == null || pages.reaches(page, absY));
+    }
+
     // ------------------------------------------------------------------ blocks
 
     @Override
     public boolean setBlock(BlockPos pos, BlockState state, int updateFlags, int updateLimit) {
         if (Trusted.begin(this, pos)) return rawSetBlock(pos, state, updateFlags, updateLimit);
-        if (isBand(pos.getX(), pos.getZ())) return LatticeWorld.of(parent).forwardBandWrite(this, pos, state, updateFlags, updateLimit);
+        if (isBand(pos.getX(), pos.getY(), pos.getZ())) return LatticeWorld.of(parent).forwardBandWrite(this, pos, state, updateFlags, updateLimit);
         return LatticeWorld.of(parent).vanillaWrite(this, pos, state, updateFlags, updateLimit);
     }
 
@@ -182,7 +210,7 @@ public final class LatticeLevel extends ServerLevel {
         boolean ok = super.setBlock(pos, state, updateFlags, updateLimit);
         if (!ok) return false;
         LatticeWorld w = LatticeWorld.of(parent);
-        if (nearEdge(pos.getX(), pos.getZ())) w.mirrorToNeighbours(this, pos, rawState(pos));
+        if (nearEdge(pos.getX(), pos.getY(), pos.getZ())) w.mirrorToNeighbours(this, pos, rawState(pos));
         if (tiled) w.onFineWrite(this, pos, state);
         else w.onCoarseWrite(this, pos);
         return true;
@@ -219,7 +247,7 @@ public final class LatticeLevel extends ServerLevel {
     @Override
     public BlockState getBlockState(BlockPos pos) {
         BlockState st = super.getBlockState(pos);
-        if (!st.isAir() || isBand(pos.getX(), pos.getZ())) return st;
+        if (!st.isAir() || isBand(pos.getX(), pos.getY(), pos.getZ())) return st;
         if (pos.getY() < geometry.minY() || pos.getY() >= geometry.minY() + geometry.height()) return st;
         if (!tiled) {
             return LatticeWorld.of(parent).coarseView(new gulliverblocks.lattice.octree.LatticeOctree.Cell(lattice,
@@ -282,7 +310,7 @@ public final class LatticeLevel extends ServerLevel {
     /** Band cells are copies: their block entity is the owner tile's. */
     @Override
     public @Nullable BlockEntity getBlockEntity(BlockPos pos) {
-        if (isBand(pos.getX(), pos.getZ())) {
+        if (isBand(pos.getX(), pos.getY(), pos.getZ())) {
             int ax = toAbsX(pos.getX()), az = toAbsZ(pos.getZ());
             int ay = geometry.toAbsY(pos.getY());
             LatticeLevel owner = LatticeWorld.of(parent).tileAt(lattice, ax, ay, az);
@@ -390,7 +418,7 @@ public final class LatticeLevel extends ServerLevel {
     /** The view at a level position; chunks without data are answered by the view alone, never loaded. */
     public BlockState viewState(BlockPos pos) {
         if (index.has(pos.getX() >> 4, pos.getZ() >> 4)) return getBlockState(pos);
-        if (isBand(pos.getX(), pos.getZ())) return AIR;
+        if (isBand(pos.getX(), pos.getY(), pos.getZ())) return AIR;
         if (pos.getY() < geometry.minY() || pos.getY() >= geometry.minY() + geometry.height()) return AIR;
         if (!tiled) {
             return LatticeWorld.of(parent).coarseView(new gulliverblocks.lattice.octree.LatticeOctree.Cell(lattice,
