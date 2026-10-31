@@ -1,4 +1,4 @@
-# Next session: Gulliver Blocks 2 on 26.3, continue P4, P7, P8
+# Next session: Gulliver Blocks 2 on 26.3, finish P1–P8
 
 Paste this as the first message of the next session.
 
@@ -23,21 +23,19 @@ Continue Gulliver Blocks 2 ("the Lattice") in
 
 **Read first:** `docs/DESIGN.md` — the Status section at the top (what is built, verified and open, phase by phase), the decisions log in section 20 (D15–D104; D27–D33 are the owner's own design changes), the roadmap in section 22 — and the phase notes in `docs/status/*.md`, which hold each phase's details, contracts and open items. `docs/status/README.md` is the parallel protocol: reserved decision numbers and self-test part indices; agents write `docs/status/<phase>.md` and never edit DESIGN.md; the integrator folds them in.
 
-**Where things stand (2026-10-31, main at the commit this prompt was pushed in):**
-P0, P0b (tiles), P2 (seams, server part), P3 (Scale Frame for mobs), P5
-(matter), P6 (items) and P1 (server half verified; the renderer has never run)
-are merged. The server self-test with all parts passes 404 + 35 checks on both
-loaders.
+**Where things stand (2026-10-31 21:00, main at the commit this prompt was pushed in):**
+- Merged: P0, P0b (tiles), P2 (seams, server part), P3 (Scale Frame for mobs), P5 (matter), P6 (items), P1 (server half verified; the renderer has never run), P4 (server part), P7 (path finding), P8 pages for 1/16 and 1/32.
+- The server self-test with all parts passes 445 + 36 checks on both loaders. With `GB_SELFTEST_MIN_LATTICE=-5` the pages part runs too.
+- No open branches or worktrees: everything is on main.
+- The Status table in DESIGN.md lists each phase's open items; the details are in `docs/status/<phase>.md`.
 
-OPEN BRANCHES: see the "Open branches" section at the end of this file.
-
-**Next steps, in order:**
-1. Finish and merge the open branches listed below.
-2. P4 hands and P7 life to completion.
-3. P3 gaps: server players in frames; Gulliver bodies once Gulliver 1.4 has the ScaleFrame API (contract in `docs/status/P3.md`, D48); non-living bodies; falling blocks landing in their lattice (P5 gap).
-4. Open items of P2 (coarse-light shell, D39), P5 and P6 from their status notes.
-5. P8: compat modules, config screen, languages, 1.x migration, pages wiring.
-6. Then the owner's play-test: P1's golden images run with `./gradlew -p versions/26.3/<loader> runClient -Pgolden` in a world named `golden`; expect a fix round for the never-run renderer.
+**Next steps, in order** (independent ones in parallel, one worktree agent each):
+1. **P3 gaps:** server players in frames (their movement comes by packet); non-living bodies (item entities, falling blocks, boats, minecarts). This also makes falling blocks land in their lattice (P5) and lets 1/8 drops rest in 1/8 holes (seen in P4). Gulliver bodies need Gulliver 1.4's ScaleFrame API: the contract is in `docs/status/P3.md` (D48), and Gulliver itself is the other session's repository, so ask before touching it.
+2. **P4 rest:** client targeting, outline and crack overlay; loader break/use events; the 12.2 push rule; beds and respawn; Chisel; Lattice Wand.
+3. **P7 rest:** natural spawning per lattice with caps (vanilla's spawner needs player proximity answered by the world); the POI bridge for villagers.
+4. **P2, P5, P6 open items** from their status notes: coarse-light shell (D39), piston glue and sliding, lava ignition, buckets from big fluid slices, bundles and shulker items, the ammo window, mixed-scale checks for loom, grindstone and cartography table.
+5. **P8:** pages in bands' fluid ticks, the client and the Scale Frame; compat modules (Sodium, Iris, Jade, JEI/EMI, claims, Create); config screen; 15 languages; 1.x migration.
+6. **Then the owner's play-test:** P1's golden images run with `./gradlew -p versions/26.3/<loader> runClient -Pgolden` in a world named `golden`. Expect a fix round for the never-run renderer.
 
 **Checks** (self-tests of different worktrees may run in parallel, never two in one checkout):
 
@@ -61,4 +59,5 @@ scripts/selftest.sh 26.3 neoforge
 
 ## Open branches
 
-(filled in at the end of the session)
+None. All eight agent branches of 2026-10-31 (P1, P3, P4, P5, P6, P7, pages
+geometry, pages wiring) were merged into main and their worktrees removed.
