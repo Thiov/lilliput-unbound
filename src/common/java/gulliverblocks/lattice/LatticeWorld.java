@@ -45,6 +45,14 @@ public final class LatticeWorld {
     private final LevelCellStore store;
     private final LatticeOctree<BlockState> octree;
     private final LinkedHashSet<Cell> dirty = new LinkedHashSet<>();
+    /** Split cells whose aggregate (6.2) must be recomputed. */
+    private final LinkedHashSet<Cell> splitDirty = new LinkedHashSet<>();
+    /** Fine cells around which the cover shell must be recomputed. */
+    private final LinkedHashSet<Cell> shellDirty = new LinkedHashSet<>();
+    /** Real cells whose covers (world covers of big blocks, fine covers) must show their new slice. */
+    private final LinkedHashSet<Cell> ownerDirty = new LinkedHashSet<>();
+    /** Aggregate shapes of split cells, by kind (Seams.Kind ordinal). */
+    private final java.util.HashMap<Cell, net.minecraft.world.phys.shapes.VoxelShape[]> shapes = new java.util.HashMap<>();
     private final List<Repair> repairs = new ArrayList<>();
     private int splitsLeft;
 
@@ -381,7 +389,7 @@ public final class LatticeWorld {
 
     /** Runs the deferred repairs and coalescing now (the end of every tick does it too). */
     public void settle() {
-        if (repairs.isEmpty() && dirty.isEmpty()) return;
+        if (repairs.isEmpty() && dirty.isEmpty() && splitDirty.isEmpty() && ownerDirty.isEmpty() && shellDirty.isEmpty()) return;
         List<Repair> todo = List.copyOf(repairs);
         repairs.clear();
         for (Repair r : todo) octree.repairOverwritten(r.cell(), r.wasSplit());
@@ -389,5 +397,259 @@ public final class LatticeWorld {
         dirty.clear();
         cells.sort(Comparator.comparingInt(Cell::k));
         for (Cell c : cells) octree.coalesce(c);
+        refreshAggregates();
+        refreshOwners();
+        refreshShells();
+    }
+
+    // ------------------------------------------------------------------ seams (DESIGN.md 6)
+
+    /** A cell resolved to its level, level position and stored state. */
+    public record At(ServerLevel level, BlockPos pos, BlockState state) {
+    }
+
+    /** The level, position and stored state of an absolute cell; null where nothing is stored (no level yet). */
+    public @Nullable At at(Cell c) {
+        if (c.k() == 0) {
+            BlockPos pos = new BlockPos(c.x(), c.y(), c.z());
+            return new At(level, pos, level.getBlockState(pos));
+        }
+        LatticeLevel l = tileAt(c.k(), c.x(), c.z());
+        if (l == null) return null;
+        BlockPos pos = l.levelPos(c.x(), c.y(), c.z());
+        return new At(l, pos, l.readStored(pos.getX(), pos.getY(), pos.getZ()));
+    }
+
+    /** The real block whose volume holds a covered cell, or null (owner air, not covered). */
+    public @Nullable At ownerOf(Cell cell) {
+        Info<BlockState> info = octree.classify(cell.k(), cell.x(), cell.y(), cell.z());
+        if (info.kind() != Kind.COVERED || info.state().isAir() || LatticeMarkerBlock.is(info.state())) return null;
+        At at = at(info.owner());
+        return at == null ? null : new At(at.level(), at.pos(), info.state());
+    }
+
+    public net.minecraft.world.phys.shapes.@Nullable VoxelShape cachedShape(Cell cell, int kind) {
+        var v = shapes.get(cell);
+        return v == null ? null : v[kind];
+    }
+
+    public void cacheShape(Cell cell, int kind, net.minecraft.world.phys.shapes.VoxelShape shape) {
+        if (shapes.size() > 65536) shapes.clear();
+        shapes.computeIfAbsent(cell, c -> new net.minecraft.world.phys.shapes.VoxelShape[3])[kind] = shape;
+    }
+
+    /**
+     * What vanilla code in a fine lattice reads where nothing owned is stored:
+     * real air where the cell is owned, the slice of the coarser owner where
+     * it is covered (the view function, 5.2).
+     */
+    BlockState viewOfAir(LatticeLevel l, BlockPos pos) {
+        int k = l.lattice();
+        Cell cell = new Cell(k, l.toAbsX(pos.getX()), l.geometry().toAbsY(pos.getY()), l.toAbsZ(pos.getZ()));
+        Cell parent = cell.ancestor(k + 1);
+        if (store.isSplit(store.get(parent.k(), parent.x(), parent.y(), parent.z()))) return store.air();
+        BlockState slice = sliceState(cell);
+        return slice == null ? store.air() : slice;
+    }
+
+    /** The cover state presenting a covered cell's owner, or null when it is covered by air or not covered. */
+    private @Nullable BlockState sliceState(Cell cell) {
+        Info<BlockState> info = octree.classify(cell.k(), cell.x(), cell.y(), cell.z());
+        if (info.kind() != Kind.COVERED || info.state().isAir() || LatticeMarkerBlock.is(info.state())) return null;
+        int gap = info.owner().k() - cell.k();
+        int subY = cell.y() - (info.owner().y() << gap);
+        return gulliverblocks.seam.Seams.sliceProps(info.state(), gap, subY).apply(GBBlocks.cover());
+    }
+
+    /** A fine lattice's own cell was written (octree or vanilla). */
+    void onFineWrite(LatticeLevel l, BlockPos pos, BlockState state) {
+        int k = l.lattice();
+        Cell cell = new Cell(k, l.toAbsX(pos.getX()), l.geometry().toAbsY(pos.getY()), l.toAbsZ(pos.getZ()));
+        for (int j = k + 1; j <= 0; j++) shapes.remove(cell.ancestor(j));
+        if (LatticeMarkerBlock.is(state) && state.getBlock() == GBBlocks.COVER) return;
+        splitDirty.add(cell.ancestor(k + 1));
+        shellDirty.add(cell);
+    }
+
+    /** A coarse lattice's cell was written: its covers must show the new block. */
+    void onCoarseWrite(LatticeLevel l, BlockPos pos) {
+        ownerDirty.add(new Cell(l.lattice(), pos.getX(), pos.getY(), pos.getZ()));
+    }
+
+    /** A world block changed (LevelChunk mixin): covers of it in fine lattices must follow. */
+    public static void onWorldWrite(ServerLevel world, BlockPos pos, BlockState old, BlockState now) {
+        if (world instanceof LatticeLevel) return;
+        LatticeWorld w = WORLDS.get(world);
+        if (w == null || !w.hasFineTiles()) return;
+        if (LatticeMarkerBlock.is(old) && LatticeMarkerBlock.is(now)) return;
+        w.ownerDirty.add(new Cell(0, pos.getX(), pos.getY(), pos.getZ()));
+    }
+
+    private boolean hasFineTiles() {
+        for (int k = minLattice; k < 0; k++) if (!tiles[-k].isEmpty()) return true;
+        return false;
+    }
+
+    /** Recomputes split aggregates bottom-up; a change propagates to the next split up. */
+    private void refreshAggregates() {
+        while (!splitDirty.isEmpty()) {
+            List<Cell> batch = new ArrayList<>(splitDirty);
+            splitDirty.clear();
+            batch.sort(Comparator.comparingInt(Cell::k));
+            for (Cell c : batch) {
+                if (c.k() > 0) continue;
+                At at = at(c);
+                if (at == null || at.state().getBlock() != GBBlocks.SPLIT) continue;
+                BlockState[] children = new BlockState[8];
+                for (int i = 0; i < 8; i++) {
+                    At ch = at(c.child(i));
+                    children[i] = ch == null ? store.air() : ch.state();
+                }
+                BlockState next = gulliverblocks.seam.Seams.aggregate(children).apply(GBBlocks.split());
+                shapes.remove(c);
+                if (next != at.state()) {
+                    Trusted.write(at.level(), at.pos(), () -> at.level().setBlock(at.pos(), next, net.minecraft.world.level.block.Block.UPDATE_ALL));
+                } else {
+                    // Same properties, but the shape may have changed: tell the neighbours.
+                    at.level().updateNeighborsAt(at.pos(), GBBlocks.SPLIT, null);
+                    next.updateNeighbourShapes(at.level(), at.pos(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+                }
+                if (c.k() < 0) splitDirty.add(c.ancestor(c.k() + 1));
+            }
+        }
+    }
+
+    /** Covers of changed owners show their new slice (world covers of big blocks, fine covers). */
+    private void refreshOwners() {
+        if (ownerDirty.isEmpty()) return;
+        List<Cell> owners = new ArrayList<>(ownerDirty);
+        ownerDirty.clear();
+        for (Cell o : owners) {
+            Box vol = o.box();
+            if (o.k() > 0) {
+                for (int wx = vol.minX(); wx < vol.maxX(); wx++)
+                    for (int wy = vol.minY(); wy < vol.maxY(); wy++)
+                        for (int wz = vol.minZ(); wz < vol.maxZ(); wz++) {
+                            Cell wc = new Cell(0, wx, wy, wz);
+                            if (store.isCover(store.get(0, wx, wy, wz))) writeCover(wc, true);
+                        }
+            }
+            for (int k = Math.min(o.k(), 0) - 1; k >= minLattice; k--) {
+                int kk = k;
+                List<Cell> covers = new ArrayList<>();
+                store.forEachStored(k, vol, (x, y, z, st) -> {
+                    if (store.isCover(st)) covers.add(new Cell(kk, x, y, z));
+                });
+                for (Cell c : covers) writeCover(c, true);
+            }
+        }
+    }
+
+    /** The shell of covers around owned fine content (5.2, D36): materialized where vanilla reads chunks directly. */
+    private void refreshShells() {
+        if (shellDirty.isEmpty()) return;
+        List<Cell> cells = new ArrayList<>(shellDirty);
+        shellDirty.clear();
+        java.util.HashSet<Cell> seen = new java.util.HashSet<>();
+        for (Cell c : cells) {
+            if (seen.add(c)) writeCover(c, false);
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                Cell n = new Cell(c.k(), c.x() + d.getStepX(), c.y() + d.getStepY(), c.z() + d.getStepZ());
+                if (seen.add(n)) writeCover(n, false);
+            }
+        }
+    }
+
+    /**
+     * Brings one cell's stored cover in line: a world cover shows its big block; a
+     * fine covered cell holds a cover when its owner isn't air and an owned cell
+     * touches it, else air. Owned cells are left alone.
+     */
+    private void writeCover(Cell c, boolean ownerChanged) {
+        if (c.k() == 0) {
+            At at = at(c);
+            if (at == null || !store.isCover(at.state())) return;
+            Cell big = octree.coarseOwner(c);
+            BlockState want = big == null ? GBBlocks.cover() : sliceStateOf(big, c);
+            if (want != at.state()) Trusted.write(at.level(), at.pos(), () -> at.level().setBlock(at.pos(), want, net.minecraft.world.level.block.Block.UPDATE_ALL));
+            return;
+        }
+        if (c.k() > 0 || !store.inRange(c.k(), c.x(), c.y(), c.z())) return;
+        Cell parent = c.ancestor(c.k() + 1);
+        if (store.isSplit(store.get(parent.k(), parent.x(), parent.y(), parent.z()))) return; // owned
+        BlockState stored = store.get(c.k(), c.x(), c.y(), c.z());
+        if (!stored.isAir() && !store.isCover(stored)) return; // stale data is the octree's business, not the shell's
+        BlockState want = store.air();
+        if (touchesOwned(c)) {
+            BlockState slice = sliceState(c);
+            if (slice != null) want = slice;
+        }
+        if (want == stored) return;
+        LatticeLevel l = want.isAir() ? tileAt(c.k(), c.x(), c.z()) : levelOrCreate(c.k(), c.x(), c.z());
+        if (l == null) return;
+        BlockPos pos = l.levelPos(c.x(), c.y(), c.z());
+        BlockState w = want;
+        int flags = ownerChanged ? net.minecraft.world.level.block.Block.UPDATE_ALL
+                : net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+        Trusted.write(l, pos, () -> l.setBlock(pos, w, flags));
+    }
+
+    private BlockState sliceStateOf(Cell owner, Cell c) {
+        At at = at(owner);
+        if (at == null || at.state().isAir()) return GBBlocks.cover();
+        int gap = owner.k() - c.k();
+        return gulliverblocks.seam.Seams.sliceProps(at.state(), gap, c.y() - (owner.y() << gap)).apply(GBBlocks.cover());
+    }
+
+    private boolean touchesOwned(Cell c) {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            Cell n = new Cell(c.k(), c.x() + d.getStepX(), c.y() + d.getStepY(), c.z() + d.getStepZ());
+            Cell p = n.ancestor(n.k() + 1);
+            if (store.isSplit(store.get(p.k(), p.x(), p.y(), p.z()))) return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ light (6.6, D32)
+
+    /**
+     * The light at a cell of lattice k, composed from every lattice holding
+     * content there: block light is the brightest any lattice's engine has
+     * computed at that point, sky light the darkest (an occluder at any scale
+     * shades it). Lattices without data at that point don't take part.
+     */
+    public int composedLight(net.minecraft.world.level.LightLayer layer, int k, Cell cell) {
+        boolean sky = layer == net.minecraft.world.level.LightLayer.SKY;
+        int value = -1;
+        for (int j = minLattice; j <= 0; j++) {
+            Cell at;
+            if (j == k) at = cell;
+            else if (j > k) at = cell.ancestor(j);
+            else {
+                int sh = k - j;
+                int half = sh > 0 ? 1 << (sh - 1) : 0;
+                at = new Cell(j, (cell.x() << sh) + half, (cell.y() << sh) + half, (cell.z() << sh) + half);
+            }
+            int v;
+            if (j == 0) {
+                BlockPos p = new BlockPos(at.x(), at.y(), at.z());
+                v = level.getLightEngine().getLayerListener(layer).getLightValue(p);
+            } else {
+                LatticeLevel l = tileAt(j, at.x(), at.z());
+                if (l == null) continue;
+                BlockPos p = l.levelPos(at.x(), at.y(), at.z());
+                if (!l.index().has(p.getX() >> 4, p.getZ() >> 4)) continue;
+                v = l.getLightEngine().getLayerListener(layer).getLightValue(p);
+            }
+            if (value < 0) value = v;
+            else value = sky ? Math.min(value, v) : Math.max(value, v);
+        }
+        return Math.max(value, 0);
+    }
+
+    /** Whether light queries in this world need composing (any fine tile exists). */
+    public static @Nullable LatticeWorld composing(ServerLevel world) {
+        LatticeWorld w = WORLDS.get(world);
+        return w != null && w.hasFineTiles() ? w : null;
     }
 }

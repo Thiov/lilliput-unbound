@@ -173,8 +173,12 @@ public final class LatticeLevel extends ServerLevel {
     boolean rawSetBlock(BlockPos pos, BlockState state, int updateFlags, int updateLimit) {
         if (!state.isAir()) markData(pos.getX() >> 4, pos.getZ() >> 4);
         boolean ok = super.setBlock(pos, state, updateFlags, updateLimit);
-        if (ok && nearEdge(pos.getX(), pos.getZ())) LatticeWorld.of(parent).mirrorToNeighbours(this, pos, getBlockState(pos));
-        return ok;
+        if (!ok) return false;
+        LatticeWorld w = LatticeWorld.of(parent);
+        if (nearEdge(pos.getX(), pos.getZ())) w.mirrorToNeighbours(this, pos, rawState(pos));
+        if (tiled) w.onFineWrite(this, pos, state);
+        else w.onCoarseWrite(this, pos);
+        return true;
     }
 
     /** Writes an inert copy of a neighbouring tile's cell into a band. */
@@ -192,7 +196,58 @@ public final class LatticeLevel extends ServerLevel {
     BlockState readStored(int x, int levelY, int z) {
         if (levelY < geometry.minY() || levelY >= geometry.minY() + geometry.height()) return AIR;
         if (!index.has(x >> 4, z >> 4)) return AIR;
-        return getBlockState(new BlockPos(x, levelY, z));
+        return rawState(new BlockPos(x, levelY, z));
+    }
+
+    /** The state stored in the chunk, without the view. */
+    public BlockState rawState(BlockPos pos) {
+        return super.getBlockState(pos);
+    }
+
+    /**
+     * The view (DESIGN.md 5.2): where a fine lattice stores air, the cell is
+     * either real air or covered by coarser content, and then vanilla code
+     * here sees the slice of that content.
+     */
+    @Override
+    public BlockState getBlockState(BlockPos pos) {
+        BlockState st = super.getBlockState(pos);
+        if (!tiled || !st.isAir() || isBand(pos.getX(), pos.getZ())) return st;
+        if (pos.getY() < geometry.minY() || pos.getY() >= geometry.minY() + geometry.height()) return st;
+        return LatticeWorld.of(parent).viewOfAir(this, pos);
+    }
+
+    @Override
+    public net.minecraft.world.level.material.FluidState getFluidState(BlockPos pos) {
+        if (!tiled) return super.getFluidState(pos);
+        return getBlockState(pos).getFluidState();
+    }
+
+    // ------------------------------------------------------------------ light (DESIGN.md 6.6)
+
+    @Override
+    public int getBrightness(net.minecraft.world.level.LightLayer layer, BlockPos pos) {
+        if (!tiled) return super.getBrightness(layer, pos);
+        return LatticeWorld.of(parent).composedLight(layer, lattice,
+                new gulliverblocks.lattice.octree.LatticeOctree.Cell(lattice, toAbsX(pos.getX()), geometry.toAbsY(pos.getY()), toAbsZ(pos.getZ())));
+    }
+
+    @Override
+    public int getRawBrightness(BlockPos pos, int darkening) {
+        if (!tiled) return super.getRawBrightness(pos, darkening);
+        int sky = getBrightness(net.minecraft.world.level.LightLayer.SKY, pos) - darkening;
+        return Math.max(sky, getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos));
+    }
+
+    // ------------------------------------------------------------------ sounds (DESIGN.md 6.7)
+
+    /** Sounds play in the world at the mapped position: volume x 2^k, pitch x 2^(-k/2). */
+    @Override
+    public void playSeededSound(@Nullable Entity except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
+                                net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {
+        double s = scale();
+        double wx = (x + (toAbsX(0) - 0)) * s, wy = (y + geometry.yOffset()) * s, wz = (z + (toAbsZ(0) - 0)) * s;
+        parent.playSeededSound(except, wx, wy, wz, sound, source, (float) (volume * s), (float) (pitch / Math.sqrt(s)), seed);
     }
 
     /** Band cells are copies: their block entity is the owner tile's. */

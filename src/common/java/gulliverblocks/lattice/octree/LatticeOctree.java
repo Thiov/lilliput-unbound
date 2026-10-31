@@ -385,8 +385,13 @@ public final class LatticeOctree<S> {
             s.forEachStored(k, box, (x, y, z, st) -> {
                 if (s.isAir(st)) return;
                 Cell c = new Cell(kk, x, y, z);
-                if (s.isCover(st)) out.add("cover stored in a fine lattice at " + c);
-                if (!s.isSplit(get(c.ancestor(kk + 1)))) out.add("stale " + st + " under a parent that isn't split at " + c);
+                boolean parentSplit = s.isSplit(get(c.ancestor(kk + 1)));
+                if (s.isCover(st)) {
+                    // A materialized cover (the shell, D36) belongs only on a covered cell.
+                    if (parentSplit) out.add("cover on an owned cell at " + c);
+                    return;
+                }
+                if (!parentSplit) out.add("stale " + st + " under a parent that isn't split at " + c);
                 if (s.isSplit(st)) checkSplit(c, out);
             });
         }

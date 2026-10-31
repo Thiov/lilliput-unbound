@@ -140,6 +140,9 @@ public final class SelfTest {
             forceArea(world, (SEAM >> 3) - 16, OZ, (SEAM >> 3) + 15, OZ + 1, true);
             seam(w);
             far(w);
+            seamsSetup(world, w);
+        } else if (t == 2 || t == 4 || t == 6) {
+            seamsStep(world, w, t);
         } else if (t == 2) {
             // The overwrite of a split (scenario 5) is repaired at the end of the tick after it.
             check(stateAt(w, -1, (OX + 26) << 1, OY << 1, OZ << 1).isAir(), "a split overwritten by /setblock takes its subtree with it");
@@ -152,9 +155,12 @@ public final class SelfTest {
             basinFlowed(w);
         } else if (t == 150) {
             verifySeam(w, false);
+            seamsLight(world, w);
         } else if (t == 200) {
             basinLeaked(w);
         } else if (t == 480) {
+            check(!fluidAt(w, SEAM - 6, SZ).isEmpty(), "the 1/8 seam water source is still there before the restart (" + fluidAt(w, SEAM - 6, SZ)
+                    + ", " + stateAt(w, -3, SEAM - 6, SY + 1, SZ) + ")");
             basinDried(w);
             noViolations(w, AREA, "ownership valid over the whole test area after 400 ticks of vanilla ticking");
             forceArea(world, AREA.minX(), AREA.minZ(), AREA.maxX(), AREA.maxZ(), false);
@@ -427,7 +433,8 @@ public final class SelfTest {
         int far = power(w, SEAM + 4, rz), near = power(w, SEAM - 1, rz);
         check(near == 13 && far == 8, "redstone power crosses the tile seam exactly as inside a tile: 13 before it, 8 at the end (" + near + ", " + far + ")" + when);
         boolean crossed = !fluidAt(w, SEAM, SZ).isEmpty() && !fluidAt(w, SEAM + 1, SZ).isEmpty() && fluidAt(w, SEAM + 2, SZ).isEmpty();
-        check(crossed, "1/8 water flows across the tile seam and stops 7 cells from its source, as inside a tile" + when);
+        check(crossed, "1/8 water flows across the tile seam and stops 7 cells from its source, as inside a tile" + when
+                + " (" + fluidAt(w, SEAM - 1, SZ) + " | " + fluidAt(w, SEAM, SZ) + " | " + fluidAt(w, SEAM + 1, SZ) + " | " + fluidAt(w, SEAM + 2, SZ) + ")");
         List<String> bands = w.verifyBands(new Box(0, 0, 0, 0, 0, 0));
         check(bands.isEmpty(), "every seam-band copy equals the cell it mirrors" + when + (bands.isEmpty() ? "" : ": " + bands.subList(0, Math.min(4, bands.size()))));
         noViolations(w, new Box((SEAM >> 3) - 2, (SY >> 3) - 1, (SZ >> 3) - 1, (SEAM >> 3) + 2, (SY >> 3) + 2, (SZ >> 3) + 2), "the tree is valid across the seam" + when);
@@ -462,6 +469,86 @@ public final class SelfTest {
                 "the far 1/2 block lives in 1/2 tile 2 -3 (" + b + ")");
         noViolations(w, new Box(FAR3 - 1, FAR_Y - 1, FAR3 - 1, FAR3 + 2, FAR_Y + 2, FAR3 + 2), "the tree is valid at the far 1/8 block");
         noViolations(w, new Box(FAR1 - 1, FAR_Y - 1, -FAR1 - 1, FAR1 + 2, FAR_Y + 2, -FAR1 + 2), "the tree is valid at the far 1/2 block");
+    }
+
+    // ------------------------------------------------------------------ P2: seams (DESIGN.md 6, 21.4)
+
+    private static final int S1 = OX + 40, S2 = OX + 44, S3 = OX + 48, S4 = OX + 52, S5 = OX + 56, S6 = OX + 60;
+
+    private static void seamsSetup(ServerLevel world, LatticeWorld w) {
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        // 1. A 1/8 torch on a normal stone, and one in mid-air.
+        world.setBlock(new BlockPos(S1, OY, OZ), stone, Block.UPDATE_ALL);
+        check(w.place(-3, (S1 << 3) + 3, (OY + 1) << 3, (OZ << 3) + 3, Blocks.TORCH.defaultBlockState(), false) == null, "a 1/8 torch on a normal stone");
+        // 2. A split cell with a 1/8 stone floor.
+        for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) w.place(-3, (S2 << 3) + x, OY << 3, (OZ << 3) + z, stone, false);
+        // 3. A normal redstone block next to a 1/8 wire.
+        world.setBlock(new BlockPos(S3, OY, OZ), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        w.place(-3, (S3 + 1) << 3, OY << 3, OZ << 3, stone, false);
+        w.place(-3, (S3 + 1) << 3, (OY << 3) + 1, OZ << 3, Blocks.REDSTONE_WIRE.defaultBlockState(), false);
+        // 4. A 1/8 redstone block next to a normal wire.
+        world.setBlock(new BlockPos(S4 + 1, OY - 1, OZ), stone, Block.UPDATE_ALL);
+        world.setBlock(new BlockPos(S4 + 1, OY, OZ), Blocks.REDSTONE_WIRE.defaultBlockState(), Block.UPDATE_ALL);
+        check(w.place(-3, (S4 << 3) + 7, OY << 3, OZ << 3, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null, "a 1/8 redstone block beside a normal wire");
+        // 5. A 1/8 torch (for light).
+        w.place(-3, (S5 << 3) + 4, (OY << 3) + 4, (OZ << 3) + 4, Blocks.TORCH.defaultBlockState(), false);
+        // 6. A split cell half full of 1/2 water sources, walled in by normal stone.
+        for (BlockPos p : new BlockPos[]{new BlockPos(S6 - 1, OY, OZ), new BlockPos(S6 + 1, OY, OZ), new BlockPos(S6, OY, OZ - 1),
+                new BlockPos(S6, OY, OZ + 1), new BlockPos(S6, OY - 1, OZ)}) world.setBlock(p, stone, Block.UPDATE_ALL);
+        for (int i = 0; i < 8; i++) {
+            Cell c = new Cell(0, S6, OY, OZ).child(i);
+            w.place(-1, c.x(), c.y(), c.z(), ((i >> 1) & 1) == 0 ? Blocks.WATER.defaultBlockState() : stone, true);
+        }
+    }
+
+    private static void seamsStep(ServerLevel world, LatticeWorld w, int t) {
+        LatticeLevel fine = w.tileAt(-3, S1 << 3, OZ << 3);
+        BlockPos torch = fine.levelPos((S1 << 3) + 3, (OY + 1) << 3, (OZ << 3) + 3);
+        BlockPos below = torch.below();
+        int wire3 = power(w, (S3 + 1) << 3, (OY << 3) + 1, OZ << 3);
+        int wire4 = world.getBlockState(new BlockPos(S4 + 1, OY, OZ)).getValue(net.minecraft.world.level.block.RedstoneWireBlock.POWER);
+        if (t == 2) {
+            BlockState cover = fine.rawState(below);
+            check(cover.getBlock() == GBBlocks.COVER && cover.getValue(gulliverblocks.block.LatticeMarkerBlock.OPACITY) == 15,
+                    "the stone under the 1/8 torch is materialized as its opaque slice (" + cover + ")");
+            check(fine.getBlockState(torch).is(Blocks.TORCH), "the 1/8 torch stands on the stone's slice");
+            world.setBlock(new BlockPos(S1, OY, OZ), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+
+            BlockPos split = new BlockPos(S2, OY, OZ);
+            var shape = world.getBlockState(split).getCollisionShape(world, split);
+            check(Math.abs(shape.max(net.minecraft.core.Direction.Axis.Y) - 0.125) < 1e-9, "the split cell collides like its 1/8 floor (top " + shape.max(net.minecraft.core.Direction.Axis.Y) + ")");
+            check(world.noCollision(new net.minecraft.world.phys.AABB(S2 + 0.1, OY + 0.2, OZ + 0.1, S2 + 0.9, OY + 0.9, OZ + 0.9))
+                    && !world.noCollision(new net.minecraft.world.phys.AABB(S2 + 0.1, OY + 0.05, OZ + 0.1, S2 + 0.9, OY + 0.9, OZ + 0.9)),
+                    "world collision queries see the 1/8 floor and nothing above it");
+
+            check(wire3 == 15, "a normal redstone block powers the 1/8 wire next to it (" + wire3 + ")");
+            world.setBlock(new BlockPos(S3, OY, OZ), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            check(wire4 == 15, "a 1/8 redstone block powers the normal wire next to its split cell (" + wire4 + ")");
+            w.remove(-3, (S4 << 3) + 7, OY << 3, OZ << 3);
+
+            BlockState inside = fine.getBlockState(fine.levelPos((S1 << 3) + 4, (OY << 3) + 2, (OZ << 3) + 4));
+            check(inside.getBlock() == GBBlocks.COVER, "the 1/8 lattice sees the inside of a normal block as its slice (" + inside + ")");
+            var fluid = world.getFluidState(new BlockPos(S6, OY, OZ));
+            check(fluid.is(Fluids.WATER) || fluid.is(Fluids.FLOWING_WATER), "a split cell half full of 1/2 water is water to the world (" + fluid + ")");
+            check(!fluid.isSource() && fluid.getAmount() == 4, "with half a block of it (amount " + fluid.getAmount() + ")");
+        } else if (t == 4) {
+            check(fine.getBlockState(torch).is(Blocks.TORCH), "the 1/8 torch stays when the stone under it becomes dirt");
+            world.setBlock(new BlockPos(S1, OY, OZ), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            check(wire3 == 0, "the 1/8 wire goes dark when the normal redstone block is gone (" + wire3 + ")");
+            check(wire4 == 0, "the normal wire goes dark when the 1/8 redstone block is gone (" + wire4 + ")");
+        } else {
+            check(!fine.getBlockState(torch).is(Blocks.TORCH), "the 1/8 torch drops once nothing holds it up");
+        }
+    }
+
+    private static int power(LatticeWorld w, int x, int y, int z) {
+        BlockState st = stateAt(w, -3, x, y, z);
+        return st.getBlock() == Blocks.REDSTONE_WIRE ? st.getValue(net.minecraft.world.level.block.RedstoneWireBlock.POWER) : -1;
+    }
+
+    private static void seamsLight(ServerLevel world, LatticeWorld w) {
+        int lit = world.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, new BlockPos(S5 + 1, OY, OZ));
+        check(lit >= 5 && lit <= 7, "a 1/8 torch lights the world 1 block away as it does at 1/8: 14 - 8 = 6 (" + lit + ")");
     }
 
     // ------------------------------------------------------------------ phase 2

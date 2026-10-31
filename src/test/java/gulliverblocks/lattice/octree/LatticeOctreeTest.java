@@ -182,6 +182,20 @@ class LatticeOctreeTest {
         assertValid(t, REGION);
     }
 
+    @Test
+    void materializedCoversBelongOnCoveredCellsOnly() {
+        MapStore s = store();
+        LatticeOctree<T> t = new LatticeOctree<>(s);
+        s.set(0, 1, 0, 0, T.STONE, CellStore.Write.PLACE);
+        assertNull(t.place(-1, 0, 0, 0, T.TORCH, false));
+        // The shell: the stone's slice next to the split cell, stored as a cover in the 1/2 lattice.
+        s.set(-1, 2, 0, 0, T.COVER, CellStore.Write.STRUCTURE);
+        assertValid(t, REGION);
+        // A cover on an owned cell is broken.
+        s.set(-1, 1, 0, 0, T.COVER, CellStore.Write.STRUCTURE);
+        assertTrue(!t.verify(REGION).isEmpty());
+    }
+
     /** DESIGN.md 21.5: 10^5 random operations, the invariant checked after each. */
     @Test
     void ownershipPropertyTest() {

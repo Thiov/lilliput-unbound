@@ -27,6 +27,7 @@ public abstract class MixinLevelChunk {
         if (!(this.level instanceof ServerLevel server)) return;
         boolean trusted = Trusted.chunkWritten(server, pos);
         BlockState old = cir.getReturnValue();
+        if (old != null) LatticeWorld.onWorldWrite(server, pos.immutable(), old, state);
         if (trusted || old == null || !LatticeMarkerBlock.is(old) || old.getBlock() == state.getBlock()) return;
         LatticeWorld.onMarkerOverwritten(server, pos.immutable(), old);
     }

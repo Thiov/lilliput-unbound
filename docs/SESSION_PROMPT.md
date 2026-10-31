@@ -1,4 +1,4 @@
-# Next session: Gulliver Blocks 2, phase P1 ("See it")
+# Next session: Gulliver Blocks 2, continue on 26.3 (P2b, then P3)
 
 Paste this as the first message of the next session.
 
@@ -6,51 +6,57 @@ Paste this as the first message of the next session.
 
 Continue Gulliver Blocks 2 ("the Lattice") in
 `~/Documents/projects/minecraft-ports/gulliver-blocks` (GitHub
-`Thiov/gulliver-blocks`, push as Thiov straight to main, no AI attribution in
-commits). Read `docs/DESIGN.md` first: the **Status** section at the top says
-what P0 built and how it is verified, section 20 holds the decisions D15–D25
-P0 added (several deviate from the original text on purpose), section 22 is
-the roadmap. Owner rules: decide design questions yourself on objective
-grounds and write the reasoning into DESIGN.md; no game windows during
-development except owner play-tests; never enter or store tokens.
+`Thiov/gulliver-blocks`). Push straight to main as Thiov:
+`git -c credential.https://github.com.helper= -c 'credential.https://github.com.helper=!f() { test "$1" = get && echo username=Thiov && echo "password=$(/opt/homebrew/bin/gh auth token --user Thiov)"; }; f' push origin main`,
+author `git -c user.name="Thiov" -c user.email="50300622+Thiov@users.noreply.github.com" commit ...`,
+no Claude/AI attribution in commit messages.
 
-Build and checks (never two at once):
+Owner scope (2026-10-31): Minecraft 26.3 only (Fabric + NeoForge); finish P0–P8
+there, then the owner play-tests; no intermediate play-tests; no ports (P9)
+until the owner says so. Tests and harness exactly as DESIGN.md specifies.
+Decide design questions yourself on objective grounds and record them in
+DESIGN.md section 20. No game windows during development (dedicated-server
+self-tests only). Never enter or store tokens.
+
+Read `docs/DESIGN.md` first: the **Status** section at the top (what is built
+and how it is verified), decisions D15–D38 in section 20 (many deviate from
+the original text on purpose; D27–D33 are the owner's own changes), the
+roadmap in section 22. Build order on 26.3 (D37): P0 ✅, P0b ✅, P2a ✅, then
+**P2b** (coarse lattices' view of finer content as split aggregates, coarse
+light composition), **P3** (Scale Frame, Entity Window, surface properties),
+then P1 (client; needs a game client to verify, so verify it last or with the
+owner), P4, P5, P6, P7, P8.
+
+Checks (never two at once; selftest stops the JVMs it started):
 
 ```bash
 export JAVA_HOME=$HOME/.gradle/jdks/eclipse_adoptium-25-aarch64-os_x.2/jdk-25.0.3+9/Contents/Home
-scripts/quickcheck.sh              # 26.3 Fabric + NeoForge, JUnit octree tests, mixin check
-scripts/selftest.sh 26.3 fabric    # server self-test, phase place + restart + phase verify
+scripts/quickcheck.sh              # 26.3 Fabric + NeoForge builds, JUnit octree tests, mixin check
+scripts/selftest.sh 26.3 fabric    # dedicated server: phase place, restart, phase verify
 scripts/selftest.sh 26.3 neoforge
 ```
 
-**Task: build P1 "See it"** (DESIGN.md 14, 15): client lattice levels,
-lattice chunk packets (server-side tracking of lattice chunks with data within
-each player's view distance, sending vanilla chunk data for the lattice level,
-section/block/block-entity updates, forget), `LatticeSectionCompiler` running
-vanilla's block and fluid renderers against a lattice render region, drawing
-with the per-lattice transform (`translate · scale(2^k)`, remember the
-vertical offset of D16: level y = absolute y − yOffset), block-entity
-renderers with the lattice pose, culling inside a lattice (cross-lattice
-culling needs P2's occlusion properties), outline and crumbling of lattice
-blocks. Exit criterion: golden images — headless client screenshots of
-reference scenes at each scale equal vanilla scaled (use Gulliver's client
-self-test and screenshot marker approach, `Thiov/gulliver`
-`src/common/java/gulliver/client/ClientShowcase.java` and
-`scripts/selftest.sh` client mode; read the screenshots yourself). Keep every
-step building and verified, extend the self-test (add a client phase), update
-the Status section and decisions, commit and push after each verified step.
-
-P0 facts worth knowing before touching anything:
+Facts from P0–P2a worth knowing:
 - The octree core (`lattice/octree`) has no Minecraft types and is tested by
-  JUnit on every build; game code reaches it through `LatticeWorld`.
-- Trust is per write: `Trusted.write(level, pos, …)` covers exactly that block;
-  whatever vanilla does in reaction passes the guard. (The first version
-  trusted whole operations and the in-game property test caught covers left
-  without an owner.)
-- Fine lattices still see coarser content as air (no view function before P2),
-  so seams behave oddly until then; that is expected, not a P1 bug.
-- 26.3: blocks have no codec; `PushReaction.IMMOVEABLE`; wool is
-  `Blocks.WOOL.pick(DyeColor)`; permissions via `Permissions.COMMANDS_*`;
-  key codes are SDL (`InputConstants.KEY_*`), never raw GLFW ints.
-- Decompiled 26.3 sources: `versions/26.3/neoforge/build/moddev/artifacts/minecraft-patched-*-sources.jar`
-  (NeoForge-patched; unzip into the scratchpad to read).
+  JUnit; game code reaches it through `LatticeWorld` (per world dimension:
+  levels, guard, tiles, seams, light, end-of-tick maintenance).
+- Trust covers exactly one chunk write (D26, `Trusted.write/begin/chunkWritten`);
+  every vanilla reaction is untrusted and passes the guard.
+- Fine lattices are tiled (D34): tile = absolute x >> 24, level x = abs −
+  tile·2^24 − 2^23; bands are one chunk column per side, inert copies.
+- Markers: `opacity`/`light`/`fluid` properties + live shapes, signals,
+  comparator output, neighbour forwarding (`seam/Seams`). Fine covers are a
+  one-cell shell (D36); the view answers the rest (`LatticeLevel.getBlockState`,
+  `rawState` for the stored value).
+- The in-game property test finds real bugs (it found both D26 leaks); run it
+  after every change to writes or ownership.
+- One NeoForge run once lost the seam water across the restart (all flowing
+  water missing after reload, source fine); later runs pass. A check before the
+  restart now tells whether it happens before or after saving; investigate if
+  it recurs.
+- 26.3 names: blocks have no codec; `PushReaction.IMMOVEABLE`; wool is
+  `Blocks.WOOL.pick(DyeColor)`; `RedstoneWireBlock`; `getLightDampening`;
+  permissions via `Permissions.COMMANDS_*`; key codes are SDL.
+- Decompiled 26.3 sources: unzip
+  `versions/26.3/neoforge/build/moddev/artifacts/minecraft-patched-*-sources.jar`
+  into the scratchpad.

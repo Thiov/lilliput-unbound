@@ -1,27 +1,59 @@
 package gulliverblocks.block;
 
+import gulliverblocks.seam.MarkerProps;
+import gulliverblocks.seam.Seams;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The two structural markers of the lattice octree (DESIGN.md 3, 6.1, 6.2):
  * {@code split} stands where a cell's volume belongs to the next finer
  * lattice, {@code cover} where it belongs to a block of a coarser lattice.
  *
- * P0 gives them no shape or look of their own: they are invisible, can't be
- * targeted, mined, pushed, blown up, flooded or replaced, and only the
- * octree writes them. P2 adds the slice/aggregate properties that make them
- * present what is really there (collision, sturdy faces, light, fluids).
+ * A marker presents exactly what is physically there: a split cell the
+ * aggregate of its children, a cover the slice of its owner. Light opacity,
+ * emission and fluid are state properties (kept current by the lattice world);
+ * shapes, redstone signals and comparator output are computed from the cells
+ * themselves ({@link Seams}). Markers are never drawn by the block renderer
+ * (P1 draws the real content), can't be mined, pushed, blown up, flooded or
+ * replaced, and only the octree writes them.
  */
 public final class LatticeMarkerBlock extends Block {
-    public LatticeMarkerBlock(Properties properties) {
+    public static final IntegerProperty OPACITY = IntegerProperty.create("opacity", 0, 15);
+    public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
+    public static final IntegerProperty FLUID = IntegerProperty.create("fluid", 0, MarkerProps.FLUID_CODES - 1);
+
+    private final boolean split;
+
+    public LatticeMarkerBlock(Properties properties, boolean split) {
         super(properties);
+        this.split = split;
+        registerDefaultState(stateDefinition.any().setValue(OPACITY, 0).setValue(LIGHT, 0).setValue(FLUID, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(OPACITY, LIGHT, FLUID);
+    }
+
+    public boolean isSplit() {
+        return split;
+    }
+
+    public static boolean is(BlockState state) {
+        return state.getBlock() instanceof LatticeMarkerBlock;
     }
 
     @Override
@@ -31,20 +63,66 @@ public final class LatticeMarkerBlock extends Block {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return Shapes.empty();
+        return Seams.shape(split, level, pos, context, Seams.Kind.OUTLINE);
     }
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return Shapes.empty();
+        return Seams.shape(split, level, pos, context, Seams.Kind.COLLISION);
+    }
+
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return Seams.shape(split, level, pos, CollisionContext.empty(), Seams.Kind.SUPPORT);
+    }
+
+    @Override
+    protected VoxelShape getInteractionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return Seams.shape(split, level, pos, CollisionContext.empty(), Seams.Kind.OUTLINE);
     }
 
     @Override
     protected boolean propagatesSkylightDown(BlockState state) {
+        return state.getValue(OPACITY) == 0;
+    }
+
+    @Override
+    protected int getLightDampening(BlockState state) {
+        return state.getValue(OPACITY);
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return MarkerProps.decode(state.getValue(FLUID));
+    }
+
+    @Override
+    protected boolean isSignalSource(BlockState state) {
         return true;
     }
 
-    public static boolean is(BlockState state) {
-        return state.getBlock() instanceof LatticeMarkerBlock;
+    @Override
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return Seams.signal(split, level, pos, direction, false);
+    }
+
+    @Override
+    protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return Seams.signal(split, level, pos, direction, true);
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+        return Seams.analog(split, level, pos, direction);
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
+        Seams.neighborChanged(split, level, pos, block);
     }
 }

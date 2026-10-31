@@ -20,23 +20,24 @@ public final class GBBlocks {
 
     /** Creates and registers the blocks through the loader's registration callback. */
     public static void register(BiConsumer<Identifier, Block> registrar) {
-        SPLIT = marker("split", registrar);
-        COVER = marker("cover", registrar);
+        SPLIT = marker("split", true, registrar);
+        COVER = marker("cover", false, registrar);
     }
 
-    private static Block marker(String name, BiConsumer<Identifier, Block> registrar) {
+    private static Block marker(String name, boolean split, BiConsumer<Identifier, Block> registrar) {
         Identifier id = GulliverBlocks.id(name);
         Block block = new LatticeMarkerBlock(BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK, id))
                 .strength(-1.0F, 3600000.8F)
                 .noLootTable()
                 .noOcclusion()
-                .noCollision()
                 .noTerrainParticles()
                 .isValidSpawn((state, level, pos, type) -> false)
                 .isRedstoneConductor((state, level, pos) -> false)
                 .isSuffocating((state, level, pos) -> false)
-                .pushReaction(PushReaction.IMMOVEABLE));
+                .dynamicShape()
+                .lightLevel(state -> state.getValue(LatticeMarkerBlock.LIGHT))
+                .pushReaction(PushReaction.IMMOVEABLE), split);
         registrar.accept(id, block);
         return block;
     }
