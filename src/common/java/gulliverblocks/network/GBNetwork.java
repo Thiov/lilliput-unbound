@@ -45,7 +45,13 @@ public final class GBNetwork {
             new Spec<>(LatticePayloads.LevelEvent.ID, LatticePayloads.LevelEvent.class, LatticePayloads.LevelEvent::read),
             new Spec<>(Forget.ID, Forget.class, Forget::read));
 
-    public static final List<Spec<?>> SERVERBOUND = List.of();
+    public static final List<Spec<?>> SERVERBOUND = List.of(
+            new Spec<>(gulliverblocks.hands.LatticeAction.ID, gulliverblocks.hands.LatticeAction.class, gulliverblocks.hands.LatticeAction::read)); // P4
+
+    /** Serverbound packets, on the server thread (P4). */
+    public static void handleServerbound(GBPayload payload, net.minecraft.server.level.ServerPlayer player) {
+        if (payload instanceof gulliverblocks.hands.LatticeAction a) gulliverblocks.hands.LatticeAction.handle(a, player);
+    }
 
     /** Installed by the client entrypoint; runs on the client thread. */
     private static Consumer<GBPayload> clientHandler = p -> {};

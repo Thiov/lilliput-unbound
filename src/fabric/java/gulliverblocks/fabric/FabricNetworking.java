@@ -11,6 +11,13 @@ public final class FabricNetworking {
 
     public static void registerCommon() {
         for (GBNetwork.Spec<?> spec : GBNetwork.CLIENTBOUND) registerClientbound(spec);
+        for (GBNetwork.Spec<?> spec : GBNetwork.SERVERBOUND) registerServerbound(spec);
+    }
+
+    private static <T extends GBPayload> void registerServerbound(GBNetwork.Spec<T> spec) {
+        PayloadTypeRegistry.serverboundPlay().register(spec.payloadType(), spec.codec());
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(spec.payloadType(),
+                (payload, ctx) -> GBNetwork.handleServerbound(payload, ctx.player()));
     }
 
     public static void registerClient() {
