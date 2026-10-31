@@ -226,6 +226,28 @@ public final class LatticePayloads {
         }
     }
 
+    /** A level event (door and dispenser sounds, block-break effects): vanilla's level-event encoding. */
+    public record LevelEvent(LatticeKey key, int event, long pos, int data) implements GBPayload {
+        public static final CustomPacketPayload.Type<LevelEvent> ID = new CustomPacketPayload.Type<>(GulliverBlocks.id("lattice_level_event"));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            key.write(buf);
+            buf.writeInt(event);
+            buf.writeLong(pos);
+            buf.writeInt(data);
+        }
+
+        public static LevelEvent read(FriendlyByteBuf buf) {
+            return new LevelEvent(LatticeKey.read(buf), buf.readInt(), buf.readLong(), buf.readInt());
+        }
+
+        @Override
+        public Type<LevelEvent> type() {
+            return ID;
+        }
+    }
+
     /** A lattice chunk left the player's range (or lost its data): drop it. */
     public record Forget(LatticeKey key, int x, int z) implements GBPayload {
         public static final CustomPacketPayload.Type<Forget> ID = new CustomPacketPayload.Type<>(GulliverBlocks.id("lattice_forget"));

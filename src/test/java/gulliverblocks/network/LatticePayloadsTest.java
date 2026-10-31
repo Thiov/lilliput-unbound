@@ -33,7 +33,7 @@ class LatticePayloadsTest {
 
     @Test
     void everyPacketIsInTheTableOnce() {
-        assertEquals(7, GBNetwork.CLIENTBOUND.size());
+        assertEquals(8, GBNetwork.CLIENTBOUND.size());
         assertEquals(GBNetwork.CLIENTBOUND.size(), GBNetwork.CLIENTBOUND.stream().map(GBNetwork.Spec::id).distinct().count());
     }
 
@@ -128,6 +128,14 @@ class LatticePayloadsTest {
                 var p = new LatticePayloads.BlockDestruction(key, 1234, -42L, progress);
                 assertEquals(p, roundTrip(spec(LatticePayloads.BlockDestruction.class), p));
             }
+        }
+    }
+
+    @Test
+    void levelEventRoundTrip() {
+        for (LatticeKey key : KEYS) {
+            var p = new LatticePayloads.LevelEvent(key, 2001, 0x7FFF_FFFF_FFFFL, -1);
+            assertEquals(p, roundTrip(spec(LatticePayloads.LevelEvent.class), p));
         }
     }
 

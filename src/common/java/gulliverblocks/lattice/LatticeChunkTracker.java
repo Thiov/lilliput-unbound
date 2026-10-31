@@ -98,6 +98,16 @@ public final class LatticeChunkTracker {
         }
     }
 
+    /** A level event in a lattice level (MixinServerLevelTrack): to everyone who sees its chunk (6.7). */
+    public static void onLevelEvent(LatticeLevel l, int event, BlockPos pos, int data) {
+        long chunk = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
+        GBPayload p = new LatticePayloads.LevelEvent(keyOf(l), event, pos.asLong(), data);
+        for (Map.Entry<ServerPlayer, Viewer> e : VIEWERS.entrySet()) {
+            LongOpenHashSet sent = e.getValue().sent.get(l);
+            if (sent != null && sent.contains(chunk)) send(e.getKey(), p);
+        }
+    }
+
     public static void onTickEnd(MinecraftServer server) {
         flushChanges();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) update(server, player);

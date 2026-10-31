@@ -10,12 +10,17 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The client's copy of one lattice level (DESIGN.md 14.1): a ClientLevel
@@ -113,6 +118,63 @@ public final class ClientLatticeLevel extends ClientLevel {
     @Override
     public void setSectionRangeDirty(int minSectionX, int minSectionY, int minSectionZ, int maxSectionX, int maxSectionY, int maxSectionZ) {
         LatticeRenderer.sectionsDirty(this, minSectionX, minSectionY, minSectionZ, maxSectionX, maxSectionY, maxSectionZ);
+    }
+
+    // ------------------------------------------------------------------ sounds and particles play in the world (6.7)
+
+    private float volume(float v) {
+        return (float) (v * transform.scale());
+    }
+
+    private float pitch(float p) {
+        return (float) (p / Math.sqrt(transform.scale()));
+    }
+
+    @Override
+    public void playLocalSound(double x, double y, double z, SoundEvent sound, SoundSource source, float volume, float pitch, boolean distanceDelay) {
+        parent.playLocalSound(transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), sound, source, volume(volume), pitch(pitch),
+                distanceDelay);
+    }
+
+    @Override
+    public void playSeededSound(@Nullable Entity except, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source,
+                                float volume, float pitch, long seed) {
+        parent.playSeededSound(except, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), sound, source, volume(volume),
+                pitch(pitch), seed);
+    }
+
+    @Override
+    public void addParticle(ParticleOptions particle, double x, double y, double z, double xd, double yd, double zd) {
+        double s = transform.scale();
+        parent.addParticle(particle, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd * s, yd * s, zd * s);
+    }
+
+    @Override
+    public void addParticle(ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z,
+                            double xd, double yd, double zd) {
+        double s = transform.scale();
+        parent.addParticle(particle, overrideLimiter, alwaysShow, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z),
+                xd * s, yd * s, zd * s);
+    }
+
+    @Override
+    public void addAlwaysVisibleParticle(ParticleOptions particle, double x, double y, double z, double xd, double yd, double zd) {
+        double s = transform.scale();
+        parent.addAlwaysVisibleParticle(particle, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd * s, yd * s, zd * s);
+    }
+
+    @Override
+    public void addAlwaysVisibleParticle(ParticleOptions particle, boolean overrideLimiter, double x, double y, double z,
+                                         double xd, double yd, double zd) {
+        double s = transform.scale();
+        parent.addAlwaysVisibleParticle(particle, overrideLimiter, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z),
+                xd * s, yd * s, zd * s);
+    }
+
+    @Override
+    public void addDestroyBlockEffect(BlockPos pos, BlockState state) {
+        // Block-break particles need particle size scaling (6.7, ScaledParticleOption), not built yet; a
+        // full-size burst at the mapped spot would be wrong, so none is shown.
     }
 
     /** Breaking progress of one lattice block (14.5), drawn by {@link LatticeRenderer} with the lattice pose. */
