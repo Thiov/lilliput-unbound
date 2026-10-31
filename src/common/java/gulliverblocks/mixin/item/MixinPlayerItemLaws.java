@@ -18,6 +18,7 @@ public abstract class MixinPlayerItemLaws {
     }
 
     //#if NEOFORGE
+    // loader patch: NeoForge's own overload (the vanilla one only delegates to it)
     @Inject(method = "getDestroySpeed(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)F", at = @At("RETURN"), cancellable = true)
     private void gb$destroySpeed(BlockState state, net.minecraft.core.BlockPos pos, CallbackInfoReturnable<Float> cir) {
         cir.setReturnValue(ItemLaws.destroySpeed((Player) (Object) this, state, cir.getReturnValueF()));

@@ -30,6 +30,11 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.SmithingMenu;
+import net.minecraft.world.inventory.StonecutterMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -279,9 +284,31 @@ public final class SelfTestP6 implements SelfTestPart {
                 "two normal planks make sticks (vanilla)");
         check(rm.getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(at(new ItemStack(Items.RAW_IRON), -3)), world).isPresent(),
                 "1/8 raw iron has a smelting recipe");
+        stations(world);
         var remainders = net.minecraft.core.NonNullList.withSize(1, new ItemStack(Items.BUCKET));
         ScaledRecipes.stampAll(-3, remainders);
         check(ItemScale.of(remainders.get(0)) == -3, "remainders keep the ingredients' scale");
+    }
+
+    /** Stations without a block entity build results at their ingredients' scale (11.2). */
+    private void stations(ServerLevel world) {
+        ContainerLevelAccess access = ContainerLevelAccess.create(world, new BlockPos(OX, OY, OZ));
+        StonecutterMenu cutter = new StonecutterMenu(11, player.getInventory(), access);
+        cutter.container.setItem(0, at(new ItemStack(Items.STONE), K));
+        cutter.clickMenuButton(player, 0);
+        ItemStack cut = cutter.getSlot(1).getItem();
+        check(!cut.isEmpty() && ItemScale.of(cut) == K, "a stonecutter cuts 1/8 stone into a 1/8 product (" + cut + ")");
+        cutter.container.setItem(0, ItemStack.EMPTY);
+
+        SmithingMenu smith = new SmithingMenu(12, player.getInventory(), access);
+        smith.getSlot(0).set(at(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE), K));
+        smith.getSlot(1).set(at(new ItemStack(Items.DIAMOND_SWORD), K));
+        smith.getSlot(2).set(at(new ItemStack(Items.NETHERITE_INGOT), K));
+        ItemStack forged = smith.getSlot(3).getItem();
+        check(forged.is(Items.NETHERITE_SWORD) && ItemScale.of(forged) == K, "a smithing table upgrades a 1/8 sword with 1/8 netherite into a 1/8 netherite sword (" + forged + ")");
+        smith.getSlot(2).set(new ItemStack(Items.NETHERITE_INGOT));
+        check(smith.getSlot(3).getItem().isEmpty(), "... and makes nothing from a 1/8 sword and normal netherite");
+        for (int i = 0; i < 3; i++) smith.getSlot(i).set(ItemStack.EMPTY);
     }
 
     // ------------------------------------------------------------------ boundary stamping (11.2, D29)
@@ -354,8 +381,7 @@ public final class SelfTestP6 implements SelfTestPart {
                 "a 1/8 coal can't fuel a normal furnace (normal coal can)");
         Slot ws = new Slot(wc, 1, 0, 0);
         check(!ws.mayPlace(at(new ItemStack(Items.COAL), K)) && ws.mayPlace(new ItemStack(Items.COAL)), "a normal chest's menu slot refuses 1/8 coal");
-        Slot ls = new Slot(c, 1, 0, 0);
-        check(!ls.mayPickup(player), "the 1/8 chest's menu slots stay closed until the stamping view exists (D55)");
+        menu(c);
         check(ItemScale.of(Boundary.out(K, new ItemStack(Items.IRON_INGOT))) == K, "items leaving the lattice are stamped");
         wc.clearContent();
         wh.clearContent();
@@ -398,6 +424,42 @@ public final class SelfTestP6 implements SelfTestPart {
         }
         check(half == 16 && normal == 0, "the powered Press pressed 2 iron ingots into 16 half ingots, one per second (" + half + " half, " + normal + " normal)");
         for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(press).inflate(4))) e.discard();
+    }
+
+    /** A real chest menu on the 1/8 chest: stamped out, stripped in, only 1/8 items accepted (D55). */
+    private void menu(Container c) {
+        ServerPlayer p = player;
+        p.getInventory().clearContent();
+        ChestMenu menu = ChestMenu.threeRows(7, p.getInventory(), c);
+        int i = slotOf(c, Items.IRON_INGOT);
+        if (i < 0) {
+            check(false, "the 1/8 chest has its ingot for the menu test");
+            return;
+        }
+        check(ItemScale.of(menu.getSlot(i).getItem()) == K, "the 1/8 chest's menu shows its ingot as a 1/8 ingot (" + menu.getSlot(i).getItem() + ")");
+        menu.clicked(i, 0, ContainerInput.PICKUP, p);
+        check(menu.getCarried().is(Items.IRON_INGOT) && ItemScale.of(menu.getCarried()) == K && c.getItem(i).isEmpty(),
+                "taking it out of the menu gives a stamped 1/8 ingot (" + menu.getCarried() + ")");
+        menu.clicked(i, 0, ContainerInput.PICKUP, p);
+        check(menu.getCarried().isEmpty() && c.getItem(i).is(Items.IRON_INGOT) && ItemScale.of(c.getItem(i)) == 0,
+                "putting it back stores it unstamped (" + c.getItem(i) + ")");
+        menu.quickMoveStack(p, i);
+        ItemStack moved = ItemStack.EMPTY;
+        for (int s = 0; s < p.getInventory().getContainerSize(); s++) if (p.getInventory().getItem(s).is(Items.IRON_INGOT)) moved = p.getInventory().getItem(s);
+        check(ItemScale.of(moved) == K && first(c, Items.IRON_INGOT).isEmpty(), "shift-clicking it into the inventory stamps it (" + moved + ")");
+        int empty = slotOf(c, Items.AIR);
+        menu.setCarried(new ItemStack(Items.GOLD_INGOT));
+        menu.clicked(empty, 0, ContainerInput.PICKUP, p);
+        check(menu.getCarried().is(Items.GOLD_INGOT) && c.getItem(empty).isEmpty(), "the 1/8 chest's menu refuses a normal gold ingot");
+        menu.setCarried(at(new ItemStack(Items.GOLD_INGOT, 2), K));
+        menu.clicked(empty, 0, ContainerInput.PICKUP, p);
+        check(menu.getCarried().isEmpty() && c.getItem(empty).is(Items.GOLD_INGOT) && ItemScale.of(c.getItem(empty)) == 0 && c.getItem(empty).getCount() == 2,
+                "... and takes 1/8 gold, stored unstamped");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.removed(p);
+        c.removeItemNoUpdate(empty);
+        c.setItem(i, new ItemStack(Items.IRON_INGOT));
+        p.getInventory().clearContent();
     }
 
     private static ItemStack first(Container c, net.minecraft.world.item.Item item) {

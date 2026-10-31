@@ -29,6 +29,7 @@ public abstract class MixinItemStackLaws {
     }
 
     //#if NEOFORGE
+    // loader patch: NeoForge's own overload (the vanilla one only delegates to it)
     @Inject(method = "processDurabilityChange(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)I", at = @At("RETURN"), cancellable = true)
     private void gb$wear(int amount, ServerLevel level, LivingEntity user, CallbackInfoReturnable<Integer> cir) {
         cir.setReturnValue(ItemLaws.wear(user, (ItemStack) (Object) this, cir.getReturnValueI()));

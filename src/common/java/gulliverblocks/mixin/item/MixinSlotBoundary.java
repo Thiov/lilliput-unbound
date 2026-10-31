@@ -2,40 +2,45 @@ package gulliverblocks.mixin.item;
 
 import gulliverblocks.api.ItemScale;
 import gulliverblocks.item.Boundary;
+import gulliverblocks.item.StampedView;
 import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Boundary stamping at menu slots (DESIGN.md 11.2, D29), first part: a
- * block entity's slot never takes a stamped stack (a 1/8 coal can't fuel a
- * normal furnace), and the slots of a block entity inside a lattice are
- * closed to players until the stamping view of P6.3b exists (D55): a menu
- * that handed out its unstamped items would turn 1/8 items into normal ones.
+ * Boundary stamping at menu slots (DESIGN.md 11.2, D29, D55): a slot of a
+ * block entity inside a lattice sees it through its {@link StampedView}
+ * (stamped out, stripped in) and takes only stacks of the lattice's scale;
+ * a slot of a block entity in the world takes only scale-0 stacks (a 1/8
+ * coal can't go into a normal chest or furnace).
  */
 @Mixin(Slot.class)
 public abstract class MixinSlotBoundary {
     @Shadow
     @Final
+    @Mutable
     public Container container;
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void gb$view(Container container, int slot, int x, int y, CallbackInfo ci) {
+        this.container = StampedView.of(container);
+    }
 
     @Inject(method = "mayPlace", at = @At("HEAD"), cancellable = true)
     private void gb$mayPlace(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
+        if (this.container instanceof StampedView v) {
+            if (ItemScale.of(stack) != v.lattice()) cir.setReturnValue(false);
+            return;
+        }
         Integer k = Boundary.latticeOf(this.container);
-        if (k == null) return;
-        if (k != 0 || ItemScale.of(stack) != 0) cir.setReturnValue(false);
-    }
-
-    @Inject(method = "mayPickup", at = @At("HEAD"), cancellable = true)
-    private void gb$mayPickup(Player player, CallbackInfoReturnable<Boolean> cir) {
-        Integer k = Boundary.latticeOf(this.container);
-        if (k != null && k != 0) cir.setReturnValue(false);
+        if (k != null && ItemScale.of(stack) != k) cir.setReturnValue(false);
     }
 }

@@ -7,6 +7,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -111,6 +113,17 @@ public final class ItemLaws {
                 && HandlingLaw.canUse(HandlingLaw.ratio(k, body));
         double toolSize = isTool ? Math.scalb(1.0D, k) : body;
         return HandlingLaw.mining(toolSize, Math.scalb(1.0D, blockLattice));
+    }
+
+    /** A raised shield blocks only attackers whose size is at most twice its scale (10.2). */
+    public static boolean shieldBlocks(LivingEntity body, DamageSource source) {
+        ItemStack shield = body.getItemBlockingWith();
+        Entity attacker = source.getEntity();
+        if (shield == null || attacker == null) return true;
+        int k = ItemScale.of(shield);
+        double size = Bodies.size(attacker);
+        if (k == 0 && size == 1.0D) return true;
+        return HandlingLaw.shieldBlocks(Math.scalb(1.0D, k), size);
     }
 
     /** Bow and crossbow draw time multiplier. */

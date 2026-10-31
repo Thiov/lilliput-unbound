@@ -15,18 +15,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Bow draw time times the handling ratio (DESIGN.md 10.2): the power after t ticks is vanilla's power after t / r. */
 @Mixin(BowItem.class)
 public abstract class MixinBowItem {
+    /** Per thread: the client and an integrated server both release bows. */
     @Unique
-    private static double gb$draw = 1.0D;
+    private static final ThreadLocal<Double> gb$draw = ThreadLocal.withInitial(() -> 1.0D);
 
     @Inject(method = "releaseUsing", at = @At("HEAD"))
     private void gb$drawStart(ItemStack stack, Level level, LivingEntity entity, int remaining, CallbackInfoReturnable<Boolean> cir) {
-        gb$draw = ItemLaws.drawTime(entity, stack);
+        gb$draw.set(ItemLaws.drawTime(entity, stack));
     }
 
     @ModifyArg(method = "releaseUsing", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/BowItem;getPowerForTime(I)F"))
     private int gb$drawTime(int timeHeld) {
-        double draw = gb$draw;
-        gb$draw = 1.0D;
+        double draw = gb$draw.get();
+        gb$draw.set(1.0D);
         return draw == 1.0D ? timeHeld : (int) Math.floor(timeHeld / draw);
     }
 }
