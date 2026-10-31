@@ -58,6 +58,10 @@ public final class SelfTestP5 implements SelfTestPart {
     private static final int PX = O + 52, QX = O + 58;
     /** A 2x piston (2x cells). */
     private static final int BX = (O + 60) >> 1, BZ = (O + 8) >> 1;
+    /** Normal pistons pushing split cells. */
+    private static final int RX = O + 2, RZ = O + 12;
+    /** A 1/2 piston (1/2 cells), in world cell O + 30 of row RZ. */
+    private static final int HX = (O + 30) << 1;
 
     @Override
     public String name() {
@@ -340,6 +344,20 @@ public final class SelfTestP5 implements SelfTestPart {
         ok &= w.place(-3, (QX << 3) + 6, Y << 3, O << 3, piston, false) == null;
         ok &= w.place(-3, (QX << 3) + 7, Y << 3, O << 3, STONE, false) == null;
         check(ok, "P5: place the 1/8 pistons");
+        // Normal pistons and split cells: one with a 1/8 floor and a 1/4 glass, one with a 1/8 obsidian, one in a chain with a normal stone.
+        BlockState worldPiston = piston;
+        for (int r = 0; r < 3; r++) {
+            int x = RX + 6 * r;
+            world.setBlock(new BlockPos(x, Y, RZ), worldPiston, Block.UPDATE_ALL);
+            if (r != 1) for (int dx = 0; dx < 8; dx++) for (int dz = 0; dz < 8; dz++) ok &= w.place(-3, ((x + 1) << 3) + dx, Y << 3, (RZ << 3) + dz, STONE, false) == null;
+        }
+        ok &= w.place(-2, ((RX + 1) << 2) + 1, (Y << 2) + 1, (RZ << 2) + 1, Blocks.GLASS.defaultBlockState(), false) == null;
+        ok &= w.place(-3, ((RX + 7) << 3) + 3, (Y << 3) + 3, (RZ << 3) + 3, Blocks.OBSIDIAN.defaultBlockState(), false) == null;
+        world.setBlock(new BlockPos(RX + 14, Y, RZ), STONE, Block.UPDATE_ALL);
+        // A 1/2 piston and a 1/2 split cell holding one 1/8 stone, pushed across a world cell border.
+        ok &= w.place(-1, HX, Y << 1, RZ << 1, piston, false) == null;
+        ok &= w.place(-3, (HX + 1) << 2, Y << 3, RZ << 3, STONE, false) == null;
+        check(ok, "P5: normal pistons in front of split cells");
         // A 2x piston and a 2x stone: covers move with their big block.
         {
             boolean big = w.place(1, BX, Y >> 1, BZ, piston, false) == null;
@@ -351,6 +369,8 @@ public final class SelfTestP5 implements SelfTestPart {
     private static void power(LatticeWorld w) {
         boolean ok = w.place(-3, (PX << 3) + 6, Y << 3, O << 3, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
         ok &= w.place(1, BX - 1, Y >> 1, BZ, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
+        ok &= w.place(-1, HX - 1, Y << 1, RZ << 1, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
+        for (int r = 0; r < 3; r++) w.level().setBlock(new BlockPos(RX + 6 * r - 1, Y, RZ), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         ok &= w.place(-3, (QX << 3) + 5, Y << 3, O << 3, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
         check(ok, "P5: power the 1/8 pistons");
     }
@@ -365,6 +385,26 @@ public final class SelfTestP5 implements SelfTestPart {
         check(q.getBlock() == Blocks.PISTON && q.getValue(PistonBaseBlock.EXTENDED) && head.is(Blocks.PISTON_HEAD) && pushed.is(Blocks.STONE)
                         && world.getBlockState(new BlockPos(QX + 1, Y, O)).getBlock() == GBBlocks.SPLIT,
                 "P5: a 1/8 piston pushes a 1/8 stone into normal air, which splits (" + q + ", " + head + ", " + pushed + ")");
+        // A normal piston moves a split cell as one rigid group.
+        boolean moved = world.getBlockState(new BlockPos(RX + 1, Y, RZ)).is(Blocks.PISTON_HEAD) && world.getBlockState(new BlockPos(RX + 2, Y, RZ)).getBlock() == GBBlocks.SPLIT;
+        int floor = 0;
+        for (int dx = 0; dx < 8; dx++) for (int dz = 0; dz < 8; dz++) if (w.classify(-3, ((RX + 2) << 3) + dx, Y << 3, (RZ << 3) + dz).state().is(Blocks.STONE)) floor++;
+        Info<BlockState> glass2 = w.classify(-2, ((RX + 2) << 2) + 1, (Y << 2) + 1, (RZ << 2) + 1);
+        check(moved && floor == 64 && glass2.kind() == Kind.REAL && glass2.state().is(Blocks.GLASS),
+                "P5: a normal piston pushes a split cell as one group: 1/8 floor (" + floor + " of 64) and 1/4 glass arrive one block further (" + glass2 + ")");
+        BlockState stuck = world.getBlockState(new BlockPos(RX + 6, Y, RZ));
+        check(stuck.is(Blocks.PISTON) && !stuck.getValue(PistonBaseBlock.EXTENDED) && w.classify(-3, ((RX + 7) << 3) + 3, (Y << 3) + 3, (RZ << 3) + 3).state().is(Blocks.OBSIDIAN),
+                "P5: a split cell holding a 1/8 obsidian is immovable (" + stuck + ")");
+        int chainFloor = 0;
+        for (int dx = 0; dx < 8; dx++) for (int dz = 0; dz < 8; dz++) if (w.classify(-3, ((RX + 14) << 3) + dx, Y << 3, (RZ << 3) + dz).state().is(Blocks.STONE)) chainFloor++;
+        check(world.getBlockState(new BlockPos(RX + 13, Y, RZ)).is(Blocks.PISTON_HEAD) && world.getBlockState(new BlockPos(RX + 14, Y, RZ)).getBlock() == GBBlocks.SPLIT
+                        && chainFloor == 64 && world.getBlockState(new BlockPos(RX + 15, Y, RZ)).is(Blocks.STONE),
+                "P5: a split cell and a normal stone in one push both move (" + chainFloor + " of 64)");
+        Info<BlockState> halfHead = w.classify(-1, HX + 1, Y << 1, RZ << 1), tiny = w.classify(-3, (HX + 2) << 2, Y << 3, RZ << 3);
+        check(halfHead.state().is(Blocks.PISTON_HEAD) && tiny.kind() == Kind.REAL && tiny.state().is(Blocks.STONE)
+                        && world.getBlockState(new BlockPos((HX + 2) >> 1, Y, RZ)).getBlock() == GBBlocks.SPLIT,
+                "P5: a 1/2 piston pushes a 1/2 split cell; its 1/8 stone moves into the next world cell, which splits (" + halfHead + ", " + tiny + ")");
+        SelfTest.noViolations(w, new Box(RX - 2, Y - 1, RZ - 1, RX + 32, Y + 2, RZ + 2), "P5: the split pushes leave a valid tree");
         Info<BlockState> bigHead = w.classify(1, BX + 1, Y >> 1, BZ), bigStone = w.classify(1, BX + 2, Y >> 1, BZ);
         check(bigHead.state().is(Blocks.PISTON_HEAD) && bigStone.state().is(Blocks.STONE)
                         && world.getBlockState(new BlockPos((BX + 2) << 1, Y, BZ << 1)).getBlock() == GBBlocks.COVER
