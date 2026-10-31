@@ -38,7 +38,7 @@ public final class PistonMatter {
     private record Leaf(Cell cell, BlockState state) {
     }
 
-    private record Move(Cell from, Direction dir, List<Leaf> leaves) {
+    private record Move(LatticeWorld world, Cell from, Direction dir, List<Leaf> leaves) {
     }
 
     private static int moving;
@@ -71,6 +71,8 @@ public final class PistonMatter {
     // ------------------------------------------------------------------ PistonBaseBlock.moveBlocks / PistonStructureResolver.resolve
 
     public static void beginMove(Level level, BlockPos pistonPos) {
+        // Server thread only: clients run moveBlocks too, on their own thread.
+        if (!(level instanceof ServerLevel)) return;
         moving++;
         tokenLevel = level;
         tokenPos = pistonPos.immutable();
@@ -78,7 +80,7 @@ public final class PistonMatter {
 
     /** The resolved structure of a real push: takes the split cells out of it and clears them. */
     public static void takeSplits(Level level, BlockPos pistonPos, List<BlockPos> toPush, Direction pushDirection) {
-        if (tokenLevel != level || !pistonPos.equals(tokenPos)) return;
+        if (!(level instanceof ServerLevel) || tokenLevel != level || !pistonPos.equals(tokenPos)) return;
         tokenLevel = null;
         tokenPos = null;
         if (!(level instanceof ServerLevel sl) || (sl instanceof LatticeLevel l && l.lattice() > 0)) return;
@@ -100,22 +102,20 @@ public final class PistonMatter {
                 }
             }
             w.remove(c.k(), c.x(), c.y(), c.z());
-            PENDING.add(new Move(c, pushDirection, kept));
+            PENDING.add(new Move(w, c, pushDirection, kept));
         }
     }
 
     /** After vanilla moved the rest: the split cells' content arrives one cell further. */
     public static void endMove(Level level) {
+        if (!(level instanceof ServerLevel)) return;
         tokenLevel = null;
         tokenPos = null;
-        if (--moving > 0 || PENDING.isEmpty() || !(level instanceof ServerLevel sl)) {
-            if (moving <= 0) PENDING.clear();
-            return;
-        }
-        LatticeWorld w = LatticeWorld.of(sl);
+        if (--moving > 0 || PENDING.isEmpty()) return;
         List<Move> todo = List.copyOf(PENDING);
         PENDING.clear();
         for (Move m : todo) {
+            LatticeWorld w = m.world();
             List<Leaf> leaves = new ArrayList<>(m.leaves());
             // Supports first: full blocks, then the rest, bottom up.
             leaves.sort(Comparator.<Leaf>comparingInt(l -> l.state().isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) ? 0 : 1)

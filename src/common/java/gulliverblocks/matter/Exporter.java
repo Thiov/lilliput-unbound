@@ -107,7 +107,8 @@ public final class Exporter implements EntityExport {
         }
         out.snapTo(at.x, at.y, at.z, e.getYRot(), e.getXRot());
         out.setDeltaMovement(v);
-        if (out instanceof ItemEntity item) item.setItem(ItemScale.with(item.getItem(), ItemScale.of(item.getItem()) + k));
+        // Items inside a lattice carry no scale (D29): the stack leaving lattice k is stamped k (P6's Boundary.out at merge).
+        if (out instanceof ItemEntity item) item.setItem(ItemScale.with(item.getItem(), k));
         if (out instanceof PrimedTnt tnt) ((PrimedTntAccessor) tnt).gb$setPower((float) (((PrimedTntAccessor) tnt).gb$power() * s));
         if (k != 0) {
             out.addTag(HOME + k);
