@@ -107,6 +107,8 @@ public final class ScaleFrame {
         double size = Bodies.size(e);
         int current = s == null ? 0 : s.k;
         if (size == 1.0D && current == 0) return 0;
+        // Gulliver bodies move in frames only when Gulliver reads residual sizes there (D48)
+        if (!GulliverFrames.installed() && Bodies.testSize(e) == null) return 0;
         double l = Math.log(size) / Math.log(2.0D);
         if (Math.abs(l - current) <= 0.5D + HYSTERESIS) return current == 0 ? 0 : clamp(e, current);
         return clamp(e, Bodies.latticeFor(size));

@@ -12,11 +12,18 @@ import java.lang.reflect.Proxy;
  * {@code gulliver.api.ScaleFrame.setProvider(Provider)} with
  * {@code float Provider.frameScale(Entity)}. Gulliver's movement rules then
  * read the residual size inside a frame. Absent (Gulliver missing or older):
- * nothing happens; frames still work, Gulliver's own movement scaling would
- * then apply on top of the frame (docs/status/P3.md, contract).
+ * nothing happens, and Gulliver bodies don't get frames (D48): Gulliver's
+ * own movement scaling would apply on top of the frame.
  */
 public final class GulliverFrames {
+    private static boolean installed;
+
     private GulliverFrames() {}
+
+    /** Whether Gulliver reads residual sizes inside frames (D48): only then do Gulliver bodies get frames. */
+    public static boolean installed() {
+        return installed;
+    }
 
     public static void install() {
         if (!Services.platform().isModLoaded("gulliver")) return;
@@ -32,6 +39,7 @@ public final class GulliverFrames {
                 return null;
             });
             set.invoke(null, p);
+            installed = true;
             GulliverBlocks.LOGGER.info("Gulliver Blocks: Scale Frame provider installed into Gulliver");
         } catch (ReflectiveOperationException | LinkageError e) {
             GulliverBlocks.LOGGER.info("Gulliver Blocks: Gulliver has no ScaleFrame API (needs 1.4); its movement rules see full sizes");
