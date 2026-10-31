@@ -391,6 +391,15 @@ public final class LatticeLevel extends ServerLevel {
         return LatticeWorld.of(parent).viewOfAir(this, pos);
     }
 
+    /**
+     * No path type cache (P7, D93): the view also depends on the world's
+     * content, which never invalidates a cache keyed by lattice positions.
+     */
+    @Override
+    public net.minecraft.world.level.pathfinder.@Nullable PathTypeCache getPathTypeCache() {
+        return null;
+    }
+
     // ------------------------------------------------------------------ saving
 
     @Override
