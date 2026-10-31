@@ -342,6 +342,28 @@ problems = []
 checked = 0
 INJECTORS = r"@(Inject|Redirect|ModifyArg|ModifyVariable|ModifyConstant)\s*\("
 
+# Accessor and invoker names must be unique per target class: Mixin rejects a
+# second accessor with the same name on the same class at runtime (this let two
+# phases' Entity accessors collide unnoticed until a server failed to start).
+_seen_accessors = {}
+_dup_errors = []
+for _root, _, _files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
+    for _f in _files:
+        if not _f.endswith(".java"):
+            continue
+        _text = open(os.path.join(_root, _f), encoding="utf-8").read()
+        _targets = re.findall(r"@Mixin\(\s*\{?\s*([A-Za-z0-9_.$]+)\.class", _text)
+        for _name in re.findall(r"@(?:Accessor|Invoker)\([^)]*\)\s*(?:static\s+)?[\w$<>\[\],.? ]+?\s+([\w$]+)\s*\(", _text):
+            for _t in _targets:
+                _key = (_t, _name)
+                if _key in _seen_accessors and _seen_accessors[_key] != _f:
+                    _dup_errors.append("accessor %s on %s declared in both %s and %s" % (_name, _t, _seen_accessors[_key], _f))
+                _seen_accessors.setdefault(_key, _f)
+if _dup_errors:
+    for _e in _dup_errors:
+        print("ERROR", _e)
+    sys.exit(1)
+
 for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
     for f in sorted(files):
         if not f.endswith(".java"):
