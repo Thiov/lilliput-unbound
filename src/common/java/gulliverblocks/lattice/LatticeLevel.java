@@ -48,6 +48,8 @@ public final class LatticeLevel extends ServerLevel {
     private final int lattice;
     private final boolean tiled;
     private final int tileX, tileZ;
+    /** Vertical page (D100), -1 when the lattice fits one level. */
+    private final int page;
     private final LatticeGeometry geometry;
     private final LatticeIndex index;
     private final Path dimensionDir;
@@ -62,6 +64,7 @@ public final class LatticeLevel extends ServerLevel {
         this.tiled = lattice < 0;
         this.tileX = index.tileX();
         this.tileZ = index.tileZ();
+        this.page = index.page();
         this.geometry = index.geometry();
         this.index = index;
         this.dimensionDir = storage.getDimensionPath(key);
@@ -81,6 +84,10 @@ public final class LatticeLevel extends ServerLevel {
 
     public int tileZ() {
         return tileZ;
+    }
+
+    public int page() {
+        return page;
     }
 
     public LatticeGeometry geometry() {
@@ -277,9 +284,10 @@ public final class LatticeLevel extends ServerLevel {
     public @Nullable BlockEntity getBlockEntity(BlockPos pos) {
         if (isBand(pos.getX(), pos.getZ())) {
             int ax = toAbsX(pos.getX()), az = toAbsZ(pos.getZ());
-            LatticeLevel owner = LatticeWorld.of(parent).tileAt(lattice, ax, az);
+            int ay = geometry.toAbsY(pos.getY());
+            LatticeLevel owner = LatticeWorld.of(parent).tileAt(lattice, ax, ay, az);
             if (owner == null || owner == this) return null;
-            return owner.getBlockEntity(owner.levelPos(ax, geometry.toAbsY(pos.getY()), az));
+            return owner.getBlockEntity(owner.levelPos(ax, ay, az));
         }
         return super.getBlockEntity(pos);
     }

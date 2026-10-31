@@ -132,4 +132,22 @@ class LatticePagesTest {
             }
         }
     }
+
+    @Test
+    void pageLevelIdsKeepUnpagedTilesAndSeparatePages() {
+        // Unpaged tiles keep the ids they had before pages (D102).
+        assertEquals("lattice/minecraft/overworld/-3/0_-1", LatticePages.levelPath("minecraft", "overworld", -3, 0, -1, -1));
+        // Pages of one tile: one id each, the tile's id plus /p<n>.
+        LatticePages p = LatticePages.of(OW_MIN, OW_H, -5);
+        assertNotNull(p);
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (int n = 0; n < p.count(); n++) {
+            String id = LatticePages.levelPath("minecraft", "overworld", -5, 2, 3, n);
+            assertEquals("lattice/minecraft/overworld/-5/2_3/p" + n, id);
+            assertTrue(ids.add(id), "page ids differ");
+            // The page directory is one below the tile's; its lattice.dat is 6 deep under the lattice root,
+            // inside the saved-lattice scan's depth (LatticeLevels.onLevelsCreated walks 7).
+            assertEquals(6, id.split("/").length, id);
+        }
+    }
 }

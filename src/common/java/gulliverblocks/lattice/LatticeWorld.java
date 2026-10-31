@@ -42,6 +42,10 @@ public final class LatticeWorld {
     /** Fine lattices (k &lt; 0): one level per occupied tile, keyed by ChunkPos.pack(tileX, tileZ) (DESIGN.md 5.3). */
     private final Long2ObjectOpenHashMap<LatticeLevel>[] tiles;
     private final LatticeGeometry[] geometries;
+    /** Fine lattices taller than a level (D100): their pages, null for every other k (whose geometry is set). */
+    private final LatticePages[] pages;
+    /** Pages of the paged lattices: per tile ChunkPos.pack(tileX, tileZ), one level per page (null until created). */
+    private final Long2ObjectOpenHashMap<LatticeLevel[]>[] pageTiles;
     private final LevelCellStore store;
     private final LatticeOctree<BlockState> octree;
     private final LinkedHashSet<Cell> dirty = new LinkedHashSet<>();
@@ -70,8 +74,12 @@ public final class LatticeWorld {
         this.tiles = new Long2ObjectOpenHashMap[-minLattice + 1];
         for (int i = 0; i < tiles.length; i++) tiles[i] = new Long2ObjectOpenHashMap<>();
         this.geometries = new LatticeGeometry[maxLattice - minLattice + 1];
+        this.pages = new LatticePages[-minLattice + 1];
+        this.pageTiles = new Long2ObjectOpenHashMap[-minLattice + 1];
+        for (int i = 0; i < pageTiles.length; i++) pageTiles[i] = new Long2ObjectOpenHashMap<>();
         for (int k = minLattice; k <= maxLattice; k++) {
             if (k != 0) geometries[k - minLattice] = LatticeGeometry.compute(level.dimensionType(), k);
+            if (k < 0 && geometries[k - minLattice] == null) pages[-k] = LatticeGeometry.pages(level.dimensionType(), k);
         }
         this.store = new LevelCellStore(this);
         this.octree = new LatticeOctree<>(store);
@@ -133,6 +141,29 @@ public final class LatticeWorld {
         return k > 0 ? lattice(k) : tile(k, LatticeLevel.tileOf(absX), LatticeLevel.tileOf(absZ));
     }
 
+    /** The vertical pages of fine lattice k, or null when it fits one level or isn't enabled (D100). */
+    public @Nullable LatticePages pages(int k) {
+        if (k >= 0 || k < minLattice) return null;
+        return pages[-k];
+    }
+
+    /** Page n of a paged lattice's tile, or null; for an unpaged lattice the tile itself when n is -1. */
+    public @Nullable LatticeLevel tile(int k, int tileX, int tileZ, int page) {
+        LatticePages p = pages(k);
+        if (p == null) return page < 0 ? tile(k, tileX, tileZ) : null;
+        if (page < 0 || page >= p.count()) return null;
+        LatticeLevel[] col = pageTiles[-k].get(ChunkPos.pack(tileX, tileZ));
+        return col == null ? null : col[page];
+    }
+
+    /** The level owning an absolute cell (its tile, and page for a paged lattice), or null. */
+    public @Nullable LatticeLevel tileAt(int k, int absX, int absY, int absZ) {
+        LatticePages p = pages(k);
+        if (p == null) return tileAt(k, absX, absZ);
+        if (!p.holds(absY)) return null;
+        return tile(k, LatticeLevel.tileOf(absX), LatticeLevel.tileOf(absZ), p.pageOf(absY));
+    }
+
     /** The coarse lattice level, created on first use. Null when this dimension can't have lattice k. */
     public @Nullable LatticeLevel latticeOrCreate(int k) {
         LatticeLevel l = lattice(k);
@@ -159,17 +190,48 @@ public final class LatticeWorld {
         return t;
     }
 
+    /**
+     * The level owning an absolute cell, created on first use (null when lattice
+     * k can't exist here). For a paged lattice the page of absY (D100, geometry
+     * {@link LatticeGeometry#forPage}); otherwise as {@link #levelOrCreate(int, int, int)}.
+     */
+    public @Nullable LatticeLevel levelOrCreate(int k, int absX, int absY, int absZ) {
+        LatticePages p = pages(k);
+        if (p == null) return levelOrCreate(k, absX, absZ);
+        if (!p.holds(absY)) return null;
+        int tx = LatticeLevel.tileOf(absX), tz = LatticeLevel.tileOf(absZ), n = p.pageOf(absY);
+        LatticeLevel[] col = pageTiles[-k].computeIfAbsent(ChunkPos.pack(tx, tz), c -> new LatticeLevel[p.count()]);
+        if (col[n] != null) return col[n];
+        LatticeGeometry g = LatticeGeometry.forPage(level.dimensionType(), p, n);
+        LatticeLevel t = LatticeLevels.create(level, new LatticeIndex(level.dimension(), g, tx, tz, n));
+        col[n] = t;
+        // P8 (not wired yet): bands across tile and page seams (initBands over the 26 neighbours).
+        return t;
+    }
+
     /** Adopts a lattice level loaded from disk at server start. */
     void adopt(LatticeLevel l) {
         int k = l.lattice();
         if (k < minLattice || k > maxLattice) return;
-        if (k > 0) coarse[k] = l;
-        else tiles[-k].put(ChunkPos.pack(l.tileX(), l.tileZ()), l);
+        if (k > 0) {
+            coarse[k] = l;
+            return;
+        }
+        LatticePages p = pages[-k];
+        if (p == null) {
+            if (l.page() < 0) tiles[-k].put(ChunkPos.pack(l.tileX(), l.tileZ()), l);
+            return;
+        }
+        if (l.page() < 0 || l.page() >= p.count()) return;
+        pageTiles[-k].computeIfAbsent(ChunkPos.pack(l.tileX(), l.tileZ()), c -> new LatticeLevel[p.count()])[l.page()] = l;
     }
 
     List<LatticeLevel> latticeLevels() {
         List<LatticeLevel> out = new ArrayList<>();
-        for (int k = minLattice; k < 0; k++) out.addAll(tiles[-k].values());
+        for (int k = minLattice; k < 0; k++) {
+            out.addAll(tiles[-k].values());
+            for (LatticeLevel[] col : pageTiles[-k].values()) for (LatticeLevel l : col) if (l != null) out.add(l);
+        }
         for (int k = 1; k <= maxLattice; k++) if (coarse[k] != null) out.add(coarse[k]);
         return out;
     }
@@ -177,17 +239,20 @@ public final class LatticeWorld {
     /** Every tile of a fine lattice. */
     public List<LatticeLevel> tiles(int k) {
         if (k >= 0 || k < minLattice) return List.of();
-        return List.copyOf(tiles[-k].values());
+        if (pages[-k] == null) return List.copyOf(tiles[-k].values());
+        List<LatticeLevel> out = new ArrayList<>();
+        for (LatticeLevel[] col : pageTiles[-k].values()) for (LatticeLevel l : col) if (l != null) out.add(l);
+        return out;
     }
 
     // ------------------------------------------------------------------ seam bands (DESIGN.md 5.3)
 
     /** A write into a band is the owning tile's: forward it there (through that tile's own guard). */
     boolean forwardBandWrite(LatticeLevel l, BlockPos pos, BlockState state, int flags, int limit) {
-        int ax = l.toAbsX(pos.getX()), az = l.toAbsZ(pos.getZ());
-        LatticeLevel owner = levelOrCreate(l.lattice(), ax, az);
+        int ax = l.toAbsX(pos.getX()), az = l.toAbsZ(pos.getZ()), ay = l.geometry().toAbsY(pos.getY());
+        LatticeLevel owner = levelOrCreate(l.lattice(), ax, ay, az);
         if (owner == null || owner == l) return false;
-        return owner.setBlock(owner.levelPos(ax, l.geometry().toAbsY(pos.getY()), az), state, flags, limit);
+        return owner.setBlock(owner.levelPos(ax, ay, az), state, flags, limit);
     }
 
     /** An own cell near a tile edge changed: update the copies in the neighbouring tiles' bands. */
@@ -416,7 +481,7 @@ public final class LatticeWorld {
             BlockPos pos = new BlockPos(c.x(), c.y(), c.z());
             return new At(level, pos, level.getBlockState(pos));
         }
-        LatticeLevel l = c.k() > 0 ? latticeOrCreate(c.k()) : tileAt(c.k(), c.x(), c.z());
+        LatticeLevel l = c.k() > 0 ? latticeOrCreate(c.k()) : tileAt(c.k(), c.x(), c.y(), c.z());
         if (l == null) return null;
         BlockPos pos = l.levelPos(c.x(), c.y(), c.z());
         BlockState stored = l.readStored(pos.getX(), pos.getY(), pos.getZ());
@@ -541,7 +606,7 @@ public final class LatticeWorld {
     }
 
     private boolean hasFineTiles() {
-        for (int k = minLattice; k < 0; k++) if (!tiles[-k].isEmpty()) return true;
+        for (int k = minLattice; k < 0; k++) if (!tiles[-k].isEmpty() || !pageTiles[-k].isEmpty()) return true;
         return false;
     }
 
@@ -640,7 +705,7 @@ public final class LatticeWorld {
             if (slice != null) want = slice;
         }
         if (want == stored) return;
-        LatticeLevel l = want.isAir() ? tileAt(c.k(), c.x(), c.z()) : levelOrCreate(c.k(), c.x(), c.z());
+        LatticeLevel l = want.isAir() ? tileAt(c.k(), c.x(), c.y(), c.z()) : levelOrCreate(c.k(), c.x(), c.y(), c.z());
         if (l == null) return;
         BlockPos pos = l.levelPos(c.x(), c.y(), c.z());
         BlockState w = want;
@@ -690,7 +755,7 @@ public final class LatticeWorld {
                 BlockPos p = new BlockPos(at.x(), at.y(), at.z());
                 v = level.getLightEngine().getLayerListener(layer).getLightValue(p);
             } else {
-                LatticeLevel l = tileAt(j, at.x(), at.z());
+                LatticeLevel l = tileAt(j, at.x(), at.y(), at.z());
                 if (l == null) continue;
                 BlockPos p = l.levelPos(at.x(), at.y(), at.z());
                 if (!l.index().has(p.getX() >> 4, p.getZ() >> 4)) continue;
