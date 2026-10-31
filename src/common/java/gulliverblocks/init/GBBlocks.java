@@ -37,7 +37,8 @@ public final class GBBlocks {
                 .isSuffocating((state, level, pos) -> false)
                 .dynamicShape()
                 .lightLevel(state -> state.getValue(LatticeMarkerBlock.LIGHT))
-                .pushReaction(PushReaction.IMMOVEABLE), split);
+                // Split cells can be pushed and pulled as rigid groups when their content allows it (PistonMatter, P5).
+                .pushReaction(split ? PushReaction.PUSH_PULL : PushReaction.IMMOVEABLE), split);
         registrar.accept(id, block);
         return block;
     }

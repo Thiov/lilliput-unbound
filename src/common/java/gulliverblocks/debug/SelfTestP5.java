@@ -62,6 +62,8 @@ public final class SelfTestP5 implements SelfTestPart {
     private static final int RX = O + 2, RZ = O + 12;
     /** A 1/2 piston (1/2 cells), in world cell O + 30 of row RZ. */
     private static final int HX = (O + 30) << 1;
+    /** A sticky piston pulling a split cell back. */
+    private static final int SX = O + 22;
 
     @Override
     public String name() {
@@ -91,6 +93,14 @@ public final class SelfTestP5 implements SelfTestPart {
             fineExplosion(world, w);
         } else if (t == 21) {
             pistonCheck(world, w);
+            check(world.getBlockState(new BlockPos(SX + 2, Y, RZ)).getBlock() == GBBlocks.SPLIT, "P5: a sticky piston pushes a split cell");
+            world.setBlock(new BlockPos(SX - 1, Y, RZ), AIR, Block.UPDATE_ALL);
+        } else if (t == 41) {
+            int back = 0;
+            for (int dx = 0; dx < 8; dx++) for (int dz = 0; dz < 8; dz++) if (w.classify(-3, ((SX + 1) << 3) + dx, Y << 3, (RZ << 3) + dz).state().is(Blocks.STONE)) back++;
+            check(world.getBlockState(new BlockPos(SX + 1, Y, RZ)).getBlock() == GBBlocks.SPLIT && back == 64 && world.getBlockState(new BlockPos(SX + 2, Y, RZ)).isAir(),
+                    "P5: ... and pulls it back when unpowered (" + back + " of 64)");
+            SelfTest.noViolations(w, new Box(SX - 1, Y - 1, RZ - 1, SX + 4, Y + 2, RZ + 2), "P5: the sticky pull leaves a valid tree");
         } else if (t == 121) {
             fluidCheck(world, w, false);
             SelfTest.noViolations(w, AREA, "P5 area valid after 120 ticks");
@@ -400,6 +410,9 @@ public final class SelfTestP5 implements SelfTestPart {
         ok &= w.place(-2, ((RX + 1) << 2) + 1, (Y << 2) + 1, (RZ << 2) + 1, Blocks.GLASS.defaultBlockState(), false) == null;
         ok &= w.place(-3, ((RX + 7) << 3) + 3, (Y << 3) + 3, (RZ << 3) + 3, Blocks.OBSIDIAN.defaultBlockState(), false) == null;
         world.setBlock(new BlockPos(RX + 14, Y, RZ), STONE, Block.UPDATE_ALL);
+        // A sticky piston that pushes a split cell and pulls it back.
+        world.setBlock(new BlockPos(SX, Y, RZ), Blocks.STICKY_PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST), Block.UPDATE_ALL);
+        for (int dx = 0; dx < 8; dx++) for (int dz = 0; dz < 8; dz++) ok &= w.place(-3, ((SX + 1) << 3) + dx, Y << 3, (RZ << 3) + dz, STONE, false) == null;
         // A 1/2 piston and a 1/2 split cell holding one 1/8 stone, pushed across a world cell border.
         ok &= w.place(-1, HX, Y << 1, RZ << 1, piston, false) == null;
         ok &= w.place(-3, (HX + 1) << 2, Y << 3, RZ << 3, STONE, false) == null;
@@ -417,6 +430,7 @@ public final class SelfTestP5 implements SelfTestPart {
         ok &= w.place(1, BX - 1, Y >> 1, BZ, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
         ok &= w.place(-1, HX - 1, Y << 1, RZ << 1, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
         ok &= w.place(-3, ((LX + 3) << 3) + 6, (Y << 3) + 3, (O << 3) + 3, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
+        w.level().setBlock(new BlockPos(SX - 1, Y, RZ), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         for (int r = 0; r < 3; r++) w.level().setBlock(new BlockPos(RX + 6 * r - 1, Y, RZ), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         ok &= w.place(-3, (QX << 3) + 5, Y << 3, O << 3, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
         check(ok, "P5: power the 1/8 pistons");
