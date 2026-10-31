@@ -266,8 +266,9 @@ public final class Seams {
             boolean full = fluid.isSource() || fluid.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING);
             double surface = full ? 1.0D : fluid.getAmount() / 9.0D;
             double bottom = subY / (double) (1 << gap);
+            // A slice is a source only where the coarse cell is one: flowing fluid never makes sources across a seam (P5, D70).
             if (bottom < surface) code = MarkerProps.encode(fluid.getType() instanceof net.minecraft.world.level.material.FlowingFluid ff
-                    ? ff.getSource(false) : fluid);
+                    ? (fluid.isSource() ? ff.getSource(false) : ff.getFlowing(8, true)) : fluid);
         }
         return new MarkerProps(opacity, light, code);
     }

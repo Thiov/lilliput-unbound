@@ -30,7 +30,8 @@ import org.jspecify.annotations.Nullable;
  * (P1 draws the real content), can't be mined, pushed, blown up, flooded or
  * replaced, and only the octree writes them.
  */
-public final class LatticeMarkerBlock extends Block {
+public final class LatticeMarkerBlock extends Block implements net.minecraft.world.level.block.BucketPickup,
+        net.minecraft.world.level.block.BonemealableBlock {
     public static final IntegerProperty OPACITY = IntegerProperty.create("opacity", 0, 15);
     public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
     public static final IntegerProperty FLUID = IntegerProperty.create("fluid", 0, MarkerProps.FLUID_CODES - 1);
@@ -124,5 +125,37 @@ public final class LatticeMarkerBlock extends Block {
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
         Seams.neighborChanged(split, level, pos, block);
+        gulliverblocks.matter.FluidMatter.wake(level, pos, state);
+    }
+
+    /** A fine bucket or dispenser takes fluid from the coarser source this cover slices (DESIGN.md 6.5, P5). */
+    @Override
+    public net.minecraft.world.item.ItemStack pickupBlock(net.minecraft.world.entity.@Nullable LivingEntity user,
+                                                          net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
+        return gulliverblocks.matter.FluidMatter.pickup(level, pos, state);
+    }
+
+    @Override
+    public java.util.Optional<net.minecraft.sounds.SoundEvent> getPickupSound() {
+        return java.util.Optional.empty();
+    }
+
+    /** A finer bone meal on the coarser plant this cover slices: applies with chance x 8^(-gap) (Appendix B, P5). */
+    @Override
+    public boolean isValidBonemealTarget(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state,
+                                         net.minecraft.world.level.block.BonemealSource source) {
+        return gulliverblocks.matter.Escalation.bonemealTarget(level, pos, state, source);
+    }
+
+    @Override
+    public boolean isBonemealSuccess(Level level, net.minecraft.util.RandomSource random, BlockPos pos, BlockState state,
+                                     net.minecraft.world.level.block.BonemealSource source) {
+        return gulliverblocks.matter.Escalation.bonemealSuccess(level, random, pos, state, source);
+    }
+
+    @Override
+    public void performBonemeal(net.minecraft.server.level.ServerLevel level, net.minecraft.util.RandomSource random, BlockPos pos, BlockState state,
+                                net.minecraft.world.level.block.BonemealSource source) {
+        gulliverblocks.matter.Escalation.bonemeal(level, random, pos, state, source);
     }
 }

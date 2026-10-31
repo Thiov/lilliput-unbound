@@ -301,7 +301,10 @@ public final class SelfTest {
         check(fine.setBlock(levelPos(w, -3, x << 3, OY << 3, OZ << 3), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL), "and can take it back");
         settle(w);
         check(world.getBlockState(new BlockPos(x, OY, OZ)).isAir(), "the emptied split coalesces at the end of the tick");
-        check(!fine.addFreshEntity(new ItemEntity(fine, 0, 0, 0, new ItemStack(Items.STONE))), "lattice levels take no entities");
+        ItemEntity exported = new ItemEntity(fine, 0, 0, 0, new ItemStack(Items.STONE));
+        check(fine.addFreshEntity(exported) && exported.level() == world && fine.getEntity(exported.getUUID()) == null,
+                "lattice levels take no entities: they are exported to the world (P5)");
+        exported.discard();
 
         // A 2x block may appear from vanilla code only where its whole volume is empty.
         LatticeLevel big = w.lattice(1);
