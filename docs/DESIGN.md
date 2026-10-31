@@ -506,7 +506,7 @@ both, with one rule that decides which applies:
   reach, carrying, trampling, breath gusts — stay Gulliver's, computed in world
   terms from the body's real size, applied after the frame ends.
 
-To make the two meet without double-scaling, Gulliver (≥ 1.3) reads sizes
+To make the two meet without double-scaling, Gulliver (≥ 1.4) reads sizes
 through its `ScaleFrame` API (16.1): inside a frame, Gulliver's own movement
 mixins see the residual size (≈1), so they leave vanilla's numbers alone; its
 body rules see the real size.
@@ -1013,7 +1013,7 @@ Bandwidth is bounded by the per-player budget (19).
 
 ## 16. Gulliver integration contract
 
-### 16.1 What Gulliver provides (Gulliver ≥ 1.3)
+### 16.1 What Gulliver provides (Gulliver ≥ 1.4)
 
 - `gulliver.api.ScaleFrame` — `float frameScale(Entity)` (2^k of the active
   frame, 1 when none), `float residualSize(Entity)`, and a hook
@@ -1205,7 +1205,7 @@ Each phase ends green on its tests before the next starts. Play-test checkpoints
 | **P0 Foundation** | `LatticeLevel`, generated dimension types, coordinate maps, region index, chunk-ticket mirroring, save/load, `split`/`cover` markers, split/join/place/remove with coalescing, `/gulliver_blocks` debug commands (place at lattice, verify, stats) | ownership property test green; blocks placed by command at −3..+3 survive restart | 3k |
 | **P1 See it** | client lattice levels, lattice chunk packets, `LatticeSectionCompiler`, transforms, block-entity renderers, culling across lattices, composed client light, outline and crumbling | golden images equal vanilla scaled (R2) | 4k |
 | **P2 Seams** | slices and aggregates (shapes, occlusion, opacity, emission, surface, fluid), ports (neighbour + shape updates, redstone, comparators), light composition, sound and particle scaling | seam scenarios 21.4 for redstone, shapes, light green | 3k |
-| **P3 Bodies** | Scale Frame (server and client prediction), Entity Window, fall/damage deferral, Gulliver 1.3 `ScaleFrame` and `ItemScale` APIs | body scenarios 21.3 bit-exact at −3..+3 (R5) | 3k |
+| **P3 Bodies** | Scale Frame (server and client prediction), Entity Window, fall/damage deferral, Gulliver 1.4 `ScaleFrame` and `ItemScale` APIs | body scenarios 21.3 bit-exact at −3..+3 (R5) | 3k |
 | **P4 Hands** | lattice targeting and hit results, breaking (ratio law, chipping, sweeping), placing in frame, using blocks and menus, beds and respawn, Chisel, Lattice Wand | R6 scenarios; chipping a ⅛ tunnel; ⅛ bed respawn | 2.5k |
 | **P5 Matter** | fluids across lattices (slice sources, flow-driven splitting, coalescing), buckets, entity export (drops, XP, mobs, falling blocks, projectiles, vehicles), explosions per lattice, portals, escalation table | R4 and R9 scenarios | 3k |
 | **P6 Things** | item scale component, rendering and badge, handling window and laws, portions, recipe wrapper, fuel by volume, Gulliver Press, creative tab, recipe viewer plugins | R7, R8, Appendix C tests | 3k |
