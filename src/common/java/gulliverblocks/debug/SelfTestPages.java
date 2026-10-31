@@ -18,7 +18,9 @@ import java.util.List;
  * 1/32 stone placed on both sides of the seam between pages 1 and 2 of the
  * Overworld (absolute 1/32 y 4096, world y 128) lands in the owning page,
  * each page's band holds the other page's border cells, the bands match
- * their owners, and everything is back after the restart.
+ * their owners, and everything is back after the restart; 1/32 water
+ * from a walled-in source in page 2 falls through the seam into a 1/32
+ * basin in page 1.
  */
 public final class SelfTestPages implements SelfTestPart {
     private static final int K = -5;
@@ -30,6 +32,8 @@ public final class SelfTestPages implements SelfTestPart {
     /** Cells around the seam and one well inside each page. */
     private static final int[] YS = {3000, SEAM - 2, SEAM - 1, SEAM, SEAM + 1, 5000};
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
+    /** The water: a source in page 2 (y 4097) walled in on four sides, a 3x3 basin in page 1 (floor y 4094). */
+    private static final int WX = AX + 8, WATER_Y = SEAM + 1, FLOOR_Y = SEAM - 2;
 
     @Override
     public String name() {
@@ -68,6 +72,25 @@ public final class SelfTestPages implements SelfTestPart {
                         "page 1's top band holds page 2's border cell");
             }
             checkBands(w, "");
+            boolean ok = true;
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    // The floor under the 3x3 inside, the rim one row higher around it.
+                    boolean rim = Math.abs(dx) == 2 || Math.abs(dz) == 2;
+                    ok &= w.place(K, WX + dx, rim ? FLOOR_Y + 1 : FLOOR_Y, AZ + dz, STONE, true) == null;
+                    if (Math.abs(dx) + Math.abs(dz) == 1) ok &= w.place(K, WX + dx, WATER_Y, AZ + dz, STONE, true) == null;
+                }
+            }
+            String s = w.place(K, WX, WATER_Y, AZ, Blocks.WATER.defaultBlockState(), true);
+            check(ok && s == null, "1/32 basin in page 1 and walled-in water source in page 2 placed (" + s + ")");
+        } else if (tick == 300) {
+            LatticeWorld.At fall = w.at(new Cell(K, WX, SEAM, AZ)), pool = w.at(new Cell(K, WX + 1, FLOOR_Y + 1, AZ + 1));
+            check(fall != null && fall.state().getBlock() == Blocks.WATER
+                            && pool != null && pool.state().getBlock() == Blocks.WATER,
+                    "1/32 water fell through the page seam and spread in the basin (" + (fall == null ? null : fall.state())
+                            + ", " + (pool == null ? null : pool.state()) + ")");
+            SelfTest.settle(w);
+            checkBands(w, " with water across the seam");
         } else if (tick == 420) {
             SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 16, OZ + 16, false);
         }

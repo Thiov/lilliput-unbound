@@ -68,8 +68,10 @@ tests in `src/test/java/gulliverblocks/lattice/LatticePagesTest`.
      pages with the seam at y 4096 between pages 1 and 2, 1/32 stone at
      y 3000, 4094, 4095, 4096, 4097, 5000 is placed, reads back from the page
      owning its y (id ends `/p1` or `/p2`), each page's band holds the other's
-     border cell, `verifyBands` is empty; after the restart the cells, pages
-     and bands are checked again.
+     border cell, `verifyBands` is empty; 1/32 water from a source in page 2
+     (y 4097, walled in on four sides) falls through the seam into a 3x3
+     basin in page 1 (floor y 4094) and spreads there, bands still match;
+     after the restart the cells, pages and bands are checked again.
 
 ## Not done (left for the next step)
 
@@ -87,9 +89,9 @@ tests in `src/test/java/gulliverblocks/lattice/LatticePagesTest`.
    still calls `levelOrCreate(k, x, z)` (null for paged k, so bodies are not
    framed at 1/16 and 1/32); `debug/SelfTest`, `SelfTestP1`,
    `command/GBCommands` use the (x, z) forms, fine for −3..+3.
-4. Self-test scope: the plan's 1/32 redstone line and water across a page
-   seam; core checks that assume −3 is the finest lattice made conditional on
-   `w.minLattice()` (a full −5 run executes every part; see "How verified").
+4. Self-test scope: the plan's 1/32 redstone line across a page seam (water
+   is done). No core check needed to become conditional on `w.minLattice()`:
+   a full −5 run passes every part (see "How verified").
 
 ## Decisions
 
@@ -108,6 +110,7 @@ tests in `src/test/java/gulliverblocks/lattice/LatticePagesTest`.
 
 ## How verified
 
+- Branch `worktree-agent-afa49b30473b7cbef` (based on main 600285c).
 - `LatticePagesTest` (6 tests, all green): no pages for every lattice that fits
   (Overworld −3..+5, Nether −1..−3); Overworld −4 and −5 and Nether/End −4 and
   −5: counts, heights, page ranges and offsets as in the table; for every
@@ -126,7 +129,10 @@ tests in `src/test/java/gulliverblocks/lattice/LatticePagesTest`.
   PASS / PASS on both, 404 + 35 checks per loader, as on main (SelfTestPages
   is idle).
 - `GB_SELFTEST_MIN_LATTICE=-5 scripts/selftest.sh 26.3 fabric`: PASS / PASS,
-  426 + 48 checks (all parts run with −4/−5 enabled; 22 + 13 of them P8, all
+  429 + 48 checks (all parts run with −4/−5 enabled; 25 + 13 of them P8, all
   ok): 4 pages, cells on both sides of the seam in pages `p1`/`p2`, each
-  page's band holds the other's border cell, `verifyBands` empty, all again
-  after the restart (14 lattice levels loaded).
+  page's band holds the other's border cell, `verifyBands` empty, water falls
+  through the seam into the basin, all cells again after the restart (14
+  lattice levels loaded).
+- `GB_SELFTEST_MIN_LATTICE=-5 scripts/selftest.sh 26.3 neoforge`: PASS / PASS,
+  429 + 48 checks, the same.
