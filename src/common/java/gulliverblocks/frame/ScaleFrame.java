@@ -173,6 +173,30 @@ public final class ScaleFrame {
         double inv = Math.scalb(1.0D, -k);
         LatticeLevel level = w.levelOrCreate(k, (int) Math.floor(e.getX() * inv), (int) Math.floor(e.getZ() * inv));
         if (level == null) return false;
+        return enterLevel(e, b, s, world, level, k);
+    }
+
+    /**
+     * Enters the frame of a given lattice level, whatever the body's size
+     * (P4: mining, placing and using a block of that lattice, DESIGN.md 9).
+     * True when framed now (and {@link #exit} must follow); false when the
+     * body is already framed in another level, or can't be framed.
+     */
+    public static boolean enterIn(Entity e, LatticeLevel level) {
+        Body b = (Body) e;
+        State s = b.gb$frame();
+        if (s != null && s.depth > 0) {
+            if (s.level != level) return false;
+            s.depth++;
+            return true;
+        }
+        if (!(e.level() instanceof ServerLevel world) || world instanceof LatticeLevel || e.isRemoved()) return false;
+        if (level.parent() != world) return false;
+        return enterLevel(e, b, s, world, level, level.lattice());
+    }
+
+    private static boolean enterLevel(Entity e, Body b, @Nullable State s, ServerLevel world, LatticeLevel level, int k) {
+        double inv = Math.scalb(1.0D, -k);
         if (s == null) s = b.gb$frameOrCreate();
         s.k = k;
         s.depth = 1;

@@ -1,0 +1,362 @@
+package gulliverblocks.hands;
+
+import gulliverblocks.api.Bodies;
+import gulliverblocks.api.ItemScale;
+import gulliverblocks.frame.ScaleFrame;
+import gulliverblocks.item.HandlingLaw;
+import gulliverblocks.item.ItemLaws;
+import gulliverblocks.lattice.Divisibility;
+import gulliverblocks.lattice.LatticeLevel;
+import gulliverblocks.lattice.LatticeWorld;
+import gulliverblocks.lattice.octree.LatticeOctree.Cell;
+import gulliverblocks.lattice.octree.LatticeOctree.Info;
+import gulliverblocks.lattice.octree.LatticeOctree.Kind;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.GameMasterBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * Hands (DESIGN.md 9, 12.2): breaking, placing and using blocks of any
+ * lattice, server side. Every action runs vanilla in the lattice it concerns
+ * with the player frame-shifted into it ({@link ScaleFrame#enterIn}).
+ */
+public final class Hands {
+    /** Vanilla's "block broken" threshold for held-down mining. */
+    public static final float BROKEN = 0.7F;
+
+    private Hands() {}
+
+    /** What one mining action takes (9.2). */
+    public enum Mode {
+        /** the hit block, whole (matching, finer, indivisible or big blocks) */
+        WHOLE,
+        /** the body's lattice piece of a divisible coarser block, after splitting it down */
+        CHIP,
+        /** the whole body-lattice cell's subtree of much finer content */
+        SWEEP
+    }
+
+    public record Target(Mode mode, Cell cell) {
+    }
+
+    // ------------------------------------------------------------------ frames
+
+    /** Runs {@code action} with the player framed in {@code level} (as is for the world); {@code fallback} when it can't be framed. */
+    public static <T> T framed(ServerPlayer p, ServerLevel level, Supplier<T> action, T fallback) {
+        if (!(level instanceof LatticeLevel l)) return level == p.level() ? action.get() : fallback;
+        if (!ScaleFrame.enterIn(p, l)) return fallback;
+        try {
+            return action.get();
+        } finally {
+            ScaleFrame.exit(p);
+        }
+    }
+
+    /** The lattice the body acts in: its size's lattice, clamped to the enabled ones. */
+    public static int bodyLattice(ServerPlayer p, LatticeWorld w) {
+        return Math.max(w.minLattice(), Math.min(w.maxLattice(), Bodies.latticeFor(Bodies.size(p))));
+    }
+
+    private static ServerLevel world(ServerPlayer p) {
+        return (ServerLevel) p.level();
+    }
+
+    // ------------------------------------------------------------------ reach (9.1)
+
+    /**
+     * Reach in the player's frame units: vanilla's block interaction range
+     * (+1, vanilla's server slack) in body-lattice blocks. With Gulliver the
+     * attribute is already scaled; test bodies scale it here.
+     */
+    public static boolean inReach(ServerPlayer p, Vec3 worldHit) {
+        Double test = Bodies.testSize(p);
+        double range = (p.blockInteractionRange() + 1.0D) * (test == null ? 1.0D : test);
+        return p.getEyePosition().distanceToSqr(worldHit) <= range * range;
+    }
+
+    // ------------------------------------------------------------------ breaking (9.2)
+
+    /** What mining {@code cell} at {@code hit} (world point on its face) takes. */
+    public static Target target(ServerPlayer p, LatticeWorld w, Cell cell, Vec3 hit, Direction face) {
+        int ke = bodyLattice(p, w);
+        if (cell.k() <= ke - 3) return new Target(Mode.SWEEP, cell.ancestor(ke));
+        if (cell.k() > ke && cell.k() <= 0) {
+            LatticeWorld.At at = w.at(cell);
+            if (at != null && !at.state().isAir() && Divisibility.divisible(at.state()))
+                return new Target(Mode.CHIP, containing(ke, inside(hit, face, cell.k())));
+        }
+        return new Target(Mode.WHOLE, cell);
+    }
+
+    /** A point just inside the hit block of lattice k, behind its face. */
+    static Vec3 inside(Vec3 hit, Direction face, int k) {
+        double d = Math.scalb(1.0D / 1024.0D, k);
+        return hit.subtract(face.getStepX() * d, face.getStepY() * d, face.getStepZ() * d);
+    }
+
+    static Cell containing(int k, Vec3 world) {
+        double inv = Math.scalb(1.0D, -k);
+        return new Cell(k, (int) Math.floor(world.x * inv), (int) Math.floor(world.y * inv), (int) Math.floor(world.z * inv));
+    }
+
+    /**
+     * Break progress per tick for the block of {@code cell}: vanilla's
+     * {@code getDestroyProgress} in its lattice with the player framed, times
+     * the ratio law s_tool / s_block. The world hook of P6 applies the ratio
+     * law for lattice 0 inside {@code Player.getDestroySpeed}; it is replaced
+     * here by the block's lattice (both factors are exact powers of two for
+     * tools, so the exchange is exact).
+     */
+    public static float progress(ServerPlayer p, Cell cell) {
+        LatticeWorld w = LatticeWorld.of(world(p));
+        LatticeWorld.At at = w.at(cell);
+        if (at == null) return 0.0F;
+        BlockState state = at.level().getBlockState(at.pos());
+        if (state.isAir()) return 0.0F;
+        float raw = framed(p, at.level(), () -> state.getDestroyProgress(p, at.level(), at.pos()), 0.0F);
+        if (cell.k() == 0) return raw;
+        double hooked = ItemLaws.miningFactor(p, state, 0);
+        return (float) (raw / hooked * ItemLaws.miningFactor(p, state, cell.k()));
+    }
+
+    /** Progress per tick of a whole mining action (the hardest piece of a sweep). */
+    public static float progress(ServerPlayer p, Target t) {
+        if (t.mode() != Mode.SWEEP) {
+            if (t.mode() == Mode.CHIP) {
+                // the piece is the coarser block's own state at the body's lattice
+                LatticeWorld w = LatticeWorld.of(world(p));
+                Info<BlockState> info = w.classify(t.cell().k(), t.cell().x(), t.cell().y(), t.cell().z());
+                if (info.kind() == Kind.COVERED) return chipProgress(p, w, t.cell(), info);
+            }
+            return progress(p, t.cell());
+        }
+        float min = Float.MAX_VALUE;
+        for (Cell c : pieces(LatticeWorld.of(world(p)), t.cell())) min = Math.min(min, progress(p, c));
+        return min == Float.MAX_VALUE ? 0.0F : min;
+    }
+
+    /** Progress of a chip before it is split off: vanilla for the coarser block's state, at the body's lattice. */
+    private static float chipProgress(ServerPlayer p, LatticeWorld w, Cell piece, Info<BlockState> info) {
+        LatticeWorld.At owner = w.at(info.owner());
+        if (owner == null) return 0.0F;
+        BlockState state = info.state();
+        float raw = framed(p, owner.level(), () -> state.getDestroyProgress(p, owner.level(), owner.pos()), 0.0F);
+        return (float) (raw / ItemLaws.miningFactor(p, state, 0) * ItemLaws.miningFactor(p, state, piece.k()));
+    }
+
+    /** The real non-air blocks inside a cell's subtree (a sweep's pieces). */
+    public static List<Cell> pieces(LatticeWorld w, Cell top) {
+        List<Cell> out = new ArrayList<>();
+        collect(w, top, out);
+        return out;
+    }
+
+    private static void collect(LatticeWorld w, Cell c, List<Cell> out) {
+        Info<BlockState> info = w.classify(c.k(), c.x(), c.y(), c.z());
+        if (info.kind() == Kind.REAL) {
+            if (!info.state().isAir()) out.add(c);
+        } else if (info.kind() == Kind.SPLIT && c.k() - 1 >= w.minLattice()) {
+            for (int i = 0; i < 8; i++) collect(w, c.child(i), out);
+        }
+    }
+
+    /**
+     * Breaks what mining {@code hit} takes (9.2): the block whole, the chip,
+     * or the sweep. Drops come from vanilla in the block's lattice and are
+     * exported at its scale (P5). True when anything was broken.
+     */
+    public static boolean breakBlock(ServerPlayer p, LatticeBlockHitResult hit) {
+        LatticeWorld w = LatticeWorld.of(world(p));
+        Target t = target(p, w, hit.cell(), hit.getLocation(), hit.getDirection());
+        switch (t.mode()) {
+            case CHIP -> {
+                if (!chip(w, hit.cell(), t.cell())) return false;
+                return destroy(p, w, t.cell(), true);
+            }
+            case SWEEP -> {
+                boolean any = false;
+                boolean wear = true;
+                for (Cell c : pieces(w, t.cell())) {
+                    if (destroy(p, w, c, wear)) {
+                        any = true;
+                        wear = false;
+                    }
+                }
+                return any;
+            }
+            default -> {
+                return destroy(p, w, t.cell(), true);
+            }
+        }
+    }
+
+    /** Splits a divisible block (lattice &lt;= 0) down to {@code piece}'s lattice around it (D18: splitting is part of the removal). */
+    static boolean chip(LatticeWorld w, Cell block, Cell piece) {
+        if (block.k() > 0 || piece.k() >= block.k()) return false;
+        for (int j = block.k(); j > piece.k(); j--) {
+            Cell a = piece.ancestor(j);
+            Info<BlockState> info = w.classify(a.k(), a.x(), a.y(), a.z());
+            if (info.kind() == Kind.SPLIT) continue;
+            if (info.kind() != Kind.REAL || info.state().isAir() || !Divisibility.divisible(info.state())) return false;
+            w.octree().split(a, info.state());
+        }
+        return true;
+    }
+
+    /** Vanilla's {@code ServerPlayerGameMode.destroyBlock} in the cell's lattice with the player framed. */
+    public static boolean destroy(ServerPlayer p, LatticeWorld w, Cell cell, boolean wear) {
+        LatticeWorld.At at = w.at(cell);
+        if (at == null) return false;
+        ServerLevel level = at.level();
+        BlockPos pos = at.pos();
+        return framed(p, level, () -> {
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir()) return false;
+            BlockEntity be = level.getBlockEntity(pos);
+            Block block = state.getBlock();
+            if (block instanceof GameMasterBlock && !p.canUseGameMasterBlocks()) return false;
+            if (p.blockActionRestricted(level, pos, p.gameMode.getGameModeForPlayer())) return false;
+            BlockState adjusted = block.playerWillDestroy(level, pos, state, p);
+            boolean changed = level.removeBlock(pos, false);
+            if (changed) block.destroy(level, pos, adjusted);
+            if (p.preventsBlockDrops()) return changed;
+            ItemStack tool = p.getMainHandItem();
+            ItemStack with = tool.copy();
+            boolean drops = p.hasCorrectToolForDrops(adjusted);
+            if (wear) tool.mineBlock(level, adjusted, pos, p);
+            if (changed && drops) block.playerDestroy(level, p, pos, adjusted, be, with);
+            return changed;
+        }, false);
+    }
+
+    // ------------------------------------------------------------------ placing (9.3)
+
+    /**
+     * Places the held scaled block item inside the frame of its lattice:
+     * vanilla's {@code BlockItem.useOn} with the hit mapped into that
+     * lattice; the guard of the lattice level (D20) applies the ownership
+     * rules (splitting coarse air, refusing occupied volume).
+     */
+    public static InteractionResult place(ServerPlayer p, InteractionHand hand, LatticeBlockHitResult hit) {
+        ItemStack stack = p.getItemInHand(hand);
+        if (!(stack.getItem() instanceof BlockItem) || !p.mayBuild()) return InteractionResult.PASS;
+        int ki = ItemScale.of(stack);
+        if (!HandlingLaw.canUse(HandlingLaw.ratio(ki, Bodies.size(p)))) return InteractionResult.FAIL;
+        LatticeWorld w = LatticeWorld.of(world(p));
+        if (ki < w.minLattice() || ki > w.maxLattice()) return InteractionResult.FAIL;
+        Cell clicked = containing(ki, inside(hit.getLocation(), hit.getDirection(), Math.min(ki, hit.lattice())));
+        ServerLevel level = ki == 0 ? world(p) : w.levelOrCreate(ki, clicked.x(), clicked.z());
+        if (level == null) return InteractionResult.FAIL;
+        BlockPos pos = level instanceof LatticeLevel l ? l.levelPos(clicked.x(), clicked.y(), clicked.z())
+                : new BlockPos(clicked.x(), clicked.y(), clicked.z());
+        Vec3 loc = level instanceof LatticeLevel l ? ScaleFrame.toFrame(l, hit.getLocation()) : hit.getLocation();
+        BlockHitResult framedHit = new BlockHitResult(loc, hit.getDirection(), pos, hit.isInside());
+        return framed(p, level, () -> stack.useOn(new UseOnContext(p, hand, framedHit)), InteractionResult.FAIL);
+    }
+
+    // ------------------------------------------------------------------ using (9.5)
+
+    /** Whether a body may use (doors, levers, containers) a block of lattice k: 1/8 &lt;= q &lt;= 8 (12.2). */
+    public static boolean mayUse(ServerPlayer p, int k) {
+        double q = Math.scalb(1.0D, k) / Bodies.size(p);
+        return q >= 0.125D && q <= 8.0D;
+    }
+
+    /**
+     * Right-click on a lattice block: the block's {@code useItemOn} /
+     * {@code useWithoutItem} in its lattice with the player framed (menus get
+     * that level's {@code ContainerLevelAccess} from vanilla), else placing
+     * the held block item in its own lattice.
+     */
+    public static InteractionResult use(ServerPlayer p, InteractionHand hand, LatticeBlockHitResult hit) {
+        LatticeWorld w = LatticeWorld.of(world(p));
+        LatticeWorld.At at = w.at(hit.cell());
+        if (at == null) return InteractionResult.FAIL;
+        ServerLevel level = at.level();
+        ItemStack stack = p.getItemInHand(hand);
+        boolean hands = !p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty();
+        if (mayUse(p, hit.lattice()) && !(p.isSecondaryUseActive() && hands)) {
+            Vec3 loc = level instanceof LatticeLevel l ? ScaleFrame.toFrame(l, hit.getLocation()) : hit.getLocation();
+            BlockHitResult framedHit = new BlockHitResult(loc, hit.getDirection(), at.pos(), hit.isInside());
+            InteractionResult r = framed(p, level, () -> {
+                BlockState state = level.getBlockState(at.pos());
+                InteractionResult itemUse = state.useItemOn(p.getItemInHand(hand), level, p, hand, framedHit);
+                if (itemUse.consumesAction()) return itemUse;
+                if (itemUse instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
+                    InteractionResult use = state.useWithoutItem(level, p, framedHit);
+                    if (use.consumesAction()) return use;
+                }
+                return InteractionResult.PASS;
+            }, InteractionResult.FAIL);
+            if (r.consumesAction()) return r;
+        }
+        if (!stack.isEmpty() && stack.getItem() instanceof BlockItem) return place(p, hand, hit);
+        return InteractionResult.PASS;
+    }
+
+    // ------------------------------------------------------------------ held-down mining (packets)
+
+    private static final java.util.WeakHashMap<ServerPlayer, Mining> MINING = new java.util.WeakHashMap<>();
+
+    private record Mining(LatticeBlockHitResult hit, long start, float perTick) {
+    }
+
+    /** Start mining (left click down): breaks at once when one tick suffices (or in creative). */
+    public static void startMining(ServerPlayer p, LatticeBlockHitResult hit) {
+        if (!inReach(p, hit.getLocation())) return;
+        LatticeWorld w = LatticeWorld.of(world(p));
+        float per = p.isCreative() ? 1.0F : progress(p, target(p, w, hit.cell(), hit.getLocation(), hit.getDirection()));
+        if (per >= 1.0F) {
+            breakBlock(p, hit);
+            return;
+        }
+        MINING.put(p, new Mining(hit, world(p).getGameTime(), per));
+    }
+
+    /** Stop mining (left click held to the end): breaks when vanilla's threshold is reached. */
+    public static boolean stopMining(ServerPlayer p, LatticeBlockHitResult hit) {
+        Mining m = MINING.remove(p);
+        crumble(p, hit, -1);
+        if (m == null || !m.hit().cell().equals(hit.cell()) || !inReach(p, hit.getLocation())) return false;
+        long ticks = world(p).getGameTime() - m.start() + 1;
+        if (ticks * m.perTick() < BROKEN) return false;
+        return breakBlock(p, hit);
+    }
+
+    public static void abortMining(ServerPlayer p, LatticeBlockHitResult hit) {
+        MINING.remove(p);
+        crumble(p, hit, -1);
+    }
+
+    /** The crack overlay in the block's lattice (P1 sends it to clients). */
+    public static void crumble(ServerPlayer p, LatticeBlockHitResult hit, int stage) {
+        LatticeWorld.At at = LatticeWorld.of(world(p)).at(hit.cell());
+        if (at != null) at.level().destroyBlockProgress(p.getId(), at.pos(), stage);
+    }
+
+    /** Ticks a held-down mining action's crack stage (called from the server packet's owner each tick). */
+    public static @Nullable Float miningProgress(ServerPlayer p) {
+        Mining m = MINING.get(p);
+        if (m == null) return null;
+        float done = (world(p).getGameTime() - m.start() + 1) * m.perTick();
+        crumble(p, m.hit(), Math.min(9, (int) (done * 10.0F)));
+        return done;
+    }
+}
