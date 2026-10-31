@@ -379,6 +379,17 @@ public final class SelfTestP6 implements SelfTestPart {
         // fuel and menus: a normal furnace and chest take no stamped items
         check(!wf.canPlaceItem(1, at(new ItemStack(Items.COAL), K)) && wf.canPlaceItem(1, new ItemStack(Items.COAL)),
                 "a 1/8 coal can't fuel a normal furnace (normal coal can)");
+        check(!wc.canPlaceItem(1, at(new ItemStack(Items.COAL), K)) && wc.canPlaceItem(1, new ItemStack(Items.COAL)),
+                "a normal chest refuses 1/8 coal to hoppers and transfer APIs (canPlaceItem), takes normal coal");
+        check(!c.canPlaceItem(1, at(new ItemStack(Items.COAL), K)) && c.canPlaceItem(1, new ItemStack(Items.COAL)),
+                "the 1/8 chest itself only takes unstamped stacks (the boundary strips first)");
+        world.setBlockAndUpdate(worldFurnace.east(), Blocks.BREWING_STAND.defaultBlockState());
+        if (world.getBlockEntity(worldFurnace.east()) instanceof Container brew) {
+            check(!brew.canPlaceItem(4, at(new ItemStack(Items.BLAZE_POWDER), K)) && brew.canPlaceItem(4, new ItemStack(Items.BLAZE_POWDER)),
+                    "a normal brewing stand refuses 1/8 blaze powder");
+        } else {
+            check(false, "a brewing stand block entity");
+        }
         Slot ws = new Slot(wc, 1, 0, 0);
         check(!ws.mayPlace(at(new ItemStack(Items.COAL), K)) && ws.mayPlace(new ItemStack(Items.COAL)), "a normal chest's menu slot refuses 1/8 coal");
         menu(c);

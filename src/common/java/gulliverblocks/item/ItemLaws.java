@@ -16,7 +16,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -53,7 +52,7 @@ public final class ItemLaws {
         double r = ratio(user, stack);
         if (r == 1.0D) return true;
         if (!HandlingLaw.canUse(r)) return false;
-        if (stack.is(Items.SHIELD) && !HandlingLaw.shieldHolds(r)) return false;
+        if (stack.has(DataComponents.BLOCKS_ATTACKS) && !HandlingLaw.shieldHolds(r)) return false;
         if (HandlingLaw.bothHands(r) && hand != null) {
             InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
             if (!user.getItemInHand(other).isEmpty()) return false;
