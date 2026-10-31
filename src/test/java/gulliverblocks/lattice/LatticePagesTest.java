@@ -36,6 +36,11 @@ class LatticePagesTest {
         assertEquals(2048 + 1536, p.yOffset(1));
         assertEquals(-1552, p.levelMinY());
         assertEquals(3104, p.levelHeight());
+        // Logical top = the lattice's top (Overworld logical height 384): the whole level, less the
+        // last page's top band, which lies above the lattice.
+        assertEquals(3104, p.logicalHeight(0, 5120));
+        assertEquals(3088, p.logicalHeight(1, 5120));
+        assertEquals(0, p.logicalHeight(1, 2032 - 16), "a page wholly above the logical top");
         checkPages(p);
     }
 
