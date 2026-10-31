@@ -81,6 +81,11 @@ public final class SelfTest {
         int t = server.getTickCount() - startTick;
         ServerLevel world = server.overworld();
         try {
+            LatticeWorld lw = LatticeWorld.of(world);
+            for (SelfTestPart part : SelfTestPart.ALL) {
+                if (PHASE.equals("verify")) part.verify(server, world, lw, t);
+                else part.place(server, world, lw, t);
+            }
             if (PHASE.equals("verify")) verifyPhase(server, world, t);
             else placePhase(server, world, t);
         } catch (Throwable e) {
@@ -97,26 +102,26 @@ public final class SelfTest {
         if (server.isDedicatedServer()) server.halt(false);
     }
 
-    private static void check(boolean ok, String what) {
+    public static void check(boolean ok, String what) {
         if (!ok) failures.add(what);
         GulliverBlocks.LOGGER.info("selftest {} {}", ok ? "ok  " : "FAIL", what);
     }
 
-    private static void noViolations(LatticeWorld w, Box box, String what) {
+    public static void noViolations(LatticeWorld w, Box box, String what) {
         settle(w);
         List<String> v = w.verify(box);
         check(v.isEmpty(), what + (v.isEmpty() ? "" : ": " + v.size() + " violations, first " + v.subList(0, Math.min(4, v.size()))));
     }
 
-    private static void settle(LatticeWorld w) {
+    public static void settle(LatticeWorld w) {
         for (int i = 0; i < 8; i++) w.settle();
     }
 
-    private static void command(MinecraftServer server, String cmd) {
+    public static void command(MinecraftServer server, String cmd) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), cmd);
     }
 
-    private static void forceArea(ServerLevel world, int x0, int z0, int x1, int z1, boolean forced) {
+    public static void forceArea(ServerLevel world, int x0, int z0, int x1, int z1, boolean forced) {
         for (int cx = x0 >> 4; cx <= x1 >> 4; cx++)
             for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) world.setChunkForced(cx, cz, forced);
     }

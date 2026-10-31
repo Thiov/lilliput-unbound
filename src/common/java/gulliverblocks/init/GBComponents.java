@@ -1,0 +1,21 @@
+package gulliverblocks.init;
+
+import com.mojang.serialization.Codec;
+import gulliverblocks.GulliverBlocks;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.Identifier;
+
+import java.util.function.BiConsumer;
+
+public final class GBComponents {
+    /** Lattice of an item stack (DESIGN.md 10.1); absent = 0. */
+    public static DataComponentType<Integer> SCALE;
+
+    private GBComponents() {}
+
+    public static void register(BiConsumer<Identifier, DataComponentType<?>> registrar) {
+        SCALE = DataComponentType.<Integer>builder().persistent(Codec.intRange(-8, 8)).networkSynchronized(ByteBufCodecs.VAR_INT).build();
+        registrar.accept(GulliverBlocks.id("scale"), SCALE);
+    }
+}

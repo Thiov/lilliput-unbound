@@ -1,0 +1,36 @@
+package gulliverblocks.debug;
+
+import gulliverblocks.lattice.LatticeWorld;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+
+import java.util.List;
+
+/**
+ * One phase's share of the server self-test (P3, P5, P6, ...). Each part
+ * gets its own area and is called every tick of both phases; it reports
+ * through {@link SelfTest#check}. Phase "place" ends at tick 480, phase
+ * "verify" at tick 100 (after the restart): finish checks before that.
+ *
+ * Areas (world x, z = 4096 + 2048 * index, y around 104; force-load your own
+ * chunks with {@link SelfTest#forceArea} and release them at the end).
+ */
+public interface SelfTestPart {
+    String name();
+
+    /** World x (and z) of this part's area. */
+    static int origin(int index) {
+        return 4096 + 2048 * index;
+    }
+
+    void place(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick);
+
+    void verify(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick);
+
+    /** Every part, one line per phase. */
+    List<SelfTestPart> ALL = List.of(
+            // P3: new gulliverblocks.debug.SelfTestP3(),
+            // P5: new gulliverblocks.debug.SelfTestP5(),
+            // P6: new gulliverblocks.debug.SelfTestP6()
+    );
+}

@@ -3,12 +3,14 @@ package gulliverblocks.neoforge;
 import gulliverblocks.GulliverBlocks;
 import gulliverblocks.command.GBCommands;
 import gulliverblocks.init.GBBlocks;
+import gulliverblocks.init.GBComponents;
 import gulliverblocks.init.GBTickets;
 import gulliverblocks.platform.Services;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -20,10 +22,12 @@ public final class GulliverBlocksNeoForge {
         GulliverBlocks.init();
         modBus.addListener(GulliverBlocksNeoForge::onRegister);
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> GBCommands.register(e.getDispatcher(), e.getBuildContext()));
+        if (FMLEnvironment.getDist().isClient()) gulliverblocks.client.GulliverBlocksClient.init();
     }
 
     private static void onRegister(RegisterEvent event) {
         event.register(Registries.BLOCK, helper -> GBBlocks.register(helper::register));
         event.register(Registries.TICKET_TYPE, helper -> GBTickets.register(helper::register));
+        event.register(Registries.DATA_COMPONENT_TYPE, helper -> GBComponents.register(helper::register));
     }
 }

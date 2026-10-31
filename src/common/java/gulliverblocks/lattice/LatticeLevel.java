@@ -242,6 +242,19 @@ public final class LatticeLevel extends ServerLevel {
         return Math.max(sky, getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos));
     }
 
+    // ------------------------------------------------------------------ climate (DESIGN.md 13)
+
+    /** The biome is the real world's at the mapped spot. */
+    @Override
+    public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> getBiome(BlockPos pos) {
+        return parent.getBiome(Climate.toWorld(this, pos));
+    }
+
+    @Override
+    public void tickPrecipitation(BlockPos pos) {
+        Climate.run(this, () -> super.tickPrecipitation(pos));
+    }
+
     // ------------------------------------------------------------------ sounds (DESIGN.md 6.7)
 
     /** Sounds play in the world at the mapped position: volume x 2^k, pitch x 2^(-k/2). */
@@ -274,26 +287,27 @@ public final class LatticeLevel extends ServerLevel {
 
     // ------------------------------------------------------------------ entities
 
-    // Lattice levels hold no entities (DESIGN.md 8.1). Until entity export
-    // (P5) exists, anything spawned here is dropped.
+    // Lattice levels hold no entities (DESIGN.md 8.1): everything added here
+    // goes through the exporter.
 
     @Override
     public boolean addFreshEntity(Entity entity) {
-        return false;
+        return EntityExport.get().export(this, entity);
     }
 
     @Override
     public boolean addWithUUID(Entity entity) {
-        return false;
+        return EntityExport.get().export(this, entity);
     }
 
     @Override
     public void addDuringTeleport(Entity entity) {
+        EntityExport.get().export(this, entity);
     }
 
     @Override
     public boolean tryAddFreshEntityWithPassengers(Entity entity) {
-        return false;
+        return EntityExport.get().export(this, entity);
     }
 
     // ------------------------------------------------------------------ saving

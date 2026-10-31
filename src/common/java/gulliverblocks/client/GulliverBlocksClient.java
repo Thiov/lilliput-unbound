@@ -1,0 +1,13 @@
+package gulliverblocks.client;
+
+/**
+ * Common client setup, called by each loader's client entrypoint. Client
+ * parts (P1 lattice rendering and networking, P6 item rendering) add their
+ * own init call here, one line each.
+ */
+public final class GulliverBlocksClient {
+    private GulliverBlocksClient() {}
+
+    public static void init() {
+    }
+}

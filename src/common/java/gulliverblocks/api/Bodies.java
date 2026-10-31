@@ -1,0 +1,60 @@
+package gulliverblocks.api;
+
+import gulliverblocks.GBConfig;
+import gulliverblocks.platform.Services;
+import net.minecraft.world.entity.Entity;
+
+import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Body sizes as Gulliver Blocks sees them (DESIGN.md 7.2, 16): Gulliver's
+ * continuous size when Gulliver is installed, else 1. Self-tests can give a
+ * body a size without Gulliver ({@link #setTestSize}); P3's frame and P6's
+ * item laws read sizes only through here.
+ */
+public final class Bodies {
+    private static final Map<Entity, Double> TEST = new WeakHashMap<>();
+    private static Method gulliverSize;
+    private static boolean looked;
+
+    private Bodies() {}
+
+    public static double size(Entity e) {
+        Double t = TEST.get(e);
+        if (t != null) return t;
+        Method m = gulliver();
+        if (m != null && m.getDeclaringClass().isInstance(e)) {
+            try {
+                return ((Number) m.invoke(e)).doubleValue();
+            } catch (ReflectiveOperationException ignored) {
+            }
+        }
+        return 1.0D;
+    }
+
+    /** The lattice whose frame a body of this size moves in: round(log2 size), clamped to the enabled lattices. */
+    public static int latticeFor(double size) {
+        int k = (int) Math.round(Math.log(size) / Math.log(2.0D));
+        return Math.max(GBConfig.INSTANCE.minLattice, Math.min(GBConfig.INSTANCE.maxLattice, k));
+    }
+
+    /** Self-test hook: a size for this body, independent of Gulliver (null clears it). */
+    public static void setTestSize(Entity e, Double size) {
+        if (size == null) TEST.remove(e);
+        else TEST.put(e, size);
+    }
+
+    private static Method gulliver() {
+        if (looked) return gulliverSize;
+        looked = true;
+        if (!Services.platform().isModLoaded("gulliver")) return null;
+        try {
+            gulliverSize = Class.forName("gulliver.api.IResizeableEntity").getMethod("getSizeMultiplier");
+        } catch (ReflectiveOperationException e) {
+            gulliverSize = null;
+        }
+        return gulliverSize;
+    }
+}

@@ -4,9 +4,11 @@
 # on a fresh world, then phase "verify" after the restart - and waits for
 # the PASS/FAIL line of each.
 #   scripts/selftest.sh <mc-version> <loader> [both|place|verify]
-# Never run two of these (or a build) at once: it stops the JVMs it started.
+# Runs of different checkouts (worktrees) may overlap; two runs in the same
+# checkout may not.
 set -u
 cd "$(dirname "$0")/.."
+ROOT="$(pwd -P)"
 MC="$1"; LOADER="$2"; WHAT="${3:-both}"
 DIR="versions/$MC/$LOADER"
 RUN="$DIR/run"
@@ -36,9 +38,14 @@ run_phase() { # phase timeout-seconds
     # A passing phase halts its server, which saves the world; wait for that before stopping anything.
     local settle=0
     while kill -0 $pid 2>/dev/null && [ $settle -lt 60 ]; do sleep 2; settle=$((settle + 2)); done
+    # Stop the JVMs this run started for this checkout only (its own game server),
+    # never a Gradle daemon and never another worktree's run: self-tests of
+    # different worktrees may run in parallel.
     for p in $(pgrep -f java); do
         case "$before" in *" $p "*) continue ;; esac
-        ps -o command= -p "$p" | grep -q "GradleDaemon" && continue
+        cmd=$(ps -o command= -p "$p")
+        echo "$cmd" | grep -q "GradleDaemon" && continue
+        echo "$cmd" | grep -qF "$ROOT/versions/" || continue
         kill "$p" >/dev/null 2>&1
     done
     kill $pid >/dev/null 2>&1; wait $pid 2>/dev/null

@@ -13,7 +13,8 @@
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
-    "main": ["gulliverblocks.fabric.GulliverBlocksFabric"]
+    "main": ["gulliverblocks.fabric.GulliverBlocksFabric"],
+    "client": ["gulliverblocks.fabric.GulliverBlocksFabricClient"]
   },
   "mixins": [
     "gulliver_blocks.mixins.json"
