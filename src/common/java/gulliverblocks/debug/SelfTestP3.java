@@ -42,7 +42,7 @@ public final class SelfTestP3 implements SelfTestPart {
     private static final int[] LATTICES = {-1, -2, -3, 1, 2};
     /** "ice": region B has no lattice content; the body walks on world ice seen from its frame as covers (fine) or split cells (coarse). */
     private static final String[] SCENARIOS = {"walk", "fall", "step", "swim", "bubble", "ice", "jump", "ladder", "cobweb", "slime",
-            "soul sand", "honey", "powder snow"};
+            "soul sand", "honey", "powder snow", "dive", "magma"};
     /** Built at tick 1 (after the main test's tick-0 checks of an empty 1/8 tile), compared from START + 1 on. */
     private static final int BUILD = 1, START = 41, TICKS = 60, WALK = 30;
 
@@ -103,6 +103,17 @@ public final class SelfTestP3 implements SelfTestPart {
             case 9 -> floor(c, 4, Blocks.SLIME_BLOCK.defaultBlockState());
             case 10 -> floor(c, 12, Blocks.SOUL_SAND.defaultBlockState());
             case 11 -> floor(c, 12, Blocks.HONEY_BLOCK.defaultBlockState());
+            case 13 -> {
+                // a 4-deep basin: the body sinks and its air runs out (drowning timer)
+                for (int x = 0; x < 4; x++) for (int z = 0; z < 4; z++) {
+                    c.add(new Cell(x, -1, z, stone));
+                    for (int y = 0; y < 5; y++) {
+                        boolean wall = x == 0 || x == 3 || z == 0 || z == 3;
+                        c.add(new Cell(x, y, z, wall ? stone : Blocks.WATER.defaultBlockState()));
+                    }
+                }
+            }
+            case 14 -> floor(c, 12, Blocks.MAGMA_BLOCK.defaultBlockState());
             case 12 -> {
                 floor(c, 12, stone);
                 for (int x = 3; x < 7; x++) for (int z = 0; z < 4; z++) c.add(new Cell(x, 0, z, Blocks.POWDER_SNOW.defaultBlockState()));
@@ -131,6 +142,7 @@ public final class SelfTestP3 implements SelfTestPart {
             case 1 -> new Vec3(2.5D, 3.0D, 1.5D);
             case 9 -> new Vec3(1.5D, 3.0D, 1.5D);
             case 3 -> new Vec3(1.5D, 0.0D, 1.5D);
+            case 13 -> new Vec3(1.5D, 2.0D, 1.5D);
             case 4 -> new Vec3(1.5D, 0.0D, 1.5D);
             default -> new Vec3(0.5D, 0.0D, 1.5D);
         };
@@ -144,6 +156,8 @@ public final class SelfTestP3 implements SelfTestPart {
         String mismatch;
         double maxX = -1e9, maxY = -1e9, endY, slide;
         boolean wet, landed, bounced, powder, framed = true;
+        int air = Integer.MAX_VALUE;
+        float hurt;
 
         Pair(int k, int s, int ax, int ay, int az) {
             this.k = k;
@@ -263,6 +277,11 @@ public final class SelfTestP3 implements SelfTestPart {
             p.b = pig(world, bw, Math.scalb(1.0D, p.k));
             // the falling 2x and 1/2 bodies take real damage: the fall is measured in the frame, charged in the world (D47)
             if (p.s == 1 && Math.abs(p.k) == 1) p.b.setPermanentlyInvulnerable(false);
+            // on magma both bodies take the block's damage: in the frame it is deferred, and lands in the same tick
+            if (p.s == 14) {
+                p.a.setPermanentlyInvulnerable(false);
+                p.b.setPermanentlyInvulnerable(false);
+            }
             int s = p.s;
             for (Pig pig : new Pig[]{p.a, p.b}) TestDrive.set(pig, e -> drive(e, s));
         }
@@ -289,7 +308,7 @@ public final class SelfTestP3 implements SelfTestPart {
 
     /** The recorded inputs: walking scenarios walk east for WALK ticks, then stand; swimming ones also hold jump. */
     private static void drive(net.minecraft.world.entity.LivingEntity e, int s) {
-        boolean walk = s != 1 && s != 4 && s != 9 && e.tickCount < WALK;
+        boolean walk = s != 1 && s != 4 && s != 9 && s != 13 && e.tickCount < WALK;
         if (e instanceof Mob m) m.setSpeed(walk ? 0.1F : 0.0F);
         e.zza = walk ? 1.0F : 0.0F;
         e.xxa = 0.0F;
@@ -325,6 +344,8 @@ public final class SelfTestP3 implements SelfTestPart {
             else if (p.a.verticalCollision != p.b.verticalCollision) m = "verticalCollision";
             else if (p.a.isInWater() != p.b.isInWater()) m = "isInWater " + p.a.isInWater() + " vs " + p.b.isInWater();
             else if (p.a.isUnderWater() != p.b.isUnderWater()) m = "eyes in water";
+            else if (p.a.getAirSupply() != p.b.getAirSupply()) m = "air " + p.a.getAirSupply() + " vs " + p.b.getAirSupply();
+            else if (p.s == 14 && p.a.getHealth() != p.b.getHealth()) m = "health " + p.a.getHealth() + " vs " + p.b.getHealth();
             else if (Double.compare(p.a.fallDistance, Math.scalb(p.b.fallDistance, -p.k)) != 0)
                 m = "fallDistance " + p.a.fallDistance + " vs " + Math.scalb(p.b.fallDistance, -p.k);
             if (m != null) {
@@ -338,6 +359,8 @@ public final class SelfTestP3 implements SelfTestPart {
             p.wet |= p.a.isInWater();
             p.bounced |= p.a.tickCount > 5 && va.y > 0.1D;
             p.powder |= p.a.isInPowderSnow;
+            p.air = Math.min(p.air, p.a.getAirSupply());
+            p.hurt = p.a.getMaxHealth() - p.a.getHealth();
             p.landed = p.a.onGround();
             if (p.a.tickCount == WALK + 8) p.slide = va.x;
         }
@@ -367,7 +390,9 @@ public final class SelfTestP3 implements SelfTestPart {
                 case 9 -> p.bounced ? null : "didn't bounce on the slime";
                 case 10, 11 -> p.maxX < 0.7D * walked(p.k) && (p.s == 10 || p.maxY < 0.5D) ? null
                         : "the surface didn't slow it (" + p.maxX + " vs " + walked(p.k) + ", jump " + p.maxY + ")";
-                default -> p.powder ? null : "never in powder snow";
+                case 12 -> p.powder ? null : "never in powder snow";
+                case 13 -> p.air < p.a.getMaxAirSupply() - 40 ? null : "its air didn't run down (" + p.air + ")";
+                default -> p.hurt > 0.0F ? null : "the magma didn't burn it";
             };
             SelfTest.check(what == null, "P3 " + p.name() + ": the scenario happened" + (what == null ? "" : " - " + what));
         }
