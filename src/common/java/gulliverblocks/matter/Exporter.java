@@ -103,7 +103,7 @@ public final class Exporter implements EntityExport {
             out.restoreFrom(e);
         } else {
             out = e;
-            ((EntityAccessor) out).gb$setLevel(world);
+            ((EntityAccessor) out).gb$exportSetLevel(world);
         }
         out.snapTo(at.x, at.y, at.z, e.getYRot(), e.getXRot());
         out.setDeltaMovement(v);

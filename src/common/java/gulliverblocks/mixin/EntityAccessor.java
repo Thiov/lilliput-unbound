@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(Entity.class)
 public interface EntityAccessor {
     @Invoker("setLevel")
-    void gb$setLevel(Level level);
+    void gb$exportSetLevel(Level level);
 }
