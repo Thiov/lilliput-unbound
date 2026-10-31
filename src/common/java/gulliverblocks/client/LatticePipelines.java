@@ -4,8 +4,10 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import gulliverblocks.GulliverBlocks;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.oit.OitPipelineSet;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -24,7 +26,27 @@ import java.util.Map;
 public final class LatticePipelines {
     private static final Map<ChunkSectionLayer, RenderPipeline> PIPELINES = new EnumMap<>(ChunkSectionLayer.class);
 
+    private static OitPipelineSet oit;
+
     private LatticePipelines() {}
+
+    /**
+     * The translucent lattice pipelines for "improved transparency" (OIT):
+     * vanilla's OIT terrain set with the lattice vertex shader.
+     */
+    public static OitPipelineSet oit() {
+        if (oit == null) {
+            oit = OitPipelineSet.builder("gulliver_blocks_lattice_terrain", RenderPipeline.builder(RenderPipelines.GENERIC_BLOCKS_SNIPPET)
+                            .withVertexShader(GulliverBlocks.id("core/lattice_terrain"))
+                            .withFragmentShader("core/terrain")
+                            .withBindGroupLayout(BindGroupLayouts.CHUNK_SECTION)
+                            .withBindGroupLayout(BindGroupLayouts.TERRAIN_INFO)
+                            .withShaderDefine("ALPHA_CUTOUT", 0.1F))
+                    .withAccumulateModifier(accumulate -> accumulate.withBindGroupLayout(BindGroupLayouts.SAMPLER2))
+                    .build();
+        }
+        return oit;
+    }
 
     public static RenderPipeline of(ChunkSectionLayer layer) {
         return PIPELINES.computeIfAbsent(layer, LatticePipelines::build);

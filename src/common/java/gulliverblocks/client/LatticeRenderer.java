@@ -8,6 +8,8 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import gulliverblocks.GulliverBlocks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -26,6 +28,8 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.oit.OitRenderPassProvider;
+import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
@@ -299,7 +303,30 @@ public final class LatticeRenderer {
         }
     }
 
+    /**
+     * The translucent lattice layer in one stage of "improved transparency"
+     * (OIT), in its own pass of that stage right after the world's
+     * translucent terrain (MixinLevelRendererLattice).
+     */
+    public static void drawOit(GpuSampler sampler, OitStage stage, OitRenderPassProvider.Parameters params, GpuTextureView atlas,
+                               GpuTextureView lightmap) {
+        if (MESHES.isEmpty() || drawingOff) return;
+        try (RenderPass pass = OitRenderPassProvider.createRenderPass(stage, () -> "Gulliver Blocks lattice terrain", params)) {
+            pass.setUniform("Sampler0", atlas, sampler);
+            pass.setUniform("Sampler2", lightmap, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            drawLayers(ChunkSectionLayerGroup.TRANSLUCENT, pass, layer -> LatticePipelines.oit().getPipeline(stage));
+        } catch (RuntimeException ex) {
+            drawingOff = true;
+            GulliverBlocks.LOGGER.error("Lattice drawing (improved transparency) failed and is off for this session", ex);
+        }
+    }
+
     private static void drawLayers(ChunkSectionLayerGroup group, RenderPass pass) {
+        drawLayers(group, pass, LatticePipelines::of);
+    }
+
+    private static void drawLayers(ChunkSectionLayerGroup group, RenderPass pass,
+                                   java.util.function.Function<ChunkSectionLayer, com.mojang.renderpearl.api.pipeline.RenderPipeline> pipelines) {
         Minecraft mc = Minecraft.getInstance();
         CameraRenderState frame = frameCamera;
         Vec3 cam = frame != null ? frame.pos : mc.gameRenderer.mainCamera().position();
@@ -324,7 +351,7 @@ public final class LatticeRenderer {
                     LayerMesh lm = me.getValue().layers.get(layer);
                     if (lm == null) continue;
                     if (!pipelineSet) {
-                        var pipeline = RenderSystem.getCompiledPipelineNullable(LatticePipelines.of(layer));
+                        var pipeline = RenderSystem.getCompiledPipelineNullable(pipelines.apply(layer));
                         if (pipeline == null) throw new IllegalStateException("lattice pipeline for " + layer.label() + " didn't compile");
                         pass.setPipeline(pipeline);
                         pipelineSet = true;
