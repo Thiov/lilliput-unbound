@@ -1,0 +1,27 @@
+package gulliverblocks.fabric;
+
+import gulliverblocks.network.GBNetwork;
+import gulliverblocks.network.GBPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+
+/** Registers Gulliver Blocks' packet table with Fabric's networking API (Gulliver's pattern). */
+public final class FabricNetworking {
+    private FabricNetworking() {}
+
+    public static void registerCommon() {
+        for (GBNetwork.Spec<?> spec : GBNetwork.CLIENTBOUND) registerClientbound(spec);
+    }
+
+    public static void registerClient() {
+        for (GBNetwork.Spec<?> spec : GBNetwork.CLIENTBOUND) registerClientReceiver(spec);
+    }
+
+    private static <T extends GBPayload> void registerClientbound(GBNetwork.Spec<T> spec) {
+        PayloadTypeRegistry.clientboundPlay().register(spec.payloadType(), spec.codec());
+    }
+
+    private static <T extends GBPayload> void registerClientReceiver(GBNetwork.Spec<T> spec) {
+        ClientPlayNetworking.registerGlobalReceiver(spec.payloadType(), (payload, ctx) -> GBNetwork.handleClientbound(payload));
+    }
+}

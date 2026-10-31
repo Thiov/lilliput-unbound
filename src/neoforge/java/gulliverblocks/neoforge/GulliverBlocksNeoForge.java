@@ -22,6 +22,7 @@ public final class GulliverBlocksNeoForge {
         Services.set(new NeoForgePlatform());
         GulliverBlocks.init();
         modBus.addListener(GulliverBlocksNeoForge::onRegister);
+        modBus.addListener(NeoForgeNetworking::register);
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> GBCommands.register(e.getDispatcher(), e.getBuildContext()));
         if (FMLEnvironment.getDist().isClient()) gulliverblocks.client.GulliverBlocksClient.init();
     }

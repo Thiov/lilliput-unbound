@@ -1,7 +1,9 @@
 package gulliverblocks.platform;
 
+import gulliverblocks.network.GBPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.nio.file.Path;
 
@@ -16,4 +18,7 @@ public interface Platform {
 
     /** Fires the loader's level-load event for a level created at runtime (a lattice level). */
     void fireLevelLoad(MinecraftServer server, ServerLevel level);
+
+    /** Sends a packet to one player; does nothing when the player's client lacks Gulliver Blocks' channel. */
+    void sendToPlayer(ServerPlayer player, GBPayload payload);
 }
