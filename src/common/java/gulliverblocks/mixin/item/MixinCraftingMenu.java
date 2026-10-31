@@ -1,0 +1,37 @@
+package gulliverblocks.mixin.item;
+
+import gulliverblocks.item.ScaledRecipes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import org.jspecify.annotations.Nullable;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** The crafting result (2x2 grid and crafting table) is stamped with the ingredients' scale (DESIGN.md 11.1). */
+@Mixin(CraftingMenu.class)
+public abstract class MixinCraftingMenu {
+    @Unique
+    private static int gb$scale;
+
+    @Inject(method = "slotChangedCraftingGrid", at = @At("HEAD"))
+    private static void gb$gridScale(AbstractContainerMenu menu, ServerLevel level, Player player, CraftingContainer container,
+                                     ResultContainer result, @Nullable RecipeHolder<CraftingRecipe> hint, CallbackInfo ci) {
+        gb$scale = ScaledRecipes.scaleOf(container.asCraftInput());
+    }
+
+    @ModifyArg(method = "slotChangedCraftingGrid", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/ResultContainer;setItem(ILnet/minecraft/world/item/ItemStack;)V"), index = 1)
+    private static ItemStack gb$stampResult(ItemStack result) {
+        return ScaledRecipes.stamp(gb$scale, result);
+    }
+}

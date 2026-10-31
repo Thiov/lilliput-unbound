@@ -4,6 +4,7 @@ import gulliverblocks.GulliverBlocks;
 import gulliverblocks.command.GBCommands;
 import gulliverblocks.init.GBBlocks;
 import gulliverblocks.init.GBComponents;
+import gulliverblocks.init.GBItems;
 import gulliverblocks.init.GBTickets;
 import gulliverblocks.platform.Services;
 import net.minecraft.core.registries.Registries;
@@ -27,6 +28,8 @@ public final class GulliverBlocksNeoForge {
 
     private static void onRegister(RegisterEvent event) {
         event.register(Registries.BLOCK, helper -> GBBlocks.register(helper::register));
+        event.register(Registries.ITEM, helper -> GBItems.register(helper::register));
+        event.register(Registries.CREATIVE_MODE_TAB, helper -> GBItems.registerTab(helper::register));
         event.register(Registries.TICKET_TYPE, helper -> GBTickets.register(helper::register));
         event.register(Registries.DATA_COMPONENT_TYPE, helper -> GBComponents.register(helper::register));
     }

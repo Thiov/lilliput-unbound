@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,powered=true,shrink=true": {
+      "model": "gulliver_blocks:block/press_shrink"
+    },
+    "facing=north,powered=false,shrink=true": {
+      "model": "gulliver_blocks:block/press_shrink"
+    },
+    "facing=north,powered=true,shrink=false": {
+      "model": "gulliver_blocks:block/press_grow"
+    },
+    "facing=north,powered=false,shrink=false": {
+      "model": "gulliver_blocks:block/press_grow"
+    },
+    "facing=east,powered=true,shrink=true": {
+      "model": "gulliver_blocks:block/press_shrink",
+      "y": 90
+    },
+    "facing=east,powered=false,shrink=true": {
+      "model": "gulliver_blocks:block/press_shrink",
+      "y": 90
+    },
+    "facing=east,powered=true,shrink=false": {
+      "model": "gulliver_blocks:block/press_grow",
+      "y": 90
+    },
+    "facing=east,powered=false,shrink=false": {
+      "model": "gulliver_blocks:block/press_grow",
+      "y": 90
+    },
+    "facing=south,powered=true,shrink=true": {
+      "model": "gulliver_blocks:block/press_shrink",
+      "y": 180
+    },
+    "facing=south,powered=false,shrink=true": {
+      "model": "gulliver_blocks:block/press_shrink",
+      "y": 180
+    },
+    "facing=south,powered=true,shrink=false": {
+      "model": "gulliver_blocks:block/press_grow",
+      "y": 180
+    },
+    "facing=south,powered=false,shrink=false": {
+      "model": "gulliver_blocks:block/press_grow",
+      "y": 180
+    },
+    "facing=west,powered=true,shrink=true": {
+      "model": "gulliver_blocks:block/press_shrink",
+      "y": 270
+    },
+    "facing=west,powered=false,shrink=true": {
+      "model": "gulliver_blocks:block/press_shrink",
+      "y": 270
+    },
+    "facing=west,powered=true,shrink=false": {
+      "model": "gulliver_blocks:block/press_grow",
+      "y": 270
+    },
+    "facing=west,powered=false,shrink=false": {
+      "model": "gulliver_blocks:block/press_grow",
+      "y": 270
+    }
+  }
+}

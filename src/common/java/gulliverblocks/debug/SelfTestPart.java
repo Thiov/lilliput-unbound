@@ -31,6 +31,6 @@ public interface SelfTestPart {
     List<SelfTestPart> ALL = List.of(
             // P3: new gulliverblocks.debug.SelfTestP3(),
             // P5: new gulliverblocks.debug.SelfTestP5(),
-            // P6: new gulliverblocks.debug.SelfTestP6()
+            new gulliverblocks.debug.SelfTestP6() // P6
     );
 }
