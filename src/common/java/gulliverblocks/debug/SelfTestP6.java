@@ -38,6 +38,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
@@ -247,6 +248,17 @@ public final class SelfTestP6 implements SelfTestPart {
         ItemStack whole = new ItemStack(Items.APPLE, 2);
         whole.finishUsingItem(world, p);
         check(whole.getCount() == 1 && p.getFoodData().getFoodLevel() == 4 && !whole.has(GBComponents.PORTION), "a normal apple is vanilla");
+
+        // containers of things (10.4): remainders and fillings keep the container's scale
+        Bodies.setTestSize(p, 0.125D);
+        ItemStack bowl = at(new ItemStack(Items.MUSHROOM_STEW), K).finishUsingItem(world, p);
+        check(bowl.is(Items.BOWL) && ItemScale.of(bowl) == K, "a 1/8 body eating 1/8 stew is left with a 1/8 bowl (" + bowl + ")");
+        Bodies.setTestSize(p, null);
+        ItemStack filled = ItemUtils.createFilledResult(at(new ItemStack(Items.BUCKET), K), p, new ItemStack(Items.WATER_BUCKET));
+        check(filled.is(Items.WATER_BUCKET) && ItemScale.of(filled) == K, "filling a 1/8 bucket gives a 1/8 water bucket (" + filled + ")");
+        ItemStack normalFill = ItemUtils.createFilledResult(new ItemStack(Items.GLASS_BOTTLE), p, new ItemStack(Items.HONEY_BOTTLE));
+        check(normalFill.is(Items.HONEY_BOTTLE) && ItemScale.of(normalFill) == 0, "filling a normal bottle is vanilla");
+        p.getInventory().clearContent();
 
         // potions on a normal mob (a connectionless player can't receive effects)
         Zombie drinker = new Zombie(world);
