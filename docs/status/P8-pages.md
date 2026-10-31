@@ -29,58 +29,67 @@ tests in `src/test/java/gulliverblocks/lattice/LatticePagesTest`.
    of page n (min y and height including the bands, the page's offset as
    `yOffset`, so `toLevelY`/`toAbsY` and saving with the level work as for D16).
    `LatticeGeometry.compute` is unchanged and still returns null for a lattice
-   that needs pages, so with the default config (−3..+3) and even with −4/−5
-   configured, the running mod behaves exactly as before (−4/−5 get no level).
+   that needs pages; the runtime asks `LatticeWorld.pages(k)` for those (D105).
+
+3. **Runtime wiring, server side (plan steps 1, 2, 4, 5, 6, 9 partly).**
+   - `LatticeIndex` has a `page` (−1 = unpaged), saved as `page` only when
+     paged. `LatticeLevels.key(parent, k, tx, tz, page)` builds the id from
+     `LatticePages.levelPath` (`/p<n>` only for pages); the saved-lattice scan
+     walks one level deeper (7) so `.../<k>/<tx>_<tz>/p<n>/lattice.dat` is
+     found; the level map sorts by page after the tile.
+   - `LatticeLevel` has `page()` and `pages()`; `isBand(x, y, z)`,
+     `isBandSection(sy)`, `nearEdge(x, y, z)` and `reaches(absX, absY, absZ)`
+     add the page tests (identical to the (x, z) forms for unpaged levels).
+     Every caller now passes y: `setBlock` (band writes forwarded),
+     `rawSetBlock` (mirroring), the view's air read, the band block-entity
+     read, `MixinBlockStateBands` (tick, random tick, neighbour and shape
+     updates), `FluidMatter`, the split repair in `LatticeWorld`.
+   - `LatticeWorld`: `pages(k)` (non-null only for k whose geometry is null and
+     that pages), per-tile page arrays (`pageTiles`), `tile(k, tx, tz, page)`,
+     `tileAt(k, absX, absY, absZ)`, `levelOrCreate(k, absX, absY, absZ)` (page
+     = `pageOf(absY)`, geometry `forPage`), `adopt` by page, `tiles(k)` and
+     `latticeLevels()` include pages. For an unpaged lattice the new overloads
+     delegate to the old ones. `mirrorToNeighbours` and `initBands` go over
+     the 26 neighbours (dy only for pages) with the 3-axis `reaches`;
+     `copyChunk` skips page band sections of the source and copies only cells
+     the target reaches; `verifyBands` also checks page band sections.
+     All internal cell lookups (`at`, the sync write, light, band forward)
+     route by y.
+   - `LevelCellStore`: get, set, `inRange` (pages: `holds`) and
+     `forEachStored` (each page's own rows only) route by y.
+   - `TicketMirror` needed no change: it walks `latticeLevels()`, which now
+     holds every page, and tickets by x/z only, so all pages of a tile column
+     get the column's tickets.
+   - Self-test: `scripts/selftest.sh` writes the run's
+     `config/gulliver_blocks.json` on every run: defaults (−3..+3) unless
+     `GB_SELFTEST_MIN_LATTICE` is set (`GB_SELFTEST_MIN_LATTICE=-5
+     scripts/selftest.sh 26.3 fabric`). `debug/SelfTestPages` (index 6) does
+     nothing unless −5 is enabled; with it: the Overworld 1/32 lattice has 4
+     pages with the seam at y 4096 between pages 1 and 2, 1/32 stone at
+     y 3000, 4094, 4095, 4096, 4097, 5000 is placed, reads back from the page
+     owning its y (id ends `/p1` or `/p2`), each page's band holds the other's
+     border cell, `verifyBands` is empty; after the restart the cells, pages
+     and bands are checked again.
 
 ## Not done (left for the next step)
 
-The runtime wiring of pages; this session's time box ended after the geometry.
-In order, with the call sites found:
-
-1. `LatticeIndex`: a `page` field (−1 = unpaged), saved as `page` only when
-   paged; `LatticeLevels.key(parent, k, tx, tz, page)` appends
-   `LatticePages.idSuffix(n)` only for paged lattices; the load scan accepts
-   `.../<k>/<tx>_<tz>/p<n>`.
-2. `LatticeLevel`: `page` and `pages` fields; `isBand(x, y, z)` = tile band or
-   `pages.isBandY(y)`; `nearEdge(x, y, z)` and `reaches(absX, absY, absZ)` add
-   the vertical tests from `LatticePages`. Callers that pass (x, z) today:
-   `setBlock` (forward band writes), the view at the band block-entity read
-   and the air read, `MixinBlockStateBands` (tick, random tick, neighbour and
-   shape updates), all must pass y.
-3. Ticking (D34 rule "band chunks never tick"): page bands are whole sections
-   inside chunks that do tick, so the chunk-level gates don't cover them:
-   `MixinServerLevelBands` (cancels `tickChunk` for band chunks) and
-   `LatticeLevel.shouldTickBlocksAt(long chunkPos)` (gates scheduled block and
-   fluid ticks per chunk) stay for tile bands; page bands need position-level
-   gates: skip band sections in `tickChunk`'s random-tick section loop (or rely
-   on the `randomTick` cancel of `MixinBlockStateBands`), drop scheduled ticks
-   whose position is a band row (the `tick` cancel there does that for blocks;
-   check fluids), and make sure no block-entity ticker runs in band rows (a
-   band cell's block entity is the owner's, `getBlockEntity`).
-4. `LatticeWorld`: tiles keyed by (tx, tz, page) (a per-page map per lattice);
-   `tile(k, tx, tz, page)`, `tileAt(k, absX, absY, absZ)`,
-   `levelOrCreate(k, absX, absY, absZ)` (page = `pages.pageOf(absY)`, geometry
-   `forPage`); `mirrorToNeighbours` and `initBands` over the 26 neighbours
-   (dx, dy, dz in −1..1, tile × page corners included) using the 3-axis
-   `reaches`; `initBands` copies band sections for vertical neighbours;
-   `verifyBands` checks band sections too. `geometries[k]` stays null for paged
-   lattices; a `LatticePages[]` holds theirs.
-5. `LevelCellStore` routes by y too (its `tileAt`/`levelOrCreate`/`geometry`
-   uses: get, set, box mapping, the y offset of `levelPos`).
-6. `TicketMirror`: every existing page of a tile column gets that column's
-   tickets (pages are separate levels over the same world chunks).
-7. Client (P1): `LatticeChunkTracker` payload key and `ClientLatticeLevel`
-   carry the page; the renderer uses the page's offset. Coordinate with P1.
-8. Callers outside the lattice package: `debug/SelfTest` (14), `SelfTestP1`
-   (4), `command/GBCommands` (1).
-9. Self-test: `scripts/selftest.sh` writes
-   `versions/26.3/<loader>/run/config/gulliver_blocks.json` (`GBConfig` reads
-   `<configDir>/gulliver_blocks.json` once at start) with `minLattice: -5`,
-   other values default; `debug/SelfTestPages` (index 6,
-   `SelfTestPart.origin(6)`) runs only when −5 is enabled: a 1/32 block placed
-   and back after the restart, a 1/32 redstone line and water crossing a page
-   seam behave as within a page, `verifyBands` empty. Core checks that assume
-   −3 is the finest lattice become conditional on `w.minLattice()`.
+1. Ticking in page bands (plan step 3): scheduled block ticks and random ticks
+   in band rows are cancelled by `MixinBlockStateBands` (now by y); not done:
+   scheduled fluid ticks in band rows (check `FluidMatter` / `FluidState.tick`
+   paths), block-entity tickers in band rows (a band cell's block entity is
+   the owner's, but a ticker could still be created for a band copy), and
+   `tickChunk`'s random-tick section loop skipping band sections (only an
+   optimisation once the cancel holds).
+2. Client (plan step 7, P1): `LatticeChunkTracker` payload key and
+   `ClientLatticeLevel` carry the page; the renderer uses the page's offset.
+   With −4/−5 enabled today, pages of one tile would share a client key.
+3. Callers outside the lattice package (plan step 8): `frame/ScaleFrame`
+   still calls `levelOrCreate(k, x, z)` (null for paged k, so bodies are not
+   framed at 1/16 and 1/32); `debug/SelfTest`, `SelfTestP1`,
+   `command/GBCommands` use the (x, z) forms, fine for −3..+3.
+4. Self-test scope: the plan's 1/32 redstone line and water across a page
+   seam; core checks that assume −3 is the finest lattice made conditional on
+   `w.minLattice()` (a full −5 run executes every part; see "How verified").
 
 ## Decisions
 
@@ -91,10 +100,15 @@ In order, with the call sites found:
 | D102 | Exactly the lattices that don't fit one level are paged, in any dimension; their levels are `.../<k>/<tx>_<tz>/p<n>`; all others keep their ids and layout | Nether and End at −4 are 4096 tall (> 4064), so they page too (2 × 2048; −5: 3 × 2752); ids of existing tiles stay valid |
 | D103 | A page's logical height is the part of its level below the parent's logical top, clamped to [0, height] | the same rule as the unpaged layout (the parent's logical height in lattice units), per page |
 | D104 | `LatticeGeometry.compute` keeps returning null for paged lattices until the runtime wiring lands | enabling −4/−5 before the wiring would create levels taller than a level can be; with null they stay unavailable exactly as today |
+| D105 | `compute` stays null for paged lattices for good; `LatticeWorld` keeps a `LatticePages` per paged k beside `geometries[k]`, and each page level gets its own geometry from `forPage` | every caller that asks `geometry(k)` today means "the one level of k"; null keeps them away from paged lattices instead of handing them page 0's layout |
+| D106 | Page levels live in a separate per-tile array (`pageTiles`), not in the unpaged tile map; the (x, z) lookups (`tile`, `tileAt`, `levelOrCreate`) answer null for paged k and the new (…, page) and (x, y, z) overloads delegate to them for unpaged k | the default lattices (−3..+3) run exactly the old code path, and a caller that hasn't been made y-aware can't pick a wrong page silently |
+| D107 | Band logic is one rule over three axes: `isBand`, `nearEdge` and `reaches` take y, `mirrorToNeighbours` and `initBands` visit the 26 neighbours (dy only on paged levels), `copyChunk` copies only the source's own sections and only the cells the target reaches | a tile corner and a page seam are the same situation as a tile edge (D34), so the existing mirror and initial copy cover them; filtering by `reaches` keeps unpaged copies identical (a band chunk is always fully reached) |
+| D108 | `TicketMirror` is unchanged: it iterates `latticeLevels()`, which holds every page, and tickets by x/z | pages are separate levels over the same world chunks, so each page needs exactly the tickets of its column (plan step 6 holds without code) |
+| D109 | `scripts/selftest.sh` writes the run's `config/gulliver_blocks.json` every run, defaults unless `GB_SELFTEST_MIN_LATTICE` is set; `SelfTestPages` runs only with minLattice −5 | GBConfig rewrites the file at start, so a −5 run would otherwise leak into the next default run; the default runs stay −3..+3 and unchanged in check count |
 
 ## How verified
 
-- `LatticePagesTest` (5 tests, all green): no pages for every lattice that fits
+- `LatticePagesTest` (6 tests, all green): no pages for every lattice that fits
   (Overworld −3..+5, Nether −1..−3); Overworld −4 and −5 and Nether/End −4 and
   −5: counts, heights, page ranges and offsets as in the table; for every
   absolute y of each paged lattice: exactly one owning page, level/absolute
@@ -104,9 +118,15 @@ In order, with the call sites found:
   every page is the neighbour's border row and that neighbour mirrors it;
   bands are whole sections; level limits [−2032, 2032) hold.
   Logical height per page (Overworld −4: 3104 and 3088, 0 above the logical
-  top).
+  top). Level ids: unpaged tiles keep their id, pages get `/p<n>`, 6 path
+  segments (inside the load scan's depth).
 - `scripts/quickcheck.sh`: OK 26.3/fabric, OK 26.3/neoforge (build, all unit
   tests, mixin check).
-- `scripts/selftest.sh 26.3 fabric` and `26.3 neoforge`: PASS / PASS (place,
-  verify) on both, default config. No runtime behaviour changed; there is no
-  `SelfTestPages` yet (it needs the wiring above).
+- `scripts/selftest.sh 26.3 fabric` and `26.3 neoforge`, default config:
+  PASS / PASS on both, 404 + 35 checks per loader, as on main (SelfTestPages
+  is idle).
+- `GB_SELFTEST_MIN_LATTICE=-5 scripts/selftest.sh 26.3 fabric`: PASS / PASS,
+  426 + 48 checks (all parts run with −4/−5 enabled; 22 + 13 of them P8, all
+  ok): 4 pages, cells on both sides of the seam in pages `p1`/`p2`, each
+  page's band holds the other's border cell, `verifyBands` empty, all again
+  after the restart (14 lattice levels loaded).
