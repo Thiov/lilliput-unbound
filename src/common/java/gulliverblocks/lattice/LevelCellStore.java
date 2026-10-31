@@ -23,7 +23,7 @@ final class LevelCellStore implements CellStore<BlockState> {
     private static final int FLAGS_STRUCTURE = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE
             | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
-    /** Horizontal level bound, the same for world and lattice coordinates. */
+    /** Horizontal world bound (world blocks). */
     private static final long BOUND = 30_000_000L;
 
     private final LatticeWorld world;
@@ -54,9 +54,9 @@ final class LevelCellStore implements CellStore<BlockState> {
             if (y < w.getMinY() || y > w.getMaxY()) return AIR;
             return w.getBlockState(new BlockPos(x, y, z));
         }
-        LatticeLevel l = world.lattice(k);
+        LatticeLevel l = world.tileAt(k, x, z);
         if (l == null) return AIR;
-        return l.readStored(x, l.geometry().toLevelY(y), z);
+        return l.readStored(l.toLocalX(x), l.geometry().toLevelY(y), l.toLocalZ(z));
     }
 
     @Override
@@ -70,11 +70,10 @@ final class LevelCellStore implements CellStore<BlockState> {
             Trusted.write(w, pos, () -> w.setBlock(pos, state, flags));
             return;
         }
-        LatticeLevel l = state.isAir() ? world.lattice(k) : world.latticeOrCreate(k);
+        LatticeLevel l = state.isAir() ? world.tileAt(k, x, z) : world.levelOrCreate(k, x, z);
         if (l == null) return;
-        int levelY = l.geometry().toLevelY(y);
-        if (state.isAir() && !l.index().has(x >> 4, z >> 4)) return; // nothing stored there to clear
-        BlockPos pos = new BlockPos(x, levelY, z);
+        BlockPos pos = l.levelPos(x, y, z);
+        if (state.isAir() && !l.index().has(pos.getX() >> 4, pos.getZ() >> 4)) return; // nothing stored there to clear
         Trusted.write(l, pos, () -> l.setBlock(pos, state, flags));
     }
 
@@ -86,7 +85,9 @@ final class LevelCellStore implements CellStore<BlockState> {
         }
         LatticeGeometry g = world.geometry(k);
         if (g == null || !g.holdsAbsY(y)) return false;
-        return Math.abs((long) x) < BOUND && Math.abs((long) z) < BOUND;
+        // The world's bound in lattice units: with tiles, fine lattices reach as far as the world (DESIGN.md 5.4).
+        long bound = k < 0 ? BOUND << -k : Math.max(1, BOUND >> k);
+        return Math.abs((long) x) < bound && Math.abs((long) z) < bound;
     }
 
     @Override
@@ -95,37 +96,55 @@ final class LevelCellStore implements CellStore<BlockState> {
         int x0 = Box.cellMin(k, box.minX()), x1 = Box.cellMax(k, box.maxX());
         int y0 = Box.cellMin(k, box.minY()), y1 = Box.cellMax(k, box.maxY());
         int z0 = Box.cellMin(k, box.minZ()), z1 = Box.cellMax(k, box.maxZ());
-        ServerLevel level;
-        int yOffset = 0;
         if (k == 0) {
-            level = worldLevel();
-        } else {
-            LatticeLevel l = world.lattice(k);
-            if (l == null) return;
-            level = l;
-            yOffset = l.geometry().yOffset();
+            scan(worldLevel(), null, x0, y0, z0, x1, y1, z1, visitor);
+            return;
         }
+        if (k > 0) {
+            LatticeLevel l = world.lattice(k);
+            if (l != null) scan(l, l, x0, y0, z0, x1, y1, z1, visitor);
+            return;
+        }
+        for (int tx = LatticeLevel.tileOf(x0); tx <= LatticeLevel.tileOf(x1); tx++) {
+            for (int tz = LatticeLevel.tileOf(z0); tz <= LatticeLevel.tileOf(z1); tz++) {
+                LatticeLevel t = world.tile(k, tx, tz);
+                if (t == null) continue;
+                // Only the tile's own cells: its bands are copies of other tiles.
+                int ox0 = Math.max(x0, t.toAbsX(-LatticeLevel.HALF)), ox1 = Math.min(x1, t.toAbsX(LatticeLevel.HALF - 1));
+                int oz0 = Math.max(z0, t.toAbsZ(-LatticeLevel.HALF)), oz1 = Math.min(z1, t.toAbsZ(LatticeLevel.HALF - 1));
+                if (ox0 <= ox1 && oz0 <= oz1) scan(t, t, ox0, y0, oz0, ox1, y1, oz1, visitor);
+            }
+        }
+    }
+
+    /** Visits stored cells of one level inside an absolute cell range (lattice == null for the world). */
+    private void scan(ServerLevel level, @Nullable LatticeLevel lattice, int x0, int y0, int z0, int x1, int y1, int z1,
+                      Visitor<BlockState> visitor) {
+        boolean world = lattice == null;
+        int yOffset = world ? 0 : lattice.geometry().yOffset();
+        int lx0 = world ? x0 : lattice.toLocalX(x0), lx1 = world ? x1 : lattice.toLocalX(x1);
+        int lz0 = world ? z0 : lattice.toLocalZ(z0), lz1 = world ? z1 : lattice.toLocalZ(z1);
         int ly0 = Math.max(y0 - yOffset, level.getMinY());
         int ly1 = Math.min(y1 - yOffset, level.getMaxY());
         if (ly0 > ly1) return;
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
-            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
-                if (level instanceof LatticeLevel l && !l.index().has(cx, cz)) continue;
+        for (int cx = lx0 >> 4; cx <= lx1 >> 4; cx++) {
+            for (int cz = lz0 >> 4; cz <= lz1 >> 4; cz++) {
+                if (!world && !lattice.index().has(cx, cz)) continue;
                 LevelChunk chunk = level.getChunk(cx, cz);
                 for (int sy = ly0 >> 4; sy <= ly1 >> 4; sy++) {
                     LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sy));
                     if (section.hasOnlyAir()) continue;
-                    if (k == 0 && !section.maybeHas(LatticeMarkerBlock::is)) continue;
-                    int bx0 = Math.max(x0, cx << 4), bx1 = Math.min(x1, (cx << 4) + 15);
-                    int bz0 = Math.max(z0, cz << 4), bz1 = Math.min(z1, (cz << 4) + 15);
+                    if (world && !section.maybeHas(LatticeMarkerBlock::is)) continue;
+                    int bx0 = Math.max(lx0, cx << 4), bx1 = Math.min(lx1, (cx << 4) + 15);
+                    int bz0 = Math.max(lz0, cz << 4), bz1 = Math.min(lz1, (cz << 4) + 15);
                     int by0 = Math.max(ly0, sy << 4), by1 = Math.min(ly1, (sy << 4) + 15);
                     for (int x = bx0; x <= bx1; x++) {
                         for (int y = by0; y <= by1; y++) {
                             for (int z = bz0; z <= bz1; z++) {
                                 BlockState st = section.getBlockState(x & 15, y & 15, z & 15);
-                                if (st.isAir() || (k == 0 && !LatticeMarkerBlock.is(st))) continue;
-                                visitor.visit(x, y + yOffset, z, st);
+                                if (st.isAir() || (world && !LatticeMarkerBlock.is(st))) continue;
+                                if (world) visitor.visit(x, y, z, st);
+                                else visitor.visit(lattice.toAbsX(x), y + yOffset, lattice.toAbsZ(z), st);
                             }
                         }
                     }

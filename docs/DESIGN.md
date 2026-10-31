@@ -30,8 +30,9 @@ sections below and logged as D27–D33.
 | Phase | State |
 |---|---|
 | **P0 Foundation** | **Built and verified** on Minecraft 26.3, Fabric and NeoForge (`versions/26.3/{fabric,neoforge}`). See below. |
-| P0b Range (tiles) | Next: P0 still stores each fine lattice in one level (range ±30M / 2^\|k\| world blocks). |
-| P1–P8 | Not started. |
+| **P0b Range (tiles)** | **Built and verified**: fine lattices are tiled, with seam bands (5.3, D34). Pages for −4/−5 are not built (D35). |
+| P1 See it | Next. |
+| P2–P8 | Not started. |
 | P9 | Waits for the owner. |
 
 **What P0 contains** (`src/common/java/gulliverblocks`):
@@ -55,7 +56,18 @@ sections below and logged as D27–D33.
   coordinates, fractions allowed; the cell is the lattice-k cell containing the
   point).
 
-**How P0 is verified:**
+**What P0b adds:** fine lattices live in tiles (`LatticeWorld.tile`, `tileAt`,
+`levelOrCreate`; level ids `.../<k>/<tx>_<tz>`); `LatticeLevel` maps absolute
+lattice coordinates to tile-local ones, its seam bands hold inert copies of
+the neighbouring tiles' border rows (`mirrorToNeighbours`, `initBands`), writes
+into a band are forwarded to the owning tile (`forwardBandWrite`), band chunks
+never tick (`shouldTickBlocksAt`, `MixinServerLevelBands`), band copies don't
+react to neighbour or shape updates (`MixinBlockStateBands`), and a band cell's
+block entity is the owner's. The cell store, ticket mirror and level registry
+work per tile; the octree core is unchanged (it always used absolute
+coordinates).
+
+**How P0 and P0b are verified:**
 - `src/test/java` (runs on every build): 11 JUnit tests of the octree,
   including the ownership property test of 21.5 — 10^5 random place / force
   place / remove / explode / fill operations over lattices −3..+3, the
@@ -79,7 +91,15 @@ sections below and logged as D27–D33.
   Phase `verify` (after the restart): all 6 lattice levels reload, every
   fixture is back, the tree is valid, the 1/8 chunk is ticketed from its
   forced world chunk, and the 1/8 wheat random-ticks and grows (age 7).
-  Result 2026-10-31: 64 + 12 checks pass on both Fabric and NeoForge 26.3.
+  P0b adds to both phases: a 1/8 water channel and a 1/8 redstone line
+  crossing the seam between 1/8 tiles 0 and 1 (world x 2,097,152) — redstone
+  reads 13 before the seam and 8 at the end, water crosses and stops 7 cells
+  from its source, exactly as inside one tile; every band copy equals the cell
+  it mirrors; all of it again after the restart. And blocks beyond the old
+  single-level range: 1/8 at x = z = 5,000,000 (tile 2 2) and 1/2 at
+  x = 20,000,000, z = −20,000,000 (tile 2 −3), placed, valid, and back after
+  the restart.
+  Result 2026-10-31: 75 + 20 checks pass on both Fabric and NeoForge 26.3.
 - `scripts/quickcheck.sh`: builds both targets (with the tests) and runs the
   static mixin checker.
 
@@ -1336,6 +1356,8 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D31 | (owner, 2026-10-31) Renewable fluids stay vanilla (infinite); non-renewable ones are conserved by volume across scales (6.5) | a coarse lava source must not become a free supply of fine lava; water is infinite in vanilla anyway |
 | D32 | (owner, 2026-10-31) Gameplay light queries take max(coarse light, finest light at that position) (6.6) | a 1/8 torch lights exactly what it lights at 1/8, in every scale's eyes, with no rounding |
 | D33 | (owner, 2026-10-31) World block-collision, ray-cast and fluid queries are scale-aware (6.8) | entities with fully custom movement still collide with, stand on and float in scaled blocks; the Scale Frame remains for vanilla movement feel |
+| D34 | (P0b) A tile spans 2^24 absolute lattice blocks per axis; level x = absolute x − tile·2^24 − 2^23; the 16-block seam band is exactly one chunk column outside each edge. Band chunks never tick (no scheduled, random or block-entity ticks), band copies don't react to neighbour or shape updates, a band cell's block entity is the owner's, writes into a band go to the owning tile through its own guard, and the owner mirrors every change within 16 blocks of its edge into the neighbours' bands (a new tile copies its neighbours' borders) | the owning tile is the only place a cell lives and ticks; the copies exist so that every vanilla read — including direct chunk-section readers like the light engine — sees the neighbour exactly; whole-chunk bands make "is this a band" a chunk test |
+| D35 | (P0b) Vertical pages (5.3) are not built yet | only lattices −4 and −5 are taller than a level, and they are off by default (config −3..+3). They reuse the band machinery; they come in P8 together with enabling 1/16 and 1/32 by config |
 
 ## 21. Testing: the Scale Equivalence Harness
 
@@ -1428,7 +1450,7 @@ rough line counts.
 | Phase | Builds | Exit criteria | Size |
 |---|---|---|---|
 | **P0 Foundation** ✅ | `LatticeLevel`, generated dimension types, coordinate maps, region index, chunk-ticket mirroring, save/load, `split`/`cover` markers, split/join/place/remove with coalescing, `/gulliver_blocks` debug commands (place at lattice, verify, stats) | ownership property test green; blocks placed by command at −3..+3 survive restart — **met 2026-10-31** | 3k |
-| **P0b Range** | tiles of fine lattices keyed by (dimension, k, tile), seam bands with mirrored border rows and forwarded writes, pages where a fine lattice is taller than a level (5.3, 5.4) | the P0 tests and self-test pass with tiles; a block placed far beyond ±3.75M at 1/8 works; fluid and redstone scenarios across a tile seam match the same scenario inside a tile | 1.5k |
+| **P0b Range** ✅ | tiles of fine lattices keyed by (dimension, k, tile), seam bands with mirrored border rows and forwarded writes, pages where a fine lattice is taller than a level (5.3, 5.4) | the P0 tests and self-test pass with tiles; a block placed far beyond ±3.75M at 1/8 works; fluid and redstone scenarios across a tile seam match the same scenario inside a tile | 1.5k |
 | **P1 See it** | client lattice levels, lattice chunk packets, `LatticeSectionCompiler`, transforms, block-entity renderers, culling across lattices, composed client light, outline and crumbling | golden images equal vanilla scaled (R2) | 4k |
 | **P2 Seams** | slices and aggregates (shapes, occlusion, opacity, emission, surface, fluid), ports (neighbour + shape updates, redstone, comparators), light composition from the finer field (6.6), scale-aware world queries (6.8), sound and particle scaling | seam scenarios 21.4 for redstone, shapes, light green | 3.5k |
 | **P3 Bodies** | Scale Frame (server and client prediction), Entity Window, fall/damage deferral, Gulliver 1.4 `ScaleFrame` and `ItemScale` APIs | body scenarios 21.3 bit-exact at −3..+3 (R5) | 3k |
@@ -1436,7 +1458,7 @@ rough line counts.
 | **P5 Matter** | fluids across lattices (slice sources, flow-driven splitting, coalescing, conservation of non-renewables), buckets, entity export (drops, XP, mobs, falling blocks, projectiles, vehicles), explosions per lattice, pistons across scales (12.5), portals, escalation table | R4 and R9 scenarios | 4k |
 | **P6 Things** | item scale component, rendering and badge, handling window and laws, portions, recipe wrapper, boundary stamping (menus, hoppers, Fabric Transfer API, NeoForge item handlers, drops; energy/fluid by volume through ports), Gulliver Press, creative tab, recipe viewer plugins | R7, R8, Appendix C tests | 3.5k |
 | **P7 Life** | spawning per lattice with caps, path finding in frame, POI bridge (lightning rods, beds, workstations for ⅛ villagers) | ⅛ villages that work: ⅛ villagers claim ⅛ beds and workstations, ⅛ iron golems spawn | 1.5k |
-| **P8 Ship** | Sodium/Iris/Jade/JEI/EMI/claims/map compat, config screen, 15 languages, 1.x migration, store page | compat smoke green; 1.x world converts | 3k |
+| **P8 Ship** | Sodium/Iris/Jade/JEI/EMI/claims/map compat, Create compat, config screen, pages and lattices 1/16 and 1/32 by config (D35), 15 languages, 1.x migration, store page | compat smoke green; 1.x world converts; −4/−5 pass the P0 scenarios | 3.5k |
 | **P9 Older versions** (waits for the owner) | ports to 26.2, 26.1, 1.21.x, 1.20.1 through the shared preprocessor | all targets green | 2k |
 
 Total ≈ 32k lines. P0–P3 are the risky core and should be built first and

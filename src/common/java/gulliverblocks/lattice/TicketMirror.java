@@ -34,9 +34,12 @@ public final class TicketMirror {
         for (LatticeLevel l : world.latticeLevels()) {
             int k = l.lattice();
             if (k < 0) {
-                int sh = -k;
-                for (int cx = pos.x() << sh; cx < (pos.x() + 1) << sh; cx++)
-                    for (int cz = pos.z() << sh; cz < (pos.z() + 1) << sh; cz++)
+                // Lattice chunks over this world chunk, in the tile's own chunk coordinates (bands included).
+                int sh = -k, edge = LatticeLevel.HALF_CHUNKS;
+                int cx0 = Math.max(l.toLocalChunkX(pos.x() << sh), -edge - 1), cx1 = Math.min(l.toLocalChunkX(((pos.x() + 1) << sh) - 1), edge);
+                int cz0 = Math.max(l.toLocalChunkZ(pos.z() << sh), -edge - 1), cz1 = Math.min(l.toLocalChunkZ(((pos.z() + 1) << sh) - 1), edge);
+                for (int cx = cx0; cx <= cx1; cx++)
+                    for (int cz = cz0; cz <= cz1; cz++)
                         if (l.index().has(cx, cz)) apply(l, cx, cz, radiusFor(status));
             } else {
                 int cx = pos.x() >> k, cz = pos.z() >> k;
@@ -51,7 +54,7 @@ public final class TicketMirror {
         ServerLevel world = l.parent();
         int best;
         if (k < 0) {
-            best = radiusFor(statusOf(world, cx >> -k, cz >> -k));
+            best = radiusFor(statusOf(world, l.toAbsChunkX(cx) >> -k, l.toAbsChunkZ(cz) >> -k));
         } else {
             best = -1;
             for (int wx = cx << k; wx < (cx + 1) << k; wx++)

@@ -6,8 +6,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProgressListener;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.DerivedLevelData;
@@ -19,15 +23,31 @@ import java.util.List;
 import java.util.concurrent.Executor;
 
 /**
- * The level that stores lattice k of one world dimension (DESIGN.md 5).
- * A completely ordinary server level, so vanilla and every mod run in it
- * unchanged; only three things differ: block writes pass the ownership
- * guard, entities are never added (P5 exports them to the world instead),
- * and saving also writes the lattice index.
+ * The level that stores lattice k of one world dimension (DESIGN.md 5) or,
+ * for a fine lattice, one tile of it (5.3). A completely ordinary server
+ * level, so vanilla and every mod run in it unchanged; what differs: block
+ * writes pass the ownership guard, entities are never added (P5 exports them
+ * to the world instead), saving also writes the lattice index, and the seam
+ * bands of a tile hold inert copies of the neighbouring tiles' border rows.
+ *
+ * Coordinates: a coarse lattice's level x/z are absolute lattice x/z. A tile
+ * spans 2^24 absolute lattice blocks per axis; its level x = absolute x -
+ * tileX * 2^24 - 2^23, so its own cells are level x in [-2^23, 2^23) and the
+ * 16-block bands (one chunk column) lie just outside on every side.
  */
 public final class LatticeLevel extends ServerLevel {
+    public static final int TILE_BITS = 24;
+    public static final int HALF = 1 << (TILE_BITS - 1);
+    static final int HALF_CHUNKS = HALF >> 4;
+    /** Mirror copies are inert: no onPlace, no drops, no block-entity side effects; their neighbours are told. */
+    private static final int MIRROR_FLAGS = Block.UPDATE_NEIGHBORS | Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS
+            | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS | Block.UPDATE_SKIP_ON_PLACE;
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+
     private final ServerLevel parent;
     private final int lattice;
+    private final boolean tiled;
+    private final int tileX, tileZ;
     private final LatticeGeometry geometry;
     private final LatticeIndex index;
     private final Path dimensionDir;
@@ -39,6 +59,9 @@ public final class LatticeLevel extends ServerLevel {
                 key, stem, false, BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed()), List.of(), false);
         this.parent = parent;
         this.lattice = index.geometry().lattice();
+        this.tiled = lattice < 0;
+        this.tileX = index.tileX();
+        this.tileZ = index.tileZ();
         this.geometry = index.geometry();
         this.index = index;
         this.dimensionDir = storage.getDimensionPath(key);
@@ -50,6 +73,14 @@ public final class LatticeLevel extends ServerLevel {
 
     public int lattice() {
         return lattice;
+    }
+
+    public int tileX() {
+        return tileX;
+    }
+
+    public int tileZ() {
+        return tileZ;
     }
 
     public LatticeGeometry geometry() {
@@ -65,18 +96,92 @@ public final class LatticeLevel extends ServerLevel {
         return Math.scalb(1.0D, lattice);
     }
 
+    // ------------------------------------------------------------------ coordinates
+
+    public int toAbsX(int x) {
+        return tiled ? (tileX << TILE_BITS) + x + HALF : x;
+    }
+
+    public int toAbsZ(int z) {
+        return tiled ? (tileZ << TILE_BITS) + z + HALF : z;
+    }
+
+    public int toLocalX(int absX) {
+        return tiled ? absX - (tileX << TILE_BITS) - HALF : absX;
+    }
+
+    public int toLocalZ(int absZ) {
+        return tiled ? absZ - (tileZ << TILE_BITS) - HALF : absZ;
+    }
+
+    public int toAbsChunkX(int cx) {
+        return tiled ? (tileX << (TILE_BITS - 4)) + cx + HALF_CHUNKS : cx;
+    }
+
+    public int toAbsChunkZ(int cz) {
+        return tiled ? (tileZ << (TILE_BITS - 4)) + cz + HALF_CHUNKS : cz;
+    }
+
+    public int toLocalChunkX(int absCx) {
+        return tiled ? absCx - (tileX << (TILE_BITS - 4)) - HALF_CHUNKS : absCx;
+    }
+
+    public int toLocalChunkZ(int absCz) {
+        return tiled ? absCz - (tileZ << (TILE_BITS - 4)) - HALF_CHUNKS : absCz;
+    }
+
+    /** Level position of an absolute lattice cell. */
+    public BlockPos levelPos(int absX, int absY, int absZ) {
+        return new BlockPos(toLocalX(absX), geometry.toLevelY(absY), toLocalZ(absZ));
+    }
+
+    /** Tile owning an absolute lattice x (or z) of a fine lattice. */
+    public static int tileOf(int abs) {
+        return abs >> TILE_BITS;
+    }
+
+    /** Whether a level position lies in a seam band (it belongs to a neighbouring tile). */
+    public boolean isBand(int x, int z) {
+        return tiled && (x < -HALF || x >= HALF || z < -HALF || z >= HALF);
+    }
+
+    public boolean isBandChunk(int cx, int cz) {
+        return tiled && (cx < -HALF_CHUNKS || cx >= HALF_CHUNKS || cz < -HALF_CHUNKS || cz >= HALF_CHUNKS);
+    }
+
+    /** Whether an own position is close enough to the tile edge to be mirrored into a neighbour's band. */
+    boolean nearEdge(int x, int z) {
+        return tiled && (x < -HALF + 16 || x >= HALF - 16 || z < -HALF + 16 || z >= HALF - 16);
+    }
+
+    /** Whether an absolute cell is inside this level's own cells or its bands. */
+    boolean reaches(int absX, int absZ) {
+        int x = toLocalX(absX), z = toLocalZ(absZ);
+        return x >= -HALF - 16 && x < HALF + 16 && z >= -HALF - 16 && z < HALF + 16;
+    }
+
     // ------------------------------------------------------------------ blocks
 
     @Override
     public boolean setBlock(BlockPos pos, BlockState state, int updateFlags, int updateLimit) {
         if (Trusted.begin(this, pos)) return rawSetBlock(pos, state, updateFlags, updateLimit);
+        if (isBand(pos.getX(), pos.getZ())) return LatticeWorld.of(parent).forwardBandWrite(this, pos, state, updateFlags, updateLimit);
         return LatticeWorld.of(parent).vanillaWrite(this, pos, state, updateFlags, updateLimit);
     }
 
-    /** The write itself, past the guard. Marks the chunk as holding data. */
+    /** The write itself, past the guard. Marks the chunk as holding data and mirrors border rows. */
     boolean rawSetBlock(BlockPos pos, BlockState state, int updateFlags, int updateLimit) {
         if (!state.isAir()) markData(pos.getX() >> 4, pos.getZ() >> 4);
-        return super.setBlock(pos, state, updateFlags, updateLimit);
+        boolean ok = super.setBlock(pos, state, updateFlags, updateLimit);
+        if (ok && nearEdge(pos.getX(), pos.getZ())) LatticeWorld.of(parent).mirrorToNeighbours(this, pos, getBlockState(pos));
+        return ok;
+    }
+
+    /** Writes an inert copy of a neighbouring tile's cell into a band. */
+    void mirrorWrite(BlockPos pos, BlockState state) {
+        if (!state.isAir()) markData(pos.getX() >> 4, pos.getZ() >> 4);
+        else if (!index.has(pos.getX() >> 4, pos.getZ() >> 4)) return;
+        Trusted.write(this, pos, () -> super.setBlock(pos, state, MIRROR_FLAGS, Block.UPDATE_LIMIT));
     }
 
     void markData(int chunkX, int chunkZ) {
@@ -90,7 +195,24 @@ public final class LatticeLevel extends ServerLevel {
         return getBlockState(new BlockPos(x, levelY, z));
     }
 
-    private static final BlockState AIR = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+    /** Band cells are copies: their block entity is the owner tile's. */
+    @Override
+    public @Nullable BlockEntity getBlockEntity(BlockPos pos) {
+        if (isBand(pos.getX(), pos.getZ())) {
+            int ax = toAbsX(pos.getX()), az = toAbsZ(pos.getZ());
+            LatticeLevel owner = LatticeWorld.of(parent).tileAt(lattice, ax, az);
+            if (owner == null || owner == this) return null;
+            return owner.getBlockEntity(owner.levelPos(ax, geometry.toAbsY(pos.getY()), az));
+        }
+        return super.getBlockEntity(pos);
+    }
+
+    /** Band chunks never tick: their content ticks in the tile that owns it. */
+    @Override
+    public boolean shouldTickBlocksAt(long chunkPos) {
+        if (tiled && isBandChunk(ChunkPos.getX(chunkPos), ChunkPos.getZ(chunkPos))) return false;
+        return super.shouldTickBlocksAt(chunkPos);
+    }
 
     // ------------------------------------------------------------------ entities
 

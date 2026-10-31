@@ -27,17 +27,29 @@ import java.nio.file.StandardCopyOption;
  */
 public final class LatticeIndex {
     public static final String FILE = "lattice.dat";
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
 
     private final ResourceKey<Level> parent;
     private final LatticeGeometry geometry;
+    private final int tileX, tileZ;
     private final LongSet chunks = new LongOpenHashSet();
     private boolean dirty;
 
-    public LatticeIndex(ResourceKey<Level> parent, LatticeGeometry geometry) {
+    public LatticeIndex(ResourceKey<Level> parent, LatticeGeometry geometry, int tileX, int tileZ) {
         this.parent = parent;
         this.geometry = geometry;
+        this.tileX = tileX;
+        this.tileZ = tileZ;
         this.dirty = true;
+    }
+
+    /** Tile of a fine lattice (DESIGN.md 5.3); 0, 0 for coarse lattices. */
+    public int tileX() {
+        return tileX;
+    }
+
+    public int tileZ() {
+        return tileZ;
     }
 
     public ResourceKey<Level> parent() {
@@ -73,6 +85,8 @@ public final class LatticeIndex {
         tag.putInt("version", VERSION);
         tag.putString("parent", parent.identifier().toString());
         tag.put("geometry", geometry.save());
+        tag.putInt("tile_x", tileX);
+        tag.putInt("tile_z", tileZ);
         tag.putLongArray("chunks", chunks.toLongArray());
         try {
             Files.createDirectories(dimensionDir);
@@ -91,7 +105,12 @@ public final class LatticeIndex {
             Identifier parentId = Identifier.tryParse(tag.getStringOr("parent", ""));
             if (parentId == null) return null;
             LatticeGeometry geometry = LatticeGeometry.load(tag.getCompoundOrEmpty("geometry"));
-            LatticeIndex index = new LatticeIndex(ResourceKey.create(Registries.DIMENSION, parentId), geometry);
+            if (tag.getIntOr("version", 0) < 2 && geometry.lattice() < 0) {
+                GulliverBlocks.LOGGER.warn("Skipping pre-tile fine lattice data in {} (development worlds only)", file);
+                return null;
+            }
+            LatticeIndex index = new LatticeIndex(ResourceKey.create(Registries.DIMENSION, parentId), geometry,
+                    tag.getIntOr("tile_x", 0), tag.getIntOr("tile_z", 0));
             for (long c : tag.getLongArray("chunks").orElse(new long[0])) index.chunks.add(c);
             index.dirty = false;
             return index;

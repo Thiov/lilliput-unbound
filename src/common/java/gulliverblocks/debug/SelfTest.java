@@ -61,6 +61,11 @@ public final class SelfTest {
     /** The 1/8 basin: a world cell with a 1/8 stone floor and walls; later a wall cell on +x is opened. */
     private static final int WX = OX + 14, WY = OY - 3, WZ = OZ + 14;
 
+    /** The 1/8 tile seam between tiles 0 and 1 (absolute 1/8 x = 2^24, world x = 2^21), high above the terrain. */
+    private static final int SEAM = 1 << 24, SY = 280 << 3, SZ = (OZ << 3) + 8;
+    /** Fixtures beyond the range one level could hold (DESIGN.md 5.4). */
+    private static final int FAR3 = 5_000_000, FAR1 = 20_000_000, FAR_Y = 200;
+
     private static final List<String> failures = new ArrayList<>();
     private static int startTick = -1;
     private static boolean done;
@@ -132,29 +137,40 @@ public final class SelfTest {
             propertyTest(w);
             basin(w);
             fixtures(server, w);
+            forceArea(world, (SEAM >> 3) - 16, OZ, (SEAM >> 3) + 15, OZ + 1, true);
+            seam(w);
+            far(w);
         } else if (t == 2) {
             // The overwrite of a split (scenario 5) is repaired at the end of the tick after it.
-            check(w.lattice(-1).getBlockState(levelPos(w, -1, (OX + 26) << 1, OY << 1, OZ << 1)).isAir()
-                    && w.lattice(-2).index().size() > 0, "a split overwritten by /setblock takes its subtree with it");
+            check(stateAt(w, -1, (OX + 26) << 1, OY << 1, OZ << 1).isAir(), "a split overwritten by /setblock takes its subtree with it");
             check(w.classify(-2, (OX + 26) << 2, OY << 2, OZ << 2).kind() == Kind.COVERED, "the overwritten cell is plain dirt again");
         } else if (t == 120) {
-            LatticeLevel fine = w.lattice(-3);
-            int cx = cell(-3, WX) >> 4, cz = cell(-3, WZ) >> 4;
+            LatticeLevel fine = w.tileAt(-3, cell(-3, WX), cell(-3, WZ));
+            int cx = fine.toLocalChunkX(cell(-3, WX) >> 4), cz = fine.toLocalChunkZ(cell(-3, WZ) >> 4);
             check(TicketMirror.appliedRadius(fine, cx, cz) == 2, "the 1/8 chunk under a ticking world chunk ticks too (radius "
                     + TicketMirror.appliedRadius(fine, cx, cz) + ")");
             basinFlowed(w);
+        } else if (t == 150) {
+            verifySeam(w, false);
         } else if (t == 200) {
             basinLeaked(w);
         } else if (t == 480) {
             basinDried(w);
             noViolations(w, AREA, "ownership valid over the whole test area after 400 ticks of vanilla ticking");
             forceArea(world, AREA.minX(), AREA.minZ(), AREA.maxX(), AREA.maxZ(), false);
+            forceArea(world, (SEAM >> 3) - 16, OZ, (SEAM >> 3) + 15, OZ + 1, false);
             finish(server);
         }
     }
 
+    /** Level position of an absolute cell in the level (tile) holding it. */
     private static BlockPos levelPos(LatticeWorld w, int k, int x, int y, int z) {
-        return new BlockPos(x, w.lattice(k).geometry().toLevelY(y), z);
+        return w.tileAt(k, x, z).levelPos(x, y, z);
+    }
+
+    private static BlockState stateAt(LatticeWorld w, int k, int x, int y, int z) {
+        LatticeLevel l = w.tileAt(k, x, z);
+        return l == null ? Blocks.AIR.defaultBlockState() : l.getBlockState(l.levelPos(x, y, z));
     }
 
     private static void registration(MinecraftServer server, ServerLevel world, LatticeWorld w) {
@@ -173,30 +189,33 @@ public final class SelfTest {
         LatticeGeometry n3 = LatticeWorld.of(server.getLevel(Level.NETHER)).geometry(-3);
         check(n3 != null && n3.yOffset() == 1024 && n3.height() == 2048, "1/8 Nether geometry " + n3);
 
-        for (int k = -3; k <= 3; k++) if (k != 0) w.latticeOrCreate(k);
+        for (int k = -3; k <= 3; k++) {
+            if (k > 0) w.latticeOrCreate(k);
+            else if (k < 0) w.levelOrCreate(k, cell(k, OX), cell(k, OZ));
+        }
         boolean all = true, ordered = true, hidden = true;
         List<String> order = new ArrayList<>();
         for (ServerLevel l : server.getAllLevels()) order.add(l.dimension().identifier().toString());
         int overworldAt = order.indexOf(world.dimension().identifier().toString());
         for (int k = -3; k <= 3; k++) {
             if (k == 0) continue;
-            ServerLevel l = server.getLevel(LatticeLevels.key(world.dimension(), k));
+            ServerLevel l = server.getLevel(LatticeLevels.key(world.dimension(), k, 0, 0));
             all &= l instanceof LatticeLevel ll && ll.lattice() == k && ll.parent() == world;
-            int at = order.indexOf(LatticeLevels.key(world.dimension(), k).identifier().toString());
+            int at = order.indexOf(LatticeLevels.key(world.dimension(), k, 0, 0).identifier().toString());
             ordered &= at > overworldAt && at <= overworldAt + 6;
-            hidden &= !server.levelKeys().contains(LatticeLevels.key(world.dimension(), k));
+            hidden &= !server.levelKeys().contains(LatticeLevels.key(world.dimension(), k, 0, 0));
         }
         check(all, "lattice levels -3..3 of the Overworld exist and are server levels");
         check(ordered, "lattice levels tick right after their world " + order);
         check(hidden, "lattice levels are not offered as dimensions");
         String refused = null;
         try {
-            server.getCommands().getDispatcher().execute("execute in gulliver_blocks:lattice/minecraft/overworld/-3 run setblock 0 0 0 minecraft:stone",
+            server.getCommands().getDispatcher().execute("execute in gulliver_blocks:lattice/minecraft/overworld/-3/0_0 run setblock 0 0 0 minecraft:stone",
                     server.createCommandSourceStack().withSuppressedOutput());
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             refused = e.getMessage();
         }
-        check(refused != null && w.lattice(-3).index().size() == 0, "/execute in refuses lattice levels with a command error (" + refused + ")");
+        check(refused != null && w.tile(-3, 0, 0).index().size() == 0, "/execute in refuses lattice levels with a command error (" + refused + ")");
     }
 
     private static void prepareArea(ServerLevel world) {
@@ -257,7 +276,7 @@ public final class SelfTest {
     }
 
     private static void guard(ServerLevel world, LatticeWorld w) {
-        LatticeLevel fine = w.lattice(-3);
+        LatticeLevel fine = w.tileAt(-3, cell(-3, OX), cell(-3, OZ));
         BlockState stone = Blocks.STONE.defaultBlockState();
         int x = OX + 30;
         world.setBlock(new BlockPos(x, OY, OZ), stone, Block.UPDATE_ALL);
@@ -338,7 +357,7 @@ public final class SelfTest {
     }
 
     private static void basinFlowed(LatticeWorld w) {
-        LatticeLevel fine = w.lattice(-3);
+        LatticeLevel fine = w.tileAt(-3, cell(-3, WX), cell(-3, WZ));
         int x0 = WX << 3, y0 = WY << 3, z0 = WZ << 3;
         int flowing = 0;
         for (int dx = 1; dx < 7; dx++)
@@ -350,7 +369,7 @@ public final class SelfTest {
     }
 
     private static void basinLeaked(LatticeWorld w) {
-        LatticeLevel fine = w.lattice(-3);
+        LatticeLevel fine = w.tileAt(-3, cell(-3, WX), cell(-3, WZ));
         int x0 = WX << 3, y0 = WY << 3, z0 = WZ << 3;
         ServerLevel world = w.level();
         boolean outSplit = world.getBlockState(new BlockPos(WX + 1, WY, WZ)).getBlock() == GBBlocks.SPLIT;
@@ -382,6 +401,69 @@ public final class SelfTest {
         noViolations(w, new Box(FX - 1, FY - 1, FZ - 1, FX + 120, FY + 16, FZ + 16), "fixtures leave a valid tree");
     }
 
+    /** A 1/8 water channel and a 1/8 redstone line crossing the seam between two 1/8 tiles. */
+    private static void seam(LatticeWorld w) {
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        boolean ok = true;
+        for (int x = SEAM - 9; x < SEAM + 9; x++) {
+            ok &= w.place(-3, x, SY, SZ, stone, true) == null;
+            ok &= w.place(-3, x, SY + 1, SZ - 1, stone, true) == null;
+            ok &= w.place(-3, x, SY + 1, SZ + 1, stone, true) == null;
+        }
+        ok &= w.place(-3, SEAM - 9, SY + 1, SZ, stone, true) == null;
+        ok &= w.place(-3, SEAM + 8, SY + 1, SZ, stone, true) == null;
+        ok &= w.place(-3, SEAM - 6, SY + 1, SZ, Blocks.WATER.defaultBlockState(), true) == null;
+        int rz = SZ + 4;
+        for (int x = SEAM - 5; x < SEAM + 6; x++) ok &= w.place(-3, x, SY, rz, stone, true) == null;
+        for (int x = SEAM - 3; x <= SEAM + 4; x++) ok &= w.place(-3, x, SY + 1, rz, Blocks.REDSTONE_WIRE.defaultBlockState(), true) == null;
+        ok &= w.place(-3, SEAM - 4, SY + 1, rz, Blocks.REDSTONE_BLOCK.defaultBlockState(), true) == null;
+        LatticeLevel west = w.tileAt(-3, SEAM - 1, SZ), east = w.tileAt(-3, SEAM, SZ);
+        check(ok && west != null && east != null && west.tileX() == 0 && east.tileX() == 1, "build a water channel and a redstone line across a 1/8 tile seam");
+    }
+
+    private static void verifySeam(LatticeWorld w, boolean afterRestart) {
+        String when = afterRestart ? " (after the restart)" : "";
+        int rz = SZ + 4;
+        int far = power(w, SEAM + 4, rz), near = power(w, SEAM - 1, rz);
+        check(near == 13 && far == 8, "redstone power crosses the tile seam exactly as inside a tile: 13 before it, 8 at the end (" + near + ", " + far + ")" + when);
+        boolean crossed = !fluidAt(w, SEAM, SZ).isEmpty() && !fluidAt(w, SEAM + 1, SZ).isEmpty() && fluidAt(w, SEAM + 2, SZ).isEmpty();
+        check(crossed, "1/8 water flows across the tile seam and stops 7 cells from its source, as inside a tile" + when);
+        List<String> bands = w.verifyBands(new Box(0, 0, 0, 0, 0, 0));
+        check(bands.isEmpty(), "every seam-band copy equals the cell it mirrors" + when + (bands.isEmpty() ? "" : ": " + bands.subList(0, Math.min(4, bands.size()))));
+        noViolations(w, new Box((SEAM >> 3) - 2, (SY >> 3) - 1, (SZ >> 3) - 1, (SEAM >> 3) + 2, (SY >> 3) + 2, (SZ >> 3) + 2), "the tree is valid across the seam" + when);
+    }
+
+    private static int power(LatticeWorld w, int x, int z) {
+        BlockState st = stateAt(w, -3, x, SY + 1, z);
+        return st.getBlock() == Blocks.REDSTONE_WIRE ? st.getValue(net.minecraft.world.level.block.RedstoneWireBlock.POWER) : -1;
+    }
+
+    private static net.minecraft.world.level.material.FluidState fluidAt(LatticeWorld w, int x, int z) {
+        LatticeLevel l = w.tileAt(-3, x, z);
+        return l == null ? Fluids.EMPTY.defaultFluidState() : l.getFluidState(l.levelPos(x, SY + 1, z));
+    }
+
+    private static void far(LatticeWorld w) {
+        check(w.place(-3, cell(-3, FAR3), cell(-3, FAR_Y), cell(-3, FAR3), Blocks.EMERALD_BLOCK.defaultBlockState(), true) == null,
+                "place a 1/8 block at x = z = 5,000,000");
+        check(w.place(-1, cell(-1, FAR1), cell(-1, FAR_Y), cell(-1, -FAR1), Blocks.DIAMOND_BLOCK.defaultBlockState(), true) == null,
+                "place a 1/2 block at x = 20,000,000, z = -20,000,000");
+        verifyFar(w);
+    }
+
+    private static void verifyFar(LatticeWorld w) {
+        Info<BlockState> a = w.classify(-3, cell(-3, FAR3), cell(-3, FAR_Y), cell(-3, FAR3));
+        LatticeLevel ta = w.tileAt(-3, cell(-3, FAR3), cell(-3, FAR3));
+        check(a.kind() == Kind.REAL && a.state().getBlock() == Blocks.EMERALD_BLOCK && ta != null && ta.tileX() == 2 && ta.tileZ() == 2,
+                "the far 1/8 block lives in 1/8 tile 2 2 (" + a + ")");
+        Info<BlockState> b = w.classify(-1, cell(-1, FAR1), cell(-1, FAR_Y), cell(-1, -FAR1));
+        LatticeLevel tb = w.tileAt(-1, cell(-1, FAR1), cell(-1, -FAR1));
+        check(b.kind() == Kind.REAL && b.state().getBlock() == Blocks.DIAMOND_BLOCK && tb != null && tb.tileX() == 2 && tb.tileZ() == -3,
+                "the far 1/2 block lives in 1/2 tile 2 -3 (" + b + ")");
+        noViolations(w, new Box(FAR3 - 1, FAR_Y - 1, FAR3 - 1, FAR3 + 2, FAR_Y + 2, FAR3 + 2), "the tree is valid at the far 1/8 block");
+        noViolations(w, new Box(FAR1 - 1, FAR_Y - 1, -FAR1 - 1, FAR1 + 2, FAR_Y + 2, -FAR1 + 2), "the tree is valid at the far 1/2 block");
+    }
+
     // ------------------------------------------------------------------ phase 2
 
     private static void verifyPhase(MinecraftServer server, ServerLevel world, int t) {
@@ -391,9 +473,11 @@ public final class SelfTest {
             boolean all = true;
             for (int k = -3; k <= 3; k++) {
                 if (k == 0) continue;
-                all &= server.getLevel(LatticeLevels.key(world.dimension(), k)) instanceof LatticeLevel;
+                all &= server.getLevel(LatticeLevels.key(world.dimension(), k, 0, 0)) instanceof LatticeLevel;
             }
             check(all, "every lattice level of the Overworld came back after the restart");
+            verifyFar(w);
+            verifySeam(w, true);
             for (int k = -3; k <= 3; k++) {
                 int x = FX + 16 * (k + 3);
                 Info<BlockState> info = w.classify(k, cell(k, x), cell(k, FY), cell(k, FZ));
@@ -405,14 +489,17 @@ public final class SelfTest {
             noViolations(w, new Box(FX - 1, FY - 1, FZ - 1, FX + 120, FY + 16, FZ + 16), "the restored tree is valid");
             server.getGameRules().set(GameRules.RANDOM_TICK_SPEED, 10_000, server);
             forceArea(world, FX, FZ, FX + 16, FZ + 16, true);
+            forceArea(world, (SEAM >> 3) - 16, OZ, (SEAM >> 3) + 15, OZ + 1, true);
         } else if (t == 100) {
-            LatticeLevel fine = w.lattice(-3);
-            check(TicketMirror.appliedRadius(fine, wx >> 4, wz >> 4) == 2, "the wheat's 1/8 chunk is mirrored from its forced world chunk");
+            LatticeLevel fine = w.tileAt(-3, wx, wz);
+            check(TicketMirror.appliedRadius(fine, fine.toLocalChunkX(wx >> 4), fine.toLocalChunkZ(wz >> 4)) == 2,
+                    "the wheat's 1/8 chunk is mirrored from its forced world chunk");
             BlockState wheat = w.classify(-3, wx, wy, wz).state();
             check(wheat.getBlock() == Blocks.WHEAT && wheat.getValue(CropBlock.AGE) > 0,
                     "1/8 wheat random-ticks and grows in its lattice (" + wheat + ")");
             server.getGameRules().set(GameRules.RANDOM_TICK_SPEED, 3, server);
             forceArea(world, FX, FZ, FX + 16, FZ + 16, false);
+            forceArea(world, (SEAM >> 3) - 16, OZ, (SEAM >> 3) + 15, OZ + 1, false);
             finish(server);
         }
     }

@@ -134,14 +134,16 @@ public final class GBCommands {
         StringBuilder sb = new StringBuilder("Lattices of " + w.level().dimension().identifier() + ":");
         for (int k = w.minLattice(); k <= w.maxLattice(); k++) {
             if (k == 0) continue;
-            LatticeLevel l = w.lattice(k);
-            if (l == null) continue;
-            int ticketed = 0;
-            for (long chunk : l.index().chunks()) {
-                if (TicketMirror.appliedRadius(l, (int) chunk, (int) (chunk >> 32)) >= 0) ticketed++;
+            List<LatticeLevel> levels = k < 0 ? w.tiles(k) : (w.lattice(k) == null ? List.of() : List.of(w.lattice(k)));
+            for (LatticeLevel l : levels) {
+                int ticketed = 0;
+                for (long chunk : l.index().chunks()) {
+                    if (TicketMirror.appliedRadius(l, (int) chunk, (int) (chunk >> 32)) >= 0) ticketed++;
+                }
+                sb.append("\n ").append(LatticeOctree.scaleName(k)).append(k < 0 ? " tile " + l.tileX() + " " + l.tileZ() : "")
+                        .append(": ").append(l.index().size()).append(" chunks with data, ").append(ticketed).append(" mirrored, ")
+                        .append(l.getChunkSource().getLoadedChunksCount()).append(" loaded");
             }
-            sb.append("\n ").append(LatticeOctree.scaleName(k)).append(": ").append(l.index().size()).append(" chunks with data, ")
-                    .append(ticketed).append(" mirrored, ").append(l.getChunkSource().getLoadedChunksCount()).append(" loaded");
         }
         int[][] rows = w.octree().stats(around(c, radius));
         sb.append("\nWithin ").append(radius).append(" blocks (real / split):");

@@ -56,9 +56,18 @@ public final class LatticeLevels {
         return key.identifier().getNamespace().equals(GulliverBlocks.MOD_ID) && key.identifier().getPath().startsWith("lattice/");
     }
 
+    /** Id of a coarse lattice level. */
     public static ResourceKey<Level> key(ResourceKey<Level> parent, int k) {
         Identifier p = parent.identifier();
         return ResourceKey.create(Registries.DIMENSION, GulliverBlocks.id("lattice/" + p.getNamespace() + "/" + p.getPath() + "/" + k));
+    }
+
+    /** Id of one tile of a fine lattice (DESIGN.md 5.3). */
+    public static ResourceKey<Level> key(ResourceKey<Level> parent, int k, int tileX, int tileZ) {
+        if (k > 0) return key(parent, k);
+        Identifier p = parent.identifier();
+        return ResourceKey.create(Registries.DIMENSION, GulliverBlocks.id(
+                "lattice/" + p.getNamespace() + "/" + p.getPath() + "/" + k + "/" + tileX + "_" + tileZ));
     }
 
     // ------------------------------------------------------------------ server lifecycle (mixins)
@@ -136,7 +145,7 @@ public final class LatticeLevels {
         MinecraftServer s = parent.getServer();
         MinecraftServerAccessor acc = (MinecraftServerAccessor) s;
         int k = index.geometry().lattice();
-        ResourceKey<Level> key = key(parent.dimension(), k);
+        ResourceKey<Level> key = key(parent.dimension(), k, index.tileX(), index.tileZ());
         Holder<Biome> voidBiome = s.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID);
         FlatLevelGeneratorSettings flat = new FlatLevelGeneratorSettings(Optional.of(HolderSet.empty()), voidBiome, List.of());
         LevelStem stem = new LevelStem(Holder.direct(index.geometry().dimensionType(parent.dimensionType())), new FlatLevelSource(flat));
@@ -158,14 +167,15 @@ public final class LatticeLevels {
         PENDING.clear();
         Map<ResourceKey<Level>, ServerLevel> before = new LinkedHashMap<>(levels);
         for (LatticeLevel l : added) before.put(l.dimension(), l);
+        List<LatticeLevel> lattices = new ArrayList<>();
+        for (ServerLevel l : before.values()) if (l instanceof LatticeLevel ll) lattices.add(ll);
+        lattices.sort(java.util.Comparator.comparingInt(LatticeLevel::lattice).thenComparingInt(LatticeLevel::tileX)
+                .thenComparingInt(LatticeLevel::tileZ));
         levels.clear();
         for (ServerLevel l : before.values()) {
             if (l instanceof LatticeLevel) continue;
             levels.put(l.dimension(), l);
-            for (int k = -8; k <= 8; k++) {
-                ServerLevel lattice = before.get(key(l.dimension(), k));
-                if (lattice != null) levels.put(lattice.dimension(), lattice);
-            }
+            for (LatticeLevel ll : lattices) if (ll.parent() == l) levels.put(ll.dimension(), ll);
         }
         for (ServerLevel l : before.values()) levels.putIfAbsent(l.dimension(), l);
     }
