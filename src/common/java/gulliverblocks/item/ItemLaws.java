@@ -180,14 +180,20 @@ public final class ItemLaws {
         }
     }
 
-    /** Armor fits in the body's own lattice (2^-1/2 <= r <= 2^1/2); elytra and other wearables within one lattice. */
+    /** Armor fits in the body's own lattice (2^-1/2 <= r <= 2^1/2); elytra, saddles, body armor and other wearables within one lattice. */
     public static boolean fits(LivingEntity body, ItemStack worn) {
         double r = ratio(body, worn);
         if (r == 1.0D) return true;
         if (worn.has(DataComponents.GLIDER)) return HandlingLaw.wearableFits(r);
         Equippable eq = worn.get(DataComponents.EQUIPPABLE);
-        if (eq == null) return HandlingLaw.wearableFits(r);
+        if (eq == null || eq.slot() == EquipmentSlot.BODY || eq.slot() == EquipmentSlot.SADDLE) return HandlingLaw.wearableFits(r);
         return HandlingLaw.armorFits(r);
+    }
+
+    /** May this stack be equipped in that slot of this body at all (saddles, horse and wolf armor, mob armor, dispensers)? Hands always. */
+    public static boolean mayEquip(LivingEntity body, ItemStack stack, EquipmentSlot slot) {
+        if (slot == EquipmentSlot.MAINHAND || slot == EquipmentSlot.OFFHAND) return true;
+        return fits(body, stack);
     }
 
     private static void stow(ServerPlayer player, ItemStack stack) {

@@ -26,7 +26,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
@@ -227,6 +229,16 @@ public final class SelfTestP6 implements SelfTestPart {
         check(p.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "a 4x elytra doesn't fit");
         p.getInventory().clearContent();
         for (EquipmentSlot s : EquipmentSlot.values()) p.setItemSlot(s, ItemStack.EMPTY);
+
+        // saddles and body armor on a normal horse
+        Horse horse = new Horse(EntityTypes.HORSE, world);
+        check(horse.isEquippableInSlot(new ItemStack(Items.SADDLE), EquipmentSlot.SADDLE)
+                        && horse.isEquippableInSlot(at(new ItemStack(Items.SADDLE), 1), EquipmentSlot.SADDLE),
+                "a normal or 2x saddle fits a normal horse");
+        check(!horse.isEquippableInSlot(at(new ItemStack(Items.SADDLE), -3), EquipmentSlot.SADDLE)
+                        && !horse.isEquippableInSlot(at(new ItemStack(Items.IRON_HORSE_ARMOR), 2), EquipmentSlot.BODY),
+                "a 1/8 saddle and 4x horse armor don't");
+        horse.discard();
     }
 
     // ------------------------------------------------------------------ portions (10.3)
