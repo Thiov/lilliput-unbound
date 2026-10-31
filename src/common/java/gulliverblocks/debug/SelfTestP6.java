@@ -171,6 +171,13 @@ public final class SelfTestP6 implements SelfTestPart {
         ItemStack big = at(new ItemStack(Items.DIAMOND_PICKAXE), 1);
         for (int i = 0; i < 400; i++) big.hurtAndBreak(1, world, p, item -> {});
         check(big.getDamageValue() >= 60 && big.getDamageValue() <= 140, "400 uses of a 2x pickaxe wear about 100 points (" + big.getDamageValue() + ")");
+        Zombie mob = new Zombie(world);
+        mob.setPos(OX + 0.5D, OY, OZ + 0.5D);
+        ItemStack mobSword = at(sword, -3);
+        mob.setItemSlot(EquipmentSlot.MAINHAND, mobSword);
+        mobSword.hurtAndBreak(1, mob, EquipmentSlot.MAINHAND);
+        check(mobSword.getDamageValue() == 64, "a normal mob wears a 1/8 sword 64 points per use too (" + mobSword.getDamageValue() + ")");
+        mob.discard();
         ItemStack normal = sword.copy();
         normal.hurtAndBreak(1, world, p, item -> {});
         check(normal.getDamageValue() == 1, "a normal sword wears as vanilla");

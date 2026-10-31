@@ -85,6 +85,18 @@ public final class ItemLaws {
         return (float) (ticks * HandlingLaw.cooldown(r));
     }
 
+    private static final ThreadLocal<LivingEntity> WEAR_USER = new ThreadLocal<>();
+
+    /** The mob whose equipment is being worn (Fabric: vanilla passes no user below the slot overload). */
+    public static LivingEntity wearUser() {
+        return WEAR_USER.get();
+    }
+
+    public static void setWearUser(LivingEntity user) {
+        if (user == null) WEAR_USER.remove();
+        else WEAR_USER.set(user);
+    }
+
     /** Durability points of one use: vanilla times r^-2, rounded stochastically. */
     public static int wear(LivingEntity user, ItemStack stack, int amount) {
         if (user == null || amount <= 0) return amount;
