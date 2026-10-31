@@ -117,7 +117,34 @@ public final class SelfTestP1 implements SelfTestPart {
             viewer = null;
         } else if (tick == 60) {
             SelfTest.forceArea(world, X - 32, Z - 32, X + 31, Z + 31, false);
+        } else if (tick == 150) {
+            seamBands(world, w);
         }
+    }
+
+    /**
+     * Next to the 1/8 tile seam of the base self-test (absolute x 2^24, world
+     * x 2,097,152), a viewer is sent both tiles' chunks there, and the band
+     * copies are flagged as bands (D63).
+     */
+    private static void seamBands(ServerLevel world, LatticeWorld w) {
+        double x = (1 << 24) >> 3, z = 4097.5D;
+        int own = 0, bands = 0, flagged = 0;
+        for (Map.Entry<LatticeLevel, LongArrayList> e : LatticeChunkTracker.chunksInRange(world, x, z, 2).entrySet()) {
+            LatticeLevel l = e.getKey();
+            if (l.lattice() != -3) continue;
+            for (long c : e.getValue()) {
+                int cx = ChunkPos.getX(c), cz = ChunkPos.getZ(c);
+                boolean band = l.isBandChunk(cx, cz);
+                if (band) bands++;
+                else own++;
+                LevelChunk chunk = l.getChunkSource().getChunkNow(cx, cz);
+                LatticePayloads.Chunk p = chunk == null ? null : LatticeChunkTracker.chunkPayload(l, chunk, 10);
+                if (p != null && p.band() == band) flagged++;
+            }
+        }
+        check(own > 0 && bands > 0 && flagged == own + bands, "P1: at the 1/8 tile seam a viewer gets own chunks and flagged band copies ("
+                + own + " own, " + bands + " band, " + flagged + " flagged right)");
     }
 
     @Override

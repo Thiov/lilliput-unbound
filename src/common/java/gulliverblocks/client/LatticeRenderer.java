@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
@@ -30,6 +31,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -58,9 +60,13 @@ public final class LatticeRenderer {
 
     private static final Map<ClientLatticeLevel, Long2ObjectOpenHashMap<Mesh>> MESHES = new IdentityHashMap<>();
     private static final Map<ClientLatticeLevel, LongLinkedOpenHashSet> DIRTY = new IdentityHashMap<>();
+    /** Lattice section of the camera when each level's translucent quads were last sorted. */
+    private static final Map<ClientLatticeLevel, Long> SORTED_AT = new IdentityHashMap<>();
     private static @Nullable LatticeSectionCompiler compiler;
     private static @Nullable DynamicGpuDataStorageMapped<DynamicGpuData.ChunkSectionInfo> sectionInfos;
     private static Matrix4f modelView = new Matrix4f();
+    /** The frame's camera (position and culling frustum), from the block-entity submission that precedes the terrain passes. */
+    private static @Nullable CameraRenderState frameCamera;
     /** Frames drawn and sections drawn in the last frame (self-test, debug). */
     static int sectionsDrawn;
 
@@ -103,6 +109,11 @@ public final class LatticeRenderer {
                 for (int y = Math.max(y0, minY); y <= Math.min(y1, maxY); y++) set.add(SectionPos.asLong(x, y, z));
     }
 
+    /** A lattice section's light changed (MixinClientChunkCacheLattice): its mesh carries that light, as in vanilla. */
+    public static void lightChanged(ClientLatticeLevel level, SectionPos pos) {
+        sectionsDirty(level, pos.x(), pos.y(), pos.z(), pos.x(), pos.y(), pos.z());
+    }
+
     static void dropChunk(ClientLatticeLevel level, int cx, int cz) {
         Long2ObjectOpenHashMap<Mesh> meshes = MESHES.get(level);
         if (meshes == null) return;
@@ -116,19 +127,42 @@ public final class LatticeRenderer {
         Long2ObjectOpenHashMap<Mesh> meshes = MESHES.remove(level);
         if (meshes != null) meshes.values().forEach(Mesh::close);
         DIRTY.remove(level);
+        SORTED_AT.remove(level);
     }
 
     static void clear() {
         for (Long2ObjectOpenHashMap<Mesh> meshes : MESHES.values()) meshes.values().forEach(Mesh::close);
         MESHES.clear();
         DIRTY.clear();
+        SORTED_AT.clear();
         if (compiler != null) compiler.invalidate();
     }
 
     // ------------------------------------------------------------------ meshing
 
+    /**
+     * Translucent quads are sorted from the camera when a section is meshed;
+     * when the camera enters another lattice section, sections with
+     * translucent quads are meshed again (sorted from the new position).
+     */
+    private static void resortTranslucent(Vec3 camera) {
+        for (Map.Entry<ClientLatticeLevel, Long2ObjectOpenHashMap<Mesh>> e : MESHES.entrySet()) {
+            ClientLatticeLevel level = e.getKey();
+            LatticeTransform t = level.transform();
+            long here = SectionPos.asLong((int) Math.floor(t.toLevelX(camera.x)) >> 4, (int) Math.floor(t.toLevelY(camera.y)) >> 4,
+                    (int) Math.floor(t.toLevelZ(camera.z)) >> 4);
+            Long before = SORTED_AT.put(level, here);
+            if (before == null || before == here) continue;
+            for (var me : e.getValue().long2ObjectEntrySet()) {
+                if (me.getValue().layers.containsKey(ChunkSectionLayer.TRANSLUCENT))
+                    DIRTY.computeIfAbsent(level, l -> new LongLinkedOpenHashSet()).add(me.getLongKey());
+            }
+        }
+    }
+
     /** Re-meshes up to {@link #COMPILES_PER_TICK} dirty sections, nearest lattice levels first (client thread). */
     static void compileDirty(Vec3 camera) {
+        resortTranslucent(camera);
         if (DIRTY.isEmpty()) return;
         if (compiler == null) compiler = new LatticeSectionCompiler();
         int budget = COMPILES_PER_TICK;
@@ -190,6 +224,7 @@ public final class LatticeRenderer {
     /** The frame's terrain model-view matrix and a fresh frame for the section UBOs (MixinLevelRendererLattice). */
     public static void beginFrame(Matrix4fc terrainModelView) {
         modelView = new Matrix4f(terrainModelView);
+        frameCamera = null;
         if (sectionInfos != null) sectionInfos.endFrame();
         sectionsDrawn = 0;
     }
@@ -198,7 +233,9 @@ public final class LatticeRenderer {
     public static void draw(ChunkSectionLayerGroup group, RenderPass pass) {
         if (MESHES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        Vec3 cam = mc.gameRenderer.mainCamera().position();
+        CameraRenderState frame = frameCamera;
+        Vec3 cam = frame != null ? frame.pos : mc.gameRenderer.mainCamera().position();
+        Frustum frustum = frame != null ? frame.cullFrustum : null;
         BlockPos camBlock = BlockPos.containing(cam);
         GpuTextureView atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
         if (sectionInfos == null) {
@@ -223,6 +260,7 @@ public final class LatticeRenderer {
                         pipelineSet = true;
                     }
                     long node = me.getLongKey();
+                    if (frustum != null && !frustum.isVisible(sectionBox(t, node))) continue;
                     // ChunkPosition - CameraBlockPos = section origin - camera cell (lattice cells, exact ints).
                     GpuBufferSlice info = sectionInfos.writeData(new DynamicGpuData.ChunkSectionInfo(
                             (SectionPos.x(node) << 4) - c.qx() + camBlock.getX(),
@@ -242,6 +280,7 @@ public final class LatticeRenderer {
 
     /** Block entities of the drawn lattice sections, with the lattice pose (MixinLevelRendererLattice). */
     public static void submitBlockEntities(PoseStack poseStack, CameraRenderState camera, SubmitNodeCollector collector) {
+        frameCamera = camera;
         if (MESHES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         BlockEntityRenderDispatcher dispatcher = mc.levelRenderer.blockEntityRenderDispatcher();
@@ -283,6 +322,12 @@ public final class LatticeRenderer {
         S state = renderer.createRenderState();
         renderer.extractRenderState(be, state, partial, camLevel, null);
         return state;
+    }
+
+    /** World box of a lattice section. */
+    private static AABB sectionBox(LatticeTransform t, long node) {
+        double x = SectionPos.x(node) << 4, y = SectionPos.y(node) << 4, z = SectionPos.z(node) << 4;
+        return new AABB(t.toWorldX(x), t.toWorldY(y), t.toWorldZ(z), t.toWorldX(x + 16), t.toWorldY(y + 16), t.toWorldZ(z + 16));
     }
 
     /** A block entity's light composed with the world's at its cell centre (14.3, D38), like the meshes'. */
