@@ -87,6 +87,8 @@ public final class SelfTestP5 implements SelfTestPart {
             power(w);
         } else if (t == 5) {
             explosionCheck(world, w);
+        } else if (t == 7) {
+            fineExplosion(world, w);
         } else if (t == 21) {
             pistonCheck(world, w);
         } else if (t == 121) {
@@ -247,6 +249,22 @@ public final class SelfTestP5 implements SelfTestPart {
         check(obs.state().is(Blocks.OBSIDIAN) && world.getBlockState(new BlockPos(EX - 6, Y, O)).getBlock() == GBBlocks.COVER,
                 "P5: the 2x obsidian stays, covers and all (" + obs + ")");
         SelfTest.noViolations(w, new Box(EX - 8, Y - 2, O - 2, EX + 8, Y + 4, O + 4), "P5: the explosion leaves a valid tree");
+    }
+
+    /** An explosion inside a lattice also runs in the world at power x 2^k, where it hits entities (once). */
+    private static void fineExplosion(ServerLevel world, LatticeWorld w) {
+        int fx = O + 64, fz = O + 4;
+        boolean ok = w.place(-3, (fx << 3) + 6, (Y << 3) + 4, (fz << 3) + 4, STONE, false) == null;
+        Pig pig = net.minecraft.world.entity.EntityTypes.PIG.create(world, EntitySpawnReason.COMMAND);
+        pig.snapTo(fx + 0.5, Y, fz + 1.2, 0.0F, 0.0F);
+        ok &= world.addFreshEntity(pig);
+        float before = pig.getHealth();
+        LatticeLevel fine = fine(w);
+        Vec3 c = Exporter.toLevel(fine, new Vec3(fx + 0.5, Y + 0.5, fz + 0.5));
+        fine.explode(null, c.x, c.y, c.z, 4.0F, Level.ExplosionInteraction.BLOCK);
+        check(ok && w.classify(-3, (fx << 3) + 6, (Y << 3) + 4, (fz << 3) + 4).state().isAir() && pig.getHealth() < before,
+                "P5: a P 4 explosion in the 1/8 lattice shreds 1/8 stone and hurts a world pig in the world pass (P 0.5): " + before + " -> " + pig.getHealth());
+        pig.discard();
     }
 
     // ------------------------------------------------------------------ 6.5 fluids

@@ -42,6 +42,8 @@ public final class Explosions {
     private static boolean nested;
     /** Below this power a pass destroys nothing (vanilla rays lose 0.225 per step). */
     private static final float MIN_POWER = 0.1F;
+    /** A pass is capped where vanilla caps TNT (128): a big blast's 1/8 pass would otherwise march millions of cells (D76). */
+    private static final float MAX_POWER = 128.0F;
 
     private Explosions() {}
 
@@ -64,7 +66,7 @@ public final class Explosions {
         try {
             for (int k = w.minLattice(); k <= w.maxLattice(); k++) {
                 if (k == origin) continue;
-                float p = (float) (power / Math.scalb(1.0D, k));
+                float p = (float) Math.min(MAX_POWER, power / Math.scalb(1.0D, k));
                 if (p < MIN_POWER) continue;
                 if (k == 0) {
                     w.level().explode(source, damage, calc, c.x, c.y, c.z, p, fire, interaction, small, large, particles, sound);
