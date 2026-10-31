@@ -52,16 +52,21 @@ public final class SelfTestP7 implements SelfTestPart {
             for (int dy = 0; dy < 2; dy++) w.remove(-3, HI, FY + dy, DOOR_Z);
         } else if (t == 7) {
             followStart(world);
-        } else if (t > 7 && t < 400) {
-            if (follower != null) follower.tick(walker);
-        } else if (t == 400) {
-            followCheck(w);
+        } else if (t > 7 && t <= 300 && walker != null) {
+            // the second pig starts when the first is through: two 1/8 pigs jam a 1/8 doorway, as two pigs jam a door
+            if (follower != null) follower.tick(walker, 1.0D);
+            if (follower == null || follower.done() || t == 300) {
+                followCheck();
+                navStart(world);
+            }
+        } else if (t == 460) {
+            navCheck(w);
         } else if (t == 470) {
             SelfTest.forceArea(world, AREA.minX(), AREA.minZ(), AREA.maxX(), AREA.maxZ(), false);
         }
     }
 
-    private static Mob walker;
+    private static Mob walker, navigator;
     private static FramePaths.Follower follower;
 
     @Override
@@ -147,10 +152,24 @@ public final class SelfTestP7 implements SelfTestPart {
         world.addFreshEntity(walker);
         FramedPath path = FramePaths.find(walker, TARGET, 0, 16.0F);
         check(path != null && path.canReach(), "P7: the 1/8 pig finds its frame path out of the reopened room");
-        if (path != null) follower = new FramePaths.Follower(path, 1.0D);
+        if (path != null) follower = new FramePaths.Follower(path);
     }
 
-    private static void followCheck(LatticeWorld w) {
+    /** A second 1/8 pig is sent by vanilla navigation, which paths in its frame (MixinPathNavigationFrame). */
+    private static void navStart(ServerLevel world) {
+        navigator = EntityTypes.PIG.create(world, EntitySpawnReason.COMMAND);
+        Bodies.setTestSize(navigator, 0.125D);
+        navigator.refreshDimensions();
+        navigator.snapTo((F + 4.5D) / 8.0D, Y, (F + 6.5D) / 8.0D, 0.0F, 0.0F);
+        navigator.setPermanentlyInvulnerable(true);
+        navigator.getGoalSelector().removeAllGoals(g -> true);
+        world.addFreshEntity(navigator);
+        boolean sent = navigator.getNavigation().moveTo(TARGET.x, TARGET.y, TARGET.z, 1.0D);
+        net.minecraft.world.level.pathfinder.Path np = navigator.getNavigation().getPath();
+        check(sent && np != null && np.getNodeCount() > 1, "P7: vanilla navigation of a 1/8 pig gets a frame path (" + sent + ", " + (np == null ? "none" : np.getNodeCount() + " nodes") + ")");
+    }
+
+    private static void followCheck() {
         boolean out = walker != null && walker.getX() > (HI + 1) / 8.0D;
         double off = walker == null ? -1 : Math.hypot(walker.getX() - TARGET.x, walker.getZ() - TARGET.z);
         check(follower != null && follower.done() && out && off < 0.75D / 8.0D,
@@ -159,6 +178,14 @@ public final class SelfTestP7 implements SelfTestPart {
         if (walker != null) walker.discard();
         walker = null;
         follower = null;
+    }
+
+    private static void navCheck(LatticeWorld w) {
+        boolean navOut = navigator != null && navigator.getX() > (HI + 1) / 8.0D;
+        check(navOut, "P7: the 1/8 pig sent by vanilla navigation leaves the room through the 1/8 doorway ("
+                + (navigator == null ? "no pig" : navigator.position() + ", done " + navigator.getNavigation().isDone()) + ")");
+        if (navigator != null) navigator.discard();
+        navigator = null;
         SelfTest.noViolations(w, AREA, "P7 area valid after the walk");
     }
 }

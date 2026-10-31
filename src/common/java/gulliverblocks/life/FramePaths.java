@@ -1,9 +1,12 @@
 package gulliverblocks.life;
 
+import gulliverblocks.api.Bodies;
+import gulliverblocks.frame.GulliverFrames;
 import gulliverblocks.frame.ScaleFrame;
 import gulliverblocks.frame.Surfaces;
 import gulliverblocks.lattice.LatticeLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.BlockGetter;
@@ -70,6 +73,18 @@ public final class FramePaths {
         return out[0];
     }
 
+    /**
+     * Whether this mob's paths are searched in a frame: its body moves in a
+     * lattice k != 0 (DESIGN.md 7.2, without the hysteresis; a size that
+     * the world's enabled lattices clamp to 0 then finds no path).
+     */
+    public static boolean framed(Mob mob) {
+        if (!(mob.level() instanceof ServerLevel) || mob.level() instanceof LatticeLevel) return false;
+        double size = Bodies.size(mob);
+        if (size == 1.0D || !GulliverFrames.installed() && Bodies.testSize(mob) == null) return false;
+        return Bodies.latticeFor(size) != 0;
+    }
+
     /** Self-test diagnostics: what the evaluator sees around a framed mob. */
     public static String probe(Mob mob) {
         StringBuilder sb = new StringBuilder();
@@ -98,13 +113,15 @@ public final class FramePaths {
      */
     public static final class Follower {
         private final FramedPath path;
-        private final double speed;
         private int next;
 
-        public Follower(FramedPath path, double speed) {
+        public Follower(FramedPath path) {
             this.path = path;
-            this.speed = speed;
             this.next = Math.min(1, path.path().getNodeCount());
+        }
+
+        public FramedPath path() {
+            return path;
         }
 
         public boolean done() {
@@ -116,7 +133,7 @@ public final class FramePaths {
         }
 
         /** One tick, before the mob's AI step; false once the path is done. */
-        public boolean tick(Mob mob) {
+        public boolean tick(Mob mob, double speed) {
             double scale = path.level().scale();
             double frameWidth = mob.getBbWidth() / scale;
             double reach = (frameWidth > 0.75D ? frameWidth / 2.0D : 0.75D - frameWidth / 2.0D) * scale;
