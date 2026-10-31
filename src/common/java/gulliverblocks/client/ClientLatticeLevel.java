@@ -4,6 +4,7 @@ import gulliverblocks.GulliverBlocks;
 import gulliverblocks.lattice.LatticeGeometry;
 import gulliverblocks.network.LatticeKey;
 import gulliverblocks.network.LatticePayloads;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -114,8 +115,19 @@ public final class ClientLatticeLevel extends ClientLevel {
         LatticeRenderer.sectionsDirty(this, minSectionX, minSectionY, minSectionZ, maxSectionX, maxSectionY, maxSectionZ);
     }
 
+    /** Breaking progress of one lattice block (14.5), drawn by {@link LatticeRenderer} with the lattice pose. */
+    public record Breaking(long pos, int progress) {
+    }
+
+    private final Int2ObjectOpenHashMap<Breaking> breaking = new Int2ObjectOpenHashMap<>();
+
     @Override
     public void destroyBlockProgress(int id, BlockPos pos, int progress) {
-        // Crumbling of lattice blocks is drawn by the world's renderer from the hit result (P4, 14.5).
+        if (progress >= 0 && progress < 10) breaking.put(id, new Breaking(pos.asLong(), progress));
+        else breaking.remove(id);
+    }
+
+    public java.util.Collection<Breaking> breaking() {
+        return breaking.values();
     }
 }

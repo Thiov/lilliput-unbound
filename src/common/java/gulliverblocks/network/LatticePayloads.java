@@ -204,6 +204,28 @@ public final class LatticePayloads {
         }
     }
 
+    /** Breaking progress of a lattice block (vanilla's block-destruction encoding; progress outside 0..9 clears it). */
+    public record BlockDestruction(LatticeKey key, int id, long pos, int progress) implements GBPayload {
+        public static final CustomPacketPayload.Type<BlockDestruction> ID = new CustomPacketPayload.Type<>(GulliverBlocks.id("lattice_destruction"));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            key.write(buf);
+            buf.writeVarInt(id);
+            buf.writeLong(pos);
+            buf.writeByte(progress);
+        }
+
+        public static BlockDestruction read(FriendlyByteBuf buf) {
+            return new BlockDestruction(LatticeKey.read(buf), buf.readVarInt(), buf.readLong(), buf.readByte());
+        }
+
+        @Override
+        public Type<BlockDestruction> type() {
+            return ID;
+        }
+    }
+
     /** A lattice chunk left the player's range (or lost its data): drop it. */
     public record Forget(LatticeKey key, int x, int z) implements GBPayload {
         public static final CustomPacketPayload.Type<Forget> ID = new CustomPacketPayload.Type<>(GulliverBlocks.id("lattice_forget"));

@@ -91,6 +91,7 @@ public final class ClientLattices {
             else if (payload instanceof LatticePayloads.SectionUpdate p) onSection(p);
             else if (payload instanceof LatticePayloads.BlockEntityData p) onBlockEntity(p);
             else if (payload instanceof LatticePayloads.BlockEvent p) onBlockEvent(p);
+            else if (payload instanceof LatticePayloads.BlockDestruction p) onDestruction(p);
             else if (payload instanceof LatticePayloads.Forget p) onForget(p);
         } catch (RuntimeException e) {
             GulliverBlocks.LOGGER.warn("Bad lattice packet {}: {}", payload.type().id(), e.toString());
@@ -168,6 +169,11 @@ public final class ClientLattices {
         ClientLatticeLevel level = LEVELS.get(p.key());
         Block block = BuiltInRegistries.BLOCK.byId(p.block());
         if (level != null) level.blockEvent(BlockPos.of(p.pos()), block, p.b0(), p.b1());
+    }
+
+    private static void onDestruction(LatticePayloads.BlockDestruction p) {
+        ClientLatticeLevel level = LEVELS.get(p.key());
+        if (level != null) level.destroyBlockProgress(p.id(), BlockPos.of(p.pos()), p.progress());
     }
 
     private static void onForget(LatticePayloads.Forget p) {

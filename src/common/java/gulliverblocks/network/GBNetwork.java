@@ -41,6 +41,7 @@ public final class GBNetwork {
             new Spec<>(SectionUpdate.ID, SectionUpdate.class, SectionUpdate::read),
             new Spec<>(BlockEntityData.ID, BlockEntityData.class, BlockEntityData::read),
             new Spec<>(BlockEvent.ID, BlockEvent.class, BlockEvent::read),
+            new Spec<>(LatticePayloads.BlockDestruction.ID, LatticePayloads.BlockDestruction.class, LatticePayloads.BlockDestruction::read),
             new Spec<>(Forget.ID, Forget.class, Forget::read));
 
     public static final List<Spec<?>> SERVERBOUND = List.of();

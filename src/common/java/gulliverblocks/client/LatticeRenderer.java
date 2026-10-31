@@ -17,6 +17,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DynamicGpuData;
 import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -29,8 +31,11 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -112,6 +117,43 @@ public final class LatticeRenderer {
     /** A lattice section's light changed (MixinClientChunkCacheLattice): its mesh carries that light, as in vanilla. */
     public static void lightChanged(ClientLatticeLevel level, SectionPos pos) {
         sectionsDirty(level, pos.x(), pos.y(), pos.z(), pos.x(), pos.y(), pos.z());
+    }
+
+    /**
+     * A world section's light changed: lattice sections over it are drawn with
+     * that light too (composed, 14.3), so they are meshed again; one lattice
+     * cell of margin for smooth lighting at the edges.
+     */
+    public static void worldLightChanged(SectionPos pos) {
+        if (MESHES.isEmpty()) return;
+        double x0 = pos.minBlockX(), y0 = pos.minBlockY(), z0 = pos.minBlockZ();
+        for (Map.Entry<ClientLatticeLevel, Long2ObjectOpenHashMap<Mesh>> e : MESHES.entrySet()) {
+            Long2ObjectOpenHashMap<Mesh> meshes = e.getValue();
+            if (meshes.isEmpty()) continue;
+            LatticeTransform t = e.getKey().transform();
+            int sx0 = ((int) Math.floor(t.toLevelX(x0)) - 1) >> 4, sx1 = ((int) Math.ceil(t.toLevelX(x0 + 16))) >> 4;
+            int sy0 = ((int) Math.floor(t.toLevelY(y0)) - 1) >> 4, sy1 = ((int) Math.ceil(t.toLevelY(y0 + 16))) >> 4;
+            int sz0 = ((int) Math.floor(t.toLevelZ(z0)) - 1) >> 4, sz1 = ((int) Math.ceil(t.toLevelZ(z0 + 16))) >> 4;
+            long range = (long) (sx1 - sx0 + 1) * (sy1 - sy0 + 1) * (sz1 - sz0 + 1);
+            LongLinkedOpenHashSet dirty = null;
+            if (range <= meshes.size()) {
+                for (int x = sx0; x <= sx1; x++)
+                    for (int y = sy0; y <= sy1; y++)
+                        for (int z = sz0; z <= sz1; z++) {
+                            long node = SectionPos.asLong(x, y, z);
+                            if (!meshes.containsKey(node)) continue;
+                            if (dirty == null) dirty = DIRTY.computeIfAbsent(e.getKey(), l -> new LongLinkedOpenHashSet());
+                            dirty.add(node);
+                        }
+            } else {
+                for (long node : meshes.keySet()) {
+                    int x = SectionPos.x(node), y = SectionPos.y(node), z = SectionPos.z(node);
+                    if (x < sx0 || x > sx1 || y < sy0 || y > sy1 || z < sz0 || z > sz1) continue;
+                    if (dirty == null) dirty = DIRTY.computeIfAbsent(e.getKey(), l -> new LongLinkedOpenHashSet());
+                    dirty.add(node);
+                }
+            }
+        }
     }
 
     static void dropChunk(ClientLatticeLevel level, int cx, int cz) {
@@ -305,6 +347,29 @@ public final class LatticeRenderer {
                     poseStack.popPose();
                 }
             }
+            submitBreaking(mc, e.getKey(), t, cam, s, poseStack, collector);
+        }
+    }
+
+    /** Crumbling of lattice blocks being broken (14.5): vanilla's breaking overlay with the lattice pose. */
+    private static void submitBreaking(Minecraft mc, ClientLatticeLevel level, LatticeTransform t, Vec3 cam, float s, PoseStack poseStack,
+                                       SubmitNodeCollector collector) {
+        if (level.breaking().isEmpty()) return;
+        RandomSource random = RandomSource.createThreadLocalInstance();
+        for (ClientLatticeLevel.Breaking b : level.breaking()) {
+            BlockPos p = BlockPos.of(b.pos());
+            BlockState state = level.getBlockState(p);
+            if (state.getRenderShape() != RenderShape.MODEL) continue;
+            poseStack.pushPose();
+            poseStack.translate(t.toWorldX(p.getX()) - cam.x, t.toWorldY(p.getY()) - cam.y, t.toWorldZ(p.getZ()) - cam.z);
+            poseStack.scale(s, s, s);
+            poseStack.translate(state.getOffset(p));
+            BlockStateModel model = mc.getModelManager().getBlockStateModelSet().get(state);
+            random.setSeed(state.getSeed(p));
+            List<BlockStateModelPart> parts = new ArrayList<>();
+            model.collectParts(random, parts); // vanilla's overload (NeoForge's context-aware one is not on Fabric)
+            collector.submitBreakingBlockModel(poseStack, List.copyOf(parts), b.progress(), model.hasMaterialFlag(1));
+            poseStack.popPose();
         }
     }
 

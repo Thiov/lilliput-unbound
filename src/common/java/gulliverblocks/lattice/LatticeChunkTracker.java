@@ -88,6 +88,16 @@ public final class LatticeChunkTracker {
         }
     }
 
+    /** Breaking progress in a lattice level (MixinServerLevelTrack): to everyone who sees the block's chunk (14.5). */
+    public static void onDestroyProgress(LatticeLevel l, int id, BlockPos pos, int progress) {
+        long chunk = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
+        GBPayload p = new LatticePayloads.BlockDestruction(keyOf(l), id, pos.asLong(), progress);
+        for (Map.Entry<ServerPlayer, Viewer> e : VIEWERS.entrySet()) {
+            LongOpenHashSet sent = e.getValue().sent.get(l);
+            if (sent != null && sent.contains(chunk)) send(e.getKey(), p);
+        }
+    }
+
     public static void onTickEnd(MinecraftServer server) {
         flushChanges();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) update(server, player);

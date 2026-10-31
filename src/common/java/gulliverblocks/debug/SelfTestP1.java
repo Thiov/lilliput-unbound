@@ -84,12 +84,14 @@ public final class SelfTestP1 implements SelfTestPart {
             // A block change and a block event in the 1/8 chunk the viewer sees.
             check(w.place(-3, fine(X), fine(Y) + 1, fine(Z), Blocks.TORCH.defaultBlockState(), false) == null, "P1: place a 1/8 torch on the stone");
             l.blockEvent(l.levelPos(fine(X) + 2, fine(Y), fine(Z) + 2), Blocks.CHEST, 1, 1);
+            l.destroyBlockProgress(4711, l.levelPos(fine(X), fine(Y), fine(Z)), 5);
         } else if (tick == 43) {
             LatticeLevel l = w.tileAt(-3, fine(X), fine(Z));
             BlockPos torch = l.levelPos(fine(X), fine(Y) + 1, fine(Z));
             BlockPos chest = l.levelPos(fine(X) + 2, fine(Y), fine(Z) + 2);
             int torchId = Block.getId(Blocks.TORCH.defaultBlockState());
-            boolean update = false, event = false;
+            boolean update = false, event = false, breaking = false;
+            BlockPos stone = l.levelPos(fine(X), fine(Y), fine(Z));
             LatticeKey key = new LatticeKey(-3, l.tileX(), l.tileZ());
             for (GBPayload p : captured) {
                 if (p instanceof LatticePayloads.BlockUpdate b && b.key().equals(key) && b.pos() == torch.asLong() && b.state() == torchId) update = true;
@@ -100,9 +102,12 @@ public final class SelfTestP1 implements SelfTestPart {
                     }
                 }
                 if (p instanceof LatticePayloads.BlockEvent e && e.key().equals(key) && e.pos() == chest.asLong() && e.b0() == 1) event = true;
+                if (p instanceof LatticePayloads.BlockDestruction d && d.key().equals(key) && d.id() == 4711 && d.pos() == stone.asLong()
+                        && d.progress() == 5) breaking = true;
             }
             check(update, "P1: the viewer gets the 1/8 torch as a lattice block update (" + summary() + ")");
             check(event, "P1: and the 1/8 chest's lid event (" + summary() + ")");
+            check(breaking, "P1: and the breaking progress of the 1/8 stone (" + summary() + ")");
             // Leaving the range forgets everything that was sent.
             int sent = 0;
             for (var e : LatticeChunkTracker.sentTo(viewer).values()) sent += e.size();
