@@ -279,6 +279,16 @@ public final class SelfTestP5 implements SelfTestPart {
         check(top.isEmpty(), "P5: above the flowing lava's surface the slices are empty (" + top + ")");
         world.setBlock(f, AIR, Block.UPDATE_CLIENTS);
 
+        // A 1/8 dispenser with an empty bucket facing another normal lava source (fired in power()).
+        world.setBlock(new BlockPos(LX + 4, Y, O), Blocks.LAVA.defaultBlockState(), Block.UPDATE_CLIENTS);
+        enclose(world, LX + 4, O, Direction.WEST, null);
+        BlockState dispenser = Blocks.DISPENSER.defaultBlockState().setValue(net.minecraft.world.level.block.DispenserBlock.FACING, Direction.EAST);
+        boolean placed = w.place(-3, ((LX + 3) << 3) + 7, (Y << 3) + 3, (O << 3) + 3, dispenser, false) == null;
+        placed &= fine.getBlockEntity(fpos(w, ((LX + 3) << 3) + 7, (Y << 3) + 3, (O << 3) + 3)) instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity;
+        if (placed) ((net.minecraft.world.level.block.entity.DispenserBlockEntity) fine.getBlockEntity(fpos(w, ((LX + 3) << 3) + 7, (Y << 3) + 3, (O << 3) + 3)))
+                .setItem(0, new ItemStack(Items.BUCKET));
+        check(placed, "P5: a 1/8 dispenser with an empty bucket faces a normal lava source");
+
         // Split cells with a 1/8 floor, between two normal lava sources (and between two water sources).
         floorBetween(world, w, MX, Blocks.LAVA.defaultBlockState());
         floorBetween(world, w, WX, Blocks.WATER.defaultBlockState());
@@ -331,6 +341,24 @@ public final class SelfTestP5 implements SelfTestPart {
         BlockPos sp = half.levelPos((bx + 2) << 1, Y << 1, O << 1);
         world.setBlock(new BlockPos(bx + 2, Y, O), STONE, Block.UPDATE_CLIENTS);
         check(!net.minecraft.world.item.BoneMealItem.growCrop(new ItemStack(Items.BONE_MEAL), half, sp), "P5: bone meal on a normal stone's slice does nothing");
+
+        // A 1/2 fire on a normal hay block: the wool catches fire in the world (burn odds 20/250 x 1/4 per fire tick here).
+        BlockPos wool = new BlockPos(O + 40, Y, RZ);
+        world.setBlock(wool, Blocks.HAY_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        world.setBlock(wool.east(2), STONE, Block.UPDATE_CLIENTS);
+        LatticeLevel fireLevel = w.levelOrCreate(-1, wool.getX() << 1, wool.getZ() << 1);
+        BlockPos above = fireLevel.levelPos(wool.getX() << 1, (Y << 1) + 2, wool.getZ() << 1);
+        BlockPos besideStone = fireLevel.levelPos((wool.getX() + 2) << 1, (Y << 1) + 2, wool.getZ() << 1);
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(5);
+        int ticks = 0;
+        while (ticks < 400 && world.getBlockState(wool).is(Blocks.HAY_BLOCK)) {
+            gulliverblocks.matter.Escalation.fireTick(fireLevel, above, random);
+            gulliverblocks.matter.Escalation.fireTick(fireLevel, besideStone, random);
+            ticks++;
+        }
+        check(world.getBlockState(wool).is(Blocks.FIRE) && world.getBlockState(wool.east(2)).is(Blocks.STONE),
+                "P5: a 1/2 fire sets a normal hay block on fire in the world after " + ticks + " fire ticks; a normal stone never burns");
+        world.setBlock(wool, AIR, Block.UPDATE_CLIENTS);
     }
 
     // ------------------------------------------------------------------ 12.5 pistons
@@ -370,6 +398,7 @@ public final class SelfTestP5 implements SelfTestPart {
         boolean ok = w.place(-3, (PX << 3) + 6, Y << 3, O << 3, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
         ok &= w.place(1, BX - 1, Y >> 1, BZ, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
         ok &= w.place(-1, HX - 1, Y << 1, RZ << 1, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
+        ok &= w.place(-3, ((LX + 3) << 3) + 6, (Y << 3) + 3, (O << 3) + 3, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
         for (int r = 0; r < 3; r++) w.level().setBlock(new BlockPos(RX + 6 * r - 1, Y, RZ), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         ok &= w.place(-3, (QX << 3) + 5, Y << 3, O << 3, Blocks.REDSTONE_BLOCK.defaultBlockState(), false) == null;
         check(ok, "P5: power the 1/8 pistons");
@@ -385,6 +414,10 @@ public final class SelfTestP5 implements SelfTestPart {
         check(q.getBlock() == Blocks.PISTON && q.getValue(PistonBaseBlock.EXTENDED) && head.is(Blocks.PISTON_HEAD) && pushed.is(Blocks.STONE)
                         && world.getBlockState(new BlockPos(QX + 1, Y, O)).getBlock() == GBBlocks.SPLIT,
                 "P5: a 1/8 piston pushes a 1/8 stone into normal air, which splits (" + q + ", " + head + ", " + pushed + ")");
+        var be = fine(w).getBlockEntity(fpos(w, ((LX + 3) << 3) + 7, (Y << 3) + 3, (O << 3) + 3));
+        ItemStack dispensed = be instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity d ? d.getItem(0) : ItemStack.EMPTY;
+        check(dispensed.is(Items.LAVA_BUCKET) && world.getBlockState(new BlockPos(LX + 4, Y, O)).getBlock() == GBBlocks.SPLIT,
+                "P5: the 1/8 dispenser fills its bucket from the normal lava source, which splits (" + dispensed + ")");
         // A normal piston moves a split cell as one rigid group.
         boolean moved = world.getBlockState(new BlockPos(RX + 1, Y, RZ)).is(Blocks.PISTON_HEAD) && world.getBlockState(new BlockPos(RX + 2, Y, RZ)).getBlock() == GBBlocks.SPLIT;
         int floor = 0;

@@ -17,9 +17,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Writes from a finer lattice into a coarser owner that Appendix B forwards
- * instead of refusing (DESIGN.md Appendix B). Built: bone meal (a finer
- * item on a coarser plant applies with chance x v, v = 8^(-gap)). Open:
- * fire spread into covers (chance x a), which needs per-loader hooks.
+ * instead of refusing (DESIGN.md Appendix B): bone meal (a finer item on a
+ * coarser plant applies with chance x v, v = 8^(-gap)) and fire (a finer
+ * fire next to a flammable coarser owner sets it on fire at its own lattice
+ * with vanilla's burn chance x a, a = 4^(-gap)).
  */
 public final class Escalation {
     private Escalation() {}
@@ -36,6 +37,31 @@ public final class Escalation {
         if (info.kind() != Kind.COVERED || info.state().isAir()) return null;
         LatticeWorld.At at = w.ownerOf(c);
         return at == null ? null : new Owner(at, info.owner().k() - c.k());
+    }
+
+    /**
+     * A fire ticking in a fine lattice (FireBlock.tick, where fire may spread):
+     * each cover next to it whose owner burns may catch fire, with vanilla's
+     * odds for that face times the face area ratio. The owner then burns
+     * away into fire in its own lattice, like vanilla's burn-out.
+     */
+    public static void fireTick(ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!(level instanceof LatticeLevel l) || l.lattice() >= 0) return;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            BlockPos n = pos.relative(d);
+            BlockState st = level.getBlockState(n);
+            if (st.getBlock() != GBBlocks.COVER) continue;
+            Owner o = owner(level, n, st);
+            if (o == null) continue;
+            int odds = ((gulliverblocks.mixin.FireBlockAccessor) net.minecraft.world.level.block.Blocks.FIRE).gb$burnOdds(o.at().state());
+            if (odds <= 0) continue;
+            int chance = d.getAxis() == net.minecraft.core.Direction.Axis.Y ? 250 : 300;
+            if (random.nextInt(chance) >= odds || random.nextDouble() >= Math.scalb(1.0D, -2 * o.gap())) continue;
+            net.minecraft.world.level.Level ol = (net.minecraft.world.level.Level) o.at().level();
+            BlockPos op = o.at().pos();
+            if (ol.isRainingAt(op)) ol.removeBlock(op, false);
+            else ol.setBlockAndUpdate(op, net.minecraft.world.level.block.BaseFireBlock.getState(ol, op));
+        }
     }
 
     public static boolean bonemealTarget(LevelReader level, BlockPos pos, BlockState marker, BonemealSource source) {
