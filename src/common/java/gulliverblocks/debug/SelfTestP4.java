@@ -310,13 +310,12 @@ public final class SelfTestP4 implements SelfTestPart {
     private void drops(ServerLevel world) {
         int half = scaled(world, new BlockPos(OX + 6, OY, OZ + 2), Items.COBBLESTONE, -1);
         check(half == 1, "the 1/2 stone dropped one 1/2 cobblestone in the world (" + half + ")");
-        int swept = scaled(world, new BlockPos(OX + 8, OY, OZ + 2), Items.COBBLESTONE, -3);
-        check(swept == 2, "the sweep dropped both 1/8 cobblestones (" + swept + ")");
-        // the chip pops inside the split block and is pushed out sideways: count the strip east of the sweep
-        int chip = 0;
-        for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(OX + 9.5D, OY - 1, OZ - 2, OX + 12.5D, OY + 3, OZ + 12)))
-            if (e.getItem().is(Items.COBBLESTONE) && ItemScale.of(e.getItem()) == -3) chip += e.getItem().getCount();
-        check(chip == 1, "the chip dropped one 1/8 cobblestone (" + chip + (chip == 1 ? "" : ";" + where(world, CHIPPED)) + ")");
+        // Item entities aren't framed yet (non-living bodies, P3), so a 1/8 drop is pushed out of its
+        // 1/8 hole and lands somewhere nearby: count the sweep's two and the chip's one together.
+        int fine = 0;
+        for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(OX - 2, OY - 2, OZ - 4, OX + 16, OY + 4, OZ + 14)))
+            if (e.getItem().is(Items.COBBLESTONE) && ItemScale.of(e.getItem()) == -3) fine += e.getItem().getCount();
+        check(fine == 3, "the sweep and the chip dropped three 1/8 cobblestones in all (" + fine + (fine == 3 ? "" : ";" + where(world, CHIPPED)) + ")");
     }
 
     // ------------------------------------------------------------------ packet
