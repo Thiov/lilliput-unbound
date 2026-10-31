@@ -1,0 +1,45 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.147'
+}
+
+version = "${project.mod_version}+neoforge-${project.minecraft_version}"
+group = 'gulliverblocks'
+
+base {
+    archivesName = 'gulliver_blocks'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+apply from: '../../../gradle/gulliverblocks.gradle'
+
+repositories {
+    mavenCentral()
+}
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            if (project.hasProperty('selftest')) programArguments.addAll('--quickPlaySingleplayer', 'selftest')
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        configureEach {
+            if (project.hasProperty('selftest')) systemProperty 'gulliver_blocks.selftest', 'true'
+            if (project.hasProperty('selftestPhase')) systemProperty 'gulliver_blocks.selftest.phase', project.selftestPhase.toString()
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        gulliver_blocks {
+            sourceSet(sourceSets.main)
+        }
+    }
+}

@@ -1,0 +1,22 @@
+package gulliverblocks.fabric;
+
+import gulliverblocks.GulliverBlocks;
+import gulliverblocks.command.GBCommands;
+import gulliverblocks.init.GBBlocks;
+import gulliverblocks.init.GBTickets;
+import gulliverblocks.platform.Services;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+
+public final class GulliverBlocksFabric implements ModInitializer {
+    @Override
+    public void onInitialize() {
+        Services.set(new FabricPlatform());
+        GulliverBlocks.init();
+        GBBlocks.register((id, block) -> Registry.register(BuiltInRegistries.BLOCK, id, block));
+        GBTickets.register((id, type) -> Registry.register(BuiltInRegistries.TICKET_TYPE, id, type));
+        CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> GBCommands.register(dispatcher, context));
+    }
+}

@@ -1,91 +1,50 @@
-# Gulliver Blocks
+# Gulliver Blocks 2 — the Lattice
 
-> **2.0 is being redesigned from the ground up — see [docs/DESIGN.md](docs/DESIGN.md)**
-> (the Lattice: every block, fluid and item running as real vanilla at every scale,
-> bodies moving in their own scale's frame). This README describes 1.x.
+> **Every block, every fluid, every item, at every size — and at your own size,
+> the world works exactly like Minecraft.**
 
-**Every block. Every size.** A standalone Fabric mod for Minecraft 26.1.2 that lets you
-resize ANY block or fluid — vanilla or from any other mod — through the full
-Gulliver range: **⅛× · ¼× · ½× · 1× · 2× · 4× · 8×**.
+Gulliver Blocks lets any block from any mod exist at ⅛, ¼, ½, 2, 4 and 8 times
+its size (1/32 to 32 later), next to normal blocks in the same build. It is the
+building half of [Gulliver](https://github.com/Thiov/gulliver), which resizes
+players and mobs, and works without it too.
 
-Pairs perfectly with the [Gulliver resizing mod](../gulliver-fabric-main) (shrink
-yourself to live in a ⅛-scale house), but works 100% without it.
+2.0 is a complete rewrite. 1.x imitated small and big blocks by hand; 2.0 runs
+each scale as **real vanilla content in a level of its own lattice**, laid over
+the world by an ownership octree, so every block, fluid and mod behaves
+exactly as it does at normal size. The full design is
+[docs/DESIGN.md](docs/DESIGN.md); its [Status](docs/DESIGN.md#status) section
+says what is built.
 
-## How it works
+## State
 
-There are no per-block registrations and no generated textures: scaled blocks
-**wrap live BlockStates**. That is what makes the mod automatically compatible
-with every other mod — a `create:brass_casing` or `botania:livingrock` scales
-exactly like `minecraft:stone`, model, shape, sounds, ticks and all.
+**Phase P0 (foundation) is built** for Minecraft 26.3 on Fabric and NeoForge:
+lattice levels per scale, the ownership octree (split, join, coalescing, big
+blocks, chipping), the write guard, chunk-ticket mirroring, saving and
+reloading, and debug commands. Scaled blocks are not drawn yet (P1), and
+the seams between scales (shapes, light, redstone across scales) come with P2.
+It is not playable yet.
 
-- **Sub-1 scales** live on an 8×8×8 micro grid inside a single "Little Blocks"
-  host cell. You can mix sizes freely in one cell (8 half-scale blocks, 512
-  eighth-scale blocks, or any combination).
-- **Super-1 scales** occupy scale³ world cells (master + filler cells): a giant
-  slab collides exactly like it looks, cell by cell.
-- **Micro fluids** are finite voxels (each 1/512 of a bucket): they fall, settle,
-  pour into cells below, flow into adjacent hosts — and micro lava meeting micro
-  water freezes into ⅛-scale cobblestone. Growing a fluid just gives you more
-  fluid (an "8× water block" IS 512 water sources — that's what it means).
-- **Functional blocks stay functional**: block entities are hosted as live
-  guests. A ⅛× furnace really smelts, a 2× chest really stores (and keeps its
-  items through every resize), a ½× crafting table opens its grid. Levers,
-  buttons, repeaters and crops work through a write-redirect guard that routes
-  their state changes back into the scaled entry.
+Debug commands (operators):
 
-## Obtaining
+| Command | Does |
+|---|---|
+| `/gulliver_blocks place <lattice> <x y z> <block> [force]` | puts a block of lattice k (−3 = ⅛ … 3 = 8×) into the cell containing the point |
+| `/gulliver_blocks remove <lattice> <x y z>` | empties that cell (chips divisible blocks, removes others whole) |
+| `/gulliver_blocks owner <lattice> <x y z>` | what owns that cell |
+| `/gulliver_blocks verify [radius]` | checks the ownership invariant around you |
+| `/gulliver_blocks stats [radius]` | lattice levels, chunks with data, cells around you |
 
-- **Resizing Wand** (craftable: amethyst shard + gold ingot ×2 + sticks ×2):
-  right-click any block/fluid to halve it, sneak-right-click to double it.
-  Block entities carry their contents through resizes.
-- Breaking a scaled block drops a **scaled block item** that places back onto
-  the micro grid (or as a multi-cell giant). One item id covers all blocks — the
-  item renders as the actual block model, sized by its scale.
-- The **Gulliver Blocks creative tab** lists every scalable block from every
-  installed mod at all six scales, generated live from the block registry.
+## Building and testing
 
-## The size rules
+One shared source tree (`src/common`, `src/fabric`, `src/neoforge`) builds every
+target through Gulliver's preprocessor (`gradle/gulliverblocks.gradle`);
+each `versions/<mc>/<loader>` is a standalone Gradle build.
 
-| Aspect | Rule |
-| --- | --- |
-| Durability | Effective hardness = hardness × scale. An 8× block takes 8× longer for a 1× player; a ⅛× player vs an 8× block is 64× — matching Gulliver's linear dig-speed scaling, so a ⅛× player mines ⅛× blocks at exactly vanilla feel. |
-| Sounds | Place/break/step pitch × 1/√scale (the same curve Gulliver uses for entity sounds): tiny blocks squeak, giants rumble. |
-| Light | Scaled light sources still glow (host cell re-emits the contained block's light; micro lava glows at level 10). |
-| Redstone | Scaled blocks emit/conduct their contained signal; micro levers, buttons and repeaters work (scheduled ticks are forwarded). |
-| Lava contact | Damage and ignition scale with how much of your body actually touches it. |
+```bash
+export JAVA_HOME=$HOME/.gradle/jdks/eclipse_adoptium-25-aarch64-os_x.2/jdk-25.0.3+9/Contents/Home
+scripts/quickcheck.sh                 # builds all targets, runs the JUnit tests, checks the mixins
+scripts/selftest.sh 26.3 fabric       # in-game self-test: two server runs with a restart between
+```
 
-## Gulliver integration
-
-Zero coupling, by design — the two mods compose:
-
-- Gulliver scales the *player* side of dig speed (`destroySpeed × playerSize`);
-  Gulliver Blocks scales the *block* side (`hardness × blockScale`). Together
-  they produce exactly the "same relative size = vanilla feel" matrix.
-- Gulliver's listener-relative sound pitch multiplies with this mod's
-  source-side block pitch.
-- A shrunken player fits through ½-scale doorways because collision shapes are
-  the real scaled shapes.
-
-## Known limits (v1)
-
-- Chunk-meshed AO is not applied to scaled models (they render through the
-  block-entity pipeline).
-- `animateTick` particles of contained blocks (torch flames) are not forwarded.
-- Comparator readouts and chest-lid open/close animations of guests are not
-  forwarded.
-- Micro fluids support water and lava (modded fluids only at 1×/grown sizes).
-- Scaled blocks are not piston-movable (they block pistons instead of breaking).
-- Breaking one entry of a multi-entry host flickers the whole host for ~1 tick:
-  Minecraft's client predicts the whole block breaking, then the server's update
-  (which removed only the targeted entry) corrects it. Purely visual and
-  self-correcting; a proper fix needs a client prediction hook.
-- Forwarding `randomTick` to contained growth blocks (saplings, sugar cane…) is
-  intentionally sandboxed: their attempts to place full-size blocks in the world
-  are cancelled, so such a block simply stops growing at micro scale rather than
-  spawning a full-size tree/cane.
-
-## Building
-
-`./build-mac.sh` — same PrismLauncher-based toolchain as gulliver-fabric
-(all-public MC jar generated via ASM; no Gradle needed). Output:
-`build/libs/gulliverblocks-1.0.0-fabric.jar`.
+Jars land in `versions/<mc>/<loader>/build/libs/`. Never run two builds or
+self-tests at once (the self-test stops the JVMs it started).

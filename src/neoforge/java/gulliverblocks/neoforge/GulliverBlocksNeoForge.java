@@ -1,0 +1,29 @@
+package gulliverblocks.neoforge;
+
+import gulliverblocks.GulliverBlocks;
+import gulliverblocks.command.GBCommands;
+import gulliverblocks.init.GBBlocks;
+import gulliverblocks.init.GBTickets;
+import gulliverblocks.platform.Services;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+@Mod(GulliverBlocks.MOD_ID)
+public final class GulliverBlocksNeoForge {
+    public GulliverBlocksNeoForge(IEventBus modBus, ModContainer container) {
+        Services.set(new NeoForgePlatform());
+        GulliverBlocks.init();
+        modBus.addListener(GulliverBlocksNeoForge::onRegister);
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> GBCommands.register(e.getDispatcher(), e.getBuildContext()));
+    }
+
+    private static void onRegister(RegisterEvent event) {
+        event.register(Registries.BLOCK, helper -> GBBlocks.register(helper::register));
+        event.register(Registries.TICKET_TYPE, helper -> GBTickets.register(helper::register));
+    }
+}

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Runtime self-test for one target: boots a dedicated server with
+# -Dgulliver_blocks.selftest=true twice on the same world - phase "place"
+# on a fresh world, then phase "verify" after the restart - and waits for
+# the PASS/FAIL line of each.
+#   scripts/selftest.sh <mc-version> <loader> [both|place|verify]
+# Never run two of these (or a build) at once: it stops the JVMs it started.
+set -u
+cd "$(dirname "$0")/.."
+MC="$1"; LOADER="$2"; WHAT="${3:-both}"
+DIR="versions/$MC/$LOADER"
+RUN="$DIR/run"
+LOG_DIR="build/selftest"
+mkdir -p "$RUN" "$LOG_DIR"
+echo "eula=true" > "$RUN/eula.txt"
+{
+    echo "online-mode=false"
+    echo "spawn-protection=0"
+    echo "server-port=$((20000 + RANDOM % 20000))"
+    echo "level-seed=gulliver"
+} > "$RUN/server.properties"
+
+status=0
+run_phase() { # phase timeout-seconds
+    local phase="$1" limit="$2" out="$LOG_DIR/$MC-$LOADER-$1.log"
+    local before
+    before=" $(pgrep -f java | tr '\n' ' ') "
+    ./gradlew -p "$DIR" runServer -Pselftest -PselftestPhase="$phase" --console=plain > "$out" 2>&1 &
+    local pid=$! waited=0
+    local tag="GULLIVER BLOCKS SELFTEST SERVER"
+    while kill -0 $pid 2>/dev/null; do
+        if grep -q "$tag \(PASS\|FAIL\)" "$out"; then sleep 8; break; fi
+        sleep 2; waited=$((waited + 2))
+        if [ $waited -ge "$limit" ]; then echo "[$MC/$LOADER/$phase] TIMEOUT after ${limit}s"; break; fi
+    done
+    # A passing phase halts its server, which saves the world; wait for that before stopping anything.
+    local settle=0
+    while kill -0 $pid 2>/dev/null && [ $settle -lt 60 ]; do sleep 2; settle=$((settle + 2)); done
+    for p in $(pgrep -f java); do
+        case "$before" in *" $p "*) continue ;; esac
+        ps -o command= -p "$p" | grep -q "GradleDaemon" && continue
+        kill "$p" >/dev/null 2>&1
+    done
+    kill $pid >/dev/null 2>&1; wait $pid 2>/dev/null
+    local result
+    result=$(grep -o "$tag \(PASS\|FAIL.*\)" "$out" | tail -1)
+    [ -z "$result" ] && result="$tag NO RESULT (see $out)"
+    grep -E "selftest FAIL|Mixin apply failed|InvalidInjectionException|InvalidMixinException|Critical injection failure" "$out" | head -10
+    echo "[$MC/$LOADER] $result"
+    case "$result" in *PASS*) ;; *) status=1 ;; esac
+}
+
+if [ "$WHAT" = both ] || [ "$WHAT" = place ]; then
+    rm -rf "$RUN/world"
+    run_phase place 900
+fi
+if [ "$WHAT" = both ] || [ "$WHAT" = verify ]; then
+    if [ -f "$RUN/world/level.dat" ]; then
+        run_phase verify 600
+    else
+        echo "[$MC/$LOADER] verify skipped: no world from the place phase"; status=1
+    fi
+fi
+exit $status

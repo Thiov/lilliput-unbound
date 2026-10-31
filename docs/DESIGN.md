@@ -1,7 +1,8 @@
 # Gulliver Blocks 2 — The Lattice
 
-Design and implementation specification. Status: approved design, not yet built.
-Written 2026-10-31. Supersedes the 1.x "micro host / big block" implementation.
+Design and implementation specification. Written 2026-10-31. Supersedes the 1.x
+"micro host / big block" implementation (last 1.x commit: 6ef3d7e).
+**Build status: P0 (foundation) is built and verified; see [Status](#status).**
 
 > **Every block, every fluid, every item, at every size — and at your own size,
 > the world works exactly like Minecraft.**
@@ -14,6 +15,74 @@ how it is tested, and the order to build it in. Every decision is recorded with
 its reason (section 20).
 
 ---
+
+## Status
+
+Updated 2026-10-31.
+
+| Phase | State |
+|---|---|
+| **P0 Foundation** | **Built and verified** on Minecraft 26.3, Fabric and NeoForge (`versions/26.3/{fabric,neoforge}`). See below. |
+| P1 See it | Next. Nothing of P1–P9 exists yet. |
+| P2–P9 | Not started. |
+
+**What P0 contains** (`src/common/java/gulliverblocks`):
+- `lattice/octree` — the ownership octree of section 4, written once against an
+  abstract cell store with no Minecraft types: classify, place (with chipping of
+  divisible coarser blocks), remove, split, join, coalescing, big-block
+  placement and removal, clearing a box, repair of overwritten markers,
+  verification of the invariant, statistics.
+- `lattice/LatticeLevel` — the per-lattice `ServerLevel` (generated dimension
+  type, void flat generator, derived level data, no entities, write guard,
+  saves `lattice.dat`). `LatticeLevels` creates, registers (right after its
+  world in the server's level map), reloads from disk and hides them
+  (`levelKeys`, `DimensionArgument`). `LatticeGeometry` is the vertical layout
+  (D16), `LatticeIndex` the chunks-with-data set (D17), `TicketMirror` the
+  chunk-ticket mirroring (D22), `LatticeWorld` the per-dimension octree, guard
+  (D20) and end-of-tick work (repairs, coalescing).
+- `block/LatticeMarkerBlock` — `gulliver_blocks:split` and `gulliver_blocks:cover`
+  (P0 placeholders: invisible, no shape, unbreakable, immovable, fluid-proof,
+  wither/dragon-proof; D24).
+- `/gulliver_blocks place|remove|owner|verify|stats` (positions in world
+  coordinates, fractions allowed; the cell is the lattice-k cell containing the
+  point).
+
+**How P0 is verified:**
+- `src/test/java` (runs on every build): 11 JUnit tests of the octree,
+  including the ownership property test of 21.5 — 10^5 random place / force
+  place / remove / explode / fill operations over lattices −3..+3, the
+  invariant verified over every touched area after each operation and over the
+  whole region every 5000, coverage asserted (every lattice must hold data at
+  some point; fine lattices peak at several hundred cells). Mutation-checked:
+  disabling coalescing or leaving covers behind makes it fail.
+- `scripts/selftest.sh 26.3 <fabric|neoforge>`: a dedicated server, twice on
+  the same world. Phase `place`: registration, geometry, level order and
+  hiding, `/execute in` refusal, scenarios (1/8 torch in air and back, 1/8 stone
+  in stone, chipping and refilling, 2x block covers and forced replacement,
+  `/setblock` over a split repaired), the write guard (refused into covered
+  stone, splits normal air, coarse writes only into empty volume, no
+  entities), 3 × 3000 random octree operations (three seeds, real block
+  states including torches, grass and chests, so vanilla reacts to every
+  write) on the real levels with the invariant verified after each, a closed
+  1/8 water basin where vanilla flow fills all 35 cells, then is opened: the
+  water leaves by splitting normal air, falls through more of it, and once the
+  source is gone the split air coalesces back into normal air; then fixtures
+  placed by command at lattices −3..+3 and 1/8 wheat on 1/8 farmland.
+  Phase `verify` (after the restart): all 6 lattice levels reload, every
+  fixture is back, the tree is valid, the 1/8 chunk is ticketed from its
+  forced world chunk, and the 1/8 wheat random-ticks and grows (age 7).
+  Result 2026-10-31: 64 + 12 checks pass on both Fabric and NeoForge 26.3.
+- `scripts/quickcheck.sh`: builds both targets (with the tests) and runs the
+  static mixin checker.
+
+**Known gaps of P0** (by design, filled by later phases): markers have no shape
+or look (P2), so a normal player walks through scaled content and scaled
+content is invisible (P1); fine lattices see coarser neighbours as air (no view
+function yet, P2), so e.g. 1/8 water above a normal floor tries to fall into it
+(the guard refuses) and attached blocks next to seams may pop; entities spawned
+in lattice levels are dropped (P5); slab and stair division waits for the
+chisel (P4); empty void neighbour chunks are loaded around ticketed lattice
+chunks (D22).
 
 ## Contents
 
@@ -179,16 +248,17 @@ shutdown only), with a generated dimension type:
 
 | Field | Value |
 |---|---|
-| `min_y`, `height` | the parent's range divided by 2^k, rounded outward to multiples of 16. Overworld at −3: min_y −512, height 3072. At +1: −32, 192. At +3: −16, 64. |
+| `min_y`, `height` | the parent's range divided by 2^k, rounded outward to multiples of 16. At +1: −32, 192. At +3: −16, 64. Where the pure range doesn't fit a level's limits, the cells are stored shifted (D16): Overworld at −3 covers absolute lattice y −512..2560, stored as level y −1536..1536 (offset 1024). |
 | `coordinate_scale` | 1 (portals are handled by the parent, section 8.6) |
 | `has_skylight`, `ultrawarm`, `natural`, `piglin_safe`, `bed_works`, `respawn_anchor_works`, `has_raids`, `monster_spawn_light_level`, `infiniburn`, `effects`, `ambient_light`, `fixed_time` | copied from the parent dimension type, so lava flows like the Nether in a Nether lattice, beds explode there, water evaporates there |
 | generator | none (void); chunks are only ever created by Gulliver Blocks |
 
-Coordinates: lattice-level block (X, Y, Z) is the cube
+Coordinates: lattice-level block (X, Y + yOffset, Z) is the cube
 `[X·2^k, (X+1)·2^k) × [Y·2^k, …) × [Z·2^k, …)` of the parent dimension. No
-offsets, no allocation tables: the map is a pure scale, so neighbourhood in the
-world is neighbourhood in the lattice level and every vanilla neighbour rule
-works across chunk borders by construction.
+allocation tables: horizontally the map is a pure scale, vertically a pure
+scale plus a constant offset that is 0 unless the level limits force one (D16),
+so neighbourhood in the world is neighbourhood in the lattice level and every
+vanilla neighbour rule works across chunk borders by construction.
 
 Lattice levels are **never visible as dimensions**: no portals lead there, no
 player is ever in one, `/execute in` refuses them, `MinecraftServer.getAllLevels`
@@ -1114,6 +1184,18 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D12 | Fine light reaches coarse as emission × scale | light falloff is per block of its own lattice |
 | D13 | Own lattice mesher, not Sodium's | lattice meshes need a transform and composed light; owning the mesher keeps it renderer-independent |
 | D14 | Start on Minecraft 26.3 (Fabric + NeoForge) in Gulliver's shared-source layout, port down later | newest APIs, one codebase with Gulliver's preprocessor; the seam code is version-sensitive and should be written once against the newest names |
+| D15 | (P0) What a stored cell means depends on its lattice. Coarse lattices (k > 0): air = not owned here, anything else is a real big block; there is no "big air". Lattice 0: `split`, `cover` or a real block. Fine lattices (k < 0): `split` or, when the parent is split, a real block (air included); otherwise covered, stored as air. Covers are materialized only in lattice 0. This deviates from 5.2's "markers materialized in loaded lattice chunks with data" | materializing covers over whole 1/8 chunk columns would make up to 192 non-empty sections per chunk (light data alone ~384 KB); the meaning above is unambiguous from the split chain, writes into covered cells are caught by the guard (D20), and reads get the real answer from the view function (P2). Lattice 0 keeps its markers because the world is visible and vanilla runs there |
+| D16 | (P0) Lattice levels may store cells with a vertical offset | a level holds y in [−2032, 2032) (12-bit packed Y); the 1/8 Overworld spans [−512, 2560) and the 1/8 Nether [0, 2048). The offset is 0 whenever the pure range fits, chosen to centre the range otherwise, and saved with the level so it never changes for existing data |
+| D17 | (P0) One `lattice.dat` per lattice level (parent, geometry, chunks with data) instead of a `lattice_index.dat` per region | one small file written atomically with the level's save; 8 bytes per chunk with data. Lattices are found at start by scanning `dimensions/gulliver_blocks/lattice/` for it |
+| D18 | (P0) Minimality is strict: a split never stays joinable after an operation | the tree stays canonical (one representation per world state), which the property test checks. Consequence for the chisel (P4): a split on its own would be undone at once, so the chisel removes (or replaces) pieces at a chosen depth, splitting as part of that operation, instead of a persistent "split only" click |
+| D19 | (P0) Splits, joins and subtree clears write with no neighbour updates, drops or block-entity side effects; placements and removals write like vanilla | the former change the representation, not the physical world (from P2 on, markers present exactly what their children or owner are) |
+| D20 | (P0) Vanilla writes into a lattice level pass a guard: a cell owned by the lattice takes the write; a fine write into a cell covered by coarse air splits the air down first (flow-driven splitting of 6.5, already in P0, at most `splitsPerTick` per tick); a coarse write may create a big block only where its whole volume is air; everything else is refused. A marker overwritten by anything but the octree is repaired at the end of the tick, and the new block wins: a lost split takes its subtree, a lost cover takes its big block | one rule for every vanilla mechanic that writes (fluids, growth, redstone, pistons, commands) instead of per-mechanic code; "the new block wins" makes `/setblock`, `/fill` and mod machines behave as their users expect |
+| D21 | (P0) Entities added to a lattice level are dropped | lattice levels hold no entities (D4); the export rule (8.1) arrives with P5 |
+| D22 | (P0) Lattice chunks are kept loaded by a non-persistent ticket (loading + simulation + keep-active) whose radius mirrors the full status of the world chunks over them (entity ticking 2, block ticking 1, full 0). Lattice chunks without data are never saved | vanilla ticking (block ticks, random ticks, block entities) needs vanilla tickets. Cost found while building it: vanilla also loads and void-generates neighbours around every ticketed chunk (ring of about 10 chunks at partial statuses), ~40 KB per empty 1/8 chunk column. So 5.1's "empty lattice chunks are never created or loaded" holds for saving but not for loading; a lattice-specific chunk pyramid is listed for the performance pass (P8) |
+| D23 | (P0) Mod id `gulliver_blocks` (1.x used `gulliverblocks`), Java package `gulliverblocks` | matches the namespace used throughout this design; 1.x was never released, and the 1.x migration (18) reads the old ids explicitly |
+| D24 | (P0) Markers are invisible and shapeless until P2 | any fixed shape is wrong for some content (a split air cell holding a 1/8 torch must not be a wall; a split stone must not be walk-through); P2 gives them the slice/aggregate properties of 6.1/6.2 |
+| D25 | (P0) Lattice levels copy the parent's `has_skylight` and run their own sky light | weather, daylight sensors, crop growth and many mods key off `has_skylight`; turning it off would break vanilla behaviour inside lattices. 6.6's composition (P2) replaces the values where coarse content shades fine content |
+| D26 | (P0) The octree's trust covers exactly one chunk write: the first write of the block it is writing, at that level and position. Everything vanilla does in reaction, including a later write to the same position, is untrusted and passes the guard | found by the in-game property test, twice: trusting a whole operation let a 4x torch that popped during it skip the guard; trusting "this position" let a just-placed 4x short grass that couldn't survive be removed again without uncovering its world cells. Both left covers without an owner |
 
 ## 21. Testing: the Scale Equivalence Harness
 
@@ -1202,7 +1284,7 @@ Each phase ends green on its tests before the next starts. Play-test checkpoints
 
 | Phase | Builds | Exit criteria | Size |
 |---|---|---|---|
-| **P0 Foundation** | `LatticeLevel`, generated dimension types, coordinate maps, region index, chunk-ticket mirroring, save/load, `split`/`cover` markers, split/join/place/remove with coalescing, `/gulliver_blocks` debug commands (place at lattice, verify, stats) | ownership property test green; blocks placed by command at −3..+3 survive restart | 3k |
+| **P0 Foundation** ✅ | `LatticeLevel`, generated dimension types, coordinate maps, region index, chunk-ticket mirroring, save/load, `split`/`cover` markers, split/join/place/remove with coalescing, `/gulliver_blocks` debug commands (place at lattice, verify, stats) | ownership property test green; blocks placed by command at −3..+3 survive restart — **met 2026-10-31** | 3k |
 | **P1 See it** | client lattice levels, lattice chunk packets, `LatticeSectionCompiler`, transforms, block-entity renderers, culling across lattices, composed client light, outline and crumbling | golden images equal vanilla scaled (R2) | 4k |
 | **P2 Seams** | slices and aggregates (shapes, occlusion, opacity, emission, surface, fluid), ports (neighbour + shape updates, redstone, comparators), light composition, sound and particle scaling | seam scenarios 21.4 for redstone, shapes, light green | 3k |
 | **P3 Bodies** | Scale Frame (server and client prediction), Entity Window, fall/damage deferral, Gulliver 1.4 `ScaleFrame` and `ItemScale` APIs | body scenarios 21.3 bit-exact at −3..+3 (R5) | 3k |

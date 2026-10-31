@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "gulliver_blocks",
+  "version": "${mod_version}",
+  "name": "Gulliver Blocks",
+  "description": "Every block, every fluid, every item at every size: scaled content runs as real vanilla in its own lattice of the world.",
+  "icon": "assets/gulliver_blocks/icon.png",
+  "authors": ["Thiov"],
+  "contact": {
+    "sources": "https://github.com/Thiov/gulliver-blocks",
+    "issues": "https://github.com/Thiov/gulliver-blocks/issues"
+  },
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["gulliverblocks.fabric.GulliverBlocksFabric"]
+  },
+  "mixins": [
+    "gulliver_blocks.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "fabric-api": "${fabric_api_range}",
+    "minecraft": "${minecraft_version_range}",
+    "java": ">=${java_version}"
+  },
+  "suggests": {
+    "gulliver": "*"
+  }
+}
