@@ -54,6 +54,8 @@ public final class SelfTestP4 implements SelfTestPart {
     private static final Cell LEVER = new Cell(-3, ((OX + 4) << 3) + 4, OY << 3, ((OZ + 6) << 3) + 4);
     private static final Cell PLACED = new Cell(-3, ((OX + 2) << 3) + 4, OY << 3, ((OZ + 4) << 3) + 4);
     private static final Cell STAIRS = new Cell(-3, ((OX + 6) << 3) + 4, OY << 3, ((OZ + 4) << 3) + 4);
+    private static final Cell CHEST = new Cell(-3, ((OX + 1) << 3) + 4, OY << 3, ((OZ + 1) << 3) + 4);
+    private static final Cell TABLE = new Cell(-3, ((OX + 1) << 3) + 6, OY << 3, ((OZ + 1) << 3) + 4);
     private static final BlockPos WORLD_STONE = new BlockPos(OX + 2, OY, OZ + 2);
     private static final BlockPos CHIPPED = new BlockPos(OX + 10, OY, OZ + 2);
 
@@ -109,6 +111,8 @@ public final class SelfTestP4 implements SelfTestPart {
             ok &= w.place(-3, SWEEP_A.x(), SWEEP_A.y(), SWEEP_A.z(), STONE, false) == null;
             ok &= w.place(-3, SWEEP_B.x(), SWEEP_B.y(), SWEEP_B.z(), STONE, false) == null;
             ok &= w.place(-3, LEVER.x(), LEVER.y(), LEVER.z(), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR), false) == null;
+            ok &= w.place(-3, CHEST.x(), CHEST.y(), CHEST.z(), Blocks.CHEST.defaultBlockState(), false) == null;
+            ok &= w.place(-3, TABLE.x(), TABLE.y(), TABLE.z(), Blocks.CRAFTING_TABLE.defaultBlockState(), false) == null;
             check(ok, "place the 1/8 and 1/2 test blocks");
         } else if (tick == 3) {
             progress(world, w);
@@ -258,19 +262,49 @@ public final class SelfTestP4 implements SelfTestPart {
         BlockState lever = state(w, LEVER);
         check(r.consumesAction() && lever.is(Blocks.LEVER) && lever.getValue(LeverBlock.POWERED),
                 "a normal player flips a 1/8 lever, vanilla in its lattice (" + r + ", " + lever + ")");
+        menus(w);
         Bodies.setTestSize(p, 2.0D);
         InteractionResult r2 = Hands.use(p, InteractionHand.MAIN_HAND, hit(LEVER, Direction.UP));
         check(!r2.consumesAction() && state(w, LEVER).getValue(LeverBlock.POWERED), "a 2x body can't flip a 1/8 lever (q = 1/16)");
         Bodies.setTestSize(p, null);
     }
 
+    private void menus(LatticeWorld w) {
+        ServerPlayer p = player;
+        LatticeWorld.At chest = w.at(CHEST);
+        LatticeWorld.At table = w.at(TABLE);
+        net.minecraft.world.level.block.entity.BlockEntity be = chest == null ? null : chest.level().getBlockEntity(chest.pos());
+        if (!(be instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity c) || table == null) {
+            check(false, "the 1/8 chest and crafting table exist (" + be + ")");
+            return;
+        }
+        net.minecraft.world.inventory.CraftingMenu menu = new net.minecraft.world.inventory.CraftingMenu(0, p.getInventory(),
+                net.minecraft.world.inventory.ContainerLevelAccess.create(table.level(), table.pos()));
+        Bodies.setTestSize(p, null);
+        check(c.stillValid(p) && menu.stillValid(p), "a normal player 2 blocks away keeps a 1/8 chest and crafting table open (frame units)");
+        Bodies.setTestSize(p, 0.125D);
+        check(!c.stillValid(p) && !menu.stillValid(p), "a 1/8 player 2 blocks (16 1/8-blocks) away loses them");
+        Bodies.setTestSize(p, null);
+    }
+
     // ------------------------------------------------------------------ drops (P5 export)
 
     private static int scaled(ServerLevel world, BlockPos at, Item item, int k) {
+        return scaledNear(world, at, item, k, 0.5D);
+    }
+
+    private static int scaledNear(ServerLevel world, BlockPos at, Item item, int k, double r) {
         int n = 0;
-        for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(1.5D)))
+        for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(r)))
             if (e.getItem().is(item) && ItemScale.of(e.getItem()) == k) n += e.getItem().getCount();
         return n;
+    }
+
+    private static String where(ServerLevel world, BlockPos at) {
+        StringBuilder b = new StringBuilder();
+        for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(6.0D)))
+            b.append(' ').append(e.getItem()).append('@').append(ItemScale.of(e.getItem())).append(' ').append(e.position());
+        return b.toString();
     }
 
     private void drops(ServerLevel world) {
@@ -278,8 +312,11 @@ public final class SelfTestP4 implements SelfTestPart {
         check(half == 1, "the 1/2 stone dropped one 1/2 cobblestone in the world (" + half + ")");
         int swept = scaled(world, new BlockPos(OX + 8, OY, OZ + 2), Items.COBBLESTONE, -3);
         check(swept == 2, "the sweep dropped both 1/8 cobblestones (" + swept + ")");
-        int chip = scaled(world, CHIPPED.above(), Items.COBBLESTONE, -3);
-        check(chip == 1, "the chip dropped one 1/8 cobblestone (" + chip + ")");
+        // the chip pops inside the split block and is pushed out sideways: count the strip east of the sweep
+        int chip = 0;
+        for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(OX + 9.5D, OY - 1, OZ - 2, OX + 12.5D, OY + 3, OZ + 12)))
+            if (e.getItem().is(Items.COBBLESTONE) && ItemScale.of(e.getItem()) == -3) chip += e.getItem().getCount();
+        check(chip == 1, "the chip dropped one 1/8 cobblestone (" + chip + (chip == 1 ? "" : ";" + where(world, CHIPPED)) + ")");
     }
 
     // ------------------------------------------------------------------ packet

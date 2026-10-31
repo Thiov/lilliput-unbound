@@ -311,6 +311,23 @@ public final class Hands {
         return InteractionResult.PASS;
     }
 
+    /**
+     * A menu's distance check for a block of a lattice level (9.5): vanilla's
+     * {@code isWithinBlockInteractionRange(pos, buffer)} in the body's frame
+     * units, so a 1/8 body keeps a 1/8 chest open up to (range + buffer)
+     * 1/8-blocks away. Null for blocks of the world (vanilla decides).
+     */
+    public static @Nullable Boolean menuInRange(net.minecraft.world.entity.player.Player p, net.minecraft.world.level.Level level, BlockPos pos, double buffer) {
+        if (!(level instanceof LatticeLevel l) || p.level() instanceof LatticeLevel) return null;
+        double s = l.scale();
+        double x = l.toAbsX(pos.getX()) * s, y = (pos.getY() + l.geometry().yOffset()) * s, z = l.toAbsZ(pos.getZ()) * s;
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(x, y, z, x + s, y + s, z + s);
+        Double test = Bodies.testSize(p);
+        double size = Bodies.size(p);
+        double range = test == null ? p.blockInteractionRange() + buffer * size : (p.blockInteractionRange() + buffer) * test;
+        return box.distanceToSqr(p.getEyePosition()) < range * range;
+    }
+
     // ------------------------------------------------------------------ held-down mining (packets)
 
     private static final java.util.WeakHashMap<ServerPlayer, Mining> MINING = new java.util.WeakHashMap<>();
