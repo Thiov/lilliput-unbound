@@ -381,6 +381,9 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                     # Mixin resolves every listed method and only fails when none exists, so a
                     # list may name alternatives (a loader that adds an overload, say).
                     if specs and not any(candidates(info, spec) for spec in specs):
+                        # a loader's own overload of a vanilla method, marked like INVOKE targets
+                        if all("// loader patch" in text[max(0, text.find(spec) - 160):max(0, text.find(spec))] for spec in specs):
+                            continue
                         for spec in specs:
                             have = sorted(d for n, d in info.methods if n == spec.split("(")[0])
                             bad(f"{cls}.{spec} missing; have {have or 'none'}")

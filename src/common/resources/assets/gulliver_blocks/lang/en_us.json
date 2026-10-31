@@ -1,4 +1,10 @@
 {
   "block.gulliver_blocks.split": "Split Cell",
-  "block.gulliver_blocks.cover": "Covered Cell"
+  "block.gulliver_blocks.cover": "Covered Cell",
+  "block.gulliver_blocks.press": "Gulliver Press",
+  "itemGroup.gulliver_blocks": "Gulliver Blocks",
+  "tooltip.gulliver_blocks.scale": "Scale %s · for bodies %s",
+  "tooltip.gulliver_blocks.effective": "In your hand: damage ×%s, attack speed ×%s, wear ×%s",
+  "tooltip.gulliver_blocks.unusable": "Can't be used at your size",
+  "tooltip.gulliver_blocks.portion": "%s%% left"
 }
