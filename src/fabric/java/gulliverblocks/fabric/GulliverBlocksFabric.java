@@ -4,6 +4,7 @@ import gulliverblocks.GulliverBlocks;
 import gulliverblocks.command.GBCommands;
 import gulliverblocks.init.GBBlocks;
 import gulliverblocks.init.GBComponents;
+import gulliverblocks.init.GBItems;
 import gulliverblocks.init.GBTickets;
 import gulliverblocks.platform.Services;
 import net.fabricmc.api.ModInitializer;
@@ -17,8 +18,11 @@ public final class GulliverBlocksFabric implements ModInitializer {
         Services.set(new FabricPlatform());
         GulliverBlocks.init();
         GBBlocks.register((id, block) -> Registry.register(BuiltInRegistries.BLOCK, id, block));
+        GBItems.register((id, item) -> Registry.register(BuiltInRegistries.ITEM, id, item));
+        GBItems.registerTab((id, tab) -> Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, tab));
         GBTickets.register((id, type) -> Registry.register(BuiltInRegistries.TICKET_TYPE, id, type));
         GBComponents.register((id, type) -> Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id, type));
+        FabricNetworking.registerCommon();
         CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> GBCommands.register(dispatcher, context));
     }
 }

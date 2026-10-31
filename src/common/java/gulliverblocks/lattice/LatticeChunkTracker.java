@@ -1,0 +1,317 @@
+package gulliverblocks.lattice;
+
+import gulliverblocks.GulliverBlocks;
+import gulliverblocks.network.ChunkCodec;
+import gulliverblocks.network.GBPayload;
+import gulliverblocks.network.LatticeKey;
+import gulliverblocks.network.LatticePayloads;
+import gulliverblocks.network.LatticeTracking;
+import gulliverblocks.platform.Services;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.BiConsumer;
+
+/**
+ * Server half of P1 (DESIGN.md 15): sends every player the lattice chunks
+ * with data inside their view distance (in world units), keeps them current
+ * with block, section, block-entity and block-event packets, and forgets
+ * them when they leave the range. Runs at the end of every server tick.
+ *
+ * Seam band chunks are sent too (flagged): the client draws only a tile's
+ * own chunks but reads the bands for culling and smooth lighting at seams.
+ */
+public final class LatticeChunkTracker {
+    /** New chunks sent per player per tick; the rest follow on later ticks. */
+    static final int CHUNKS_PER_TICK = 24;
+    /** Ticks between full range re-evaluations while the player stays in one world chunk. */
+    static final int RESCAN_TICKS = 10;
+
+    private static final Map<ServerPlayer, Viewer> VIEWERS = new WeakHashMap<>();
+    /** Lattice positions written this tick, per level. */
+    private static final Map<LatticeLevel, LongOpenHashSet> CHANGED = new IdentityHashMap<>();
+    /** Test hook: when set, payloads go here instead of to the loader (self-test, no client attached). */
+    private static @Nullable BiConsumer<ServerPlayer, GBPayload> sink;
+
+    private LatticeChunkTracker() {}
+
+    private static final class Viewer {
+        @Nullable ServerLevel world;
+        final Map<LatticeLevel, LongOpenHashSet> sent = new IdentityHashMap<>();
+        long lastChunk = Long.MIN_VALUE;
+        int lastView = -1;
+        int age;
+        boolean pending;
+    }
+
+    public static LatticeKey keyOf(LatticeLevel l) {
+        return new LatticeKey(l.lattice(), l.tileX(), l.tileZ());
+    }
+
+    public static LatticePayloads.Shape shapeOf(LatticeLevel l) {
+        LatticeGeometry g = l.geometry();
+        return new LatticePayloads.Shape(g.minY(), g.height(), g.logicalHeight(), g.yOffset());
+    }
+
+    // ------------------------------------------------------------------ hooks
+
+    /** A lattice level's chunk took a new block state (MixinLevelChunkTrack). */
+    public static void onBlockChanged(LatticeLevel l, BlockPos pos) {
+        CHANGED.computeIfAbsent(l, x -> new LongOpenHashSet()).add(pos.asLong());
+    }
+
+    /** A block event ran in a lattice level (MixinServerLevelTrack): tell everyone who sees its chunk. */
+    public static void onBlockEvent(LatticeLevel l, BlockPos pos, Block block, int b0, int b1) {
+        long chunk = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
+        GBPayload p = new LatticePayloads.BlockEvent(keyOf(l), pos.asLong(), BuiltInRegistries.BLOCK.getId(block), b0, b1);
+        for (Map.Entry<ServerPlayer, Viewer> e : VIEWERS.entrySet()) {
+            LongOpenHashSet sent = e.getValue().sent.get(l);
+            if (sent != null && sent.contains(chunk)) send(e.getKey(), p);
+        }
+    }
+
+    /** Breaking progress in a lattice level (MixinServerLevelTrack): to everyone who sees the block's chunk (14.5). */
+    public static void onDestroyProgress(LatticeLevel l, int id, BlockPos pos, int progress) {
+        long chunk = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
+        GBPayload p = new LatticePayloads.BlockDestruction(keyOf(l), id, pos.asLong(), progress);
+        for (Map.Entry<ServerPlayer, Viewer> e : VIEWERS.entrySet()) {
+            LongOpenHashSet sent = e.getValue().sent.get(l);
+            if (sent != null && sent.contains(chunk)) send(e.getKey(), p);
+        }
+    }
+
+    /** A level event in a lattice level (MixinServerLevelTrack): to everyone who sees its chunk (6.7). */
+    public static void onLevelEvent(LatticeLevel l, int event, BlockPos pos, int data) {
+        long chunk = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
+        GBPayload p = new LatticePayloads.LevelEvent(keyOf(l), event, pos.asLong(), data);
+        for (Map.Entry<ServerPlayer, Viewer> e : VIEWERS.entrySet()) {
+            LongOpenHashSet sent = e.getValue().sent.get(l);
+            if (sent != null && sent.contains(chunk)) send(e.getKey(), p);
+        }
+    }
+
+    public static void onTickEnd(MinecraftServer server) {
+        flushChanges();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) update(server, player);
+    }
+
+    public static void onServerStopped() {
+        VIEWERS.clear();
+        CHANGED.clear();
+    }
+
+    // ------------------------------------------------------------------ range
+
+    /** View distance of a player in world chunks, as vanilla's chunk map computes it. */
+    static int viewDistance(MinecraftServer server, ServerPlayer player) {
+        return Mth.clamp(player.requestedViewDistance(), 2, server.getPlayerList().getViewDistance());
+    }
+
+    /** Every lattice chunk with data, in any lattice level of {@code world}, that a viewer at (x, z) sees. */
+    public static Map<LatticeLevel, LongArrayList> chunksInRange(ServerLevel world, double x, double z, int viewChunks) {
+        Map<LatticeLevel, LongArrayList> out = new IdentityHashMap<>();
+        LatticeWorld w = LatticeWorld.existing(world);
+        if (w == null) return out;
+        for (LatticeLevel l : w.latticeLevels()) {
+            int k = l.lattice();
+            LongArrayList list = new LongArrayList();
+            for (var keys = l.index().chunks().iterator(); keys.hasNext(); ) {
+                long key = keys.nextLong();
+                int cx = ChunkPos.getX(key), cz = ChunkPos.getZ(key);
+                if (LatticeTracking.inRange(k, l.toAbsChunkX(cx), l.toAbsChunkZ(cz), x, z, viewChunks)) list.add(key);
+            }
+            if (!list.isEmpty()) out.put(l, list);
+        }
+        return out;
+    }
+
+    private static void update(MinecraftServer server, ServerPlayer player) {
+        Viewer v = VIEWERS.computeIfAbsent(player, p -> new Viewer());
+        ServerLevel world = player.level();
+        if (v.world != world) {
+            // A new dimension: the client drops its lattice levels with its old level.
+            v.sent.clear();
+            v.world = world;
+            v.lastChunk = Long.MIN_VALUE;
+        }
+        int view = viewDistance(server, player);
+        long here = ChunkPos.pack(Mth.floor(player.getX()) >> 4, Mth.floor(player.getZ()) >> 4);
+        if (!v.pending && here == v.lastChunk && view == v.lastView && ++v.age < RESCAN_TICKS) return;
+        v.lastChunk = here;
+        v.lastView = view;
+        v.age = 0;
+        v.pending = false;
+
+        Map<LatticeLevel, LongArrayList> wanted = chunksInRange(world, player.getX(), player.getZ(), view);
+        // Forget what left the range (or whose level is gone).
+        for (var it = v.sent.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            LatticeLevel l = e.getKey();
+            LongArrayList want = wanted.get(l);
+            LongOpenHashSet keep = want == null ? new LongOpenHashSet() : new LongOpenHashSet(want);
+            LatticeKey key = keyOf(l);
+            for (var ki = e.getValue().iterator(); ki.hasNext(); ) {
+                long c = ki.nextLong();
+                if (!keep.contains(c)) {
+                    send(player, new LatticePayloads.Forget(key, ChunkPos.getX(c), ChunkPos.getZ(c)));
+                    ki.remove();
+                }
+            }
+            if (e.getValue().isEmpty()) it.remove();
+        }
+        // Send what entered it, nearest first, within the per-tick budget.
+        int budget = CHUNKS_PER_TICK;
+        for (Map.Entry<LatticeLevel, LongArrayList> e : wanted.entrySet()) {
+            LatticeLevel l = e.getKey();
+            LongOpenHashSet sent = v.sent.computeIfAbsent(l, x -> new LongOpenHashSet());
+            LongArrayList todo = new LongArrayList();
+            for (long c : e.getValue()) if (!sent.contains(c)) todo.add(c);
+            if (todo.isEmpty()) continue;
+            double span = LatticeTracking.chunkSpan(l.lattice());
+            double px = player.getX(), pz = player.getZ();
+            todo.sort((a, b) -> Double.compare(dist2(l, a, span, px, pz), dist2(l, b, span, px, pz)));
+            int radius = LatticeTracking.radius(l.lattice(), view);
+            for (long c : todo) {
+                if (budget <= 0) {
+                    v.pending = true;
+                    return;
+                }
+                LevelChunk chunk = l.getChunkSource().getChunkNow(ChunkPos.getX(c), ChunkPos.getZ(c));
+                if (chunk == null) {
+                    v.pending = true; // has data but isn't loaded yet; try again next tick
+                    continue;
+                }
+                GBPayload p = chunkPayload(l, chunk, radius);
+                if (p == null) continue;
+                send(player, p);
+                sent.add(c);
+                budget--;
+            }
+        }
+    }
+
+    private static double dist2(LatticeLevel l, long c, double span, double px, double pz) {
+        double cx = (l.toAbsChunkX(ChunkPos.getX(c)) + 0.5D) * span - px;
+        double cz = (l.toAbsChunkZ(ChunkPos.getZ(c)) + 0.5D) * span - pz;
+        return cx * cx + cz * cz;
+    }
+
+    public static LatticePayloads.@Nullable Chunk chunkPayload(LatticeLevel l, LevelChunk chunk, int radius) {
+        try {
+            byte[] data = ChunkCodec.encode(chunk, l.getLightEngine(), l.registryAccess());
+            ChunkPos pos = chunk.getPos();
+            return new LatticePayloads.Chunk(keyOf(l), shapeOf(l), radius, pos.x(), pos.z(), l.isBandChunk(pos.x(), pos.z()), data);
+        } catch (RuntimeException e) {
+            GulliverBlocks.LOGGER.warn("Couldn't encode lattice chunk {} of {}: {}", chunk.getPos(), l.dimension().identifier(), e.toString());
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------------ changes
+
+    private static void flushChanges() {
+        if (CHANGED.isEmpty()) return;
+        List<Map.Entry<LatticeLevel, LongOpenHashSet>> work = new ArrayList<>(CHANGED.entrySet());
+        CHANGED.clear();
+        for (Map.Entry<LatticeLevel, LongOpenHashSet> e : work) {
+            LatticeLevel l = e.getKey();
+            List<ServerPlayer> anyViewer = viewersOf(l);
+            if (anyViewer.isEmpty()) continue;
+            LatticeKey key = keyOf(l);
+            // Group by section.
+            Long2ObjectOpenHashMap<LongArrayList> bySection = new Long2ObjectOpenHashMap<>();
+            for (long p : e.getValue()) bySection.computeIfAbsent(SectionPos.blockToSection(p), s -> new LongArrayList()).add(p);
+            for (var se : bySection.long2ObjectEntrySet()) {
+                long section = se.getLongKey();
+                long chunk = ChunkPos.pack(SectionPos.x(section), SectionPos.z(section));
+                List<ServerPlayer> viewers = viewersOf(l, chunk);
+                if (viewers.isEmpty()) continue;
+                LongArrayList positions = se.getValue();
+                List<GBPayload> out = new ArrayList<>();
+                if (positions.size() == 1) {
+                    long p = positions.getLong(0);
+                    out.add(new LatticePayloads.BlockUpdate(key, p, Block.getId(l.getBlockState(BlockPos.of(p)))));
+                } else {
+                    short[] rel = new short[positions.size()];
+                    int[] states = new int[positions.size()];
+                    for (int i = 0; i < rel.length; i++) {
+                        BlockPos p = BlockPos.of(positions.getLong(i));
+                        rel[i] = LatticePayloads.SectionUpdate.pack(p.getX(), p.getY(), p.getZ());
+                        states[i] = Block.getId(l.getBlockState(p));
+                    }
+                    out.add(new LatticePayloads.SectionUpdate(key, section, rel, states));
+                }
+                for (long p : positions) {
+                    BlockEntity be = l.getChunkSource().getChunkNow(SectionPos.x(section), SectionPos.z(section)) == null
+                            ? null : l.getBlockEntity(BlockPos.of(p));
+                    if (be == null || be.getUpdatePacket() == null) continue;
+                    out.add(new LatticePayloads.BlockEntityData(key, p, BuiltInRegistries.BLOCK_ENTITY_TYPE.getId(be.getType()),
+                            be.getUpdateTag(l.registryAccess())));
+                }
+                for (ServerPlayer player : viewers) for (GBPayload p : out) send(player, p);
+            }
+        }
+    }
+
+    private static List<ServerPlayer> viewersOf(LatticeLevel l) {
+        List<ServerPlayer> out = new ArrayList<>();
+        for (Map.Entry<ServerPlayer, Viewer> e : VIEWERS.entrySet()) if (e.getValue().sent.containsKey(l)) out.add(e.getKey());
+        return out;
+    }
+
+    private static List<ServerPlayer> viewersOf(LatticeLevel l, long chunk) {
+        List<ServerPlayer> out = new ArrayList<>();
+        for (Map.Entry<ServerPlayer, Viewer> e : VIEWERS.entrySet()) {
+            LongOpenHashSet sent = e.getValue().sent.get(l);
+            if (sent != null && sent.contains(chunk)) out.add(e.getKey());
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ self-test hooks (no client attached)
+
+    /** Routes every payload to {@code s} instead of the network (null restores the network). */
+    public static void setSink(@Nullable BiConsumer<ServerPlayer, GBPayload> s) {
+        sink = s;
+    }
+
+    /** Runs one range update for a player that isn't in the player list (a self-test viewer). */
+    public static void updateFor(MinecraftServer server, ServerPlayer player) {
+        update(server, player);
+    }
+
+    /** Forgets a viewer completely (a self-test viewer going away). */
+    public static void forget(ServerPlayer player) {
+        VIEWERS.remove(player);
+    }
+
+    /** The lattice chunks currently sent to a player, per level (self-tests). */
+    public static Map<LatticeLevel, LongOpenHashSet> sentTo(ServerPlayer player) {
+        Viewer v = VIEWERS.get(player);
+        return v == null ? Map.of() : v.sent;
+    }
+
+    private static void send(ServerPlayer player, GBPayload payload) {
+        BiConsumer<ServerPlayer, GBPayload> s = sink;
+        if (s != null) s.accept(player, payload);
+        else Services.platform().sendToPlayer(player, payload);
+    }
+}

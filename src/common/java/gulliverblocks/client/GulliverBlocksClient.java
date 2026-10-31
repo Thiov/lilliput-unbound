@@ -9,5 +9,6 @@ public final class GulliverBlocksClient {
     private GulliverBlocksClient() {}
 
     public static void init() {
+        ClientLattices.init();
     }
 }

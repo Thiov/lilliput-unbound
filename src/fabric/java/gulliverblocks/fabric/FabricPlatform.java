@@ -1,10 +1,13 @@
 package gulliverblocks.fabric;
 
+import gulliverblocks.network.GBPayload;
 import gulliverblocks.platform.Platform;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.nio.file.Path;
 
@@ -27,5 +30,10 @@ public final class FabricPlatform implements Platform {
     @Override
     public void fireLevelLoad(MinecraftServer server, ServerLevel level) {
         ServerLevelEvents.LOAD.invoker().onLevelLoad(server, level);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, GBPayload payload) {
+        if (ServerPlayNetworking.canSend(player, payload.type())) ServerPlayNetworking.send(player, payload);
     }
 }

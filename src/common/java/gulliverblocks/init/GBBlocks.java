@@ -15,6 +15,8 @@ import java.util.function.BiConsumer;
 public final class GBBlocks {
     public static Block SPLIT;
     public static Block COVER;
+    /** The Gulliver Press (DESIGN.md 11.4). */
+    public static Block PRESS;
 
     private GBBlocks() {}
 
@@ -22,6 +24,14 @@ public final class GBBlocks {
     public static void register(BiConsumer<Identifier, Block> registrar) {
         SPLIT = marker("split", true, registrar);
         COVER = marker("cover", false, registrar);
+        Identifier press = GulliverBlocks.id("press");
+        PRESS = new gulliverblocks.block.GulliverPressBlock(BlockBehaviour.Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, press))
+                .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                .strength(3.5F)
+                .requiresCorrectToolForDrops()
+                .sound(net.minecraft.world.level.block.SoundType.METAL));
+        registrar.accept(press, PRESS);
     }
 
     private static Block marker(String name, boolean split, BiConsumer<Identifier, Block> registrar) {

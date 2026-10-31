@@ -11,11 +11,15 @@ import java.util.function.BiConsumer;
 public final class GBComponents {
     /** Lattice of an item stack (DESIGN.md 10.1); absent = 0. */
     public static DataComponentType<Integer> SCALE;
+    /** What is left of a bitten food or potion (DESIGN.md 10.3), 0..1; absent = 1. */
+    public static DataComponentType<Float> PORTION;
 
     private GBComponents() {}
 
     public static void register(BiConsumer<Identifier, DataComponentType<?>> registrar) {
         SCALE = DataComponentType.<Integer>builder().persistent(Codec.intRange(-8, 8)).networkSynchronized(ByteBufCodecs.VAR_INT).build();
         registrar.accept(GulliverBlocks.id("scale"), SCALE);
+        PORTION = DataComponentType.<Float>builder().persistent(Codec.floatRange(0.0F, 1.0F)).networkSynchronized(ByteBufCodecs.FLOAT).build();
+        registrar.accept(GulliverBlocks.id("portion"), PORTION);
     }
 }
