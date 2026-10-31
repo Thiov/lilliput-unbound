@@ -22,5 +22,6 @@ public final class GulliverBlocks {
     /** Common setup, called first by every loader entrypoint (after the platform is set). */
     public static void init() {
         GBConfig.load();
+        gulliverblocks.frame.GulliverFrames.install();
     }
 }

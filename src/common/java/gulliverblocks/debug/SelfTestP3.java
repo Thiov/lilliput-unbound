@@ -36,7 +36,7 @@ import java.util.List;
  */
 public final class SelfTestP3 implements SelfTestPart {
     private static final int X0 = SelfTestPart.origin(1), Z0 = SelfTestPart.origin(1);
-    private static final int[] LATTICES = {-1, -3, 1};
+    private static final int[] LATTICES = {-1, -2, -3, 1, 2};
     /** "ice": region B has no lattice content; the body walks on world ice seen from its frame as covers (fine) or split cells (coarse). */
     private static final String[] SCENARIOS = {"walk", "fall", "step", "swim", "bubble", "ice"};
     /** Built at tick 1 (after the main test's tick-0 checks of an empty 1/8 tile), compared from START + 1 on. */
@@ -53,7 +53,8 @@ public final class SelfTestP3 implements SelfTestPart {
     private static int baseY(int k) {
         return switch (k) {
             case 1 -> 140;
-            case -1 -> 300;
+            case 2 -> 120;
+            case -1, -2 -> 300;
             default -> 152; // (152 + 1024) / 8 is a whole world block: the "ice" scenario's world floor ends exactly at frame y 152
         };
     }
@@ -148,9 +149,23 @@ public final class SelfTestP3 implements SelfTestPart {
         return k < 0 ? LatticeLevel.HALF : 0;
     }
 
+    /** Absolute lattice y of region A's y 0 in region B: the level's y offset plus {@link #shift}. */
     private static int offY(LatticeWorld w, int k) {
         LatticeGeometry g = w.geometry(k);
-        return g == null ? 0 : g.yOffset();
+        return (g == null ? 0 : g.yOffset()) + shift(k);
+    }
+
+    /**
+     * B's frame y minus A's y. 0 where the lattice holds A's heights with B
+     * above the terrain; else a shift that keeps the frame y in A's binade
+     * (so rounding is the same and positions stay bit-comparable, D49).
+     */
+    private static int shift(int k) {
+        return switch (k) {
+            case -2 -> 200; // frame y ~500, world y ~125 instead of ~75
+            case 2 -> -50; // frame y ~70 (the 4x level ends at 80), world y ~280
+            default -> 0;
+        };
     }
 
     /** World box of a region-B frame box. */
@@ -196,7 +211,7 @@ public final class SelfTestP3 implements SelfTestPart {
             }
         }
         SelfTest.settle(w);
-        SelfTest.check(placed, "P3: every scenario is built in the world and through the octree at lattices -1, -3 and 1");
+        SelfTest.check(placed, "P3: every scenario is built in the world and through the octree at lattices -1, -2, -3, 1 and 2");
     }
 
     private static void clear(ServerLevel world, AABB box) {
@@ -216,6 +231,8 @@ public final class SelfTestP3 implements SelfTestPart {
             int ox = offX(p.k), oy = offY(w, p.k);
             Vec3 bw = new Vec3(Math.scalb(at.x + ox, p.k), Math.scalb(at.y + oy, p.k), Math.scalb(at.z + ox, p.k));
             p.b = pig(world, bw, Math.scalb(1.0D, p.k));
+            // the falling 2x and 1/2 bodies take real damage: the fall is measured in the frame, charged in the world (D47)
+            if (p.s == 1 && Math.abs(p.k) == 1) p.b.setPermanentlyInvulnerable(false);
             int s = p.s;
             for (Pig pig : new Pig[]{p.a, p.b}) TestDrive.set(pig, e -> drive(e, s));
         }
@@ -264,7 +281,7 @@ public final class SelfTestP3 implements SelfTestPart {
                 p.mismatch = "the size-2^k body is not in lattice " + p.k + "'s frame (" + (st == null ? "no frame" : st.lattice()) + ")";
                 continue;
             }
-            Vec3 pa = p.a.position(), fb = st.framePosition();
+            Vec3 pa = p.a.position().add(0.0D, shift(p.k), 0.0D), fb = st.framePosition();
             Vec3 va = p.a.getDeltaMovement(), vb = p.b.getDeltaMovement().scale(Math.scalb(1.0D, -p.k));
             LatticeLevel l = st.frameLevel();
             Vec3 wb = p.b.position(), wexp = ScaleFrame.toWorld(l, pa);
@@ -286,8 +303,8 @@ public final class SelfTestP3 implements SelfTestPart {
             }
             p.same++;
             p.maxX = Math.max(p.maxX, pa.x - p.ax);
-            p.maxY = Math.max(p.maxY, pa.y - p.ay);
-            p.endY = pa.y - p.ay;
+            p.maxY = Math.max(p.maxY, pa.y - shift(p.k) - p.ay);
+            p.endY = pa.y - shift(p.k) - p.ay;
             p.wet |= p.a.isInWater();
             p.landed = p.a.onGround();
             if (p.a.tickCount == WALK + 8) p.slide = va.x;
@@ -315,8 +332,10 @@ public final class SelfTestP3 implements SelfTestPart {
             };
             SelfTest.check(what == null, "P3 " + p.name() + ": the scenario happened" + (what == null ? "" : " - " + what));
         }
+        fallDamage();
         entityWindow();
         deferral();
+        hysteresis();
         for (Pair p : pairs) {
             for (Pig pig : new Pig[]{p.a, p.b}) {
                 if (pig == null) continue;
@@ -358,6 +377,42 @@ public final class SelfTestP3 implements SelfTestPart {
             ScaleFrame.exit(p.b);
         }
         SelfTest.check(self && near && far, "P3: the Entity Window maps lattice queries to the world (self " + self + ", world body " + near + ", nothing else " + far + ")");
+    }
+
+    /**
+     * A 3-block fall in the frame is a 6-block fall in the world for the 2x
+     * body (vanilla charges 6 - 3 = 3) and a 1.5-block fall for the 1/2 body
+     * (nothing); both land on the same frame trajectory as the size-1 body.
+     */
+    private void fallDamage() {
+        float big = -1, small = -1;
+        for (Pair p : pairs) {
+            if (p.s != 1) continue;
+            if (p.k == 1) big = p.b.getMaxHealth() - p.b.getHealth();
+            if (p.k == -1) small = p.b.getMaxHealth() - p.b.getHealth();
+        }
+        SelfTest.check(big == 3.0F && small == 0.0F, "P3: fall damage is the world's: a 2x body falling 3 frame blocks takes 3, a 1/2 body nothing ("
+                + big + ", " + small + ")");
+    }
+
+    /** Frame selection changes lattice only when log2(size) passes the midpoint by 0.05 (DESIGN.md 7.2). */
+    private void hysteresis() {
+        Pig b = null;
+        for (Pair p : pairs) if (p.k == 1 && p.s == 0) b = p.b;
+        if (b == null) return;
+        double[] logs = {0.54D, 0.44D, 0.54D, 0.56D};
+        int[] expect = {1, 0, 0, 1};
+        StringBuilder got = new StringBuilder();
+        boolean ok = true;
+        for (int i = 0; i < logs.length; i++) {
+            Bodies.setTestSize(b, Math.pow(2.0D, logs[i]));
+            if (ScaleFrame.enter(b)) ScaleFrame.exit(b);
+            ScaleFrame.State st = ScaleFrame.state(b);
+            int k = st == null ? 0 : st.lattice();
+            got.append(i == 0 ? "" : ", ").append(k);
+            ok &= k == expect[i];
+        }
+        SelfTest.check(ok, "P3: frame selection hysteresis, log2 size 0.54 / 0.44 / 0.54 / 0.56 from lattice 1 gives 1, 0, 0, 1 (" + got + ")");
     }
 
     /** Damage taken inside a frame is applied after it, in the world. */

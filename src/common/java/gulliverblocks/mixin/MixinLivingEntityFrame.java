@@ -58,14 +58,16 @@ public abstract class MixinLivingEntityFrame {
     /** AI goal selection, navigation and controls run in world units. */
     @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;serverAiStep()V"))
     private void gb$aiOutside(LivingEntity self) {
-        ScaleFrame.outside(self, this::serverAiStep);
+        if (ScaleFrame.activeFrame(self) == null) serverAiStep();
+        else ScaleFrame.outside(self, this::serverAiStep);
         TestDrive.apply(self);
     }
 
     /** Entity-to-entity pushing stays in world units (DESIGN.md 7.3). */
     @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;pushEntities()V"))
     private void gb$pushOutside(LivingEntity self) {
-        ScaleFrame.outside(self, this::pushEntities);
+        if (ScaleFrame.activeFrame(self) == null) pushEntities();
+        else ScaleFrame.outside(self, this::pushEntities);
     }
 
     /** Damage to a framed body is applied after the frame, in the world (Appendix A "Deferred"). */
