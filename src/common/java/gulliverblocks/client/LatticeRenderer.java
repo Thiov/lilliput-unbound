@@ -70,6 +70,8 @@ public final class LatticeRenderer {
     private static @Nullable LatticeSectionCompiler compiler;
     private static @Nullable DynamicGpuDataStorageMapped<DynamicGpuData.ChunkSectionInfo> sectionInfos;
     private static Matrix4f modelView = new Matrix4f();
+    /** Set when drawing failed once (logged); lattice content then stays invisible instead of crashing every frame. */
+    private static boolean drawingOff;
     /** The frame's camera (position and culling frustum), from the block-entity submission that precedes the terrain passes. */
     private static @Nullable CameraRenderState frameCamera;
     /** Frames drawn and sections drawn in the last frame (self-test, debug). */
@@ -249,6 +251,10 @@ public final class LatticeRenderer {
                 if (lm != null) mesh.layers.put(le.getKey(), lm);
             }
             mesh.blockEntities.addAll(results.blockEntities);
+        } catch (RuntimeException ex) {
+            GulliverBlocks.LOGGER.warn("Couldn't upload lattice section {} of lattice {}: {}", pos, level.key(), ex.toString());
+            mesh.close();
+            return true;
         } finally {
             results.release();
         }
@@ -277,9 +283,23 @@ public final class LatticeRenderer {
         sectionsDrawn = 0;
     }
 
-    /** Draws every lattice section's layers of {@code group} into vanilla's terrain pass (MixinLevelRendererLattice). */
+    /**
+     * Draws every lattice section's layers of {@code group} into vanilla's
+     * terrain pass (MixinLevelRendererLattice). A failure (a lattice pipeline
+     * that doesn't compile on this driver, say) is logged once and turns
+     * lattice drawing off for the session instead of crashing the game.
+     */
     public static void draw(ChunkSectionLayerGroup group, RenderPass pass) {
-        if (MESHES.isEmpty()) return;
+        if (MESHES.isEmpty() || drawingOff) return;
+        try {
+            drawLayers(group, pass);
+        } catch (RuntimeException ex) {
+            drawingOff = true;
+            GulliverBlocks.LOGGER.error("Lattice drawing failed and is off for this session", ex);
+        }
+    }
+
+    private static void drawLayers(ChunkSectionLayerGroup group, RenderPass pass) {
         Minecraft mc = Minecraft.getInstance();
         CameraRenderState frame = frameCamera;
         Vec3 cam = frame != null ? frame.pos : mc.gameRenderer.mainCamera().position();
@@ -304,7 +324,9 @@ public final class LatticeRenderer {
                     LayerMesh lm = me.getValue().layers.get(layer);
                     if (lm == null) continue;
                     if (!pipelineSet) {
-                        pass.setPipeline(RenderSystem.getCompiledPipeline(LatticePipelines.of(layer)));
+                        var pipeline = RenderSystem.getCompiledPipelineNullable(LatticePipelines.of(layer));
+                        if (pipeline == null) throw new IllegalStateException("lattice pipeline for " + layer.label() + " didn't compile");
+                        pass.setPipeline(pipeline);
                         pipelineSet = true;
                     }
                     long node = me.getLongKey();
@@ -343,7 +365,12 @@ public final class LatticeRenderer {
                     if (be.isRemoved()) continue;
                     BlockPos p = be.getBlockPos();
                     double wx = t.toWorldX(p.getX()), wy = t.toWorldY(p.getY()), wz = t.toWorldZ(p.getZ());
-                    BlockEntityRenderState state = extract(dispatcher, be, partial, camLevel, wx, wy, wz, cam);
+                    BlockEntityRenderState state;
+                    try {
+                        state = extract(dispatcher, be, partial, camLevel, wx, wy, wz, cam);
+                    } catch (RuntimeException ex) {
+                        continue; // a renderer that can't extract this block entity draws nothing, as it would off screen
+                    }
                     if (state == null) continue;
                     state.lightCoords = composedLight(e.getKey(), state.lightCoords, t.cellCentre(p.getX(), p.getY(), p.getZ()));
                     poseStack.pushPose();

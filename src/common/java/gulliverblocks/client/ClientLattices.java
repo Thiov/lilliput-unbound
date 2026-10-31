@@ -76,7 +76,13 @@ public final class ClientLattices {
         for (ClientLatticeLevel l : LEVELS.values()) {
             if (mc.player != null) l.centreOn(mc.player.getX(), mc.player.getZ());
             l.getChunkSource().getLightEngine().runLightUpdates();
-            if (!mc.isPaused()) l.tickBlockEntities();
+            if (!mc.isPaused()) {
+                try {
+                    l.tickBlockEntities();
+                } catch (RuntimeException e) {
+                    GulliverBlocks.LOGGER.warn("Block entity ticking failed in lattice {}: {}", l.key(), e.toString());
+                }
+            }
         }
         LatticeRenderer.compileDirty(cam);
     }
