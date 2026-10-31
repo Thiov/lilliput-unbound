@@ -45,6 +45,23 @@ public record LatticeGeometry(int lattice, int minY, int height, int logicalHeig
         return new LatticeGeometry(k, lo, hi - lo, logical, 0);
     }
 
+    /** The vertical pages of fine lattice k, or null when it fits one level (DESIGN.md 5.3). */
+    public static @Nullable LatticePages pages(DimensionType parent, int k) {
+        return LatticePages.of(parent.minY(), parent.height(), k);
+    }
+
+    /**
+     * The layout of page n of a paged lattice: the page's own range and both
+     * bands, stored around level y 0 (LatticePages). holdsAbsY is then true
+     * for band rows too; ownership is {@link LatticePages#owns}.
+     */
+    public static LatticeGeometry forPage(DimensionType parent, LatticePages pages, int n) {
+        int f = 1 << -pages.lattice();
+        int logicalTop = pages.absMin() + (int) Math.min((long) pages.absMax() - pages.absMin(), (long) parent.logicalHeight() * f);
+        return new LatticeGeometry(pages.lattice(), pages.levelMinY(), pages.levelHeight(),
+                pages.logicalHeight(n, logicalTop), pages.yOffset(n));
+    }
+
     public int toLevelY(int absY) {
         return absY - yOffset;
     }
