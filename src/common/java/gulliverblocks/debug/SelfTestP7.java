@@ -1,27 +1,68 @@
 package gulliverblocks.debug;
 
+import com.mojang.authlib.GameProfile;
 import gulliverblocks.api.Bodies;
+import gulliverblocks.lattice.LatticeLevel;
 import gulliverblocks.lattice.LatticeWorld;
 import gulliverblocks.lattice.octree.CellStore.Box;
+import gulliverblocks.life.FrameBehaviors;
 import gulliverblocks.life.FramePaths;
 import gulliverblocks.life.FramePaths.FramedPath;
+import gulliverblocks.life.LatticeSpawner;
+import gulliverblocks.matter.Exporter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.behavior.AcquirePoi;
+import net.minecraft.world.entity.ai.behavior.PositionTracker;
+import net.minecraft.world.entity.ai.behavior.SetEntityLookTarget;
+import net.minecraft.world.entity.ai.behavior.WorkAtPoi;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.LocalMobCapCalculator;
+import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.block.AbstractBedBlock;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static gulliverblocks.debug.SelfTest.check;
 
 /**
  * P7 self-test (DESIGN.md 7.6): mobs living at scale. A 1/8 zombie paths
  * in its frame through a 1/8 doorway in a 1/8 room built with the octree,
- * and finds no way out once the doorway is closed. Area index 5.
+ * and finds no way out once the doorway is closed; 1/8 pigs walk such
+ * paths without hopping and jump a 1/8 step; natural spawning per lattice
+ * (proximity from the world, distances in lattice blocks, the lattice's own
+ * floor, light, caps); a 1/8 villager claims a 1/8 bed, bell and
+ * workstation, sleeps, wakes, takes the job and works; its village calls a
+ * 1/8 golem. Area index 5.
  */
 public final class SelfTestP7 implements SelfTestPart {
     private static final int O = SelfTestPart.origin(5), Y = 104;
@@ -31,6 +72,16 @@ public final class SelfTestP7 implements SelfTestPart {
     private static final int F = O << 3, FY = Y << 3, LO = F + 2, HI = F + 9, DOOR_Z = F + 5;
     /** Outside the room, in world units. */
     private static final Vec3 TARGET = new Vec3((F + 13.5D) / 8.0D, Y, (F + 5.5D) / 8.0D);
+    /** A 3 x 3 platform one fine block high, south of the room (jump decisions). */
+    private static final int STEP_X = F + 4, STEP_Z = F + 14;
+    /** The dark 1/8 cave (spawning): inside 12 x 12, the west half on a 1/8 stone floor, the east half on the world's floor. */
+    private static final int CX = (O + 8) << 3, CZ = (O + 8) << 3, CAVE = 12, OWN = 6;
+    /** A sunlit 8 x 8 patch of 1/8 grass. */
+    private static final int MX = (O + 8) << 3, MZ = (O + 14) << 3;
+    /** The 1/8 village: a 16 x 16 floor of 1/8 stone with a bed, a fletching table and a bell on it. */
+    private static final int VX = (O + 16) << 3, VZ = (O + 8) << 3, VY = FY + 1;
+    private static final int[] BED_HEAD = {VX + 3, VY, VZ + 2}, BED_FOOT = {VX + 2, VY, VZ + 2}, TABLE = {VX + 2, VY, VZ + 9}, BELL = {VX + 10, VY, VZ + 5};
+    private static final String VILLAGER_TAG = "gulliver_blocks.selftest.p7";
 
     @Override
     public String name() {
@@ -43,7 +94,11 @@ public final class SelfTestP7 implements SelfTestPart {
         if (t == 1) {
             prepare(world, w);
             room(w);
+            fixtures(w);
             SelfTest.noViolations(w, AREA, "P7 fixtures leave a valid tree");
+        } else if (t == 2) {
+            // night: villagers rest (the whole server's clock; back to day at tick 201)
+            SelfTest.command(server, "time set 12500");
         } else if (t == 3) {
             paths(world, w, true);
             for (int dy = 0; dy < 2; dy++) w.place(-3, HI, FY + dy, DOOR_Z, STONE, false);
@@ -55,6 +110,7 @@ public final class SelfTestP7 implements SelfTestPart {
         } else if (t > 7 && t <= 300 && walker != null) {
             // the second pig starts when the first is through: two 1/8 pigs jam a 1/8 doorway, as two pigs jam a door
             if (follower != null) follower.tick(walker, 1.0D);
+            walkerTop = Math.max(walkerTop, walker.getY());
             if (follower == null || follower.done() || t == 300) {
                 followCheck();
                 navStart(world);
@@ -64,13 +120,44 @@ public final class SelfTestP7 implements SelfTestPart {
         } else if (t == 470) {
             SelfTest.forceArea(world, AREA.minX(), AREA.minZ(), AREA.maxX(), AREA.maxZ(), false);
         }
+        // the rest of P7 (its own ticks, beside the walks above)
+        if (t == 10) {
+            villageStart(world);
+            climbStart(world);
+        }
+        if (t > 10 && t <= 200 && climber != null) {
+            if (climb != null) climb.tick(climber, 1.0D);
+            climberTop = Math.max(climberTop, climber.getY());
+            if (climb == null || climb.done() || t == 200) climbCheck();
+        }
+        if (t == 200) {
+            asleep(world, w);
+            SelfTest.command(server, "time set 2000");
+        } else if (t == 230) {
+            awake(w);
+            spawning(server, world, w);
+            caps(server, world, w);
+            golem(world);
+        } else if (t == 440) {
+            work(world, w);
+        } else if (t == 465) {
+            if (villager != null) villager.setNoAi(true);
+        }
     }
 
-    private static Mob walker, navigator;
-    private static FramePaths.Follower follower;
+    private static Mob walker, navigator, climber;
+    private static FramePaths.Follower follower, climb;
+    private static double walkerTop, climberTop;
+    private static Villager villager;
 
     @Override
     public void verify(MinecraftServer server, ServerLevel world, LatticeWorld w, int t) {
+        if (t == 0) {
+            SelfTest.forceArea(world, AREA.minX(), AREA.minZ(), AREA.maxX(), AREA.maxZ(), true);
+        } else if (t == 60) {
+            restored(world, w);
+            SelfTest.forceArea(world, AREA.minX(), AREA.minZ(), AREA.maxX(), AREA.maxZ(), false);
+        }
     }
 
     // ------------------------------------------------------------------ fixtures
@@ -98,6 +185,47 @@ public final class SelfTestP7 implements SelfTestPart {
                 }
             }
         check(placed == wanted, "P7: the 1/8 room is built with the octree (" + placed + " of " + wanted + ")");
+    }
+
+    private static int[] count = new int[2];
+
+    private static void put(LatticeWorld w, int x, int y, int z, BlockState state) {
+        count[1]++;
+        if (w.place(-3, x, y, z, state, false) == null) count[0]++;
+    }
+
+    /** The step, the cave, the grass and the village, all 1/8, on the world's stone floor. */
+    private static void fixtures(LatticeWorld w) {
+        count = new int[2];
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) put(w, STEP_X + x, FY, STEP_Z + z, STONE);
+        // the cave: walls and a roof around 12 x 12; a 1/8 floor under the west half only
+        for (int x = -1; x <= CAVE; x++)
+            for (int z = -1; z <= CAVE; z++) {
+                boolean wall = x < 0 || z < 0 || x == CAVE || z == CAVE;
+                if (wall) for (int dy = 0; dy < 4; dy++) put(w, CX + x, FY + dy, CZ + z, STONE);
+                else if (x < OWN) put(w, CX + x, FY, CZ + z, STONE);
+                put(w, CX + x, FY + 4, CZ + z, STONE);
+            }
+        for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) put(w, MX + x, FY, MZ + z, Blocks.GRASS_BLOCK.defaultBlockState());
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) put(w, VX + x, FY, VZ + z, STONE);
+        BlockState bed = Blocks.BED.pick(DyeColor.RED).defaultBlockState().setValue(BedBlock.FACING, Direction.EAST);
+        put(w, BED_FOOT[0], BED_FOOT[1], BED_FOOT[2], bed.setValue(AbstractBedBlock.PART, BedPart.FOOT));
+        put(w, BED_HEAD[0], BED_HEAD[1], BED_HEAD[2], bed.setValue(AbstractBedBlock.PART, BedPart.HEAD));
+        put(w, TABLE[0], TABLE[1], TABLE[2], Blocks.FLETCHING_TABLE.defaultBlockState());
+        put(w, BELL[0], BELL[1], BELL[2], Blocks.BELL.defaultBlockState());
+        check(count[0] == count[1], "P7: the 1/8 step, cave, grass and village are built with the octree (" + count[0] + " of " + count[1] + ")");
+    }
+
+    private static Vec3 worldAt(double fx, double fy, double fz) {
+        return new Vec3(fx / 8.0D, fy / 8.0D, fz / 8.0D);
+    }
+
+    private static <T extends Mob> T eighth(T mob, Vec3 at) {
+        Bodies.setTestSize(mob, 0.125D);
+        mob.refreshDimensions();
+        mob.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        mob.setPermanentlyInvulnerable(true);
+        return mob;
     }
 
     // ------------------------------------------------------------------ 7.6 path finding in the frame
@@ -150,6 +278,7 @@ public final class SelfTestP7 implements SelfTestPart {
         walker.setPermanentlyInvulnerable(true);
         walker.getGoalSelector().removeAllGoals(g -> true);
         world.addFreshEntity(walker);
+        walkerTop = walker.getY();
         FramedPath path = FramePaths.find(walker, TARGET, 0, 16.0F);
         check(path != null && path.canReach(), "P7: the 1/8 pig finds its frame path out of the reopened room");
         if (path != null) follower = new FramePaths.Follower(path);
@@ -175,6 +304,9 @@ public final class SelfTestP7 implements SelfTestPart {
         check(follower != null && follower.done() && out && off < 0.75D / 8.0D,
                 "P7: the 1/8 pig walks its path in world units through the doorway to the target ("
                         + (walker == null ? "no pig" : walker.position()) + ", " + off + " from it, node " + (follower == null ? -1 : follower.next()) + ")");
+        // jump decisions in frame units: the room stands in a world split cell, which is not a block in the pig's way
+        check(walkerTop - Y < 0.01D / 8.0D, "P7: ... without hopping: walking the flat floor through split cells it never leaves the ground (highest "
+                + (walkerTop - Y) * 8.0D + " fine blocks above it)");
         if (walker != null) walker.discard();
         walker = null;
         follower = null;
@@ -187,5 +319,268 @@ public final class SelfTestP7 implements SelfTestPart {
         if (navigator != null) navigator.discard();
         navigator = null;
         SelfTest.noViolations(w, AREA, "P7 area valid after the walk");
+    }
+
+    // ------------------------------------------------------------------ jump decisions in frame units
+
+    /** A 1/8 pig is sent onto the platform, one fine block up: more than its step, so it has to jump. */
+    private static void climbStart(ServerLevel world) {
+        climber = eighth(EntityTypes.PIG.create(world, EntitySpawnReason.COMMAND), worldAt(STEP_X + 1.5D, FY, STEP_Z - 3.5D));
+        climber.getGoalSelector().removeAllGoals(g -> true);
+        world.addFreshEntity(climber);
+        climberTop = climber.getY();
+        FramedPath path = FramePaths.find(climber, worldAt(STEP_X + 1.5D, FY + 1, STEP_Z + 1.5D), 0, 16.0F);
+        check(path != null && path.canReach(), "P7: a 1/8 pig finds a frame path onto a platform one 1/8 block up ("
+                + (path == null ? "none" : path.path().getNodeCount() + " nodes, reach " + path.canReach()) + ")");
+        if (path != null) climb = new FramePaths.Follower(path);
+    }
+
+    private static void climbCheck() {
+        double up = (climber.getY() - Y) * 8.0D;
+        boolean on = climber.getX() * 8.0D > STEP_X && climber.getX() * 8.0D < STEP_X + 3 && climber.getZ() * 8.0D > STEP_Z && climber.getZ() * 8.0D < STEP_Z + 3;
+        check(climb != null && climb.done() && on && Math.abs(up - 1.0D) < 0.01D,
+                "P7: ... and jumps up onto it: a step of one frame block is decided in frame units (" + up + " fine blocks up, on the platform " + on
+                        + ", highest " + (climberTop - Y) * 8.0D + ")");
+        climber.discard();
+        climber = null;
+        climb = null;
+    }
+
+    // ------------------------------------------------------------------ natural spawning per lattice
+
+    private static int forced(LatticeLevel l, MobCategory category, BlockPos start, int attempts, int enough) {
+        int n = 0;
+        LevelChunk chunk = l.getChunkAt(start);
+        for (int i = 0; i < attempts && n < enough; i++) n += LatticeSpawner.spawnAt(l, chunk, category, start, 1000);
+        return n;
+    }
+
+    private static List<Entity> latticeMobs(ServerLevel world) {
+        List<Entity> out = new ArrayList<>();
+        for (Entity e : world.getAllEntities()) {
+            if (Exporter.home(e) == -3 && e.getX() >= AREA.minX() && e.getX() < AREA.maxX() && e.getZ() >= AREA.minZ() && e.getZ() < AREA.maxZ()) out.add(e);
+        }
+        return out;
+    }
+
+    private static void spawning(MinecraftServer server, ServerLevel world, LatticeWorld w) {
+        LatticeLevel l = w.tileAt(-3, CX, CZ);
+        BlockPos own = l.levelPos(CX + 3, FY + 1, CZ + 6), worldFloor = l.levelPos(CX + 9, FY, CZ + 6), grass = l.levelPos(MX + 4, FY + 1, MZ + 4);
+        Vec3 cave = worldAt(CX + 3.5D, FY + 1, CZ + 6.5D);
+        int light = l.getMaxLocalRawBrightness(own), day = l.getMaxLocalRawBrightness(grass);
+        // not 0: the half without a 1/8 floor lets a little sky light in from under the walls (the world's floor isn't in the lattice's light engine, D39)
+        check(light <= 3 && day > 7, "P7: the roofed 1/8 cave is dark and the 1/8 grass sunlit, in the lattice's composed light (" + light + ", " + day + ")");
+
+        // proximity is answered by the world, in lattice blocks
+        int none = forced(l, MobCategory.MONSTER, own, 60, 1);
+        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p7".getBytes()), "gb_p7"),
+                ClientInformation.createDefault());
+        LatticeSpawner.TEST_PLAYERS.add(player);
+        try {
+            player.setPos(cave.x + 1.0D, Y, cave.z);
+            int near = forced(l, MobCategory.MONSTER, own, 60, 1);
+            player.setPos(cave.x, Y, cave.z + 20.0D);
+            int far = forced(l, MobCategory.MONSTER, own, 60, 1);
+            check(none == 0 && near == 0 && far == 0, "P7: no 1/8 monsters without a player of the world in range: none at all " + none
+                    + ", one 8 lattice blocks away (1 world block) " + near + ", one 160 lattice blocks away (20 world blocks) " + far);
+
+            player.setPos(cave.x, Y, cave.z + 8.0D);
+            int spawned = forced(l, MobCategory.MONSTER, own, 400, 1);
+            List<Entity> mobs = latticeMobs(world);
+            boolean sized = !mobs.isEmpty(), inside = true, monsters = true;
+            for (Entity e : mobs) {
+                sized &= Bodies.size(e) == 0.125D && e.level() == world;
+                monsters &= e.getType().getCategory() == MobCategory.MONSTER;
+                double fx = e.getX() * 8.0D, fy = e.getY() * 8.0D, fz = e.getZ() * 8.0D;
+                inside &= fx > CX && fx < CX + OWN && fz > CZ && fz < CZ + CAVE && Math.abs(fy - (FY + 1)) < 1e-6;
+            }
+            check(spawned > 0 && mobs.size() == spawned && sized && monsters && inside,
+                    "P7: with a player 64 lattice blocks away (8 world blocks) vanilla's spawner grows 1/8 monsters in the dark 1/8 cave: " + spawned
+                            + " spawned, " + mobs.size() + " in the world with home -3 (" + (mobs.isEmpty() ? "none" : mobs.get(0).getType().toShortString())
+                            + "), size 1/8 " + sized + ", on the cave's 1/8 floor " + inside + ", biome " + world.getBiome(BlockPos.containing(cave)).getRegisteredName());
+            for (Entity e : mobs) e.discard();
+
+            int onWorldFloor = forced(l, MobCategory.MONSTER, worldFloor, 100, 1);
+            check(onWorldFloor == 0 && latticeMobs(world).isEmpty(), "P7: none on the world's floor in the same cave: a lattice grows mobs on its own blocks ("
+                    + onWorldFloor + ")");
+            Vec3 meadow = worldAt(MX + 4.5D, FY + 1, MZ + 4.5D);
+            player.setPos(meadow.x + 8.0D, Y, meadow.z);
+            int inTheSun = forced(l, MobCategory.MONSTER, grass, 100, 1);
+            check(inTheSun == 0 && latticeMobs(world).isEmpty(), "P7: no 1/8 monsters on the sunlit 1/8 grass (" + inTheSun + ")");
+            int animals = forced(l, MobCategory.CREATURE, grass, 400, 1);
+            List<Entity> herd = latticeMobs(world);
+            boolean grazing = animals > 0 && herd.size() == animals;
+            for (Entity e : herd) {
+                grazing &= Bodies.size(e) == 0.125D && e.getType().getCategory() == MobCategory.CREATURE
+                        && e.getX() * 8.0D > MX && e.getX() * 8.0D < MX + 8 && e.getZ() * 8.0D > MZ && e.getZ() * 8.0D < MZ + 8;
+            }
+            check(grazing, "P7: the 1/8 grass grows the animals of the world's biome there, 1/8 and on the grass (" + animals + " spawned"
+                    + (herd.isEmpty() ? "" : ", " + herd.get(0).getType().toShortString()) + ")");
+            for (Entity e : herd) e.discard();
+        } finally {
+            LatticeSpawner.TEST_PLAYERS.remove(player);
+        }
+    }
+
+    private static void caps(MinecraftServer server, ServerLevel world, LatticeWorld w) {
+        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p7".getBytes()), "gb_p7"),
+                ClientInformation.createDefault());
+        Vec3 cave = worldAt(CX + 3.5D, FY + 1, CZ + 6.5D);
+        player.setPos(cave.x, Y, cave.z + 8.0D);
+        check(LatticeSpawner.tickWorld(world) == 0, "P7: a spawning pass without players does nothing");
+        LatticeSpawner.TEST_PLAYERS.add(player);
+        try {
+            int spots = LatticeSpawner.spots(world, -3).size();
+            int cap = LatticeSpawner.cap(MobCategory.MONSTER, spots);
+            int m = MobCategory.MONSTER.ordinal(), passes = 0;
+            while (passes < 6000 && LatticeSpawner.counts(world, -3)[m] < cap) {
+                LatticeSpawner.tickWorld(world);
+                passes++;
+            }
+            int reached = LatticeSpawner.counts(world, -3)[m];
+            for (int i = 0; i < 300; i++) LatticeSpawner.tickWorld(world);
+            int[] after = LatticeSpawner.counts(world, -3);
+            boolean within = true;
+            for (MobCategory c : MobCategory.values()) if (c != MobCategory.MISC) within &= after[c.ordinal()] <= LatticeSpawner.cap(c, spots);
+            check(spots > 0 && cap == (70 * spots + 288) / 289 && reached == cap && after[m] == cap && within,
+                    "P7: natural passes fill lattice -3 up to its own cap and stop: " + spots + " spawnable 1/8 chunks, cap " + cap + " monsters, "
+                            + reached + " after " + passes + " passes, " + after[m] + " after 300 more, every category within its cap " + within);
+
+            // the world's own cap doesn't count them
+            NaturalSpawner.SpawnState state = NaturalSpawner.createState(289, world, (pos, out) -> {
+                LevelChunk c = world.getChunkSource().getChunkNow(net.minecraft.world.level.ChunkPos.getX(pos), net.minecraft.world.level.ChunkPos.getZ(pos));
+                if (c != null) out.accept(c);
+            }, new LocalMobCapCalculator(world.getChunkSource().chunkMap));
+            int worlds = 0;
+            for (Entity e : world.getAllEntities()) {
+                if (e instanceof Mob mob && !mob.isPersistenceRequired() && !mob.requiresCustomPersistence() && Exporter.home(e) == 0
+                        && e.getType().getCategory() == MobCategory.MONSTER) worlds++;
+            }
+            int counted = state.getMobCategoryCounts().getInt(MobCategory.MONSTER);
+            check(after[m] > 0 && counted == worlds, "P7: the world's own mob cap doesn't count the lattice's monsters (" + counted + " counted, "
+                    + worlds + " of the world, " + after[m] + " of lattice -3)");
+        } finally {
+            LatticeSpawner.TEST_PLAYERS.remove(player);
+            for (Entity e : latticeMobs(world)) e.discard();
+        }
+    }
+
+    // ------------------------------------------------------------------ the POI bridge
+
+    private static void villageStart(ServerLevel world) {
+        villager = eighth(EntityTypes.VILLAGER.create(world, EntitySpawnReason.COMMAND), worldAt(VX + 7.5D, VY, VZ + 5.5D));
+        villager.addTag(VILLAGER_TAG);
+        world.addFreshEntity(villager);
+        check(FrameBehaviors.isFramed(AcquirePoi.create(p -> p.is(PoiTypes.HOME), MemoryModuleType.HOME, false, Optional.empty()))
+                        && !FrameBehaviors.isFramed(SetEntityLookTarget.create(EntityTypes.PLAYER, 8.0F)),
+                "P7: block-and-POI behaviours (AcquirePoi) run in the frame, behaviours about entities (SetEntityLookTarget) don't");
+    }
+
+    private static <T> Optional<T> memory(Villager v, MemoryModuleType<T> type) {
+        Brain<Villager> brain = v.getBrain();
+        return brain.hasMemoryValue(type) ? brain.getMemory(type) : Optional.empty();
+    }
+
+    private static boolean at(LatticeLevel l, Optional<GlobalPos> memory, int[] cell) {
+        return memory.isPresent() && memory.get().dimension() == l.dimension() && memory.get().pos().equals(l.levelPos(cell[0], cell[1], cell[2]));
+    }
+
+    private static BlockState state(LatticeWorld w, int[] cell) {
+        return w.classify(-3, cell[0], cell[1], cell[2]).state();
+    }
+
+    /** After the night: the 1/8 villager has claimed the 1/8 bed and the 1/8 bell and sleeps in the bed. */
+    private static void asleep(ServerLevel world, LatticeWorld w) {
+        LatticeLevel l = w.tileAt(-3, VX, VZ);
+        BlockPos head = l.levelPos(BED_HEAD[0], BED_HEAD[1], BED_HEAD[2]);
+        Optional<GlobalPos> home = memory(villager, MemoryModuleType.HOME), meeting = memory(villager, MemoryModuleType.MEETING_POINT);
+        PoiManager poi = l.getPoiManager();
+        long taken = poi.getCountInRange(p -> p.is(PoiTypes.HOME), head, 1, PoiManager.Occupancy.IS_OCCUPIED);
+        long worlds = world.getPoiManager().getCountInRange(p -> true, BlockPos.containing(worldAt(BED_HEAD[0], BED_HEAD[1], BED_HEAD[2])), 8, PoiManager.Occupancy.ANY);
+        check(at(l, home, BED_HEAD) && taken == 1 && worlds == 0,
+                "P7: the 1/8 villager claims the 1/8 bed: its home is the bed's position in the lattice level (" + home.map(GlobalPos::toString).orElse("none")
+                        + "), the lattice's point of interest is taken (" + taken + "), the world has none there (" + worlds + ")");
+        check(at(l, meeting, BELL), "P7: ... and the 1/8 bell as its meeting point (" + meeting.map(GlobalPos::toString).orElse("none") + ")");
+        Vec3 bed = worldAt(BED_HEAD[0] + 0.5D, BED_HEAD[1], BED_HEAD[2] + 0.5D);
+        double off = Math.hypot(villager.getX() - bed.x, villager.getZ() - bed.z) * 8.0D, up = (villager.getY() - bed.y) * 8.0D;
+        check(villager.isSleeping() && villager.getPose() == Pose.SLEEPING && villager.getSleepingPos().map(head::equals).orElse(false)
+                        && state(w, BED_HEAD).getValue(AbstractBedBlock.OCCUPIED) && off < 0.5D && up > 0.4D && up < 0.8D,
+                "P7: at night it walks to the bed in its frame and sleeps in it: sleeping " + villager.isSleeping() + " at " + villager.getSleepingPos()
+                        + ", the bed occupied " + state(w, BED_HEAD) + ", lying " + off + " fine blocks from the bed's centre and " + up + " above its floor");
+        check(villager.level() == world && Bodies.size(villager) == 0.125D, "P7: ... while living in the world at size 1/8");
+    }
+
+    /** After the morning: it got up (the bed is free again). */
+    private static void awake(LatticeWorld w) {
+        check(!villager.isSleeping() && villager.getPose() != Pose.SLEEPING && !state(w, BED_HEAD).getValue(AbstractBedBlock.OCCUPIED)
+                        && memory(villager, MemoryModuleType.LAST_WOKEN).isPresent(),
+                "P7: in the morning the 1/8 villager gets up and the 1/8 bed is free (" + villager.isSleeping() + ", " + state(w, BED_HEAD) + ")");
+    }
+
+    /** By day: it went to the 1/8 fletching table, took the job, and works there. */
+    private static void work(ServerLevel world, LatticeWorld w) {
+        LatticeLevel l = w.tileAt(-3, VX, VZ);
+        Optional<GlobalPos> job = memory(villager, MemoryModuleType.JOB_SITE);
+        check(at(l, job, TABLE) && villager.getVillagerData().profession().is(VillagerProfession.FLETCHER),
+                "P7: by day the 1/8 villager walks to the 1/8 fletching table and takes the job (job site " + job.map(GlobalPos::toString).orElse("none")
+                        + ", " + villager.getVillagerData().profession().getRegisteredName() + ")");
+        // working is vanilla's WorkAtPoi, started here (the brain starts it at random): within 1.73 frame blocks of the table
+        Vec3 beside = worldAt(TABLE[0] + 1.5D, VY, TABLE[2] + 0.5D), away = worldAt(TABLE[0] + 5.5D, VY, TABLE[2] + 0.5D);
+        long now = world.getGameTime();
+        villager.getNavigation().stop();
+        villager.snapTo(away.x, away.y, away.z, 0.0F, 0.0F);
+        boolean tooFar = false;
+        for (int i = 0; i < 64 && !tooFar; i++) tooFar = new WorkAtPoi().tryStart(world, villager, now);
+        villager.snapTo(beside.x, beside.y, beside.z, 0.0F, 0.0F);
+        boolean worked = false;
+        for (int i = 0; i < 64 && !worked; i++) worked = new WorkAtPoi().tryStart(world, villager, now);
+        Optional<PositionTracker> look = memory(villager, MemoryModuleType.LOOK_TARGET);
+        Vec3 table = worldAt(TABLE[0] + 0.5D, TABLE[1] + 0.5D, TABLE[2] + 0.5D);
+        check(worked && !tooFar,
+                "P7: ... and works at it from one frame block away, not from five (0.6 world blocks, within vanilla's 1.73 in world units): " + worked + ", " + tooFar);
+        check(look.isPresent() && look.get().currentPosition().distanceTo(table) < 1e-9 && villager.level() == world,
+                "P7: ... looking at the table: a target made in the frame is its world position outside ("
+                        + look.map(t -> t.currentPosition().toString()).orElse("none") + ", want " + table + ")");
+    }
+
+    /** The village calls a golem: it appears on the lattice's blocks, 1/8. */
+    private static void golem(ServerLevel world) {
+        long now = world.getGameTime();
+        for (int i = 0; i < 50 && golems(world).isEmpty(); i++) villager.spawnGolemIfNeeded(world, now, 1);
+        List<Entity> golems = golems(world);
+        boolean ok = golems.size() == 1;
+        for (Entity e : golems) {
+            double fx = e.getX() * 8.0D, fz = e.getZ() * 8.0D;
+            ok &= Bodies.size(e) == 0.125D && fx > VX - 1 && fx < VX + 17 && fz > VZ - 1 && fz < VZ + 17 && e.getY() * 8.0D >= VY - 1e-6;
+        }
+        check(ok, "P7: the 1/8 villager's village calls an iron golem into its frame: one 1/8 golem on the village's 1/8 blocks (" + golems.size()
+                + (golems.isEmpty() ? "" : ", at " + golems.get(0).position().scale(8.0D)) + ")");
+        for (Entity e : golems) e.discard();
+    }
+
+    private static List<Entity> golems(ServerLevel world) {
+        List<Entity> out = new ArrayList<>();
+        for (Entity e : latticeMobs(world)) if (e instanceof IronGolem) out.add(e);
+        return out;
+    }
+
+    /** After the restart: the villager still knows its 1/8 bed, bell and job, and the lattice still holds its claims. */
+    private static void restored(ServerLevel world, LatticeWorld w) {
+        Villager found = null;
+        for (Entity e : world.getAllEntities()) if (e instanceof Villager v && e.entityTags().contains(VILLAGER_TAG)) found = v;
+        LatticeLevel l = w.tileAt(-3, VX, VZ);
+        boolean ok = found != null && l != null;
+        String what = "no villager";
+        if (ok) {
+            Optional<GlobalPos> home = memory(found, MemoryModuleType.HOME), job = memory(found, MemoryModuleType.JOB_SITE),
+                    meeting = memory(found, MemoryModuleType.MEETING_POINT);
+            long taken = l.getPoiManager().getCountInRange(p -> p.is(PoiTypes.HOME), l.levelPos(BED_HEAD[0], BED_HEAD[1], BED_HEAD[2]), 1,
+                    PoiManager.Occupancy.IS_OCCUPIED);
+            ok = at(l, home, BED_HEAD) && at(l, job, TABLE) && at(l, meeting, BELL) && taken == 1
+                    && found.getVillagerData().profession().is(VillagerProfession.FLETCHER);
+            what = "home " + home.map(GlobalPos::toString).orElse("none") + ", job " + job.map(GlobalPos::toString).orElse("none") + ", bed taken " + taken;
+            found.discard();
+        }
+        check(ok, "P7: after the restart the villager still has its 1/8 bed, bell and job in the lattice level, and the bed is still claimed (" + what + ")");
     }
 }

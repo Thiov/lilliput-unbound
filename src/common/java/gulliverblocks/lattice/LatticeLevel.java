@@ -427,6 +427,12 @@ public final class LatticeLevel extends ServerLevel {
         return LatticeWorld.of(parent).viewOfAir(this, pos);
     }
 
+    /** Entity events of a framed body (P7: a villager's particles when it claims a bed in its frame) go to the world's trackers. */
+    @Override
+    public void broadcastEntityEvent(Entity entity, byte event) {
+        parent.broadcastEntityEvent(entity, event);
+    }
+
     /**
      * No path type cache (P7, D93): the view also depends on the world's
      * content, which never invalidates a cache keyed by lattice positions.

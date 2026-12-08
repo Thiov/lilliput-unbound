@@ -127,6 +127,7 @@ public final class LatticeLevels {
         inTick = false;
         flush();
         for (LatticeWorld w : LatticeWorld.all()) w.endOfTick();
+        gulliverblocks.life.LatticeSpawner.tick(s); // P7: natural spawning per lattice
         SelfTest.onTickEnd(s);
         flush();
     }
