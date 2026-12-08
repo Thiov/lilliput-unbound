@@ -38,6 +38,7 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestP1(), // P1 (index 7)
             new gulliverblocks.debug.SelfTestP8Ship(), // P8 ship: 1.x migration, config (index 8)
             new gulliverblocks.debug.SelfTestRange(), // R4 range (index 9, only with maxLattice 4/5 or minLattice -4/-5)
+            new gulliverblocks.debug.SelfTestP7Rest2(), // R4 life: despawn distances, farmers, trampling, cats (index 10)
             new gulliverblocks.debug.SelfTestP6Rest(), // R4 things: bundles, ammo, stations, shulker boxes (index 11)
             new gulliverblocks.debug.SelfTestCompat(), // R4 compat: config caps, level lists (index 12)
             new gulliverblocks.debug.SelfTestGulliver() // R4 Gulliver ScaleFrame API (index 13, only with Gulliver loaded)

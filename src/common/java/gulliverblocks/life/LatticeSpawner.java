@@ -90,7 +90,10 @@ public final class LatticeSpawner {
     public static void tick(MinecraftServer server) {
         if (!enabled() || !gulliverblocks.GBConfig.INSTANCE.latticeSpawning) return;
         for (ServerLevel world : server.getAllLevels()) {
-            if (!(world instanceof LatticeLevel)) tickWorld(world);
+            if (!(world instanceof LatticeLevel)) {
+                tickWorld(world);
+                LatticeLife.tickWorld(world); // round 4: cats of lattice villages (D194)
+            }
         }
     }
 
@@ -227,10 +230,10 @@ public final class LatticeSpawner {
         ServerLevel world = l.parent();
         Vec3 at = ScaleFrame.toWorld(l, new Vec3(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D));
         if (!world.isPositionEntityTicking(BlockPos.containing(at))) return false;
-        // the world despawns by world distance: nothing is spawned only to vanish at once (coarse lattices)
+        // nothing is spawned only to vanish at once: a lattice's mobs despawn by distances in lattice blocks (round 4, D191)
         Player nearest = nearest(world, at);
-        int despawn = type.getCategory().getDespawnDistance();
-        if (nearest != null && !type.canSpawnFarFromPlayer() && nearest.distanceToSqr(at) > (double) despawn * despawn) return false;
+        double despawn = type.getCategory().getDespawnDistance() * l.scale();
+        if (nearest != null && !type.canSpawnFarFromPlayer() && nearest.distanceToSqr(at) > despawn * despawn) return false;
         // the world's spawn point, 24 lattice blocks around it
         LevelData.RespawnData respawn = world.getRespawnData();
         double keep = MIN_DISTANCE * l.scale();
@@ -238,7 +241,7 @@ public final class LatticeSpawner {
         return free(l, type.getSpawnAABB(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D));
     }
 
-    private static boolean own(LatticeLevel l, BlockPos pos) {
+    static boolean own(LatticeLevel l, BlockPos pos) {
         if (!l.index().has(pos.getX() >> 4, pos.getZ() >> 4) || l.isOutsideBuildHeight(pos)) return false;
         BlockState st = l.rawState(pos);
         return !st.isAir() && !LatticeMarkerBlock.is(st);

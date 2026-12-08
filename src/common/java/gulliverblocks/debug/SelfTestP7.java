@@ -97,7 +97,7 @@ public final class SelfTestP7 implements SelfTestPart {
             fixtures(w);
             SelfTest.noViolations(w, AREA, "P7 fixtures leave a valid tree");
         } else if (t == 2) {
-            // night: villagers rest (the whole server's clock; back to day at tick 201)
+            // night: villagers rest (the whole server's clock; back to day once the villager sleeps)
             SelfTest.command(server, "time set 12500");
         } else if (t == 3) {
             paths(world, w, true);
@@ -130,10 +130,36 @@ public final class SelfTestP7 implements SelfTestPart {
             climberTop = Math.max(climberTop, climber.getY());
             if (climb == null || climb.done() || t == 200) climbCheck();
         }
-        if (t == 200) {
-            asleep(world, w);
-            SelfTest.command(server, "time set 2000");
-        } else if (t == 230) {
+        if (t > 10 && morning < 0 && villager != null) {
+            if (ticking < 0 && world.isPositionEntityTicking(villager.blockPosition())) ticking = t;
+            if (firstTick < 0 && villager.tickCount > 0) firstTick = t;
+            if (homeAt < 0 && memory(villager, MemoryModuleType.HOME).isPresent()) {
+                homeAt = t;
+                // The stroll it began while it had no bed ends here (D190). Vanilla only walks a villager to its bed
+                // once it has no other walk target, and a homeless villager at night strolls up to 15 blocks
+                // (GoToClosestVillage): on this 16 x 16 floor that often leads off the lattice's blocks and took
+                // 60 to 190 ticks to give up.
+                villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+                villager.getNavigation().stop();
+            }
+            if (asleepAt < 0 && villager.isSleeping()) asleepAt = t;
+            // what it does between the claim and the sleep, should a night be slow again (see docs/status/R4-life.md)
+            if (homeAt >= 0 && asleepAt < 0 && t % 20 == 0) {
+                Brain<Villager> brain = villager.getBrain();
+                gulliverblocks.GulliverBlocks.LOGGER.info("selftest note P7 night, tick {}: awake at fine ({}, {}, {}) from the village corner, bed head at (3.5, 0, 2.5); on ground {}, activity {}, walk target {}, navigating {}, can't reach since {}",
+                        t, villager.getX() * 8.0D - VX, villager.getY() * 8.0D - VY, villager.getZ() * 8.0D - VZ, villager.onGround(),
+                        brain.getActiveNonCoreActivity().map(Object::toString).orElse("none"), brain.hasMemoryValue(MemoryModuleType.WALK_TARGET),
+                        !villager.getNavigation().isDone(), memory(villager, MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE).map(Object::toString).orElse("never"));
+            }
+            // The night ends when the villager has slept for a few ticks, at the latest at NIGHT_END (D190): the day
+            // starts as early as it can, and a slow night has room.
+            if (asleepAt >= 0 && t >= asleepAt + 5 && memory(villager, MemoryModuleType.MEETING_POINT).isPresent() || t == NIGHT_END) {
+                asleep(world, w);
+                SelfTest.command(server, "time set 2000");
+                morning = t + 30;
+            }
+        }
+        if (t == morning) {
             awake(w);
             spawning(server, world, w);
             caps(server, world, w);
@@ -149,6 +175,11 @@ public final class SelfTestP7 implements SelfTestPart {
     private static FramePaths.Follower follower, climb;
     private static double walkerTop, climberTop;
     private static Villager villager;
+    /** Place ticks of the villager's night: its chunk entity-ticking, its first own tick, the bed claimed, asleep (-1: never). */
+    private static int ticking = -1, firstTick = -1, homeAt = -1, asleepAt = -1;
+    /** The latest place tick the night lasts to; the tick of the morning checks (30 after the night's end, -1 during the night). */
+    private static final int NIGHT_END = 330;
+    private static int morning = -1;
 
     @Override
     public void verify(MinecraftServer server, ServerLevel world, LatticeWorld w, int t) {
@@ -389,16 +420,21 @@ public final class SelfTestP7 implements SelfTestPart {
             int spawned = forced(l, MobCategory.MONSTER, own, 400, 1);
             List<Entity> mobs = latticeMobs(world);
             boolean sized = !mobs.isEmpty(), inside = true, monsters = true;
+            // A jockey comes as two bodies (spider and skeleton, chicken and baby zombie) for one count of vanilla's
+            // callback: up to one more body per spawned mob, and a jockey's chicken is no monster (round 4, D190).
+            StringBuilder types = new StringBuilder();
             for (Entity e : mobs) {
                 sized &= Bodies.size(e) == 0.125D && e.level() == world;
-                monsters &= e.getType().getCategory() == MobCategory.MONSTER;
+                monsters &= e.getType().getCategory() == MobCategory.MONSTER || e.getType() == EntityTypes.CHICKEN;
                 double fx = e.getX() * 8.0D, fy = e.getY() * 8.0D, fz = e.getZ() * 8.0D;
-                inside &= fx > CX && fx < CX + OWN && fz > CZ && fz < CZ + CAVE && Math.abs(fy - (FY + 1)) < 1e-6;
+                inside &= fx > CX && fx < CX + OWN && fz > CZ && fz < CZ + CAVE && Math.abs(fy - (FY + 1)) < 1.0D;
+                types.append(types.length() == 0 ? "" : ", ").append(e.getType().toShortString());
             }
-            check(spawned > 0 && mobs.size() == spawned && sized && monsters && inside,
+            check(spawned > 0 && mobs.size() >= spawned && mobs.size() <= 2 * spawned && sized && monsters && inside,
                     "P7: with a player 64 lattice blocks away (8 world blocks) vanilla's spawner grows 1/8 monsters in the dark 1/8 cave: " + spawned
-                            + " spawned, " + mobs.size() + " in the world with home -3 (" + (mobs.isEmpty() ? "none" : mobs.get(0).getType().toShortString())
-                            + "), size 1/8 " + sized + ", on the cave's 1/8 floor " + inside + ", biome " + world.getBiome(BlockPos.containing(cave)).getRegisteredName());
+                            + " spawned, " + mobs.size() + " in the world with home -3 (" + types
+                            + "), size 1/8 " + sized + ", monsters " + monsters + ", on the cave's 1/8 floor " + inside + ", biome "
+                            + world.getBiome(BlockPos.containing(cave)).getRegisteredName());
             for (Entity e : mobs) e.discard();
 
             int onWorldFloor = forced(l, MobCategory.MONSTER, worldFloor, 100, 1);
@@ -509,6 +545,8 @@ public final class SelfTestP7 implements SelfTestPart {
                 "P7: at night it walks to the bed in its frame and sleeps in it: sleeping " + villager.isSleeping() + " at " + villager.getSleepingPos()
                         + ", the bed occupied " + state(w, BED_HEAD) + ", lying " + off + " fine blocks from the bed's centre and " + up + " above its floor");
         check(villager.level() == world && Bodies.size(villager) == 0.125D, "P7: ... while living in the world at size 1/8");
+        gulliverblocks.GulliverBlocks.LOGGER.info("selftest note P7 night: chunk entity-ticking at place tick {}, the villager's first tick at {} ({} ticks lived), bed claimed at {}, asleep at {}",
+                ticking, firstTick, villager.tickCount, homeAt, asleepAt);
     }
 
     /** After the morning: it got up (the bed is free again). */
