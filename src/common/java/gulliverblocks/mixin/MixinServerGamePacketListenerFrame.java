@@ -5,12 +5,17 @@ import gulliverblocks.lattice.LatticeLevel;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * A server player's own movement arrives by packet (DESIGN.md 7.3; D113).
@@ -145,5 +150,25 @@ public abstract class MixinServerGamePacketListenerFrame {
         ScaleFrame.State s = ScaleFrame.activeFrame(p);
         int k = s == null ? 0 : s.lattice();
         p.checkMovementStatistics(Math.scalb(dx, k), Math.scalb(dy, k), Math.scalb(dz, k));
+    }
+
+    /**
+     * "No blocks around" (the floating check) for a framed body reads the
+     * frame's view: vanilla scans the chunk sections, which hold neither the
+     * covers of world blocks nor anything in chunks without lattice data, so
+     * a tiny player climbing a normal ladder or treading normal water would
+     * count as floating and be kicked.
+     */
+    @Inject(method = "noBlocksAround", at = @At("HEAD"), cancellable = true)
+    private void gb$p3bBlocksAroundInView(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+        if (ScaleFrame.activeFrame(entity) == null || !(entity.level() instanceof LatticeLevel l)) return;
+        AABB box = entity.getBoundingBox().inflate(0.0625D).expandTowards(0.0D, -0.55D, 0.0D);
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.getMinPosition()), BlockPos.containing(box.getMaxPosition()))) {
+            if (!l.viewState(pos).isAir()) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+        cir.setReturnValue(true);
     }
 }

@@ -58,8 +58,8 @@ final class SelfTestP3Gaps {
     private static final int X0 = SelfTestPart.origin(1), Z0 = SelfTestPart.origin(1) + 128;
     private static final int[] LATTICES = {-1, -2, -3, 1, 2};
     private static final String[] SCENARIOS = {"item", "item in a hole", "item in water", "falling sand", "boat on water", "boat on ice",
-            "minecart", "player walk", "player fall", "player wall"};
-    private static final int ITEM = 0, HOLE = 1, FLOAT = 2, SAND = 3, BOAT = 4, BOAT_ICE = 5, CART = 6, WALK = 7, FALL = 8, WALL = 9;
+            "minecart", "player walk", "player fall", "player wall", "player on world blocks"};
+    private static final int ITEM = 0, HOLE = 1, FLOAT = 2, SAND = 3, BOAT = 4, BOAT_ICE = 5, CART = 6, WALK = 7, FALL = 8, WALL = 9, COVERS = 10;
     /** Built one tick after P3's scenarios, started after P3 has finished. */
     private static final int BUILD = 2, START = 110, TICKS = 60;
 
@@ -84,7 +84,7 @@ final class SelfTestP3Gaps {
         int same, landedAt = -1;
         String mismatch;
         double maxX = -1e9, endY, startX;
-        boolean wet, endWet, ground, wide = true, exact = true;
+        boolean wet, endWet, ground, wide = true, exact = true, floating;
         double endVy;
         float healthA = -1, healthB = -1;
 
@@ -204,8 +204,17 @@ final class SelfTestP3Gaps {
         }
         for (Pair p : pairs) {
             int ox = SelfTestP3.offX(p.k), oy = SelfTestP3.offY(w, p.k);
+            if (p.s == COVERS) {
+                // B has no lattice content: its floor is one layer of world stone whose top is at frame y = ay (covers or split cells in the frame)
+                AABB f = SelfTestP3.worldBox(w, p.k, p.ax, p.ay - 1, p.az, p.ax + 12, p.ay, p.az + 4);
+                int y = (int) Math.ceil(f.maxY) - 1;
+                for (int x = (int) Math.floor(f.minX); x < Math.ceil(f.maxX); x++)
+                    for (int z = (int) Math.floor(f.minZ); z < Math.ceil(f.maxZ); z++)
+                        world.setBlock(new BlockPos(x, y, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            }
             for (Cell c : template(p.s)) {
                 world.setBlock(new BlockPos(p.ax + c.dx, p.ay + c.dy, p.az + c.dz), c.state, Block.UPDATE_ALL);
+                if (p.s == COVERS) continue;
                 String err = w.place(p.k, p.ax + c.dx + ox, p.ay + c.dy + oy, p.az + c.dz + ox, c.state, false);
                 if (err != null) {
                     placed = false;
@@ -366,7 +375,7 @@ final class SelfTestP3Gaps {
     /** The client's position at tick t (relative to the region's corner, frame units; x, y, z, then 1 = on ground), null = no packet. */
     private static double[] script(int s, int t) {
         switch (s) {
-            case WALK:
+            case WALK, COVERS:
                 return new double[]{0.5D + 0.25D * Math.min(t, 20), 0.0D, 1.5D, 1};
             case FALL: {
                 // off the 4-high step, then down in five moves: a 4-block fall
@@ -409,6 +418,8 @@ final class SelfTestP3Gaps {
         boolean accepted = sc != null && !(p.s == WALL && t >= 13);
         if (accepted && !b.position().equals(wTarget)) p.exact = false;
         if (Math.abs(b.getBbWidth() - a.getBbWidth() * Math.scalb(1.0F, p.k)) > 1e-6F) p.wide = false;
+        p.floating |= ((gulliverblocks.mixin.ServerGamePacketListenerAccessor) a.connection).gb$p3bClientIsFloating()
+                || ((gulliverblocks.mixin.ServerGamePacketListenerAccessor) b.connection).gb$p3bClientIsFloating();
         p.same++;
         record(p);
         if (p.s == FALL && t == 13) {
@@ -487,6 +498,9 @@ final class SelfTestP3Gaps {
                         : "landed at " + p.endY + ", health " + p.healthA + " (19) and " + p.healthB + " (" + expect + "), fall statistic " + sa
                         + " (400) and " + sb + " (" + stat + ")";
             }
+            case COVERS:
+                return p.maxX == 5.0D && p.ground && !p.floating ? null
+                        : "walked " + p.maxX + " over world blocks seen from the frame, counted as floating: " + p.floating;
             default:
                 return p.maxX == 3.0D && p.a.getX() - p.startX == 3.0D ? null : "the move into the wall wasn't sent back (" + (p.a.getX() - p.startX) + ")";
         }
