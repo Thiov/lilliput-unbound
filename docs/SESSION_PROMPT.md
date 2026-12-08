@@ -15,15 +15,16 @@ This account starts at about **90 % weekly usage**. The owner's hard stop is **9
 - Minecraft 26.3 only, Fabric + NeoForge. No ports to other versions until the owner says so.
 - Decide design questions yourself on objective grounds; record them in the decisions log (DESIGN.md section 20, next free number **D180**). Don't ask the owner for things you can decide.
 - Game windows are allowed (runClient), one client at a time; close it when done.
-- **Never enter, paste or store tokens or passwords.** If GitHub needs a login, ask the owner to run `gh auth login` themselves (as the GitHub account **Thiov**).
+- **Never enter, paste or store tokens or passwords.** GitHub login only through `gh auth login --web` (account **Thiov**), approved by the owner in the browser.
 - Commit and push straight to main, no PRs, only when the checks are green. Every commit as `Thiov <50300622+Thiov@users.noreply.github.com>`:
   `git config user.name Thiov` and `git config user.email 50300622+Thiov@users.noreply.github.com` in the repo. **Never the owner's real name**, no Claude/AI attribution in commit messages.
 - Only claim in the store text (`docs/store/lilliput-unbound.md`) what is built and verified.
 
 ## Setup on Windows (step 0)
 
-1. Install if missing: Git for Windows (gives Git Bash), GitHub CLI, Python 3, a JDK 25 (Eclipse Temurin 25). Gradle comes from the wrapper.
-2. `gh auth login` (owner, as Thiov), then `git clone https://github.com/Thiov/lilliput-unbound.git` and set the git identity above.
+The owner wants Claude to do all of the setup; don't hand steps to the owner.
+1. Install whatever is missing yourself, e.g. with `winget`: Git for Windows (gives Git Bash), GitHub CLI, Python 3, Eclipse Temurin JDK 25. Gradle comes from the wrapper.
+2. Check `gh auth status` for the GitHub account Thiov. If it isn't logged in, start `gh auth login --web` yourself; the only part you can't do is approving the login in the browser, so tell the owner the one-time code in one line. Never type a token or password. Then `git clone https://github.com/Thiov/lilliput-unbound.git` and set the git identity above.
 3. Run everything from **Git Bash**. Set `JAVA_HOME` to the JDK 25 folder (e.g. `export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-25..."`); the scripts default to a macOS path otherwise.
 4. **Port the scripts to Windows** (first code change of the session): `scripts/selftest.sh` and `scripts/golden.sh` find and kill their own JVMs with `pgrep -f java` and `ps -o command= -p`, which Git Bash doesn't have. Replace that with something that works on both macOS and Windows (e.g. record the PID Gradle's run task starts, or query `wmic`/PowerShell `Get-CimInstance Win32_Process` on Windows by command line containing the checkout path). Keep macOS working. Check `quickcheck.sh` too (it calls `python3`; on Windows that may be `python` or `py`). Watch for CRLF: keep `.sh` files LF (`git config core.autocrlf input` before editing).
 5. Verify the port by getting the baseline green (below).
