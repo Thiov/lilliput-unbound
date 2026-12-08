@@ -42,7 +42,8 @@ import static gulliverblocks.debug.SelfTest.check;
  * P7 rest 2 self-test (round 4, D191-D193): a mob of lattice k despawns by
  * vanilla's distances in lattice blocks; a 1/8 farmer finds 1/8 farmland,
  * harvests the ripe 1/8 wheat and replants; a 1/8 zombie falling onto 1/8
- * farmland tramples it and a 1/8 chicken doesn't. After the restart the
+ * farmland tramples it and a 1/8 chicken doesn't; a 1/8 village with five
+ * claimed 1/8 beds gets 1/8 cats (D194). After the restart the
  * replanted wheat and the trampled dirt are still there. Area index 10.
  */
 public final class SelfTestP7Rest2 implements SelfTestPart {
@@ -55,6 +56,8 @@ public final class SelfTestP7Rest2 implements SelfTestPart {
     /** Two lone 1/8 farmland blocks: a 1/8 zombie falls on the first, a 1/8 chicken on the second. */
     private static final int TRAMPLE_X = F + 40, CONTROL_X = F + 56, TRAMPLE_Z = F + 8;
     private static final double FARMLAND_TOP = 0.9375D;
+    /** A 12 x 10 floor of 1/8 stone with five 1/8 beds on it (cats). */
+    private static final int CAT_X = F + 80, CAT_Z = F + 40;
 
     @Override
     public String name() {
@@ -71,6 +74,7 @@ public final class SelfTestP7Rest2 implements SelfTestPart {
         } else if (t == 20) {
             despawn(server, world);
             farmer(world, w);
+            cats(world, w);
             faller = drop(world, EntityTypes.ZOMBIE.create(world, EntitySpawnReason.COMMAND), TRAMPLE_X);
             light = drop(world, EntityTypes.CHICKEN.create(world, EntitySpawnReason.COMMAND), CONTROL_X);
         } else if (t > 20 && faller != null) {
@@ -116,6 +120,20 @@ public final class SelfTestP7Rest2 implements SelfTestPart {
         for (int x : new int[] {TRAMPLE_X, CONTROL_X}) {
             wanted++;
             if (w.place(-3, x, FY, TRAMPLE_Z, farmland, false) == null) placed++;
+        }
+        BlockState bed = Blocks.BED.pick(net.minecraft.world.item.DyeColor.RED).defaultBlockState()
+                .setValue(net.minecraft.world.level.block.BedBlock.FACING, net.minecraft.core.Direction.EAST);
+        for (int x = 0; x < 12; x++)
+            for (int z = 0; z < 10; z++) {
+                wanted++;
+                if (w.place(-3, CAT_X + x, FY, CAT_Z + z, STONE, false) == null) placed++;
+            }
+        for (int i = 0; i < 5; i++) {
+            wanted += 2;
+            if (w.place(-3, CAT_X + 1, FY + 1, CAT_Z + 2 * i, bed.setValue(net.minecraft.world.level.block.AbstractBedBlock.PART,
+                    net.minecraft.world.level.block.state.properties.BedPart.FOOT), false) == null) placed++;
+            if (w.place(-3, CAT_X + 2, FY + 1, CAT_Z + 2 * i, bed.setValue(net.minecraft.world.level.block.AbstractBedBlock.PART,
+                    net.minecraft.world.level.block.state.properties.BedPart.HEAD), false) == null) placed++;
         }
         check(placed == wanted, "P7 rest 2: the 1/8 field and the two lone 1/8 farmland blocks are built with the octree (" + placed + " of " + wanted + ")");
         SelfTest.noViolations(w, AREA, "P7 rest 2 fixtures leave a valid tree");
@@ -206,6 +224,40 @@ public final class SelfTestP7Rest2 implements SelfTestPart {
         harvest.doStop(world, v, now + 3);
         for (ItemEntity e : drops) e.discard();
         v.discard();
+    }
+
+    // ------------------------------------------------------------------ cats of a lattice village (D194)
+
+    private static List<net.minecraft.world.entity.animal.feline.Cat> catsOf(ServerLevel world) {
+        return world.getEntitiesOfClass(net.minecraft.world.entity.animal.feline.Cat.class,
+                new AABB(O - 8, Y - 4, O - 8, O + 24, Y + 8, O + 24), c -> Exporter.home(c) == -3);
+    }
+
+    private static void cats(ServerLevel world, LatticeWorld w) {
+        LatticeLevel l = w.tileAt(-3, CAT_X, CAT_Z);
+        BlockPos spot = l.levelPos(CAT_X + 8, FY + 1, CAT_Z + 4), field = l.levelPos(FARM_X + 1, FY + 1, FARM_Z);
+        boolean unclaimed = gulliverblocks.life.LatticeLife.cat(l, spot.getX(), spot.getZ());
+        net.minecraft.world.entity.ai.village.poi.PoiManager poi = l.getPoiManager();
+        int taken = 0;
+        for (int i = 0; i < 5; i++) {
+            BlockPos head = l.levelPos(CAT_X + 2, FY + 1, CAT_Z + 2 * i);
+            if (poi.take(p -> p.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.HOME), (h, pos) -> pos.equals(head), head, 1).isPresent()) taken++;
+        }
+        int spawned = 0;
+        for (int i = 0; i < 8; i++) if (gulliverblocks.life.LatticeLife.cat(l, spot.getX(), spot.getZ())) spawned++;
+        List<net.minecraft.world.entity.animal.feline.Cat> cats = catsOf(world);
+        boolean sized = !cats.isEmpty();
+        for (net.minecraft.world.entity.animal.feline.Cat c : cats) {
+            sized &= Bodies.size(c) == 0.125D && c.level() == world && Math.abs(c.getY() * 8.0D - (FY + 1)) < 1e-6
+                    && c.getX() * 8.0D > CAT_X && c.getX() * 8.0D < CAT_X + 12;
+        }
+        check(!unclaimed && taken == 5 && spawned == 5 && cats.size() == 5 && sized,
+                "P7 rest 2: a 1/8 village gets 1/8 cats by vanilla's rule in its lattice: none with unclaimed beds (" + unclaimed + "), with five claimed beds ("
+                        + taken + ") one per attempt up to five (" + spawned + " in 8 attempts, " + cats.size() + " in the world with home -3, 1/8 on the village floor " + sized + ")");
+        boolean elsewhere = gulliverblocks.life.LatticeLife.cat(l, field.getX() + 60, field.getZ() + 300)
+                || gulliverblocks.life.LatticeLife.cat(l, l.levelPos(CAT_X + 30, FY, CAT_Z + 4).getX(), spot.getZ());
+        check(!elsewhere && catsOf(world).size() == 5, "P7 rest 2: ... and none off the lattice's own blocks (" + elsewhere + ")");
+        for (net.minecraft.world.entity.animal.feline.Cat c : cats) c.discard();
     }
 
     // ------------------------------------------------------------------ trampling (D193)

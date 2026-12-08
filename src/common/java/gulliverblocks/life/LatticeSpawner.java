@@ -90,7 +90,10 @@ public final class LatticeSpawner {
     public static void tick(MinecraftServer server) {
         if (!enabled() || !gulliverblocks.GBConfig.INSTANCE.latticeSpawning) return;
         for (ServerLevel world : server.getAllLevels()) {
-            if (!(world instanceof LatticeLevel)) tickWorld(world);
+            if (!(world instanceof LatticeLevel)) {
+                tickWorld(world);
+                LatticeLife.tickWorld(world); // round 4: cats of lattice villages (D194)
+            }
         }
     }
 
@@ -238,7 +241,7 @@ public final class LatticeSpawner {
         return free(l, type.getSpawnAABB(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D));
     }
 
-    private static boolean own(LatticeLevel l, BlockPos pos) {
+    static boolean own(LatticeLevel l, BlockPos pos) {
         if (!l.index().has(pos.getX() >> 4, pos.getZ() >> 4) || l.isOutsideBuildHeight(pos)) return false;
         BlockState st = l.rawState(pos);
         return !st.isAir() && !LatticeMarkerBlock.is(st);
