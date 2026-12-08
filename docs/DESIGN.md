@@ -1,4 +1,6 @@
-# Gulliver Blocks 2 — The Lattice
+# Lilliput Unbound (Gulliver Blocks 2) — The Lattice
+
+Name (owner, 2026-12-08): the mod ships as **Lilliput Unbound**, slug `lilliput-unbound` on Modrinth and CurseForge, repository `Thiov/lilliput-unbound`; companion of Gulliver Unbound. The mod id stays `gulliver_blocks` (saves, item components and 1.x migration keep working); "Gulliver Blocks" in this document means the same mod.
 
 Design and implementation specification. Written 2026-10-31. Supersedes the 1.x
 "micro host / big block" implementation (last 1.x commit: 6ef3d7e).

@@ -1,13 +1,13 @@
 modLoader = "javafml"
 loaderVersion = "[1,)"
 license = "All Rights Reserved"
-issueTrackerURL = "https://github.com/Thiov/gulliver-blocks/issues"
+issueTrackerURL = "https://github.com/Thiov/lilliput-unbound/issues"
 
 [[mods]]
 modId = "gulliver_blocks"
 version = "${mod_version}"
-displayName = "Gulliver Blocks"
-displayURL = "https://github.com/Thiov/gulliver-blocks"
+displayName = "Lilliput Unbound"
+displayURL = "https://github.com/Thiov/lilliput-unbound"
 //#if MC >= 26.2
 iconFile = "assets/gulliver_blocks/icon.png"
 //#else

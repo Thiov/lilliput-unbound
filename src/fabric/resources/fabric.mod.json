@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "id": "gulliver_blocks",
   "version": "${mod_version}",
-  "name": "Gulliver Blocks",
+  "name": "Lilliput Unbound",
   "description": "Every block, every fluid, every item at every size: scaled content runs as real vanilla in its own lattice of the world.",
   "icon": "assets/gulliver_blocks/icon.png",
   "authors": ["Thiov"],
   "contact": {
-    "sources": "https://github.com/Thiov/gulliver-blocks",
-    "issues": "https://github.com/Thiov/gulliver-blocks/issues"
+    "sources": "https://github.com/Thiov/lilliput-unbound",
+    "issues": "https://github.com/Thiov/lilliput-unbound/issues"
   },
   "license": "All-Rights-Reserved",
   "environment": "*",

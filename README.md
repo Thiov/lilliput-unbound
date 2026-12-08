@@ -1,11 +1,13 @@
-# Gulliver Blocks 2 — the Lattice
+# Lilliput Unbound — the Lattice
+
+*(formerly Gulliver Blocks; this is its 2.0 rewrite)*
 
 > **Every block, every fluid, every item, at every size — and at your own size,
 > the world works exactly like Minecraft.**
 
-Gulliver Blocks lets any block from any mod exist at ⅛, ¼, ½, 2, 4 and 8 times
+Lilliput Unbound lets any block from any mod exist at ⅛, ¼, ½, 2, 4 and 8 times
 its size (1/32 to 32 later), next to normal blocks in the same build. It is the
-building half of [Gulliver](https://github.com/Thiov/gulliver), which resizes
+building half of [Gulliver Unbound](https://github.com/Thiov/gulliver), which resizes
 players and mobs, and works without it too.
 
 2.0 is a complete rewrite. 1.x imitated small and big blocks by hand; 2.0 runs

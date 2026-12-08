@@ -1,12 +1,12 @@
-# Next session: Gulliver Blocks 2 on 26.3, finish P1–P8 (round 3)
+# Next session: Lilliput Unbound (Gulliver Blocks 2) on 26.3, finish P1–P8 (round 3)
 
 Paste this as the first message of the next session.
 
 ---
 
-Continue Gulliver Blocks 2 ("the Lattice") in
+Continue Lilliput Unbound (formerly Gulliver Blocks 2, "the Lattice"; mod id stays `gulliver_blocks`) in
 `~/Documents/projects/minecraft-ports/gulliver-blocks` (GitHub
-`Thiov/gulliver-blocks`).
+`Thiov/lilliput-unbound`).
 
 **Owner rules:**
 - Minecraft 26.3 only, Fabric + NeoForge, one shared source tree.
