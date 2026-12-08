@@ -46,9 +46,19 @@ public final class GulliverFrames {
         }
     }
 
-    /** 2^k while the body's frame is active, else 1. */
+    /**
+     * 2^k while the body's frame is active, else 1. That is for a body whose
+     * size is Gulliver's. A body sized by Gulliver Blocks itself (a self-test
+     * size, matter of a lattice: {@code Bodies.size} is not Gulliver's size)
+     * is framed for a size Gulliver doesn't know: for it the answer is
+     * Gulliver's own share, 2^k * external / size, so that Gulliver's residual
+     * size stays size / 2^k as Gulliver Blocks sees it (D231).
+     */
     public static float frameScale(Entity e) {
         ScaleFrame.State s = ScaleFrame.activeFrame(e);
-        return s == null ? 1.0F : (float) Math.scalb(1.0D, s.lattice());
+        if (s == null) return 1.0F;
+        double external = gulliverblocks.api.Bodies.external(e), size = gulliverblocks.api.Bodies.size(e);
+        double scale = Math.scalb(1.0D, s.lattice());
+        return (float) (external == size ? scale : scale * external / size);
     }
 }

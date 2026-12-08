@@ -7,6 +7,8 @@
 # The run's config/gulliver_blocks.json is written every time: the defaults
 # (-3..+3), or minLattice from GB_SELFTEST_MIN_LATTICE (e.g. -5 enables the
 # P8 page self-test, debug/SelfTestPages).
+# GB_SELFTEST_GULLIVER_JAR=/abs/gulliver.jar puts that Gulliver build on the
+# dev runtime (debug/SelfTestGulliver, docs/status/R4-gulliver.md).
 # Runs of different checkouts (worktrees) may overlap; two runs in the same
 # checkout may not.
 set -u
@@ -32,7 +34,7 @@ run_phase() { # phase timeout-seconds
     local phase="$1" limit="$2" out="$LOG_DIR/$MC-$LOADER-$1.log"
     local before
     before=" $(pgrep -f java | tr '\n' ' ') "
-    ./gradlew -p "$DIR" runServer -Pselftest -PselftestPhase="$phase" --console=plain > "$out" 2>&1 &
+    ./gradlew -p "$DIR" runServer -Pselftest -PselftestPhase="$phase" ${GB_SELFTEST_GULLIVER_JAR:+"-PgulliverJar=$GB_SELFTEST_GULLIVER_JAR"} --console=plain > "$out" 2>&1 &
     local pid=$! waited=0
     local tag="GULLIVER BLOCKS SELFTEST SERVER"
     while kill -0 $pid 2>/dev/null; do
