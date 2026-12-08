@@ -67,7 +67,8 @@ public final class FrameBehaviors {
             AcquirePoi.class.getName(), ValidateNearbyPoi.class.getName(), AssignProfessionFromJobSite.class.getName(),
             SetWalkTargetFromBlockMemory.class.getName(), StrollAroundPoi.class.getName(), StrollToPoi.class.getName(),
             SetClosestHomeAsWalkTarget.class.getName(), VillageBoundRandomStroll.class.getName(), InsideBrownianWalk.class.getName(),
-            GoToClosestVillage.class.getName(), InteractWithDoor.class.getName(), RingBell.class.getName());
+            GoToClosestVillage.class.getName(), InteractWithDoor.class.getName(), RingBell.class.getName(),
+            net.minecraft.world.entity.ai.behavior.StrollToPoiList.class.getName());
 
     /** The lattice level a behaviour is running in right now (server thread), or null. */
     private static @Nullable LatticeLevel current;
@@ -141,7 +142,9 @@ public final class FrameBehaviors {
 
     /** Whether a class behaviour's call for this body is to be re-run in the body's frame. */
     public static boolean wants(Behavior<?> behavior, ServerLevel level, LivingEntity body) {
-        if (behavior instanceof WorkAtPoi || behavior instanceof GoToPotentialJobSite || behavior instanceof SleepInBed) return candidate(level, body);
+        if (behavior instanceof WorkAtPoi || behavior instanceof GoToPotentialJobSite || behavior instanceof SleepInBed
+                // a farmer's fields are blocks of its lattice (round 4, D192)
+                || behavior instanceof net.minecraft.world.entity.ai.behavior.HarvestFarmland || behavior instanceof net.minecraft.world.entity.ai.behavior.UseBonemeal) return candidate(level, body);
         return behavior instanceof MoveToTargetSink && candidate(level, body) && framedTarget(body);
     }
 

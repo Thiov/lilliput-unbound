@@ -97,7 +97,7 @@ public final class SelfTestP7 implements SelfTestPart {
             fixtures(w);
             SelfTest.noViolations(w, AREA, "P7 fixtures leave a valid tree");
         } else if (t == 2) {
-            // night: villagers rest (the whole server's clock; back to day at tick 201)
+            // night: villagers rest (the whole server's clock; back to day once the villager sleeps)
             SelfTest.command(server, "time set 12500");
         } else if (t == 3) {
             paths(world, w, true);
@@ -130,10 +130,21 @@ public final class SelfTestP7 implements SelfTestPart {
             climberTop = Math.max(climberTop, climber.getY());
             if (climb == null || climb.done() || t == 200) climbCheck();
         }
-        if (t == 200) {
-            asleep(world, w);
-            SelfTest.command(server, "time set 2000");
-        } else if (t == 230) {
+        if (t > 10 && morning < 0 && villager != null) {
+            if (ticking < 0 && world.isPositionEntityTicking(villager.blockPosition())) ticking = t;
+            if (firstTick < 0 && villager.tickCount > 0) firstTick = t;
+            if (homeAt < 0 && memory(villager, MemoryModuleType.HOME).isPresent()) homeAt = t;
+            if (asleepAt < 0 && villager.isSleeping()) asleepAt = t;
+            // The night ends when the villager has slept for a few ticks, at the latest at NIGHT_END (D190): claiming
+            // and walking have random waits (AcquirePoi's schedule and retry delays, strolls), so a fixed tick is too
+            // early in some runs.
+            if (asleepAt >= 0 && t >= asleepAt + 5 && memory(villager, MemoryModuleType.MEETING_POINT).isPresent() || t == NIGHT_END) {
+                asleep(world, w);
+                SelfTest.command(server, "time set 2000");
+                morning = t + 30;
+            }
+        }
+        if (t == morning) {
             awake(w);
             spawning(server, world, w);
             caps(server, world, w);
@@ -149,6 +160,11 @@ public final class SelfTestP7 implements SelfTestPart {
     private static FramePaths.Follower follower, climb;
     private static double walkerTop, climberTop;
     private static Villager villager;
+    /** Place ticks of the villager's night: its chunk entity-ticking, its first own tick, the bed claimed, asleep (-1: never). */
+    private static int ticking = -1, firstTick = -1, homeAt = -1, asleepAt = -1;
+    /** The latest place tick the night lasts to; the tick of the morning checks (30 after the night's end, -1 during the night). */
+    private static final int NIGHT_END = 330;
+    private static int morning = -1;
 
     @Override
     public void verify(MinecraftServer server, ServerLevel world, LatticeWorld w, int t) {
@@ -509,6 +525,8 @@ public final class SelfTestP7 implements SelfTestPart {
                 "P7: at night it walks to the bed in its frame and sleeps in it: sleeping " + villager.isSleeping() + " at " + villager.getSleepingPos()
                         + ", the bed occupied " + state(w, BED_HEAD) + ", lying " + off + " fine blocks from the bed's centre and " + up + " above its floor");
         check(villager.level() == world && Bodies.size(villager) == 0.125D, "P7: ... while living in the world at size 1/8");
+        gulliverblocks.GulliverBlocks.LOGGER.info("selftest note P7 night: chunk entity-ticking at place tick {}, the villager's first tick at {} ({} ticks lived), bed claimed at {}, asleep at {}",
+                ticking, firstTick, villager.tickCount, homeAt, asleepAt);
     }
 
     /** After the morning: it got up (the bed is free again). */
