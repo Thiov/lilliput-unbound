@@ -96,6 +96,9 @@ public final class Exporter implements EntityExport {
         double s = from.scale();
         Vec3 at = toWorld(from, e.getX(), e.getY(), e.getZ());
         Vec3 v = e.getDeltaMovement().scale(s);
+        // The body's size inside the lattice, read before it becomes matter of lattice k (the item's stamp, the home
+        // tag): a non-living body is the same object on both sides, and its size must be multiplied by 2^k once (D180).
+        double sizeInside = Bodies.size(e);
         Entity out;
         if (e instanceof LivingEntity) {
             out = e.getType().create(world, EntitySpawnReason.DIMENSION_TRAVEL);
@@ -112,7 +115,7 @@ public final class Exporter implements EntityExport {
         if (out instanceof PrimedTnt tnt) ((PrimedTntAccessor) tnt).gb$setPower((float) (((PrimedTntAccessor) tnt).gb$power() * s));
         if (k != 0) {
             out.addTag(HOME + k);
-            resize(out, e, k);
+            resize(out, sizeInside, k);
         }
         return out;
     }
@@ -128,8 +131,8 @@ public final class Exporter implements EntityExport {
     }
 
     /** Body size x 2^k: through Gulliver when it is installed; self-tests record it with {@link Bodies#setTestSize} (D71). */
-    private static void resize(Entity out, Entity original, int k) {
-        double size = Bodies.size(original) * Math.scalb(1.0D, k);
+    private static void resize(Entity out, double sizeInside, int k) {
+        double size = sizeInside * Math.scalb(1.0D, k);
         Method m = gulliver(k < 0);
         if (m != null && m.getDeclaringClass().isInstance(out)) {
             try {
