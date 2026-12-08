@@ -17,7 +17,7 @@ public abstract class MixinPistonBaseBlock {
     @Inject(method = "isPushable", at = @At("HEAD"), cancellable = true)
     private static void gb$splitPushable(BlockState state, Level level, BlockPos pos, Direction direction, boolean allowDestroyable,
                                          Direction connectionDirection, CallbackInfoReturnable<Boolean> cir) {
-        Boolean pushable = PistonMatter.pushable(state, level, pos, direction);
+        Boolean pushable = PistonMatter.pushable(state, level, pos, direction, connectionDirection);
         if (pushable != null) cir.setReturnValue(pushable);
     }
 

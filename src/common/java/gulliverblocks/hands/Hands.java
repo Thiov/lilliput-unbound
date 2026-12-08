@@ -371,7 +371,8 @@ public final class Hands {
             if (p.isSleeping() && level != world) world.updateSleepingPlayerList();
             if (r.consumesAction()) return r;
         }
-        if (verdict.item() && !stack.isEmpty() && stack.getItem() instanceof BlockItem) return place(p, hand, hit);
+        // block items are placed, every other item is used on the block (round 3, matter/ItemUse)
+        if (verdict.item() && !stack.isEmpty()) return gulliverblocks.matter.ItemUse.held(p, hand, hit);
         return InteractionResult.PASS;
     }
 

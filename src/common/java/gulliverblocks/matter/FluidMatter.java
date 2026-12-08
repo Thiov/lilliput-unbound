@@ -34,23 +34,53 @@ import net.minecraft.world.level.material.FluidState;
 public final class FluidMatter {
     private FluidMatter() {}
 
-    /** BucketPickup on a marker: a fine lattice takes one fine source from the coarser source it slices. */
+    /**
+     * BucketPickup on a cover: a bucket or dispenser takes one source of its
+     * own lattice out of the coarser source the cover slices. A big (k &gt; 0)
+     * source first becomes the normal sources it is made of (D153).
+     */
     public static ItemStack pickup(LevelAccessor level, BlockPos pos, BlockState marker) {
-        if (!(level instanceof LatticeLevel l) || l.lattice() >= 0 || marker.getBlock() != GBBlocks.COVER) return ItemStack.EMPTY;
+        if (!(level instanceof net.minecraft.server.level.ServerLevel sl) || marker.getBlock() != GBBlocks.COVER) return ItemStack.EMPTY;
+        LatticeLevel l = sl instanceof LatticeLevel ll ? ll : null;
+        // a coarse lattice takes its own big cells whole, never slices of bigger ones
+        if (l != null && l.lattice() > 0) return ItemStack.EMPTY;
         FluidState presented = marker.getFluidState();
         if (presented.isEmpty() || !presented.isSource()) return ItemStack.EMPTY;
-        LatticeWorld w = LatticeWorld.of(l);
-        Cell c = new Cell(l.lattice(), l.toAbsX(pos.getX()), l.geometry().toAbsY(pos.getY()), l.toAbsZ(pos.getZ()));
+        LatticeWorld w = LatticeWorld.of(sl);
+        Cell c = l == null ? new Cell(0, pos.getX(), pos.getY(), pos.getZ())
+                : new Cell(l.lattice(), l.toAbsX(pos.getX()), l.geometry().toAbsY(pos.getY()), l.toAbsZ(pos.getZ()));
         Info<BlockState> info = w.classify(c.k(), c.x(), c.y(), c.z());
-        // Big (k > 0) fluid blocks aren't split by the octree; their slices can't be taken from (yet).
-        if (info.kind() != Kind.COVERED || info.owner().k() > 0) return ItemStack.EMPTY;
+        if (info.kind() != Kind.COVERED) return ItemStack.EMPTY;
         FluidState owner = info.state().getFluidState();
         if (!owner.isSource() || !owner.getType().isSame(presented.getType())) return ItemStack.EMPTY;
         Item bucket = owner.getType().getBucket();
         if (bucket == Items.AIR) return ItemStack.EMPTY;
+        if (info.owner().k() > 0) {
+            Cell taken = c.ancestor(0);
+            unpack(w, info.owner(), info.state(), c.k() == 0 ? taken : null);
+            if (c.k() == 0) return new ItemStack(bucket);
+            info = w.classify(c.k(), c.x(), c.y(), c.z());
+            if (info.kind() != Kind.COVERED || info.owner().k() != 0) return ItemStack.EMPTY;
+        }
         for (int j = info.owner().k(); j > c.k(); j--) w.octree().split(c.ancestor(j), info.state());
         if (w.remove(c.k(), c.x(), c.y(), c.z()) != null) return ItemStack.EMPTY;
         return new ItemStack(bucket);
+    }
+
+    /**
+     * A big source block becomes the 8^k normal sources of the same volume
+     * (the octree never splits big blocks); {@code skip}, when given, stays
+     * empty: the one that was taken.
+     */
+    private static void unpack(LatticeWorld w, Cell big, BlockState source, @org.jspecify.annotations.Nullable Cell skip) {
+        w.octree().removeBig(big);
+        gulliverblocks.lattice.octree.CellStore.Box vol = big.box();
+        for (int x = vol.minX(); x < vol.maxX(); x++)
+            for (int y = vol.minY(); y < vol.maxY(); y++)
+                for (int z = vol.minZ(); z < vol.maxZ(); z++) {
+                    if (skip != null && skip.x() == x && skip.y() == y && skip.z() == z) continue;
+                    w.place(0, x, y, z, source, false);
+                }
     }
 
     /** A cover in a fine lattice saw a neighbour change: if it presents fluid, that fluid may now flow out of it. */
