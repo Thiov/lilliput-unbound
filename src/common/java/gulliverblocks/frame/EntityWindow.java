@@ -24,8 +24,59 @@ import java.util.function.Predicate;
 public final class EntityWindow {
     private EntityWindow() {}
 
+    /** Depth of detection queries (pressure plates, detector rails, tripwires, buttons; D145). */
+    private static int detecting;
+
+    /**
+     * Runs a detection query of a block: which bodies rest on a pressure
+     * plate, a detector rail, in a tripwire, in a button (D145). In a
+     * lattice level it sees the bodies of that lattice (those whose Scale
+     * Frame is this lattice), by their world boxes, also when no body is
+     * framed: the block's scheduled re-check runs outside any frame and
+     * must still find the body that pressed it.
+     */
+    public static <T> T detect(java.util.function.Supplier<T> query) {
+        detecting++;
+        try {
+            return query.get();
+        } finally {
+            detecting--;
+        }
+    }
+
+    /** Whether a body belongs to this lattice: its frame is (or was, when it last moved) in it. */
+    private static boolean ofLattice(LatticeLevel l, Entity e) {
+        ScaleFrame.State s = ScaleFrame.state(e);
+        return s != null && s.lattice() == l.lattice();
+    }
+
+    /**
+     * A world entity's box as code running in a frame must see it: mapped
+     * into the frame of the body framed right now (hit tests of a framed
+     * projectile, D140). The framed body's own box already is a frame box.
+     */
+    public static AABB frameBox(Entity e) {
+        Entity framed = ScaleFrame.framedBody();
+        if (framed == null || framed == e || !(framed.level() instanceof LatticeLevel l) || e.level() == l) return e.getBoundingBox();
+        return toFrame(l, e.getBoundingBox());
+    }
+
+    /** A world entity's position as code running in a frame must see it (see {@link #frameBox}). */
+    public static net.minecraft.world.phys.Vec3 framePosition(Entity e) {
+        Entity framed = ScaleFrame.framedBody();
+        if (framed == null || framed == e || !(framed.level() instanceof LatticeLevel l) || e.level() == l) return e.position();
+        return ScaleFrame.toFrame(l, e.position());
+    }
+
     public static List<Entity> entities(LatticeLevel l, @Nullable Entity except, AABB box, Predicate<? super Entity> selector) {
         Entity framed = ScaleFrame.framedIn(l);
+        // an explosion's pass through this lattice hits blocks only: entities are hit once, in the world (P5; D142)
+        if (gulliverblocks.matter.Explosions.inPass()) return new ArrayList<>();
+        if (detecting > 0) {
+            List<Entity> out = l.parent().getEntities(except, toWorld(l, box), e -> e != framed && ofLattice(l, e) && selector.test(e));
+            if (framed != null && framed != except && framed.getBoundingBox().intersects(box) && selector.test(framed)) out.add(framed);
+            return out;
+        }
         if (framed == null) return new ArrayList<>();
         List<Entity> out = l.parent().getEntities(except, toWorld(l, box), e -> e != framed && selector.test(e));
         if (framed != except && framed.getBoundingBox().intersects(box) && selector.test(framed)) out.add(framed);
@@ -35,8 +86,11 @@ public final class EntityWindow {
     public static <T extends Entity> void entities(LatticeLevel l, EntityTypeTest<Entity, T> type, AABB box, Predicate<? super T> selector,
                                                    List<? super T> output, int maxResults) {
         Entity framed = ScaleFrame.framedIn(l);
+        if (gulliverblocks.matter.Explosions.inPass()) return;
+        boolean detect = detecting > 0;
+        if (framed == null && !detect) return;
+        l.parent().getEntities(type, toWorld(l, box), e -> e != framed && (!detect || ofLattice(l, e)) && selector.test(e), output, maxResults);
         if (framed == null) return;
-        l.parent().getEntities(type, toWorld(l, box), e -> e != framed && selector.test(e), output, maxResults);
         if (output.size() >= maxResults) return;
         T self = type.tryCast(framed);
         if (self != null && framed.getBoundingBox().intersects(box) && selector.test(self)) output.add(self);

@@ -9,4 +9,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface ServerGamePacketListenerAccessor {
     @Accessor("clientIsFloating")
     boolean gb$p3bClientIsFloating();
+
+    /** The id of the teleport the listener waits to have confirmed (P3 rest: the self-test's riders answer it). */
+    @Accessor("awaitingTeleport")
+    int gb$p3cAwaitingTeleport();
 }
