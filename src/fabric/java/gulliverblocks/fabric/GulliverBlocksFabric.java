@@ -16,6 +16,8 @@ public final class GulliverBlocksFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         Services.set(new FabricPlatform());
+        gulliverblocks.hands.HandEvents.set(new FabricHandEvents()); // P4: break/use events for lattice blocks
+        if (gulliverblocks.debug.SelfTest.ENABLED) FabricHandEvents.probe();
         GulliverBlocks.init();
         GBBlocks.register((id, block) -> Registry.register(BuiltInRegistries.BLOCK, id, block));
         GBItems.register((id, item) -> Registry.register(BuiltInRegistries.ITEM, id, item));

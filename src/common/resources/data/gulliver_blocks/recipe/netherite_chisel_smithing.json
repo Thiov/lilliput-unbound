@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "#minecraft:netherite_tool_materials",
+  "base": "gulliver_blocks:diamond_chisel",
+  "result": {
+    "id": "gulliver_blocks:netherite_chisel"
+  },
+  "template": "minecraft:netherite_upgrade_smithing_template"
+}

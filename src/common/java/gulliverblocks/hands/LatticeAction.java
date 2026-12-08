@@ -21,6 +21,33 @@ public record LatticeAction(int action, int k, int x, int y, int z, int face, do
 
     public static final int START_MINING = 0, STOP_MINING = 1, ABORT_MINING = 2, USE = 3;
 
+    /** How the client sends this packet; each loader's client entrypoint supplies one. */
+    public interface Sender {
+        /** Whether the server we are connected to takes lattice actions (it runs Gulliver Blocks). */
+        boolean available();
+
+        void send(LatticeAction action);
+    }
+
+    private static Sender sender = new Sender() {
+        @Override
+        public boolean available() {
+            return false;
+        }
+
+        @Override
+        public void send(LatticeAction action) {
+        }
+    };
+
+    public static void setSender(Sender s) {
+        sender = s;
+    }
+
+    public static Sender sender() {
+        return sender;
+    }
+
     public static LatticeAction of(int action, LatticeBlockHitResult hit, InteractionHand hand) {
         Cell c = hit.cell();
         Vec3 l = hit.getLocation();

@@ -20,11 +20,16 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public final class GulliverBlocksNeoForge {
     public GulliverBlocksNeoForge(IEventBus modBus, ModContainer container) {
         Services.set(new NeoForgePlatform());
+        gulliverblocks.hands.HandEvents.set(new NeoForgeHandEvents()); // P4: break/use events for lattice blocks
+        if (gulliverblocks.debug.SelfTest.ENABLED) NeoForgeHandEvents.probe();
         GulliverBlocks.init();
         modBus.addListener(GulliverBlocksNeoForge::onRegister);
         modBus.addListener(NeoForgeNetworking::register);
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> GBCommands.register(e.getDispatcher(), e.getBuildContext()));
-        if (FMLEnvironment.getDist().isClient()) gulliverblocks.client.GulliverBlocksClient.init();
+        if (FMLEnvironment.getDist().isClient()) {
+            gulliverblocks.client.GulliverBlocksClient.init();
+            NeoForgeClientHands.init(); // P4: lattice actions to the server
+        }
     }
 
     private static void onRegister(RegisterEvent event) {

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "M": "minecraft:diamond",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    " M",
+    "S "
+  ],
+  "result": {
+    "id": "gulliver_blocks:diamond_chisel"
+  }
+}
