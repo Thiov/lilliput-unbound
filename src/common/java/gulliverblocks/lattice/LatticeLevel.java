@@ -56,6 +56,8 @@ public final class LatticeLevel extends ServerLevel {
     private final LatticeIndex index;
     private final Path dimensionDir;
     final TicketMirror.Mirror mirror = new TicketMirror.Mirror();
+    /** The tiles of the coarser fine lattices over this one, by -j; read by the light thread (seam/LightView). */
+    private volatile LatticeLevel[] lightParents = new LatticeLevel[0];
 
     LatticeLevel(MinecraftServer server, Executor executor, LevelStorageSource.LevelStorageAccess storage,
                  ServerLevel parent, ResourceKey<Level> key, LevelStem stem, LatticeIndex index) {
@@ -104,6 +106,16 @@ public final class LatticeLevel extends ServerLevel {
 
     public LatticeIndex index() {
         return index;
+    }
+
+    /** The tile of fine lattice j (k &lt; j &lt; 0) holding this level's cells, or null; safe on the light thread. */
+    public @Nullable LatticeLevel lightParent(int j) {
+        LatticeLevel[] a = lightParents;
+        return j < 0 && -j < a.length ? a[-j] : null;
+    }
+
+    void lightParents(LatticeLevel[] parents) {
+        this.lightParents = parents;
     }
 
     /** Edge of one cell of this lattice in world blocks. */
@@ -207,9 +219,13 @@ public final class LatticeLevel extends ServerLevel {
     /** The write itself, past the guard. Marks the chunk as holding data and mirrors border rows. */
     boolean rawSetBlock(BlockPos pos, BlockState state, int updateFlags, int updateLimit) {
         if (!state.isAir()) markData(pos.getX() >> 4, pos.getZ() >> 4);
+        // what finer light engines see of this cell (seam/LightView); the finest lattice has none below it
+        BlockState before = tiled && lattice > gulliverblocks.GBConfig.INSTANCE.minLattice ? rawState(pos) : null;
         boolean ok = super.setBlock(pos, state, updateFlags, updateLimit);
         if (!ok) return false;
         LatticeWorld w = LatticeWorld.of(parent);
+        if (before != null) gulliverblocks.seam.LightView.changed(w, new gulliverblocks.lattice.octree.LatticeOctree.Cell(lattice,
+                toAbsX(pos.getX()), geometry.toAbsY(pos.getY()), toAbsZ(pos.getZ())), before, state);
         if (nearEdge(pos.getX(), pos.getY(), pos.getZ())) w.mirrorToNeighbours(this, pos, rawState(pos));
         if (tiled) w.onFineWrite(this, pos, state);
         else w.onCoarseWrite(this, pos);

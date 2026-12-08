@@ -186,6 +186,7 @@ public final class LatticeWorld {
         if (g == null) return null;
         t = LatticeLevels.create(level, new LatticeIndex(level.dimension(), g, tx, tz));
         tiles[-k].put(ChunkPos.pack(tx, tz), t);
+        relinkLight();
         initBands(t);
         return t;
     }
@@ -205,6 +206,7 @@ public final class LatticeWorld {
         LatticeGeometry g = LatticeGeometry.forPage(level.dimensionType(), p, n);
         LatticeLevel t = LatticeLevels.create(level, new LatticeIndex(level.dimension(), g, tx, tz, n));
         col[n] = t;
+        relinkLight();
         initBands(t);
         return t;
     }
@@ -220,10 +222,30 @@ public final class LatticeWorld {
         LatticePages p = pages[-k];
         if (p == null) {
             if (l.page() < 0) tiles[-k].put(ChunkPos.pack(l.tileX(), l.tileZ()), l);
+            relinkLight();
             return;
         }
         if (l.page() < 0 || l.page() >= p.count()) return;
         pageTiles[-k].computeIfAbsent(ChunkPos.pack(l.tileX(), l.tileZ()), c -> new LatticeLevel[p.count()])[l.page()] = l;
+        relinkLight();
+    }
+
+    /**
+     * Gives every fine level its coarser fine tiles (one per lattice: a tile of
+     * lattice k lies inside one tile of every coarser lattice) for the light
+     * thread, which can't use the tile maps (seam/LightView, D150). Paged
+     * lattices are not linked as parents.
+     */
+    private void relinkLight() {
+        for (int k = minLattice; k < -1; k++) {
+            for (LatticeLevel l : tiles(k)) {
+                LatticeLevel[] parents = new LatticeLevel[-k];
+                for (int j = k + 1; j < 0; j++) {
+                    if (pages[-j] == null) parents[-j] = tile(j, l.tileX() >> (j - k), l.tileZ() >> (j - k));
+                }
+                l.lightParents(parents);
+            }
+        }
     }
 
     List<LatticeLevel> latticeLevels() {
@@ -616,6 +638,7 @@ public final class LatticeWorld {
         Cell c = new Cell(0, pos.getX(), pos.getY(), pos.getZ());
         if (!w.coarseViews.isEmpty() || !w.shapes.isEmpty()) w.invalidateCoarse(c);
         if (!w.hasFineTiles()) return;
+        gulliverblocks.seam.LightView.changed(w, c, old, now);
         if (LatticeMarkerBlock.is(old) && LatticeMarkerBlock.is(now)) return;
         w.ownerDirty.add(c);
     }
