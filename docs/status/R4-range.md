@@ -21,8 +21,9 @@ self-test part index 9 (`debug/SelfTestRange`).
   by the coarse-owner lookups).
 - New part **`SelfTestRange`** (index 9, area origin 22528; registered in
   `SelfTestPart.ALL`). Idle in the default runs; the coarse half runs with
-  `maxLattice >= 4`, the fine half with `minLattice <= -4`. With −5..+5 it adds
-  75 place and 6 verify checks, all green on the first run. At 16x and at 32x:
+  `maxLattice >= 4`, the fine half with `minLattice <= -4`. It adds 67 place
+  and 6 verify checks with `maxLattice` 5, 7 place checks with `minLattice` −5,
+  73 + 6 with both. At 16x and at 32x:
   - geometry of the Overworld lattices (16x: y −16..32, logical 24; 32x:
     y −16..16, logical 12; both cover the whole world) and the Nether's (16x and
     32x: y 0..16, logical 8 and 4); the levels exist in both dimensions, are
@@ -102,8 +103,15 @@ in `frame/LatticePortals` is at fault.
 
 How it was established: by reading the code path and by the arrival log added
 to the test (each arrival now logs the new entity's goal count and test size).
-The failing run itself was **not** reproduced in this session: no portal failure
-in any of this session's place runs (see the table), before or after the fix.
+The failing run itself was not reproduced in this worktree (no portal failure in
+any of its place runs, before or after the fix), but every arrival logs "a new
+entity with 9 goals, test size null", and a failure the integrator saw on main
+at 18:50 UTC fits exactly: this time the **first** arrival at −3 failed, with all
+6 portal blocks counted at the matching point (the portal was made once and is
+whole) and the body at (793.2266, 100.8782, 815.0625), while every arrival in
+this worktree's logs is at (793.125, 100.125, 815.0625): the body had moved 0.1
+block sideways and 0.75 up after arriving, 1.69 lattice blocks from the matching
+point and out of the 1/8 portal block.
 
 Fix (the test, D183): `SelfTestP3Portals` records each body's position at the
 end of the tick it first appears on the other side and switches that body's AI
@@ -119,7 +127,7 @@ so a future failure shows what the search did.
 |---|---|---|
 | D180 | `Exporter.rehome` reads the body's size inside the lattice before it stamps the stack and adds the home tag, and `resize` multiplies that by 2^k | a non-living body is the same object before and after the export; once it carries the tag (or a scaled stack) `Bodies.size` already answers 2^k, and the size came out as 2^(2k). Right by accident at the default range (clamped to −3), wrong with −4/−5 enabled |
 | D181 | A body is framed in the page of a paged lattice that holds its feet; below or above the pages it is framed in the bottom or top page (`ScaleFrame.frameLevel`) | the (x, z) lookup answers null for paged lattices (D106), so bodies of 1/16 and 1/32 matter moved unframed in the world and a falling 1/32 sand landed as a world block. A page's bands hold the neighbouring page's 16 border rows, so a body near a seam sees across it, and the next frame picks the page it has moved into. Outside the pages there is only air, as outside any level's height |
-| D182 | `SelfTestRange` (index 9) is one part for both ends of the range: the coarse half runs with `maxLattice >= 4`, the fine half with `minLattice <= -4`; it starts at place tick 300 | the default runs keep their check counts; the part force-loads and generates far chunks (a lattice-5 body's region lies at world x 720,000), and queued at tick 0 that chunk loading delayed the chunks P5 expects loaded at tick 1 (4 P5 export checks failed in the one run that tried it) |
+| D182 | `SelfTestRange` (index 9) is one part for both ends of the range: the coarse half runs with `maxLattice >= 4`, the fine half with `minLattice <= -4`; it starts at place tick 300 | the default runs keep their check counts; the part force-loads and generates far chunks (a lattice-5 body's region lies at world x 720,000), and queued at tick 0 that chunk loading delayed the chunks P5 expects loaded at tick 1 (4 P5 export checks failed in the one run that tried it). For the same reason each pair of bodies is spawned only once the chunks of both bodies tick entities (up to 40 ticks after tick 340): in one run the 1/16 sand's chunk was not ticking yet when its size-1 partner started |
 | D183 | `SelfTestP3Portals` takes an arrival's position in the tick the body first appears on the other side and switches its AI off | the arriving body is a new entity with a pig's goals and no test size; ten ticks later it may have strolled out of a 1/8 portal block. The portal code was right; the check was reading a later position |
 | D184 | No change at 16x/32x to what a world block inside a big block does: unforced it is refused, forced (or by `/setblock`) the big block goes whole and the new block stands alone | D15/D82: big blocks are never split or chipped, at any coarse lattice; the self-test now checks exactly this at 16x and 32x (32768 covers become air) |
 | D185 | Explosion expectations at 16x/32x follow 8.5 unchanged: the lattice pass has power P / 2^k, so TNT (4) cannot break a 16x or 32x block and a blast needs about 2^k to take a weak one | conserved scale: a 32x block is 32768 blocks of matter. The pass for TNT at 32x still runs (0.125 ≥ the 0.1 floor) and destroys nothing |
@@ -130,9 +138,37 @@ D188, D189: not used.
 
 ## How verified
 
-RUNTABLE
+All on this worktree's final code (commit of this doc), 2026-12-08 19:00–19:12 UTC
+unless noted. Checks = `selftest ok` lines in the place + verify logs.
 
-Portal part: PORTALRUNS
+| Run | Place | Verify | Failures | Result |
+|---|---|---|---|---|
+| `scripts/quickcheck.sh` | | | | OK 26.3/fabric, OK 26.3/neoforge |
+| `scripts/selftest.sh 26.3 fabric` (18:55) | 800 | 58 | 0 | PASS / PASS |
+| `scripts/selftest.sh 26.3 neoforge` (18:58) | 800 | 58 | 0 | PASS / PASS |
+| `GB_SELFTEST_MIN_LATTICE=-5 … fabric` | 834 | 71 | 0 | PASS / PASS |
+| `GB_SELFTEST_MAX_LATTICE=5 … fabric` | 867 | 64 | 0 | PASS / PASS |
+| `GB_SELFTEST_MAX_LATTICE=5 … neoforge` | 867 | 64 | 0 | PASS / PASS |
+| `GB_SELFTEST_MIN_LATTICE=-5 GB_SELFTEST_MAX_LATTICE=5 … fabric` | 900 | 77 | 0 | PASS / PASS |
+
+The default runs keep main's 800 + 58. Before this package, main's −5 run was
+824 + 71 with the 3 sand failures; the same code with −5..+5 gave 824 place
+checks and the same 3 failures (the +5 baseline, nothing else failed).
+
+Earlier runs of this worktree that were not green, for the record:
+
+- −5..+5 Fabric with the range part starting at tick 0: 4 P5 export checks
+  failed (D182); the part was moved to tick 300.
+- −5 Fabric: the 1/16 sand pair started before its chunk ticked entities (2 range
+  checks, D182); pairs now wait for their chunks.
+- 4 runs with P7 villager failures and one of them with an unsaved world: open
+  items 3 and 6.
+
+Portal part: `SelfTestP3Portals` ran in every place run above. With the fix: 11 place
+runs (5 x Fabric and 2 x NeoForge in the table, 4 more Fabric with a wider range
+before it), no portal failure. Before the fix: 7 place runs here, no portal
+failure either (the flake is about 1 in 6 on main), so the run count alone
+proves little; the cause is argued in section 3.
 
 ## Shared files touched outside this package's area
 
@@ -163,12 +199,26 @@ Portal part: PORTALRUNS
 2. A framed body crossing a page seam (a fall from one page into the next) is
    not tested; D181 relies on the bands and on the next frame picking the new
    page. Living bodies at 1/16 and 1/32 are not tested either.
-3. P7 "at night it walks to the bed … and sleeps in it" failed once in this
-   session (the first −5..+5 run with the range part); it is the known P7
-   villager flake (R4 life's area), not touched here.
+3. **P7 villager checks** ("at night it walks to the bed … and sleeps in it",
+   sometimes also "in the morning …" and "… calls an iron golem") failed in 4
+   place runs of this worktree, all with a wider range (2 x −5..+5, 1 x −5,
+   1 x +5, all Fabric) and in none of the 4 default runs; the last −5..+5 and +5
+   Fabric runs and the +5 NeoForge run passed. The checks are at place ticks
+   200 and 230; `SelfTestRange` does nothing before tick 300, and the first
+   failure came in the run after it was moved there, so the part is not the
+   cause. It is the known P7 flake (R4 life's area, not touched here); the wider
+   ranges and the load from the parallel worktrees seem to make it more likely.
 4. P5's export checks at place tick 1 depend on their chunks being entity-loaded
    one tick after they are forced; extra chunk loading queued at tick 0 by any
    part breaks them (D182). A part that waits for its chunks would be sturdier.
-5. The portal flake's fix rests on the mechanism, not on a reproduced failing
-   run (see 3 above). If "second arrival" ever fails again, the new log lines
-   (`lattice portal …`, `P3 rest portals: … arrived …`) show what happened.
+5. The portal flake's fix rests on the mechanism and on the one failure seen on
+   main, not on a failing run reproduced here. If an arrival check ever fails
+   again, the new log lines (`lattice portal …`, `P3 rest portals: … arrived …`)
+   show what happened.
+6. One −5..+5 run (18:52 UTC, under heavy load from the parallel worktrees)
+   failed its whole verify phase: no lattice level came back, so the place
+   phase's world had not been saved completely. Its place phase had failed (P7
+   villager checks) and `selftest.sh` stops the server 60 s after the result
+   line; with 11 lattices and the machine loaded the save may need longer. Not
+   seen again (the next −5..+5 run passed 900 + 77). If it recurs, raise the
+   wait in `run_phase`.
