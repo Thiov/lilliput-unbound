@@ -374,6 +374,12 @@ public final class LatticeLevel extends ServerLevel {
         return gulliverblocks.frame.EntityWindow.collisions(this, source, area);
     }
 
+    /** While a body is framed here every chunk answers (through the view): its fall and support checks must not see "unloaded" (P3 gaps). */
+    @Override
+    public boolean hasChunk(int chunkX, int chunkZ) {
+        return gulliverblocks.frame.ScaleFrame.framedIn(this) != null || super.hasChunk(chunkX, chunkZ);
+    }
+
     @Override
     public net.minecraft.world.level.@Nullable BlockGetter getChunkForCollisions(int chunkX, int chunkZ) {
         if (gulliverblocks.frame.ScaleFrame.framedIn(this) == null) return super.getChunkForCollisions(chunkX, chunkZ);

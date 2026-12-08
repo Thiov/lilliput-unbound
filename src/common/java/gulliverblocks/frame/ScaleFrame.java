@@ -75,6 +75,10 @@ public final class ScaleFrame {
         Vec3 carryW = Vec3.ZERO, carryF = Vec3.ZERO;
         Optional<BlockPos> carrySupportW = Optional.empty(), carrySupportF = Optional.empty();
         final List<Runnable> deferred = new ArrayList<>(2);
+        /** World points that must map to exact frame points and back (packet targets, D113): pairs of frame, world. */
+        final List<Vec3> aliases = new ArrayList<>(0);
+        /** The size factor the body's dimensions were last refreshed for (matter bodies, D110). */
+        double dimsFactor = 1.0D;
 
         /** The lattice the body's frame was in when it last moved (0 = the world). */
         public int lattice() {
@@ -106,6 +110,11 @@ public final class ScaleFrame {
 
     /** The lattice whose frame this body moves in now, with the hysteresis of 7.2. */
     static int select(Entity e, @Nullable State s) {
+        // matter (D110): a non-living body exported from lattice k, or an item entity of scale k, moves in lattice k
+        if (!(e instanceof LivingEntity) && Bodies.testSize(e) == null) {
+            int m = Matter.lattice(e);
+            if (m != 0) return clamp(e, m);
+        }
         double size = Bodies.size(e);
         int current = s == null ? 0 : s.k;
         if (size == 1.0D && current == 0) return 0;
@@ -214,9 +223,9 @@ public final class ScaleFrame {
 
         // 2. frame values straight into the fields
         boolean carry = s.carryWorld == world && s.carryLevel == level;
-        s.fPos = carry && s.carryW.equals(s.wPos) ? s.carryF : toFrame(level, s.wPos);
-        s.fOld = carry && s.carryW.equals(s.wOld) ? s.carryF : toFrame(level, s.wOld);
-        s.fOldTick = carry && s.carryW.equals(s.wOldTick) ? s.carryF : toFrame(level, s.wOldTick);
+        s.fPos = carry && s.carryW.equals(s.wPos) ? s.carryF : aliasToFrame(s, level, s.wPos);
+        s.fOld = carry && s.carryW.equals(s.wOld) ? s.carryF : aliasToFrame(s, level, s.wOld);
+        s.fOldTick = carry && s.carryW.equals(s.wOldTick) ? s.carryF : aliasToFrame(s, level, s.wOldTick);
         a.gb$setPosition(s.fPos);
         BlockPos fb = BlockPos.containing(s.fPos);
         a.gb$setBlockPosition(fb);
@@ -266,9 +275,9 @@ public final class ScaleFrame {
         Vec3 fPos = e.position();
         Vec3 fOld = new Vec3(e.xo, e.yo, e.zo);
         Vec3 fOldTick = e.oldPosition();
-        Vec3 wPos = fPos.equals(s.fPos) ? s.wPos : toWorld(level, fPos);
-        Vec3 wOld = fOld.equals(s.fOld) ? s.wOld : toWorld(level, fOld);
-        Vec3 wOldTick = fOldTick.equals(s.fOldTick) ? s.wOldTick : toWorld(level, fOldTick);
+        Vec3 wPos = fPos.equals(s.fPos) ? s.wPos : aliasToWorld(s, level, fPos);
+        Vec3 wOld = fOld.equals(s.fOld) ? s.wOld : aliasToWorld(s, level, fOld);
+        Vec3 wOldTick = fOldTick.equals(s.fOldTick) ? s.wOldTick : aliasToWorld(s, level, fOldTick);
         a.gb$setLevel(world);
         if (current == e) current = null;
         // the section callback: back to the real one, unless the entity was removed meanwhile
@@ -335,6 +344,94 @@ public final class ScaleFrame {
         }
     }
 
+    // ------------------------------------------------------------------ whole-tick bodies and packet moves (P3 gaps)
+
+    /**
+     * Enters the frame of a non-living body for its whole tick (items,
+     * falling blocks, boats, minecarts; D111). A body whose size factor
+     * changed since its dimensions were computed (an item entity given a
+     * scaled stack, a body tagged with its home lattice) gets them
+     * refreshed first, in the world.
+     */
+    public static boolean enterBody(Entity e) {
+        State s = ((Body) e).gb$frame();
+        if (s != null && s.depth > 0) {
+            s.depth++;
+            return true;
+        }
+        if (!(e.level() instanceof ServerLevel) || e.level() instanceof LatticeLevel) return false;
+        double f = sizeFactor(e);
+        if (f != (s == null ? 1.0D : s.dimsFactor)) {
+            ((Body) e).gb$frameOrCreate().dimsFactor = f;
+            e.refreshDimensions();
+        }
+        return enter(e);
+    }
+
+    /** What a body's vanilla dimensions are multiplied by in the world: its test size, or its matter size where Gulliver doesn't size it. */
+    private static double sizeFactor(Entity e) {
+        Double test = Bodies.testSize(e);
+        if (test != null) return test;
+        if (e instanceof LivingEntity) return 1.0D;
+        int m = Matter.lattice(e);
+        return m == 0 ? 1.0D : Math.scalb(1.0D, m) / Bodies.external(e);
+    }
+
+    /** Whether the body is in its level's entity sections (a connectionless self-test player is not). */
+    public static boolean inWorld(Entity e) {
+        EntityInLevelCallback c = ((EntityFrameAccessor) e).gb$levelCallback();
+        if (c instanceof FramedCallback f) c = f.delegate;
+        return c != EntityInLevelCallback.NULL;
+    }
+
+    /** Runs {@code r} in world units once the body's outermost frame has ended (now, when it isn't framed). */
+    public static void afterFrame(Entity e, Runnable r) {
+        State s = activeFrame(e);
+        if (s == null) r.run();
+        else s.deferred.add(r);
+    }
+
+    /**
+     * Ties a frame point to a world point for this body: until
+     * {@link #clearAliases}, entering and leaving map one to the other
+     * exactly instead of rounding through the tile offset (a client's
+     * position packet, the position a rejected move goes back to; D113).
+     */
+    public static void alias(Entity e, Vec3 frame, Vec3 world) {
+        State s = ((Body) e).gb$frameOrCreate();
+        s.aliases.add(frame);
+        s.aliases.add(world);
+    }
+
+    public static void clearAliases(Entity e) {
+        State s = ((Body) e).gb$frame();
+        if (s != null) s.aliases.clear();
+    }
+
+    /** The world point of a frame point of a framed body: exact for the entry position and aliases. */
+    public static Vec3 worldOf(Entity e, Vec3 frame) {
+        State s = activeFrame(e);
+        if (s == null || s.level == null) return frame;
+        return frame.equals(s.fPos) ? s.wPos : aliasToWorld(s, s.level, frame);
+    }
+
+    /** The frame point of a world point of a framed body: exact for the entry position and aliases. */
+    public static Vec3 frameOf(Entity e, Vec3 world) {
+        State s = activeFrame(e);
+        if (s == null || s.level == null) return world;
+        return world.equals(s.wPos) ? s.fPos : aliasToFrame(s, s.level, world);
+    }
+
+    private static Vec3 aliasToFrame(State s, LatticeLevel level, Vec3 w) {
+        for (int i = 0; i < s.aliases.size(); i += 2) if (s.aliases.get(i + 1).equals(w)) return s.aliases.get(i);
+        return toFrame(level, w);
+    }
+
+    private static Vec3 aliasToWorld(State s, LatticeLevel level, Vec3 f) {
+        for (int i = 0; i < s.aliases.size(); i += 2) if (s.aliases.get(i).equals(f)) return s.aliases.get(i + 1);
+        return toWorld(level, f);
+    }
+
     // ------------------------------------------------------------------ deferral
 
     /** Damage to a framed body: recorded, applied in the world when the frame ends. False when the body isn't framed. */
@@ -349,7 +446,7 @@ public final class ScaleFrame {
     }
 
     /** A fall of a framed body: recorded, applied in world units (fall distance x 2^k) when the frame ends. */
-    public static boolean deferFall(LivingEntity e, double fallDistance, float multiplier, DamageSource source) {
+    public static boolean deferFall(Entity e, double fallDistance, float multiplier, DamageSource source) {
         State s = activeFrame(e);
         if (s == null) return false;
         double world = fallDistance * Math.scalb(1.0D, s.k);
@@ -410,14 +507,15 @@ public final class ScaleFrame {
 
     /**
      * Dimensions as a body has them: test bodies get real dimensions (their
-     * test size, D44), framed bodies their frame's. Null when unchanged.
+     * test size, D44), matter bodies their lattice's (D110), framed bodies
+     * their frame's. Null when unchanged.
      */
     public static @Nullable EntityDimensions bodyDimensions(Entity e, EntityDimensions d) {
         State s = ((Body) e).gb$frame();
-        Double test = Bodies.testSize(e);
+        double size = sizeFactor(e);
         boolean framed = s != null && s.depth > 0;
-        if (test == null && !framed) return null;
-        float f = test == null ? 1.0F : test.floatValue();
+        if (size == 1.0D && !framed) return null;
+        float f = (float) size;
         if (framed) f *= (float) Math.scalb(1.0D, -s.k);
         return scale(d, f);
     }
