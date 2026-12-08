@@ -50,30 +50,37 @@ public class GBConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        int cx = width / 2, left = cx - WIDTH / 2;
+        int cx = width / 2;
         int titleWidth = font.width(title);
         addRenderableWidget(new StringWidget(cx - titleWidth / 2, 12, titleWidth, 9, title, font));
 
-        int rows = GBConfig.OPTIONS.size();
+        // One column while the rows fit above the note; else two columns of half the width.
+        int count = GBConfig.OPTIONS.size();
+        boolean two = count * 21 > height - 34 - 40 - 32;
+        int rows = two ? (count + 1) / 2 : count;
         int row = Math.max(21, Math.min(ROW, (height - 34 - 40 - 32) / rows));
-        int y = 32;
+        int rowWidth = two ? (WIDTH - 6) / 2 : WIDTH;
+        int index = 0;
         for (GBConfig.Option option : GBConfig.OPTIONS) {
+            int left = cx - WIDTH / 2 + (two && index >= rows ? rowWidth + 6 : 0);
+            int y = 32 + (two ? index % rows : index) * row;
+            index++;
             Tooltip tooltip = Tooltip.create(Component.translatable(KEY + option.key() + ".tooltip"));
             if (option.toggle()) {
                 Button b = Button.builder(label(option, option.get().applyAsInt(draft)), btn -> {
                     int next = option.get().applyAsInt(draft) != 0 ? 0 : 1;
                     option.set().set(draft, next);
                     btn.setMessage(label(option, next));
-                }).bounds(left, y, WIDTH, 20).build();
+                }).bounds(left, y, rowWidth, 20).build();
                 b.setTooltip(tooltip);
                 addRenderableWidget(b);
             } else {
-                OptionSlider s = new OptionSlider(left, y, WIDTH, option, draft);
+                OptionSlider s = new OptionSlider(left, y, rowWidth, option, draft);
                 s.setTooltip(tooltip);
                 addRenderableWidget(s);
             }
-            y += row;
         }
+        int left = cx - WIDTH / 2;
 
         boolean remote = minecraft != null && minecraft.getConnection() != null && !minecraft.hasSingleplayerServer();
         MultiLineTextWidget note = new MultiLineTextWidget(left, 0, Component.translatable(KEY + (remote ? "note.server" : "note.restart")), font)

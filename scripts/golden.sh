@@ -41,7 +41,8 @@ printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n
 
 out="$LOG_DIR/$MC-$LOADER.log"
 before=" $(pgrep -f java | tr '\n' ' ') "
-./gradlew -p "$DIR" runClient -Pgolden --console=plain > "$out" 2>&1 &
+# GB_COMPAT=sodium,iris,... puts those compat mods on the run classpath (gradle/gulliverblocks.gradle, docs/status/R4-compat.md).
+./gradlew -p "$DIR" runClient -Pgolden ${GB_COMPAT:+-Pcompat="$GB_COMPAT"} --console=plain > "$out" 2>&1 &
 pid=$!; waited=0; limit="${GB_GOLDEN_TIMEOUT:-420}"
 tag="GULLIVER BLOCKS GOLDEN IMAGES"
 while kill -0 $pid 2>/dev/null; do

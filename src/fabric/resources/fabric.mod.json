@@ -15,7 +15,8 @@
   "entrypoints": {
     "main": ["gulliverblocks.fabric.GulliverBlocksFabric"],
     "client": ["gulliverblocks.fabric.GulliverBlocksFabricClient"],
-    "modmenu": ["gulliverblocks.fabric.GBModMenu"]
+    "modmenu": ["gulliverblocks.fabric.GBModMenu"],
+    "jade": ["gulliverblocks.compat.jade.GBJadePlugin"]
   },
   "mixins": [
     "gulliver_blocks.mixins.json"

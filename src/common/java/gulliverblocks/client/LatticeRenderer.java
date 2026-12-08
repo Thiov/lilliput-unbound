@@ -358,6 +358,8 @@ public final class LatticeRenderer {
                     }
                     long node = me.getLongKey();
                     if (frustum != null && !frustum.isVisible(sectionBox(t, node))) continue;
+                    // The config's latticeRenderDistance (19): fine lattices beyond it aren't drawn.
+                    if (LatticeRenderDistance.beyond(e.getKey().key().lattice(), sectionBox(t, node), cam.x, cam.z)) continue;
                     // ChunkPosition - CameraBlockPos = section origin - camera cell (lattice cells, exact ints).
                     GpuBufferSlice info = sectionInfos.writeData(new DynamicGpuData.ChunkSectionInfo(
                             (SectionPos.x(node) << 4) - c.qx() + camBlock.getX(),

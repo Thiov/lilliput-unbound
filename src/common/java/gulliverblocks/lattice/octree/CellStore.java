@@ -40,6 +40,14 @@ public interface CellStore<S> {
      */
     void forEachStored(int k, Box world, Visitor<S> visitor);
 
+    /**
+     * Whether a world cell that is not split yet may become split (the game's budget of split cells per
+     * chunk, DESIGN.md 19). Asked before anything is changed.
+     */
+    default boolean maySplitWorldCell(int x, int y, int z) {
+        return true;
+    }
+
     S air();
 
     S split();

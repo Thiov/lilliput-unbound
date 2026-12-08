@@ -37,6 +37,12 @@
   "config.gulliver_blocks.randomTickBudgetMs.tooltip": "Her kafesin tik başına rastgele tiklere (ekinlerin büyümesi, yaprakların dökülmesi) harcayabileceği süre. Süre dolunca kalanı sonraki tiki bekler. Blok ve sıvı tikleri asla atlanmaz.",
   "config.gulliver_blocks.latticeSpawning": "Ölçekli doğma",
   "config.gulliver_blocks.latticeSpawning.tooltip": "Yaratıklar ölçekli yapıların içinde, o ölçekte doğal olarak doğar: karanlık bir 1/8 mağarada 1/8 canavarlar, 1/8 çimde 1/8 hayvanlar.",
+  "config.gulliver_blocks.maxSplitCellsPerChunk": "Chunk başına bölünmüş blok: %s",
+  "config.gulliver_blocks.maxSplitCellsPerChunk.tooltip": "Bir chunk'taki kaç normal bloğun daha küçük hücrelere bölünebileceği. Chunk dolduğunda küçük bloklar yalnızca zaten bölünmüş bloklara sığar. Düşük değerler bellek tasarrufu sağlar.",
+  "config.gulliver_blocks.latticeBandwidthKB": "Oyuncu başına kafes verisi: %s KB/sn",
+  "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Her oyuncuya saniyede ne kadar ölçekli blok verisi gönderileceği. Bunun üzerinde en uzak chunk'lar bekler. Oyuncunun zaten gördüğü bloklardaki değişiklikler asla bekletilmez.",
+  "config.gulliver_blocks.latticeRenderDistance": "Küçük blok görüş mesafesi: %s chunk",
+  "config.gulliver_blocks.latticeRenderDistance.tooltip": "Normalden küçük blokların ne kadar uzağa kadar çizileceği. Oyunun görüş mesafesinde veya üzerinde hiçbir şeyi sınırlamaz. Düşük değerler, küçük ölçekli büyük yapıların yakınında kare hızını artırır.",
   "config.gulliver_blocks.note.restart": "En küçük ve en büyük blok ölçeği, dünya yeniden açıldığında geçerli olur.",
   "config.gulliver_blocks.note.server": "Bir sunucudasın: sunucunun kendi ayarları geçerlidir. Bunlar kendi açtığın dünyalar içindir.",
   "config.gulliver_blocks.reset": "Varsayılanlar"

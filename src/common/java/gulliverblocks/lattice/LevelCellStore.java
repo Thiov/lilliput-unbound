@@ -32,6 +32,53 @@ final class LevelCellStore implements CellStore<BlockState> {
     @Nullable Box touched;
     /** While set, PLACE writes use {@link #FLAGS_QUIET} ({@link LatticeWorld#placeQuiet}). */
     boolean quiet;
+    /** While set, the split cells of a chunk aren't capped (the 1.x migration: content that exists is never dropped). */
+    boolean uncapped;
+    /** Split world cells per world chunk, counted once per loaded chunk and kept current by {@link #worldCellChanged}. */
+    private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<SplitCount> splitCounts = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+
+    private static final class SplitCount {
+        final java.lang.ref.WeakReference<LevelChunk> chunk;
+        int cells;
+
+        SplitCount(LevelChunk chunk, int cells) {
+            this.chunk = new java.lang.ref.WeakReference<>(chunk);
+            this.cells = cells;
+        }
+    }
+
+    /** Split world cells in a world chunk (DESIGN.md 19, maxSplitCellsPerChunk). */
+    public int splitCells(int cx, int cz) {
+        LevelChunk chunk = worldLevel().getChunk(cx, cz);
+        long key = net.minecraft.world.level.ChunkPos.pack(cx, cz);
+        SplitCount c = splitCounts.get(key);
+        if (c == null || c.chunk.get() != chunk) {
+            int n = 0;
+            for (LevelChunkSection section : chunk.getSections()) {
+                if (section.hasOnlyAir() || !section.maybeHas(this::isSplit)) continue;
+                for (int x = 0; x < 16; x++)
+                    for (int y = 0; y < 16; y++)
+                        for (int z = 0; z < 16; z++) if (isSplit(section.getBlockState(x, y, z))) n++;
+            }
+            c = new SplitCount(chunk, n);
+            splitCounts.put(key, c);
+            if (splitCounts.size() > 4096) splitCounts.long2ObjectEntrySet().removeIf(e -> e.getValue().chunk.get() == null);
+        }
+        return c.cells;
+    }
+
+    /** A world block changed (every write, LevelChunk mixin): keeps the counts current. */
+    void worldCellChanged(BlockPos pos, BlockState old, BlockState now) {
+        boolean was = isSplit(old), is = isSplit(now);
+        if (was == is) return;
+        SplitCount c = splitCounts.get(net.minecraft.world.level.ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
+        if (c != null) c.cells += is ? 1 : -1;
+    }
+
+    @Override
+    public boolean maySplitWorldCell(int x, int y, int z) {
+        return uncapped || splitCells(x >> 4, z >> 4) < gulliverblocks.GBConfig.INSTANCE.maxSplitCellsPerChunk;
+    }
 
     LevelCellStore(LatticeWorld world) {
         this.world = world;

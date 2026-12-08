@@ -60,6 +60,18 @@ public final class LatticeChunkTracker {
         int lastView = -1;
         int age;
         boolean pending;
+        /** Bytes of lattice chunk data this viewer may still be sent (the bandwidth cap, DESIGN.md 19). */
+        long allowance;
+        int allowanceTick = -1;
+    }
+
+    /** Bytes per tick the bandwidth cap allows one player. */
+    static long bytesPerTick() {
+        return gulliverblocks.GBConfig.INSTANCE.latticeBandwidthKB * 1024L / 20L;
+    }
+
+    /** One chunk a viewer is still to be sent. */
+    private record Todo(LatticeLevel level, long chunk, double dist2) {
     }
 
     public static LatticeKey keyOf(LatticeLevel l) {
@@ -311,54 +323,61 @@ public final class LatticeChunkTracker {
             }
             if (e.getValue().isEmpty()) it.remove();
         }
-        // Send what entered it, nearest first, within the per-tick budget.
+        // Send what entered it, nearest first over all lattices, within the per-tick budget and the bandwidth
+        // cap (19): a second's worth may go out at once, then bytesPerTick per tick; the farthest wait.
         int budget = gulliverblocks.GBConfig.INSTANCE.latticeChunksPerTick;
+        int now = server.getTickCount();
+        long burst = bytesPerTick() * 20L;
+        v.allowance = v.allowanceTick < 0 ? burst : Math.min(burst, v.allowance + Math.max(0, now - v.allowanceTick) * bytesPerTick());
+        v.allowanceTick = now;
+        List<Todo> todo = new ArrayList<>();
+        double px = player.getX(), pz = player.getZ();
         for (Map.Entry<LatticeLevel, LongArrayList> e : wanted.entrySet()) {
             LatticeLevel l = e.getKey();
             LongOpenHashSet sent = v.sent.computeIfAbsent(l, x -> new LongOpenHashSet());
-            LongArrayList todo = new LongArrayList();
-            for (long c : e.getValue()) if (!sent.contains(c)) todo.add(c);
-            if (todo.isEmpty()) continue;
             double span = LatticeTracking.chunkSpan(l.lattice());
-            double px = player.getX(), pz = player.getZ();
-            todo.sort((a, b) -> Double.compare(dist2(l, a, span, px, pz), dist2(l, b, span, px, pz)));
-            int radius = LatticeTracking.radius(l.lattice(), view);
-            for (long c : todo) {
-                if (budget <= 0) {
-                    v.pending = true;
-                    return;
-                }
-                LevelChunk chunk = l.getChunkSource().getChunkNow(ChunkPos.getX(c), ChunkPos.getZ(c));
-                if (chunk == null) {
-                    v.pending = true; // has data but isn't loaded yet; try again next tick
-                    continue;
-                }
-                GBPayload p = chunkPayload(l, chunk, radius);
-                if (p == null) continue;
-                send(player, p);
-                // The light of the eight columns around it that the player has no chunk for (D163).
-                int cx = ChunkPos.getX(c), cz = ChunkPos.getZ(c);
-                for (int dx = -1; dx <= 1; dx++) {
-                    for (int dz = -1; dz <= 1; dz++) {
-                        if ((dx == 0 && dz == 0) || sent.contains(ChunkPos.pack(cx + dx, cz + dz))) continue;
-                        // After a restart the column may not be loaded yet (a chunk read from disk doesn't need
-                        // its neighbours); its saved light is only in the engine once it is.
-                        try {
-                            l.getChunkSource().getChunk(cx + dx, cz + dz, net.minecraft.world.level.chunk.status.ChunkStatus.LIGHT, true);
-                        } catch (RuntimeException failed) {
-                            continue;
-                        }
-                        // ... and the engine takes a loaded column's light on its own thread: send it again shortly.
-                        LATE_LIGHT.add(new LateLight(l, ChunkPos.pack(cx + dx, cz + dz), server.getTickCount() + LATE_LIGHT_TICKS));
-                        GBPayload light = lightPayload(l, keyOf(l), cx + dx, cz + dz, null, null);
-                        if (light != null) send(player, light);
-                    }
-                }
-                // The chunk's own light may still be loading too: pull a little later.
-                LATE_PULL.add(new LateLight(l, c, server.getTickCount() + LATE_LIGHT_TICKS));
-                sent.add(c);
-                budget--;
+            for (long c : e.getValue()) if (!sent.contains(c)) todo.add(new Todo(l, c, dist2(l, c, span, px, pz)));
+        }
+        todo.sort((a, b) -> Double.compare(a.dist2(), b.dist2()));
+        for (Todo t : todo) {
+            LatticeLevel l = t.level();
+            long c = t.chunk();
+            LongOpenHashSet sent = v.sent.get(l);
+            if (budget <= 0 || v.allowance <= 0) {
+                v.pending = true;
+                break;
             }
+            LevelChunk chunk = l.getChunkSource().getChunkNow(ChunkPos.getX(c), ChunkPos.getZ(c));
+            if (chunk == null) {
+                v.pending = true; // has data but isn't loaded yet; try again next tick
+                continue;
+            }
+            LatticePayloads.Chunk p = chunkPayload(l, chunk, LatticeTracking.radius(l.lattice(), view));
+            if (p == null) continue;
+            send(player, p);
+            v.allowance -= p.data().length;
+            // The light of the eight columns around it that the player has no chunk for (D163).
+            int cx = ChunkPos.getX(c), cz = ChunkPos.getZ(c);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if ((dx == 0 && dz == 0) || sent.contains(ChunkPos.pack(cx + dx, cz + dz))) continue;
+                    // After a restart the column may not be loaded yet (a chunk read from disk doesn't need
+                    // its neighbours); its saved light is only in the engine once it is.
+                    try {
+                        l.getChunkSource().getChunk(cx + dx, cz + dz, net.minecraft.world.level.chunk.status.ChunkStatus.LIGHT, true);
+                    } catch (RuntimeException failed) {
+                        continue;
+                    }
+                    // ... and the engine takes a loaded column's light on its own thread: send it again shortly.
+                    LATE_LIGHT.add(new LateLight(l, ChunkPos.pack(cx + dx, cz + dz), server.getTickCount() + LATE_LIGHT_TICKS));
+                    GBPayload light = lightPayload(l, keyOf(l), cx + dx, cz + dz, null, null);
+                    if (light != null) send(player, light);
+                }
+            }
+            // The chunk's own light may still be loading too: pull a little later.
+            LATE_PULL.add(new LateLight(l, c, server.getTickCount() + LATE_LIGHT_TICKS));
+            sent.add(c);
+            budget--;
         }
     }
 
@@ -445,6 +464,19 @@ public final class LatticeChunkTracker {
     /** Routes every payload to {@code s} instead of the network (null restores the network). */
     public static void setSink(@Nullable BiConsumer<ServerPlayer, GBPayload> s) {
         sink = s;
+    }
+
+    /** The current test sink (to chain and restore). */
+    public static @Nullable BiConsumer<ServerPlayer, GBPayload> sink() {
+        return sink;
+    }
+
+    /** Self-test: sets what a viewer may still be sent, as if that many ticks had refilled an empty allowance. */
+    public static void grant(ServerPlayer player, int ticks) {
+        Viewer v = VIEWERS.computeIfAbsent(player, p -> new Viewer());
+        v.allowance = Math.min(bytesPerTick() * 20L, ticks * bytesPerTick());
+        v.allowanceTick = Integer.MAX_VALUE / 2;
+        v.pending = true;
     }
 
     /** Runs one range update for a player that isn't in the player list (a self-test viewer). */

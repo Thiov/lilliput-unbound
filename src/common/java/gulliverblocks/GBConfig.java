@@ -7,6 +7,7 @@ import gulliverblocks.platform.Services;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.ToIntFunction;
 
@@ -35,6 +36,28 @@ public final class GBConfig {
     public int randomTickBudgetMs = 10;
     /** Natural spawning inside lattices (1/8 monsters in 1/8 caves, DESIGN.md 7.6). */
     public boolean latticeSpawning = true;
+    /**
+     * World cells of one world chunk that may be split into finer cells (the memory budget of DESIGN.md 19).
+     * Once a chunk holds this many, fine content can only go into cells that are split already.
+     */
+    public int maxSplitCellsPerChunk = 4096;
+    /**
+     * Lattice chunk data sent to one player, in KB per second (the bandwidth cap of DESIGN.md 19): beyond it
+     * the farthest chunks wait. Block changes inside chunks a player already has are never held back.
+     */
+    public int latticeBandwidthKB = 256;
+    /**
+     * Client: how far, in world chunks, lattices finer than the world are drawn (DESIGN.md 19). At or above
+     * the game's own render distance this limits nothing.
+     */
+    public int latticeRenderDistance = 32;
+    /**
+     * Mods that never see lattice levels when they ask the server for all its levels (DESIGN.md 17): mod ids,
+     * or class name prefixes (anything with a dot, e.g. "xaero."). See compat/LevelLists.
+     */
+    public List<String> latticeLevelsDeny = new ArrayList<>();
+    /** Exceptions to {@link #latticeLevelsDeny} and to the built-in list: these do see lattice levels. */
+    public List<String> latticeLevelsAllow = new ArrayList<>();
 
     /** The values in force. */
     public static GBConfig INSTANCE = new GBConfig();
@@ -75,18 +98,41 @@ public final class GBConfig {
             new Option("splitsPerTick", 0, 65536, 256, 4096, false, false, c -> c.splitsPerTick, (c, v) -> c.splitsPerTick = v),
             new Option("latticeChunksPerTick", 1, 256, 1, 24, false, false, c -> c.latticeChunksPerTick, (c, v) -> c.latticeChunksPerTick = v),
             new Option("randomTickBudgetMs", 0, 50, 1, 10, false, false, c -> c.randomTickBudgetMs, (c, v) -> c.randomTickBudgetMs = v),
-            new Option("latticeSpawning", 0, 1, 1, 1, true, false, c -> c.latticeSpawning ? 1 : 0, (c, v) -> c.latticeSpawning = v != 0));
+            new Option("latticeSpawning", 0, 1, 1, 1, true, false, c -> c.latticeSpawning ? 1 : 0, (c, v) -> c.latticeSpawning = v != 0),
+            new Option("maxSplitCellsPerChunk", 256, 98304, 256, 4096, false, false, c -> c.maxSplitCellsPerChunk, (c, v) -> c.maxSplitCellsPerChunk = v),
+            new Option("latticeBandwidthKB", 16, 4096, 16, 256, false, false, c -> c.latticeBandwidthKB, (c, v) -> c.latticeBandwidthKB = v),
+            new Option("latticeRenderDistance", 2, 32, 1, 32, false, false, c -> c.latticeRenderDistance, (c, v) -> c.latticeRenderDistance = v));
+
+    /** The fields that are lists of names: only in the file, not on the settings screen. */
+    public static final List<String> LISTS = List.of("latticeLevelsDeny", "latticeLevelsAllow");
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     /** Brings every value into its range. */
     public void sanitize() {
         for (Option o : OPTIONS) o.set().set(this, o.clamp(o.get().applyAsInt(this)));
+        latticeLevelsDeny = names(latticeLevelsDeny);
+        latticeLevelsAllow = names(latticeLevelsAllow);
+    }
+
+    /** A list from the file without nulls, blanks and repeats (a missing list is empty). */
+    private static List<String> names(List<String> list) {
+        List<String> out = new ArrayList<>();
+        if (list != null) {
+            for (String s : list) {
+                if (s == null || s.isBlank()) continue;
+                String name = s.trim();
+                if (!out.contains(name)) out.add(name);
+            }
+        }
+        return out;
     }
 
     public GBConfig copy() {
         GBConfig c = new GBConfig();
         for (Option o : OPTIONS) o.set().set(c, o.get().applyAsInt(this));
+        c.latticeLevelsDeny = names(latticeLevelsDeny);
+        c.latticeLevelsAllow = names(latticeLevelsAllow);
         return c;
     }
 
@@ -132,6 +178,7 @@ public final class GBConfig {
         INSTANCE = read(file);
         SAVED = INSTANCE;
         INSTANCE.write(file);
+        gulliverblocks.compat.LevelLists.reload();
     }
 
     /**
@@ -146,6 +193,7 @@ public final class GBConfig {
         for (Option o : OPTIONS) if (o.restart()) o.set().set(live, o.get().applyAsInt(INSTANCE));
         INSTANCE = live;
         SAVED = saved;
+        gulliverblocks.compat.LevelLists.reload();
         saved.write(file());
     }
 }

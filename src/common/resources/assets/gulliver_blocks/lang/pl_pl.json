@@ -37,6 +37,12 @@
   "config.gulliver_blocks.randomTickBudgetMs.tooltip": "Czas na tick, który każda siatka może poświęcić na losowe ticki (wzrost upraw, zanikanie liści). Gdy się skończy, reszta czeka na następny tick. Ticki bloków i płynów nigdy nie są pomijane.",
   "config.gulliver_blocks.latticeSpawning": "Pojawianie się w skali",
   "config.gulliver_blocks.latticeSpawning.tooltip": "Stworzenia pojawiają się naturalnie w przeskalowanych budowlach, w ich skali: potwory 1/8 w ciemnej jaskini 1/8, zwierzęta 1/8 na trawie 1/8.",
+  "config.gulliver_blocks.maxSplitCellsPerChunk": "Podzielone bloki na chunk: %s",
+  "config.gulliver_blocks.maxSplitCellsPerChunk.tooltip": "Ile zwykłych bloków jednego chunka można podzielić na mniejsze komórki. Gdy chunk jest pełny, małe bloki mieszczą się tylko w blokach już podzielonych. Niższe wartości oszczędzają pamięć.",
+  "config.gulliver_blocks.latticeBandwidthKB": "Dane siatki na gracza: %s KB/s",
+  "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Ile danych przeskalowanych bloków każdy gracz otrzymuje na sekundę. Powyżej tego najdalsze chunki czekają. Zmiany bloków, które gracz już widzi, nigdy nie są wstrzymywane.",
+  "config.gulliver_blocks.latticeRenderDistance": "Zasięg widzenia małych bloków: %s chunków",
+  "config.gulliver_blocks.latticeRenderDistance.tooltip": "Jak daleko rysowane są bloki mniejsze niż zwykłe. Od zasięgu renderowania gry wzwyż niczego to nie ogranicza. Niższe wartości podnoszą liczbę klatek przy dużych budowlach w małej skali.",
   "config.gulliver_blocks.note.restart": "Najmniejsza i największa skala bloków zaczną obowiązywać po ponownym otwarciu świata.",
   "config.gulliver_blocks.note.server": "Jesteś na serwerze: obowiązują jego własne ustawienia. Te dotyczą światów, które otwierasz samodzielnie.",
   "config.gulliver_blocks.reset": "Domyślne"
