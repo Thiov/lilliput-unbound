@@ -130,9 +130,13 @@ public final class Aim {
      * Whether a ray hit at squared distance {@code d} in lattice {@code k}
      * beats the best so far: the nearest hit wins, ties go to the finer
      * lattice. Distances within one part in 10^9 (and 10^-12 absolute) are a
-     * tie: the same face found through two lattices' arithmetic.
+     * tie: the same face found through two lattices' arithmetic. No hit so
+     * far is {@code bestD} infinite: any hit beats it, whatever its lattice
+     * (the tolerance of an infinite distance would call everything a tie,
+     * and no coarse block could be targeted against the sky).
      */
     public static boolean beats(double d, int k, double bestD, int bestK) {
+        if (Double.isInfinite(bestD)) return !Double.isInfinite(d) && !Double.isNaN(d);
         double eps = Math.max(1.0E-12D, Math.max(d, bestD) * 1.0E-9D);
         if (Math.abs(d - bestD) <= eps) return k < bestK;
         return d < bestD;

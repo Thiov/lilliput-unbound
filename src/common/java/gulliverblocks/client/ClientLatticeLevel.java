@@ -189,6 +189,14 @@ public final class ClientLatticeLevel extends ClientLevel {
         else breaking.remove(id);
     }
 
+    /** The furthest breaking progress on a block (0..9), or -1 when nobody is breaking it. */
+    public int breakingAt(long pos) {
+        int progress = -1;
+        if (breaking.isEmpty()) return progress;
+        for (Breaking b : breaking.values()) if (b.pos() == pos) progress = Math.max(progress, b.progress());
+        return progress;
+    }
+
     public java.util.Collection<Breaking> breaking() {
         return breaking.values();
     }

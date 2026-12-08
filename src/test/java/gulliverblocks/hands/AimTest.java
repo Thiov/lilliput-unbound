@@ -117,6 +117,11 @@ class AimTest {
     void nearestHitWinsTiesGoFiner() {
         double inf = Double.POSITIVE_INFINITY;
         assertTrue(Aim.beats(4.0, -3, inf, 0));
+        // nothing hit so far: a hit in a coarse lattice wins too (it used to tie with "infinitely far" and lose as the coarser)
+        assertTrue(Aim.beats(4.0, 1, inf, 0));
+        assertTrue(Aim.beats(4.0, 3, inf, 0));
+        assertTrue(Aim.beats(4.0, 0, inf, 0));
+        assertFalse(Aim.beats(inf, -3, inf, 0));
         assertTrue(Aim.beats(3.9, 2, 4.0, -3));
         assertFalse(Aim.beats(4.1, -3, 4.0, 2));
         // the same face through two lattices: the finer one

@@ -67,6 +67,54 @@ public final class GoldenCompare {
         return compare(a, moved, width, height, channelTolerance);
     }
 
+    /**
+     * Distance fog between two pictures of the same scene (D202): fog mixes every pixel with the fog colour,
+     * b = (1 - f) · a + f · F, one straight line per channel. Returns per channel {slope, intercept} of the
+     * least-squares line of b over a; the fog fraction f is 1 - slope. A slope outside [1 - maxFog, 1] is
+     * clamped (with the intercept refitted), so nothing but that much fog can be taken out.
+     */
+    public static double[][] fog(int[] a, int[] b, double maxFog) {
+        if (a.length != b.length) throw new IllegalArgumentException("size mismatch");
+        double[][] out = new double[3][];
+        for (int c = 0; c < 3; c++) {
+            double sa = 0, sb = 0, saa = 0, sab = 0;
+            for (int i = 0; i < a.length; i++) {
+                int x = (a[i] >>> (8 * c)) & 0xFF, y = (b[i] >>> (8 * c)) & 0xFF;
+                sa += x;
+                sb += y;
+                saa += (double) x * x;
+                sab += (double) x * y;
+            }
+            double n = Math.max(1, a.length), var = saa - sa * sa / n;
+            double slope = var < 1.0e-9 ? 1.0D : (sab - sa * sb / n) / var;
+            slope = Math.max(1.0D - maxFog, Math.min(1.0D, slope));
+            out[c] = new double[]{slope, (sb - slope * sa) / n};
+        }
+        return out;
+    }
+
+    /** The largest fog fraction of {@link #fog}'s channels. */
+    public static double fogFraction(double[][] fog) {
+        return 1.0D - Math.min(fog[0][0], Math.min(fog[1][0], fog[2][0]));
+    }
+
+    /** {@link #compare} after taking the fog of {@link #fog} out of {@code b}. */
+    public static Result compareFogged(int[] a, int[] b, int width, int height, int channelTolerance, double[][] fog) {
+        int[] clear = new int[b.length];
+        for (int i = 0; i < b.length; i++) {
+            int px = b[i] & 0xFF000000;
+            for (int c = 0; c < 3; c++) {
+                int v = (int) Math.round((((b[i] >>> (8 * c)) & 0xFF) - fog[c][1]) / fog[c][0]);
+                px |= Math.max(0, Math.min(255, v)) << (8 * c);
+            }
+            clear[i] = px;
+        }
+        return compare(a, clear, width, height, channelTolerance);
+    }
+
+    /** The most fog a coarse scene's picture may have and still be compared with the fog taken out (8x measures about 0.04). */
+    public static final double MAX_FOG = 0.08D;
+
     /** Default thresholds, to be calibrated on the first client run (P1.md). */
     public static final int CHANNEL_TOLERANCE = 12;
     public static final double MAX_DIFFERENT_FRACTION = 0.005;

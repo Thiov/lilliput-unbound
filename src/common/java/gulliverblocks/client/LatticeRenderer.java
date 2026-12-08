@@ -394,7 +394,16 @@ public final class LatticeRenderer {
                     double wx = t.toWorldX(p.getX()), wy = t.toWorldY(p.getY()), wz = t.toWorldZ(p.getZ());
                     BlockEntityRenderState state;
                     try {
-                        state = extract(dispatcher, be, partial, camLevel, wx, wy, wz, cam);
+                        // Crumbling of a block-entity block (a chest being mined): the renderer draws the overlay itself.
+                        net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay crumbling = null;
+                        int progress = e.getKey().breakingAt(p.asLong());
+                        if (progress >= 0) {
+                            PoseStack at = new PoseStack();
+                            at.translate(wx - cam.x, wy - cam.y, wz - cam.z);
+                            at.scale(s, s, s);
+                            crumbling = new net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay(progress, at.last());
+                        }
+                        state = extract(dispatcher, be, partial, camLevel, wx, wy, wz, cam, crumbling);
                     } catch (RuntimeException ex) {
                         continue; // a renderer that can't extract this block entity draws nothing, as it would off screen
                     }
@@ -438,14 +447,15 @@ public final class LatticeRenderer {
      * the block entity is) and the view distance checked in world blocks.
      */
     private static <E extends BlockEntity, S extends BlockEntityRenderState> @Nullable S extract(
-            BlockEntityRenderDispatcher dispatcher, E be, float partial, Vec3 camLevel, double wx, double wy, double wz, Vec3 cam) {
+            BlockEntityRenderDispatcher dispatcher, E be, float partial, Vec3 camLevel, double wx, double wy, double wz, Vec3 cam,
+            net.minecraft.client.renderer.feature.ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
         BlockEntityRenderer<E, S> renderer = dispatcher.getRenderer(be);
         if (renderer == null || !be.hasLevel() || !be.getType().isValid(be.getBlockState())) return null;
         double dx = wx - cam.x, dy = wy - cam.y, dz = wz - cam.z;
         double view = renderer.getViewDistance();
         if (dx * dx + dy * dy + dz * dz > view * view) return null;
         S state = renderer.createRenderState();
-        renderer.extractRenderState(be, state, partial, camLevel, null);
+        renderer.extractRenderState(be, state, partial, camLevel, crumbling);
         return state;
     }
 
