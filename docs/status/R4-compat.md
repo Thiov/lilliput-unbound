@@ -113,7 +113,7 @@ pinned by Modrinth's version id:
 - `./gradlew -p versions/26.3/<loader> compatJars -Pcompat=...` downloads the named
   mods and prints the jar paths (to read them with `javap`).
 
-### 5. Jade (`compat/jade/GBJadePlugin`), compile-only
+### 5. Jade (`compat/jade/GBJadePlugin`, `GBJadeClient`): loads on the server, client part compile-only
 
 Jade casts its own ray through the player's world, so on a lattice block it would
 describe whatever world block lies behind it. The plugin registers a ray-trace
@@ -128,7 +128,12 @@ Loaded by Jade alone: the `jade` entrypoint in `fabric.mod.json` on Fabric, the
 `@WailaPlugin` annotation on NeoForge; without Jade the class is never loaded (the
 default self-tests run without Jade and pass). Jade 26.3.5 is a compile-only
 dependency of both loaders (the only compat mod the build downloads, like Mod Menu).
-**Compiled only**: never run in a client.
+Jade also instantiates plugins on a dedicated server, so `GBJadePlugin` names no client
+class and the callback lives in `GBJadeClient` (a first version with the callback
+inline failed there: verifying the class loaded `ClientLevel`; found by the run below
+and fixed). **Verified**: with Jade on a dedicated server of both loaders the plugin
+is found and loaded ("GBJadePlugin loaded"). **Not verified**: the callback itself,
+which only runs in a client.
 
 ## Decisions
 
@@ -181,10 +186,21 @@ dependency of both loaders (the only compat mod the build downloads, like Mod Me
   | `scripts/selftest.sh 26.3 neoforge` (same state) | 821 + 1 FAIL | 61 | FAIL / PASS: the known P3 portal flake ("second arrival" at lattice -3, SESSION_PROMPT "Known flakes"), not from this package |
   | `ORG_GRADLE_PROJECT_compat=opac scripts/selftest.sh 26.3 neoforge` (final code, OPAC 0.34.1 loaded) | 829 | 61 | PASS / PASS |
   | `ORG_GRADLE_PROJECT_compat=opac scripts/selftest.sh 26.3 fabric` (final code, OPAC 0.34.1 + Forge Config API Port) | 829 | 61 | PASS / PASS |
-  | `scripts/selftest.sh 26.3 neoforge` (final code) | 822 | 61 | PASS / PASS |
-  | `scripts/selftest.sh 26.3 fabric` (final code) | 822 | 61 | PASS / PASS |
+  | `scripts/selftest.sh 26.3 neoforge` (before the Jade plugin was split) | 822 | 61 | PASS / PASS |
+  | `scripts/selftest.sh 26.3 fabric` (same state) | 822 | 61 | PASS / PASS |
+  | `scripts/selftest.sh 26.3 fabric` (**final code**) | 822 | 61 | PASS / PASS |
+  | `scripts/selftest.sh 26.3 neoforge` (**final code**) | 822 | 61 | PASS / PASS |
+  | `ORG_GRADLE_PROJECT_compat=jade,journeymap,xaero scripts/selftest.sh 26.3 neoforge place` | 819 + 3 FAIL | | the server starts with all three, the Jade plugin loads; the 3 failures are P7's villager checks (bed at night, morning, golem), see below |
+  | same on fabric | 821 + 1 FAIL | | as above; the failure is P7's "at night it walks to the bed" |
+  | `ORG_GRADLE_PROJECT_compat=jade` / `=journeymap` / `=xaero` `scripts/selftest.sh 26.3 fabric place`, one mod per run (final code) | 822 each | | PASS, PASS, PASS |
 
   New checks: 22 + 3 per loader in the default runs, 7 more with OPAC.
+
+  The P7 villager checks are a known flake (SESSION_PROMPT: 2 of 7 runs in one
+  agent's runs). Here they failed in both runs with Jade, JourneyMap and Xaero's
+  Minimap together and in none of the 7 runs without those three (4 default, 2 with
+  OPAC, 1 before the patches), so one of the mods may make it more likely
+  (each of the three alone passed once on Fabric, so it is the combination, the extra load, or chance: two runs are not enough to tell). Every `R4 compat` check passed in all of these runs.
 - The 7 OPAC checks, identical on both loaders: the chunk is claimed for another
   player through OPAC's API and the chunk beside the area is not; two 1/2 stones
   placed; `Hands.breakBlock` by a stranger inside the claim returns false and the
