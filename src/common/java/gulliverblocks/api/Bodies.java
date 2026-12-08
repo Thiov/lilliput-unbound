@@ -22,8 +22,16 @@ public final class Bodies {
     private Bodies() {}
 
     public static double size(Entity e) {
-        Double t = TEST.get(e);
+        Double t = TEST.isEmpty() ? null : TEST.get(e);
         if (t != null) return t;
+        // matter: a non-living body exported from lattice k, an item entity of scale k (P3 gaps, D110)
+        int matter = gulliverblocks.frame.Matter.lattice(e);
+        if (matter != 0) return Math.scalb(1.0D, matter);
+        return external(e);
+    }
+
+    /** The size Gulliver gives a body (1 without Gulliver): what its dimensions are already scaled by. */
+    public static double external(Entity e) {
         Method m = gulliver();
         if (m != null && m.getDeclaringClass().isInstance(e)) {
             try {

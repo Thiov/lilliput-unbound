@@ -1,6 +1,10 @@
 package gulliverblocks.mixin;
 
 import gulliverblocks.frame.ScaleFrame;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.PortalProcessor;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -8,9 +12,12 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.material.Fluid;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -38,6 +45,42 @@ public abstract class MixinEntityFrame implements ScaleFrame.Body {
     private void gb$frameDimensions(Pose pose, CallbackInfoReturnable<EntityDimensions> cir) {
         EntityDimensions d = ScaleFrame.bodyDimensions((Entity) (Object) this, cir.getReturnValue());
         if (d != null) cir.setReturnValue(d);
+    }
+
+    @Shadow
+    public @Nullable PortalProcessor portalProcess;
+
+    @Shadow
+    protected abstract void handlePortal();
+
+    /**
+     * A fall of a framed non-living body (a boat, a minecart) reaches its
+     * passengers after the frame, in world units (D47; living bodies defer
+     * their own before this is reached).
+     */
+    @Inject(method = "causeFallDamage", at = @At("HEAD"), cancellable = true)
+    private void gb$p3bDeferFall(double fallDistance, float damageModifier, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+        if (ScaleFrame.deferFall((Entity) (Object) this, fallDistance, damageModifier, source)) cir.setReturnValue(false);
+    }
+
+    /**
+     * Portal travel is a matter of the world, never of a lattice level
+     * (D114): a framed body standing in a portal runs its portal step
+     * outside the frame, with the portal's position in world blocks.
+     */
+    @Inject(method = "handlePortal", at = @At("HEAD"), cancellable = true)
+    private void gb$p3bPortalOutside(CallbackInfo ci) {
+        Entity self = (Entity) (Object) this;
+        if (portalProcess == null || ScaleFrame.activeFrame(self) == null) return;
+        ScaleFrame.outside(self, this::handlePortal);
+        ci.cancel();
+    }
+
+    @ModifyVariable(method = "setAsInsidePortal", at = @At("HEAD"), argsOnly = true)
+    private BlockPos gb$p3bPortalPos(BlockPos pos) {
+        ScaleFrame.State s = ScaleFrame.activeFrame((Entity) (Object) this);
+        if (s == null || s.frameLevel() == null) return pos;
+        return BlockPos.containing(ScaleFrame.toWorld(s.frameLevel(), Vec3.atCenterOf(pos)));
     }
 
     @Inject(method = "getFluidHeight(Lnet/minecraft/tags/TagKey;)D", at = @At("RETURN"), cancellable = true)

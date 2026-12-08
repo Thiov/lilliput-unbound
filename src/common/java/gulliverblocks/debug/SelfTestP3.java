@@ -46,7 +46,16 @@ public final class SelfTestP3 implements SelfTestPart {
     /** Built at tick 1 (after the main test's tick-0 checks of an empty 1/8 tile), compared from START + 1 on. */
     private static final int BUILD = 1, START = 41, TICKS = 60, WALK = 30;
 
+    /**
+     * Open water gets a roof (P3 gaps): under the sky it freezes at random
+     * where the biome is cold at the region's height, in one region of a
+     * pair only, and the bodies would meet ice there.
+     */
+    private static final int ROOF = 7;
+
     private final List<Pair> pairs = new ArrayList<>();
+    /** Non-living bodies and server players (P3 gaps), in the same area. */
+    private final SelfTestP3Gaps gaps = new SelfTestP3Gaps();
 
     @Override
     public String name() {
@@ -54,7 +63,7 @@ public final class SelfTestP3 implements SelfTestPart {
     }
 
     /** A world y for region A of lattice k: B (at A x 2^k, through the y offset) must lie in the world and above the terrain. */
-    private static int baseY(int k) {
+    static int baseY(int k) {
         return switch (k) {
             case 1 -> 140;
             case 2 -> 120;
@@ -87,6 +96,7 @@ public final class SelfTestP3 implements SelfTestPart {
                         boolean wall = x == 0 || x == 6 || z == 0 || z == 3;
                         c.add(new Cell(x, y, z, wall ? stone : Blocks.WATER.defaultBlockState()));
                     }
+                    c.add(new Cell(x, ROOF, z, stone));
                 }
             }
             case 6 -> floor(c, 12, stone);
@@ -111,6 +121,7 @@ public final class SelfTestP3 implements SelfTestPart {
                         boolean wall = x == 0 || x == 3 || z == 0 || z == 3;
                         c.add(new Cell(x, y, z, wall ? stone : Blocks.WATER.defaultBlockState()));
                     }
+                    c.add(new Cell(x, ROOF, z, stone));
                 }
             }
             case 14 -> floor(c, 12, Blocks.MAGMA_BLOCK.defaultBlockState());
@@ -180,18 +191,19 @@ public final class SelfTestP3 implements SelfTestPart {
         else if (tick == START) spawn(world, w);
         else if (tick > START && tick <= START + TICKS) compare(w);
         else if (tick == START + TICKS + 1) finish(world, w);
+        gaps.place(server, world, w, tick);
     }
 
     @Override
     public void verify(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {
     }
 
-    private static int offX(int k) {
+    static int offX(int k) {
         return k < 0 ? LatticeLevel.HALF : 0;
     }
 
     /** Absolute lattice y of region A's y 0 in region B: the level's y offset plus {@link #shift}. */
-    private static int offY(LatticeWorld w, int k) {
+    static int offY(LatticeWorld w, int k) {
         LatticeGeometry g = w.geometry(k);
         return (g == null ? 0 : g.yOffset()) + shift(k);
     }
@@ -201,7 +213,7 @@ public final class SelfTestP3 implements SelfTestPart {
      * above the terrain; else a shift that keeps the frame y in A's binade
      * (so rounding is the same and positions stay bit-comparable, D49).
      */
-    private static int shift(int k) {
+    static int shift(int k) {
         return switch (k) {
             case -2 -> 200; // frame y ~500, world y ~125 instead of ~75
             case 2 -> -50; // frame y ~70 (the 4x level ends at 80), world y ~280
@@ -210,7 +222,7 @@ public final class SelfTestP3 implements SelfTestPart {
     }
 
     /** World box of a region-B frame box. */
-    private static AABB worldBox(LatticeWorld w, int k, double x0, double y0, double z0, double x1, double y1, double z1) {
+    static AABB worldBox(LatticeWorld w, int k, double x0, double y0, double z0, double x1, double y1, double z1) {
         int ox = offX(k), oy = offY(w, k);
         return new AABB(Math.scalb(x0 + ox, k), Math.scalb(y0 + oy, k), Math.scalb(z0 + ox, k),
                 Math.scalb(x1 + ox, k), Math.scalb(y1 + oy, k), Math.scalb(z1 + ox, k));
@@ -258,7 +270,7 @@ public final class SelfTestP3 implements SelfTestPart {
         SelfTest.check(placed, "P3: every scenario is built in the world and through the octree at lattices -1, -2, -3, 1 and 2");
     }
 
-    private static void clear(ServerLevel world, AABB box) {
+    static void clear(ServerLevel world, AABB box) {
         BlockState air = Blocks.AIR.defaultBlockState();
         for (int x = (int) Math.floor(box.minX); x < Math.ceil(box.maxX); x++)
             for (int y = (int) Math.floor(box.minY); y < Math.ceil(box.maxY); y++)
@@ -366,7 +378,7 @@ public final class SelfTestP3 implements SelfTestPart {
         }
     }
 
-    private static boolean bits(Vec3 a, Vec3 b) {
+    static boolean bits(Vec3 a, Vec3 b) {
         return Double.doubleToRawLongBits(a.x) == Double.doubleToRawLongBits(b.x)
                 && Double.doubleToRawLongBits(a.y) == Double.doubleToRawLongBits(b.y)
                 && Double.doubleToRawLongBits(a.z) == Double.doubleToRawLongBits(b.z);
