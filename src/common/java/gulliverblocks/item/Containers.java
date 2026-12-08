@@ -99,4 +99,18 @@ public final class Containers {
         }
         return player.hasInfiniteMaterials() ? ItemScale.with(new ItemStack(Items.ARROW), kw) : ItemStack.EMPTY;
     }
+
+    /**
+     * A grindstone's experience for an item of lattice k at a station in
+     * {@code level} (round 4, D213): XP is volume (8.1, D72), so the vanilla
+     * amount x 8^(k - j) for a station of lattice j, rounded stochastically;
+     * the orb's export out of lattice j multiplies by 8^j.
+     */
+    public static int grindstoneXp(int amount, int itemLattice, net.minecraft.world.level.Level level) {
+        int d = itemLattice - Boundary.latticeOf(level);
+        if (d == 0 || amount <= 0) return amount;
+        double v = Math.scalb((double) amount, 3 * d);
+        int whole = (int) Math.min(Integer.MAX_VALUE, Math.floor(v));
+        return whole + (level.getRandom().nextDouble() < v - whole ? 1 : 0);
+    }
 }
