@@ -13,7 +13,7 @@ Check usage before and after every larger step. The hard stop is 98 %. Parallel 
 ## Owner rules
 
 - Minecraft 26.3 only, Fabric + NeoForge; no ports until the owner says so.
-- Decide design questions yourself on objective grounds and record them in DESIGN.md section 20 (next free number **D241**). Don't ask the owner what you can decide.
+- Decide design questions yourself on objective grounds and record them in DESIGN.md section 20 (next free number **D242**). Don't ask the owner what you can decide.
 - Game windows (runClient, golden.sh) are allowed, one client at a time; close it when done.
 - Never enter, paste or store tokens or passwords. GitHub login only through `gh auth login --web` (account Thiov), approved by the owner in the browser. The active gh account on this Mac may be another one; push with a per-command credential helper that asks `gh auth token --user Thiov`, don't switch the active account (other sessions use it).
 - Commit and push straight to main, no PRs, and only when the checks are green. Identity in both repos: `git config user.name Thiov`, `git config user.email 50300622+Thiov@users.noreply.github.com`. Never the owner's real name, no Claude/AI attribution in commit messages.
@@ -32,6 +32,10 @@ Check usage before and after every larger step. The hard stop is 98 %. Parallel 
 - The store text advertises 1/8×–8×, 16×/32× as experimental, no 1/32× (D188).
 - Play-test package for the owner: `minecraft-ports/_built-jars/lilliput-unbound/` (Lilliput jars for both loaders, Gulliver jars with the ScaleFrame API, `BUILD.txt`) and the guide `docs/PLAYTEST.md`.
 - No open branches or worktrees (the round-4 agent worktrees and the Gulliver `scaleframe-api` worktree were removed after merging).
+
+## The goal (owner, 2026-12-08, D241)
+
+**A "start tiny" survival experience**: the player spawns as a 1/8 Lilliputian in a world of giants (grass is a jungle, a normal zombie a boss, a puddle a lake), chips resources off giant blocks, crafts tools and armor that fit, smelts in a 1/8 furnace, builds a tiny base, farms and redstone, finds or founds a tiny village, and progresses by growing (Gulliver) or by mastering tiny life. Judge every change by whether it makes playing at 1/8 feel right and fun. Order: first make the client feel right at 1/8 (round 5 item 1), then design and build the game parts (a tiny spawn, the first hour from punching giant wood to the first 1/8 crafting table and tools, how growing with Gulliver fits in), written into DESIGN.md as a new section before building them.
 
 ## Round 5, in order
 
