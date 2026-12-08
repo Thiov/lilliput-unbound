@@ -13,7 +13,7 @@ Continue Gulliver Blocks 2 ("the Lattice") in
 - Finish phases P0–P8 there; then the owner play-tests. No play-tests before that, no ports (P9) until the owner says so.
 - Tests and harness exactly as `docs/DESIGN.md` specifies; a phase counts as done only when green on them.
 - Decide design questions yourself on objective grounds and record them in DESIGN.md section 20.
-- No game windows during development: dedicated-server self-tests only, never `runClient` (P1's golden images wait for the owner).
+- Game windows are allowed (owner, 2026-12-08): runClient may be used, e.g. for the first renderer run and P1 golden images; keep one client at a time.
 - Never enter or store tokens.
 - Usage is not a constraint: build independent phases in parallel with subagents in their own git worktrees. This session keeps the shared contracts, merging, and the full verification after every merge.
 - Commit and push straight to main as Thiov:
