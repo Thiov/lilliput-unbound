@@ -68,10 +68,10 @@ public final class LatticeGoldenImages {
     static List<Object[]> scene() {
         List<Object[]> out = new ArrayList<>();
         // The scene is static (D162): the water lies in a basin (floor around it, glass below), so nothing
-        // flows while the pictures are taken.
+        // flows while the pictures are taken; coarse dirt, because grass spreads onto dirt.
         for (int x = 0; x < 4; x++)
             for (int z = 0; z < 4; z++) out.add(new Object[]{x, 0, z, x == 1 && z == 1 ? Blocks.WATER.defaultBlockState()
-                    : (x + z) % 3 == 0 ? Blocks.DIRT.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState()});
+                    : (x + z) % 3 == 0 ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState()});
         out.add(new Object[]{1, -1, 1, Blocks.GLASS.defaultBlockState()});
         // A lantern, not a torch: a light source without particles (lattice blocks have no animateTick yet).
         out.add(new Object[]{0, 1, 2, Blocks.LANTERN.defaultBlockState()});
@@ -154,6 +154,7 @@ public final class LatticeGoldenImages {
                         shaded++;
                     } else if (got != want) {
                         wrong++;
+                        if (wrong <= 40) GulliverBlocks.LOGGER.info("golden light lattice {} {} cell {},{},{}: {}, lattice 0 has {}", k, layer, x, y, z, got, want);
                         if (first == null) first = layer + " at cell " + x + "," + y + "," + z + ": " + got + ", lattice 0 has " + want;
                     }
                 }
@@ -185,7 +186,7 @@ public final class LatticeGoldenImages {
                 server.execute(() -> placeCamera(server, idx));
             } else if (phase == 30) {
                 server.execute(() -> build(server, idx));
-            } else if (phase == PERIOD - 10 && shot != i) {
+            } else if (phase >= SHOT && shot != i && (animationSteps % ANIMATION_CYCLE == 0 || phase == PERIOD - 1)) {
                 shot = i;
                 int k = LATTICES[i];
                 checkLight(mc, i);
@@ -196,8 +197,14 @@ public final class LatticeGoldenImages {
         }
     }
 
-    /** PERIOD is a multiple of the animated textures' cycles (water: 32 frames of 2 ticks), so every picture shows the same frame. */
-    private static final int START = 80, PERIOD = 128;
+    /**
+     * Ticks per scene, and the first tick of a scene at which its picture may be taken: it is taken when the
+     * animated textures are at the start of their cycle (water: 32 frames of 2 steps), so every picture shows
+     * the same frame.
+     */
+    private static final int START = 200, PERIOD = 220, SHOT = 110, ANIMATION_CYCLE = 64;
+    /** Steps of the animated textures so far (MixinTextureManagerGolden). */
+    public static int animationSteps;
 
     private static void prepare(MinecraftServer server) {
         // The same sky in every picture: noon, the clock stopped, no weather.
