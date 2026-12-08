@@ -13,13 +13,17 @@ import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.oit.OitRenderPassProvider;
 import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
-import org.joml.Matrix4fc;
+import org.joml.Vector4f;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Lattice meshes are drawn inside vanilla's terrain passes (DESIGN.md 14.2):
@@ -30,16 +34,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(LevelRenderer.class)
 public abstract class MixinLevelRendererLattice {
-    @Inject(method = "prepareChunkRenders", at = @At("HEAD"))
-    private void gb$latticeFrame(Matrix4fc modelViewMatrix, boolean respectTranslucentOrder,
-                                 CallbackInfoReturnable<ChunkSectionsToRender> cir) {
-        LatticeRenderer.beginFrame(modelViewMatrix);
-    }
+    @Shadow
+    @Final
+    private LevelRenderState levelRenderState;
 
-    @Inject(method = "prepareChunkRendersIndirect", at = @At("HEAD"))
-    private void gb$latticeFrameIndirect(Matrix4fc modelViewMatrix, boolean respectTranslucentOrder,
-                                         CallbackInfoReturnable<ChunkSectionsToRender> cir) {
-        LatticeRenderer.beginFrame(modelViewMatrix);
+    @Shadow
+    private GpuSampler chunkLayerSampler;
+
+    /**
+     * The lattice frame begins right before the main pass, with vanilla's
+     * terrain matrix (a copy of the camera's view rotation, as {@code render}
+     * hands it to {@code prepareChunkRenders}). Not at the head of
+     * {@code prepareChunkRenders}: Sodium replaces that call, and the
+     * lattice frame must begin with it or without it (D229).
+     */
+    @Inject(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;addMainPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Z)V"))
+    private void gb$latticeFrame(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState,
+                                 GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky, boolean consistentDepthRequired,
+                                 CallbackInfo ci) {
+        LatticeRenderer.beginFrame(levelRenderState.cameraRenderState.viewRotationMatrix);
     }
 
     @Inject(method = "executeSolid", at = @At(value = "INVOKE",
@@ -47,7 +61,7 @@ public abstract class MixinLevelRendererLattice {
             shift = At.Shift.AFTER))
     private void gb$latticeSolid(ChunkSectionsToRender sections, FeatureRenderDispatcher.PreparedFrame frame, RenderPass renderPass,
                                  CallbackInfo ci) {
-        LatticeRenderer.draw(ChunkSectionLayerGroup.OPAQUE, renderPass);
+        LatticeRenderer.draw(ChunkSectionLayerGroup.OPAQUE, renderPass, chunkLayerSampler);
     }
 
     @Inject(method = "executeClassicTransparency", at = @At(value = "INVOKE",
@@ -55,7 +69,7 @@ public abstract class MixinLevelRendererLattice {
             shift = At.Shift.AFTER))
     private void gb$latticeTranslucent(ChunkSectionsToRender sections, FeatureRenderDispatcher.PreparedFrame frame, RenderPass renderPass,
                                        CallbackInfo ci) {
-        LatticeRenderer.draw(ChunkSectionLayerGroup.TRANSLUCENT, renderPass);
+        LatticeRenderer.draw(ChunkSectionLayerGroup.TRANSLUCENT, renderPass, chunkLayerSampler);
     }
 
     @Redirect(method = "executeOit", at = @At(value = "INVOKE",

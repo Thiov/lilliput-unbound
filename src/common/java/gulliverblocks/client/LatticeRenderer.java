@@ -293,9 +293,16 @@ public final class LatticeRenderer {
      * that doesn't compile on this driver, say) is logged once and turns
      * lattice drawing off for the session instead of crashing the game.
      */
-    public static void draw(ChunkSectionLayerGroup group, RenderPass pass) {
+    public static void draw(ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler) {
         if (MESHES.isEmpty() || drawingOff) return;
         try {
+            // Bind the atlas and lightmap the way vanilla's renderGroup does: a renderer that replaces
+            // vanilla's terrain drawing (Sodium) leaves other bindings on the pass (D229).
+            Minecraft mc = Minecraft.getInstance();
+            if (sampler != null) {
+                pass.setUniform("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), sampler);
+                pass.setUniform("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            }
             drawLayers(group, pass);
         } catch (RuntimeException ex) {
             drawingOff = true;
