@@ -126,6 +126,103 @@ public final class Escalation {
         }
     }
 
+    // ------------------------------------------------------------------ lava ignition (round 3, D154)
+
+    /** Lava's own dice across scales, so vanilla's random sequence stays what it is. */
+    public static final RandomSource LAVA_RANDOM = RandomSource.create();
+
+    private static @Nullable BlockState seen(ServerLevel level, BlockPos pos) {
+        if (level instanceof LatticeLevel l) return l.viewState(pos);
+        return level.isLoaded(pos) ? level.getBlockState(pos) : null;
+    }
+
+    private static Cell cell(ServerLevel level, BlockPos pos) {
+        return level instanceof LatticeLevel l
+                ? new Cell(l.lattice(), l.toAbsX(pos.getX()), l.geometry().toAbsY(pos.getY()), l.toAbsZ(pos.getZ()))
+                : new Cell(0, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /**
+     * {@code LavaFluid.randomTick} at the seams, with vanilla's sampling: fine
+     * lava lights fine fire beside or on the slice of a coarser block that
+     * lava ignites (the fire then takes the owner by the fire row, chance x a);
+     * coarser lava lights its own fire at a split cell with the chance of the
+     * ignitable share of the cell's volume. Same-lattice ignition is vanilla's.
+     */
+    public static void lavaTick(ServerLevel level, BlockPos pos, RandomSource random) {
+        int passes = random.nextInt(3);
+        if (passes > 0) {
+            BlockPos test = pos;
+            for (int i = 0; i < passes; i++) {
+                test = test.offset(random.nextInt(3) - 1, 1, random.nextInt(3) - 1);
+                BlockState st = seen(level, test);
+                if (st == null) return;
+                if (st.isAir()) {
+                    boolean lights = false;
+                    for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) lights |= lavaIgnites(level, test.relative(d), random);
+                    if (lights) {
+                        level.setBlockAndUpdate(test, net.minecraft.world.level.block.BaseFireBlock.getState(level, test));
+                        return;
+                    }
+                } else if (st.is(net.minecraft.tags.BlockTags.BLOCKS_LAVA_FIRE_SPREAD)) {
+                    return;
+                }
+            }
+        } else {
+            for (int i = 0; i < 3; i++) {
+                BlockPos test = pos.offset(random.nextInt(3) - 1, 0, random.nextInt(3) - 1);
+                BlockState above = seen(level, test.above());
+                if (above == null) return;
+                if (above.isAir() && lavaIgnites(level, test, random)) {
+                    level.setBlockAndUpdate(test.above(), net.minecraft.world.level.block.BaseFireBlock.getState(level, test.above()));
+                }
+            }
+        }
+    }
+
+    /** Whether lava lights fire at a marker: the slice of a coarser block lava ignites, or a split cell by its ignitable share. */
+    private static boolean lavaIgnites(ServerLevel level, BlockPos pos, RandomSource random) {
+        BlockState st = seen(level, pos);
+        if (st == null) return false;
+        if (st.getBlock() == GBBlocks.COVER) {
+            Owner o = owner(level, pos, st);
+            return o != null && o.at().state().ignitedByLava();
+        }
+        if (st.getBlock() != GBBlocks.SPLIT || (level instanceof LatticeLevel l && l.lattice() > 0)) return false;
+        Cell c = cell(level, pos);
+        java.util.List<Cell> leaves = new java.util.ArrayList<>();
+        java.util.List<BlockState> states = new java.util.ArrayList<>();
+        leaves(LatticeWorld.of(level), c, leaves, states, 0);
+        double share = 0.0D;
+        for (int i = 0; i < leaves.size(); i++) if (states.get(i).ignitedByLava()) share += Math.scalb(1.0D, 3 * (leaves.get(i).k() - c.k()));
+        return share > 0.0D && random.nextDouble() < share;
+    }
+
+    /**
+     * {@code FireBlock.isValidFireLocation} across scales: a fire also holds
+     * beside the slice of a coarser block that burns and beside a split cell
+     * with burnable content, so it lives long enough for the fire rows of
+     * Appendix B to take them.
+     */
+    public static boolean fireHolds(net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        if (!(getter instanceof ServerLevel level) || (level instanceof LatticeLevel l && l.lattice() > 0)) return false;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            BlockPos n = pos.relative(d);
+            BlockState st = seen(level, n);
+            if (st == null) continue;
+            if (st.getBlock() == GBBlocks.COVER) {
+                Owner o = owner(level, n, st);
+                if (o != null && burnOdds(o.at().state()) > 0) return true;
+            } else if (st.getBlock() == GBBlocks.SPLIT) {
+                java.util.List<Cell> leaves = new java.util.ArrayList<>();
+                java.util.List<BlockState> states = new java.util.ArrayList<>();
+                leaves(LatticeWorld.of(level), cell(level, n), leaves, states, 0);
+                for (BlockState leaf : states) if (burnOdds(leaf) > 0) return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean bonemealTarget(LevelReader level, BlockPos pos, BlockState marker, BonemealSource source) {
         Owner o = owner(level, pos, marker);
         return o != null && o.at().state().getBlock() instanceof BonemealableBlock b && b.isValidBonemealTarget(o.at().level(), o.at().pos(), o.at().state(), source);

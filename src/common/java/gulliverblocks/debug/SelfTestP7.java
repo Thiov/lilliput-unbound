@@ -368,8 +368,9 @@ public final class SelfTestP7 implements SelfTestPart {
         BlockPos own = l.levelPos(CX + 3, FY + 1, CZ + 6), worldFloor = l.levelPos(CX + 9, FY, CZ + 6), grass = l.levelPos(MX + 4, FY + 1, MZ + 4);
         Vec3 cave = worldAt(CX + 3.5D, FY + 1, CZ + 6.5D);
         int light = l.getMaxLocalRawBrightness(own), day = l.getMaxLocalRawBrightness(grass);
-        // not 0: the half without a 1/8 floor lets a little sky light in from under the walls (the world's floor isn't in the lattice's light engine, D39)
-        check(light <= 3 && day > 7, "P7: the roofed 1/8 cave is dark and the 1/8 grass sunlit, in the lattice's composed light (" + light + ", " + day + ")");
+        // 0: the lattice's light engine sees the world's floor under the half without a 1/8 floor (round 3, D150)
+        check(light == 0 && day > 7, "P7: the roofed 1/8 cave is dark and the 1/8 grass sunlit, in the lattice's composed light (" + light + ", " + day
+                + "; sky " + l.getBrightness(net.minecraft.world.level.LightLayer.SKY, own) + ", block " + l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, own) + ")");
 
         // proximity is answered by the world, in lattice blocks
         int none = forced(l, MobCategory.MONSTER, own, 60, 1);

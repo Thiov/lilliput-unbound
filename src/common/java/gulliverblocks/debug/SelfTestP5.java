@@ -107,6 +107,7 @@ public final class SelfTestP5 implements SelfTestPart {
         } else if (t == 470) {
             SelfTest.forceArea(world, AREA.minX(), AREA.minZ(), AREA.maxX(), AREA.maxZ(), false);
         }
+        SelfTestP5R3.place(server, world, w, t);
     }
 
     @Override
@@ -119,6 +120,7 @@ public final class SelfTestP5 implements SelfTestPart {
             SelfTest.noViolations(w, AREA, "P5 area valid after the restart");
             SelfTest.forceArea(world, AREA.minX(), AREA.minZ(), AREA.maxX(), AREA.maxZ(), false);
         }
+        SelfTestP5R3.verify(world, w, t);
     }
 
     // ------------------------------------------------------------------ helpers

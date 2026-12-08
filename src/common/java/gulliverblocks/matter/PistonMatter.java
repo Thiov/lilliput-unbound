@@ -52,13 +52,15 @@ public final class PistonMatter {
     // ------------------------------------------------------------------ PistonBaseBlock.isPushable
 
     /** Whether a split marker at this spot can be pushed; null for everything that isn't one. */
-    public static @Nullable Boolean pushable(BlockState state, Level level, BlockPos pos, Direction dir) {
+    public static @Nullable Boolean pushable(BlockState state, Level level, BlockPos pos, Direction dir, Direction connection) {
         if (state.getBlock() != GBBlocks.SPLIT || !(level instanceof ServerLevel sl)) return null;
         if (sl instanceof LatticeLevel l && l.lattice() > 0) return false;
         if (pos.getY() <= level.getMinY() || pos.getY() >= level.getMaxY() || !level.getWorldBorder().isWithinBounds(pos)) return false;
         LatticeWorld w = LatticeWorld.of(sl);
         List<Leaf> leaves = new ArrayList<>();
-        collect(w, cellOf(sl, pos), leaves, 0);
+        Cell cell = cellOf(sl, pos);
+        collect(w, cell, leaves, 0);
+        if (connection != dir && !glued(sl, pos, cell, leaves, connection.getOpposite())) return false;
         for (Leaf leaf : leaves) {
             LatticeWorld.At at = w.at(leaf.cell());
             if (at == null) return false;
@@ -66,6 +68,41 @@ public final class PistonMatter {
             if (!PistonBaseBlock.isPushable(leaf.state(), at.level(), at.pos(), dir, false, dir)) return false;
         }
         return true;
+    }
+
+    /**
+     * Glue (12.5, D155): a split cell dragged along by the slime or honey block
+     * on its {@code face} (beside or behind it in the push) comes only when a
+     * fine block inside touches that face and sticks to the block by vanilla's
+     * rule (anything but the other glue: honey and slime don't stick to each
+     * other, across scales too). It then moves whole, as the rigid group it is.
+     * A cell that is pulled by a sticky piston's head, or simply pushed, isn't
+     * asked.
+     */
+    private static boolean glued(ServerLevel level, BlockPos pos, Cell cell, List<Leaf> leaves, Direction face) {
+        BlockState glue = level.getBlockState(pos.relative(face));
+        boolean slime = glue.is(net.minecraft.world.level.block.Blocks.SLIME_BLOCK), honey = glue.is(net.minecraft.world.level.block.Blocks.HONEY_BLOCK);
+        if (!slime && !honey) return true;
+        for (Leaf leaf : leaves) {
+            if (!onFace(cell, leaf.cell(), face)) continue;
+            BlockState st = leaf.state();
+            if (slime && st.is(net.minecraft.world.level.block.Blocks.HONEY_BLOCK) || honey && st.is(net.minecraft.world.level.block.Blocks.SLIME_BLOCK)) continue;
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean onFace(Cell top, Cell c, Direction face) {
+        int shift = top.k() - c.k(), max = (1 << shift) - 1;
+        int lx = c.x() - (top.x() << shift), ly = c.y() - (top.y() << shift), lz = c.z() - (top.z() << shift);
+        return switch (face) {
+            case WEST -> lx == 0;
+            case EAST -> lx == max;
+            case DOWN -> ly == 0;
+            case UP -> ly == max;
+            case NORTH -> lz == 0;
+            case SOUTH -> lz == max;
+        };
     }
 
     // ------------------------------------------------------------------ PistonBaseBlock.moveBlocks / PistonStructureResolver.resolve
