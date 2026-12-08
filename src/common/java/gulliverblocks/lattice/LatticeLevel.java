@@ -352,6 +352,12 @@ public final class LatticeLevel extends ServerLevel {
         return EntityExport.get().export(this, entity);
     }
 
+    /** One export for the whole tree (the exporter takes the riders along); vanilla's default would add every rider a second time (P7). */
+    @Override
+    public void addFreshEntityWithPassengers(Entity entity) {
+        EntityExport.get().export(this, entity);
+    }
+
     // ------------------------------------------------------------------ bodies in frames (DESIGN.md 7.3)
 
     // While a body's Scale Frame is active in this level, entity queries go

@@ -141,9 +141,8 @@ public final class FrameBehaviors {
 
     /** Whether a class behaviour's call for this body is to be re-run in the body's frame. */
     public static boolean wants(Behavior<?> behavior, ServerLevel level, LivingEntity body) {
-        if (!candidate(level, body)) return false;
-        if (behavior instanceof WorkAtPoi || behavior instanceof GoToPotentialJobSite || behavior instanceof SleepInBed) return true;
-        return behavior instanceof MoveToTargetSink && framedTarget(body);
+        if (behavior instanceof WorkAtPoi || behavior instanceof GoToPotentialJobSite || behavior instanceof SleepInBed) return candidate(level, body);
+        return behavior instanceof MoveToTargetSink && candidate(level, body) && framedTarget(body);
     }
 
     /** Whether brain code called for this body in world units could run in the body's frame instead. */

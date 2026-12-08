@@ -35,30 +35,35 @@ public abstract class MixinMoveControlP7 {
     @Unique
     private static final VoxelShape GB$P7B_IN_THE_WAY = Shapes.create(new AABB(0.0D, 0.0D, 0.0D, 1.0D, 1.0E9D, 1.0D));
 
+    /** 2^k of the mob's frame for this tick (read once, at the first of the redirected calls). */
+    @Unique
+    private double gb$p7bScale = 1.0D;
+
     @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;getX()D"))
     private double gb$p7bFrameX(Mob m) {
-        return wantedX - (wantedX - m.getX()) / FramePaths.frameScale(m);
+        gb$p7bScale = FramePaths.frameScale(m);
+        return wantedX - (wantedX - m.getX()) / gb$p7bScale;
     }
 
     @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;getY()D"))
     private double gb$p7bFrameY(Mob m) {
-        return wantedY - (wantedY - m.getY()) / FramePaths.frameScale(m);
+        return wantedY - (wantedY - m.getY()) / gb$p7bScale;
     }
 
     @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;getZ()D"))
     private double gb$p7bFrameZ(Mob m) {
-        return wantedZ - (wantedZ - m.getZ()) / FramePaths.frameScale(m);
+        return wantedZ - (wantedZ - m.getZ()) / gb$p7bScale;
     }
 
     @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Mob;getBbWidth()F"))
     private float gb$p7bFrameWidth(Mob m) {
-        return (float) (m.getBbWidth() / FramePaths.frameScale(m));
+        return (float) (m.getBbWidth() / gb$p7bScale);
     }
 
     @Redirect(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/state/BlockState;getCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;"))
     private VoxelShape gb$p7bFrameBlock(BlockState state, BlockGetter level, BlockPos pos) {
-        Boolean blocked = FramePaths.framed(mob) ? FramePaths.blockedInFrame(mob) : null;
+        Boolean blocked = gb$p7bScale != 1.0D ? FramePaths.blockedInFrame(mob) : null;
         if (blocked == null) return state.getCollisionShape(level, pos);
         return blocked ? GB$P7B_IN_THE_WAY : Shapes.empty();
     }
