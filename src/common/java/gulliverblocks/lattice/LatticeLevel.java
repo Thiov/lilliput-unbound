@@ -327,6 +327,13 @@ public final class LatticeLevel extends ServerLevel {
         return super.shouldTickBlocksAt(chunkPos);
     }
 
+    /** Nor do the band rows of a page (D176): a block entity copied there has its ticker, but it ticks in the page that owns it. */
+    @Override
+    public boolean shouldTickBlocksAt(BlockPos pos) {
+        if (pages != null && pages.isBandY(pos.getY())) return false;
+        return super.shouldTickBlocksAt(pos);
+    }
+
     // ------------------------------------------------------------------ entities
 
     // Lattice levels hold no entities (DESIGN.md 8.1): everything added here

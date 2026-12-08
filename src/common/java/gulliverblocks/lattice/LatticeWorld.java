@@ -358,6 +358,21 @@ public final class LatticeWorld {
         return octree.place(k, x, y, z, state, force);
     }
 
+    /**
+     * Places like {@link #place}, but without neighbour or shape updates: for
+     * content that was valid where it was saved (the 1.x migration, D172), so
+     * nothing pops off while its surroundings are still being restored.
+     */
+    public @Nullable String placeQuiet(int k, int x, int y, int z, BlockState state, boolean force) {
+        boolean was = store.quiet;
+        store.quiet = true;
+        try {
+            return octree.place(k, x, y, z, state, force);
+        } finally {
+            store.quiet = was;
+        }
+    }
+
     public @Nullable String remove(int k, int x, int y, int z) {
         return octree.remove(k, x, y, z);
     }

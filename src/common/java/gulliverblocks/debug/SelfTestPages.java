@@ -91,10 +91,28 @@ public final class SelfTestPages implements SelfTestPart {
                             + ", " + (pool == null ? null : pool.state()) + ")");
             SelfTest.settle(w);
             checkBands(w, " with water across the seam");
+            // Band rows of a page don't tick (D176): a scheduled block tick and a fluid tick there are swallowed.
+            LatticeLevel below = w.tileAt(K, AX, SEAM - 1, AZ);
+            if (below != null) {
+                net.minecraft.core.BlockPos band = below.levelPos(AX, SEAM, AZ), own = below.levelPos(AX, SEAM - 1, AZ);
+                check(!below.shouldTickBlocksAt(band) && below.shouldTickBlocksAt(own),
+                        "block entities tick in a page's own rows, not in its band rows");
+                bandTicks = gulliverblocks.lattice.LatticeTicks.bandBlockTicks;
+                bandFluidTicks = gulliverblocks.lattice.LatticeTicks.bandFluidTicks;
+                below.scheduleTick(band, Blocks.STONE, 1);
+                below.scheduleTick(band, net.minecraft.world.level.material.Fluids.WATER, 1);
+            }
+        } else if (tick == 310) {
+            check(gulliverblocks.lattice.LatticeTicks.bandBlockTicks > bandTicks && gulliverblocks.lattice.LatticeTicks.bandFluidTicks > bandFluidTicks,
+                    "scheduled block and fluid ticks in a page's band row are swallowed (" + (gulliverblocks.lattice.LatticeTicks.bandBlockTicks - bandTicks)
+                            + " block, " + (gulliverblocks.lattice.LatticeTicks.bandFluidTicks - bandFluidTicks) + " fluid)");
+            checkBands(w, " after ticks in a band row");
         } else if (tick == 420) {
             SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 16, OZ + 16, false);
         }
     }
+
+    private static int bandTicks, bandFluidTicks;
 
     @Override
     public void verify(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {

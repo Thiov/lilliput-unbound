@@ -14,7 +14,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["gulliverblocks.fabric.GulliverBlocksFabric"],
-    "client": ["gulliverblocks.fabric.GulliverBlocksFabricClient"]
+    "client": ["gulliverblocks.fabric.GulliverBlocksFabricClient"],
+    "modmenu": ["gulliverblocks.fabric.GBModMenu"]
   },
   "mixins": [
     "gulliver_blocks.mixins.json"
@@ -26,6 +27,7 @@
     "java": ">=${java_version}"
   },
   "suggests": {
-    "gulliver": "*"
+    "gulliver": "*",
+    "modmenu": "*"
   }
 }

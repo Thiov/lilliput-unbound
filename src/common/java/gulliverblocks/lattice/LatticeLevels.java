@@ -119,6 +119,7 @@ public final class LatticeLevels {
     /** MinecraftServer.tickChildren HEAD. */
     public static void onTickStart() {
         flush();
+        gulliverblocks.migrate.Migration.tick(); // P8: 1.x content of chunks loaded between ticks
         inTick = true;
     }
 
@@ -126,6 +127,7 @@ public final class LatticeLevels {
     public static void onTickEnd(MinecraftServer s) {
         inTick = false;
         flush();
+        gulliverblocks.migrate.Migration.tick(); // P8: 1.x content of chunks loaded this tick
         for (LatticeWorld w : LatticeWorld.all()) w.endOfTick();
         gulliverblocks.life.LatticeSpawner.tick(s); // P7: natural spawning per lattice
         SelfTest.onTickEnd(s);
@@ -136,6 +138,7 @@ public final class LatticeLevels {
     public static void onServerStopping() {
         inTick = false;
         flush();
+        gulliverblocks.migrate.Migration.tick(); // P8: nothing queued may miss the final save
     }
 
     /** After the server stopped (levels saved and closed). */

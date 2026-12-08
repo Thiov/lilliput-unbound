@@ -22,12 +22,16 @@ final class LevelCellStore implements CellStore<BlockState> {
     private static final int FLAGS_PLACE = Block.UPDATE_ALL;
     private static final int FLAGS_STRUCTURE = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE
             | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
+    /** A placement that replays saved content (the 1.x migration): clients are told, neighbours are not. */
+    private static final int FLAGS_QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     /** Horizontal world bound (world blocks). */
     private static final long BOUND = 30_000_000L;
 
     private final LatticeWorld world;
     @Nullable Box touched;
+    /** While set, PLACE writes use {@link #FLAGS_QUIET} ({@link LatticeWorld#placeQuiet}). */
+    boolean quiet;
 
     LevelCellStore(LatticeWorld world) {
         this.world = world;
@@ -61,7 +65,7 @@ final class LevelCellStore implements CellStore<BlockState> {
 
     @Override
     public void set(int k, int x, int y, int z, BlockState state, Write kind) {
-        int flags = kind == Write.PLACE ? FLAGS_PLACE : FLAGS_STRUCTURE;
+        int flags = kind == Write.PLACE ? (quiet ? FLAGS_QUIET : FLAGS_PLACE) : FLAGS_STRUCTURE;
         Box b = Box.ofCell(k, x, y, z);
         touched = touched == null ? b : touched.union(b);
         if (k == 0) {
