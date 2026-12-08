@@ -84,6 +84,7 @@ final class SelfTestP3Rest {
         boolean poweredAtEnd;
         float tntPower = -1.0F, cartPower = -1.0F, seenA = HEALTH, seenB = HEALTH;
         String hits = "";
+        float tookA = -1.0F, tookB = -1.0F;
 
         Pair(int k, int s, int ax, int ay, int az) {
             this.k = k;
@@ -363,6 +364,9 @@ final class SelfTestP3Rest {
         if (p.a.isRemoved() || p.b.isRemoved()) {
             if (p.a.isRemoved() && p.b.isRemoved()) {
                 p.goneAt = p.same;
+                // what the hit bodies took, read in the tick of the hit (a pig pushed out of the landed anvil may walk off the platform later)
+                p.tookA = loss(p.pigA);
+                p.tookB = loss(p.pigB);
                 // the fire a fireball leaves, seen in the tick it lands (fire on stone may burn out later)
                 p.fireA = stateA(world, p, 5, 0, 1).is(Blocks.FIRE);
                 p.fireB = real(infoB(w, p, 5, 0, 1), Blocks.FIRE);
@@ -547,7 +551,7 @@ final class SelfTestP3Rest {
 
     private @Nullable String what(ServerLevel world, LatticeWorld w, Pair p) {
         double f = Math.scalb(1.0D, p.k);
-        float la = loss(p.pigA), lb = loss(p.pigB);
+        float la = p.tookA, lb = p.tookB;
         switch (p.s) {
             case ARROW: {
                 double x = p.endA.x - p.ax;
