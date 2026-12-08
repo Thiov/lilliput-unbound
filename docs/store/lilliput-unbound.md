@@ -4,7 +4,7 @@ Build at every scale. Any block, fluid or item, from vanilla or any mod, can exi
 
 ## Features
 
-- **Every block at every size**: stone, chests, furnaces, doors, redstone, crops, modded machines. From 1/8× to 8× by default, 1/32× to 32× if you allow it.
+- **Every block at every size**: stone, chests, furnaces, doors, redstone, crops, modded machines. From 1/8× to 8×; 16× and 32× can be switched on as an experimental option.
 - **Real Minecraft at every scale**: a ⅛ furnace smelts, ⅛ wheat grows, ⅛ redstone runs, ⅛ water flows and freezes, a 2× door opens. Nothing is faked: each scale runs as real vanilla, so modded blocks behave exactly the way their mod intends.
 - **Scales touch each other**: redstone signals cross from tiny to big, water pours from a giant source into tiny channels, pistons push across sizes and light shines through all of it.
 - **Your size matters**: tiny players mine normal blocks into tiny pieces; giants mine giant blocks. You can open, use and pick up things close to your own size; doors and gates can be pushed by anything at least half their size.
@@ -17,7 +17,7 @@ Build at every scale. Any block, fluid or item, from vanilla or any mod, can exi
 ## How to get scaled things
 
 - **Mine at your own size**: as a tiny, mining normal terrain gives tiny materials.
-- **Chisel** (flint, iron, diamond, netherite; each cuts finer, down to 1/32): left-click to knock out a piece, right-click to pick the cut size.
+- **Chisel** (flint, iron, diamond, netherite; each cuts finer, down to 1/8): left-click to knock out a piece, right-click to pick the cut size.
 - **Gulliver Press**: turns any item stack into the next size up or down at the same volume (1 item ↔ 8 smaller ones), for everything that can't be chiselled.
 - **Lattice Wand**: shrinks a placed block by one step into the clicked corner, or grows it with sneak + right-click, keeping its contents.
 - **Scaled mobs drop scaled loot**: a ⅛ cow drops ⅛ beef.
