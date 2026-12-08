@@ -90,6 +90,10 @@ public final class LatticePortals {
             exit = made.portal();
         }
 
+        if (gulliverblocks.debug.SelfTest.ENABLED)
+            gulliverblocks.GulliverBlocks.LOGGER.info("lattice portal {} {} -> {}: body at {}, search around {} in {}, {} portal at {}", k,
+                    world.dimension().identifier(), dimension.identifier(), entity.position(), approx, to.dimension().identifier(),
+                    found.isPresent() ? "found" : "made", exit.minCorner);
         // where in the portal the body comes out: vanilla's rule, on the body in frame units
         Direction.Axis fromAxis = portal.getValue(NetherPortalBlock.AXIS);
         EntityDimensions dims = ScaleFrame.scale(entity.getDimensions(entity.getPose()), (float) inv);

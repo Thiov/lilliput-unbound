@@ -195,9 +195,24 @@ public final class ScaleFrame {
         if (e instanceof LivingEntity le && le.isDeadOrDying()) return false;
         LatticeWorld w = LatticeWorld.of(world);
         double inv = Math.scalb(1.0D, -k);
-        LatticeLevel level = w.levelOrCreate(k, (int) Math.floor(e.getX() * inv), (int) Math.floor(e.getZ() * inv));
+        LatticeLevel level = frameLevel(w, k, e.getX() * inv, e.getY() * inv, e.getZ() * inv);
         if (level == null) return false;
         return enterLevel(e, b, s, world, level, k);
+    }
+
+    /**
+     * The level a body at this absolute lattice position is framed in: the
+     * lattice's level or tile, and for a paged lattice (1/16, 1/32; D100) the
+     * page holding the body's feet. A body above or below the pages is framed
+     * in the top or bottom page, where it sees air like a body outside the
+     * height of any other level (R4 range, D181).
+     */
+    private static @Nullable LatticeLevel frameLevel(LatticeWorld w, int k, double x, double y, double z) {
+        int ax = (int) Math.floor(x), az = (int) Math.floor(z);
+        gulliverblocks.lattice.LatticePages pages = w.pages(k);
+        if (pages == null) return w.levelOrCreate(k, ax, az);
+        int ay = Math.max(pages.absMin(), Math.min(pages.absMax() - 1, (int) Math.floor(y)));
+        return w.levelOrCreate(k, ax, ay, az);
     }
 
     /**

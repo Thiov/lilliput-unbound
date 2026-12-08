@@ -43,6 +43,15 @@ final class SelfTestP3Portals {
 
     private final List<Site> sites = new ArrayList<>();
     private boolean lit;
+    /**
+     * Where each body was when it was first seen on the other side, by tag
+     * (R4 range, D183). A dimension change makes a new entity: the body that
+     * arrives is a pig with its goals back and without the test size, and in
+     * the ticks until the check it may stroll out of the portal block (a
+     * world pig leaves a 1/8 block in two ticks). So an arrival is taken at
+     * the end of the tick it happened in, and the body is switched off.
+     */
+    private final java.util.Map<String, Vec3> arrivals = new java.util.HashMap<>();
 
     private static final class Site {
         final int k, bx, bz;
@@ -87,6 +96,20 @@ final class SelfTestP3Portals {
             if (tick == BUILD) SelfTest.check(false, "P3 rest portals: the server has no Nether");
             return;
         }
+        if (tick > GO && tick <= GO + 3 * STEP) {
+            for (Site s : sites) {
+                for (int n = 1; n <= 3; n++) {
+                    String tag = s.tag(n);
+                    if (arrivals.containsKey(tag)) continue;
+                    Pig p = arrived(n == 3 ? world : nether, tag);
+                    if (p == null) continue;
+                    arrivals.put(tag, p.position());
+                    gulliverblocks.GulliverBlocks.LOGGER.info("P3 rest portals: {} arrived at tick {} at {} as a new entity with {} goals, test size {}, moving {}",
+                            tag, tick, p.position(), p.getGoalSelector().getAvailableGoals().size(), Bodies.testSize(p), p.getDeltaMovement());
+                    p.setNoAi(true);
+                }
+            }
+        }
         if (tick == BUILD) build(world, w, nether);
         else if (tick == GO) {
             light(world, w);
@@ -96,8 +119,8 @@ final class SelfTestP3Portals {
                 Pig p = arrived(nether, s.tag(1));
                 if (p == null) s.problem = "the first body never arrived in the Nether";
                 else {
-                    s.arrival = p.position();
-                    check(s, nether, p.position(), "first arrival");
+                    s.arrival = arrivals.getOrDefault(s.tag(1), p.position());
+                    check(s, nether, s.arrival, "first arrival");
                     p.discard();
                 }
                 pig(world, s.inPortal(), s.k, s.tag(2));
@@ -107,7 +130,7 @@ final class SelfTestP3Portals {
                 Pig p = arrived(nether, s.tag(2));
                 if (p == null) note(s, "the second body never arrived in the Nether");
                 else {
-                    check(s, nether, p.position(), "second arrival");
+                    check(s, nether, arrivals.getOrDefault(s.tag(2), p.position()), "second arrival");
                     p.discard();
                 }
                 if (s.arrival != null) pig(nether, s.arrival, s.k, s.tag(3));
@@ -118,7 +141,7 @@ final class SelfTestP3Portals {
                 if (p == null) note(s, "the body sent back never arrived in the Overworld");
                 else {
                     int n = count(w, s.k, s.cx, s.cy, s.cz);
-                    boolean in = portalAt(w, s.k, p.position());
+                    boolean in = portalAt(w, s.k, arrivals.getOrDefault(s.tag(3), p.position()));
                     if (!in || n != 6) note(s, "the body sent back is not in the first portal (in a lattice portal " + in + ", portal blocks there " + n + ")");
                     p.discard();
                 }

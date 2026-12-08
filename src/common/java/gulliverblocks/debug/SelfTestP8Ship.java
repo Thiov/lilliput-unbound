@@ -234,7 +234,7 @@ public final class SelfTestP8Ship implements SelfTestPart {
 
     private static void config() {
         GBConfig c = GBConfig.INSTANCE;
-        check(c.minLattice <= -3 && c.maxLattice == 3 && c.splitsPerTick == 4096,
+        check(c.minLattice <= -3 && c.maxLattice >= 3 && c.splitsPerTick == 4096,
                 "the run's config file was read (" + c.minLattice + ".." + c.maxLattice + ", " + c.splitsPerTick + " splits per tick)");
         GBConfig broken = new GBConfig();
         broken.minLattice = -9;

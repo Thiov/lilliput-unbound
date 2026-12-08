@@ -6,12 +6,14 @@
 #   scripts/selftest.sh <mc-version> <loader> [both|place|verify]
 # The run's config/gulliver_blocks.json is written every time: the defaults
 # (-3..+3), or minLattice from GB_SELFTEST_MIN_LATTICE (e.g. -5 enables the
-# P8 page self-test, debug/SelfTestPages).
+# P8 page self-test, debug/SelfTestPages) and maxLattice from
+# GB_SELFTEST_MAX_LATTICE (4 or 5 enables the 16x/32x part, debug/SelfTestRange).
 # Runs of different checkouts (worktrees) may overlap; two runs in the same
 # checkout may not.
 set -u
 cd "$(dirname "$0")/.."
 ROOT="$(pwd -P)"
+export JAVA_HOME="${JAVA_HOME:-$HOME/.gradle/jdks/eclipse_adoptium-25-aarch64-os_x.2/jdk-25.0.3+9/Contents/Home}"
 MC="$1"; LOADER="$2"; WHAT="${3:-both}"
 DIR="versions/$MC/$LOADER"
 RUN="$DIR/run"
@@ -25,7 +27,7 @@ echo "eula=true" > "$RUN/eula.txt"
     echo "level-seed=gulliver"
 } > "$RUN/server.properties"
 mkdir -p "$RUN/config"
-printf '{\n  "minLattice": %d,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' "${GB_SELFTEST_MIN_LATTICE:--3}" > "$RUN/config/gulliver_blocks.json"
+printf '{\n  "minLattice": %d,\n  "maxLattice": %d,\n  "splitsPerTick": 4096\n}\n' "${GB_SELFTEST_MIN_LATTICE:--3}" "${GB_SELFTEST_MAX_LATTICE:-3}" > "$RUN/config/gulliver_blocks.json"
 
 status=0
 run_phase() { # phase timeout-seconds
