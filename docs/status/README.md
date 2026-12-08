@@ -6,6 +6,7 @@ them into DESIGN.md's Status section and decisions log on merge.
 
 Reserved decision numbers: P3 D40–D49, P6 D50–D59, P1 D60–D69, P5 D70–D79,
 P4 D80–D89, P7 D90–D99, P8 D100–D109; second round (2026-12-08): P3 gaps D110–D119, P4 rest D120–D129, P7 rest D130–D139.
+Third round (2026-12-08): P8 ship D170–D179.
 
 Reserved self-test parts (`debug/SelfTestPart`, area origin 4096 + 2048·index):
-P3 index 1, P5 index 2, P6 index 3, P4 index 4, P7 index 5, P8 index 6.
+P3 index 1, P5 index 2, P6 index 3, P4 index 4, P7 index 5, P8 pages index 6, P1 index 7, P8 ship index 8.
