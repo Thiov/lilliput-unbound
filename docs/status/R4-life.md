@@ -4,64 +4,82 @@ Branch `worktree-agent-ae30bb433c78f5b63` (from main 078ce65), 2026-12-08, one
 short session with a hard stop. Server side, Minecraft 26.3, Fabric and
 NeoForge. Decisions D190–D199, self-test part index 10 (`SelfTestP7Rest2`).
 
-Built and verified: the villager night check no longer depends on a fixed
-tick; despawn distances per lattice; farmers (sensor, harvest, sowing) and
+Built and verified: the villager flake's cause found, reproduced and fixed in
+the test; despawn distances per lattice; farmers (sensor, harvest, sowing) and
 farmland trampling at lattice scale; cats of lattice villages. Decided and
 recorded, not built: bees, raids, sieges, POIs across tile seams, the
 player-bound spawners (see the decisions table and "Open items").
 
 ## 1. The flaky P7 villager checks (night / morning / golem)
 
-**What the three checks have in common.** The morning check needs
-`LAST_WOKEN` and the golem check needs `LAST_SLEPT` (vanilla's
-`golemSpawnConditionsMet`): both exist only if the villager really slept. So
-one late sleep fails all three at once, which is the pattern reported in
-round 3 (2 of 7 runs).
+**Cause: a stroll the villager starts before it has its bed.** `SelfTestP7`
+spawns the 1/8 villager at night (place tick 10) without a home. Until
+`AcquirePoi` claims the bed (tick 12–29), vanilla's rest package runs its
+"no home" behaviours, and one of them (`GoToClosestVillage`, also
+`InsideBrownianWalk`) sets a walk target up to 15 blocks away. Vanilla only
+walks a villager to its bed while it has no walk target
+(`SetWalkTargetFromBlockMemory` requires `WALK_TARGET` absent), so a villager
+that drew such a stroll finishes it first. On the test's 16 x 16 village
+floor, 15 frame blocks often lead off the lattice's blocks, where the walk
+only ends through vanilla's can't-reach handling. The test checked "asleep"
+at the fixed tick 200 and set the clock to morning in the same tick; the
+morning check needs `LAST_WOKEN` and the golem check needs `LAST_SLEPT`,
+which only exist if the villager slept. So a long stroll fails exactly these
+three checks.
 
-**Measured.** `SelfTestP7` now logs one line per run
-(`selftest note P7 night: ...`) with the place ticks of four events. All runs
-here were under load from the other agents' self-tests (load average 12–16):
+**Reproduced and watched.** `SelfTestP7` now logs the place ticks of the
+night's events (`selftest note P7 night: ...`), and every 20 ticks where the
+villager is while it has a bed and is not asleep. Ten place runs with the old
+fixed tick 200 (all under load from the other agents, load average 12–16):
 
-| run | chunk entity-ticking | bed claimed | asleep |
+| loader | bed claimed at | asleep at | result |
 |---|---|---|---|
-| fabric place, before the fix | 11 | 24 | 52 |
-| fabric place, before the fix | 11 | 17 | 89 |
-| fabric place, before the fix | 11 | 16 | 84 |
-| fabric, after | 11 | 23 | 51 |
-| neoforge, after | 11 | 26 | 54 |
-| fabric, after | 11 | 23 | 38 |
+| fabric | 24 | 52 | pass |
+| fabric | 17 | 89 | pass |
+| fabric | 16 | 84 | pass |
+| neoforge | 14 | 41 | pass |
+| neoforge | 14 | 40–49 (line cut) | pass |
+| fabric | 14 | 42 | pass |
+| fabric | 23 | **166** | pass, 34 ticks to spare |
+| fabric | 12 | **never by 200** | **FAIL: night, morning, golem** (the round 3 pattern); at tick 200 it stood on the floor 4.5 fine blocks from the bed |
+| fabric | 26 | 54 | pass |
+| fabric | 29 | 117 | pass |
 
-The villager is spawned at place tick 10 and the old check ran at the fixed
-tick 200. Chunk loading is not the cause (my first guess: entity ticking
-starts late under load; it starts at tick 11 in every run). The bed is always
-claimed within 16 ticks. What varies is the time from the claim to the sleep:
-15 to 72 ticks in six runs, so the total was 38 to 89 of the 190 ticks
-allowed.
+Two later runs with the position log (night open to tick 330) show the
+stroll itself. Positions are fine blocks from the village floor's corner;
+the floor is 0–16, the villager starts at (7.5, 5.5), the bed head is at
+(3.5, 2.5):
 
-**Cause.** The chain "claim, walk, lie down" has random waits that are not
-bounded by 190 ticks: `AcquirePoi` starts at a random tick and re-runs every
-20–40 ticks, a failed path attempt to the bed blocks that bed for 40–80 ticks
-(`JitteredLinearRetry`, growing with each failure), and until the home is
-claimed the rest package's `RunOne` strolls the villager away
-(`InsideBrownianWalk`, `GoToClosestVillage`); `SleepInBed` also refuses to
-restart for 40 ticks after a stop. The villager's random source is unseeded,
-so every run draws differently. A fixed check at tick 200 is therefore a
-bet on the distribution's tail. **Not reproduced:** no run here reached 190
-ticks (the longest was 89), so the tail itself is inferred from the code and
-from the round 3 failure pattern, not observed. Server load changes wall
-time per tick but not the tick counts; I found nothing in the chain that
-reads wall time.
+- fabric, bed claimed at 28, asleep at 209: walks straight along +z from
+  9.1 (tick 40) to 16.8 (tick 100, falling off the floor's edge), "can't
+  reach" since then, turns round, back at the bed by tick 209.
+- neoforge, claimed at 21, asleep at 174: walks along −z to −6.0 (tick 100,
+  one block down beside the floor), turns round, in bed at 174.
 
-**Fix (test, D190).** The night is event-driven: it ends when the villager
-has slept for 5 ticks and holds its meeting point, at the latest at place
-tick 330 (was: always 200). The morning checks (get up, spawning, caps,
-golem) follow 30 ticks later instead of at the fixed tick 230. In a typical
-run the day now starts around tick 60–100, so the job check at tick 440 has
-more day than before (about 340 ticks instead of 210); in a slow run the
-night can be 130 ticks longer than before. No mod code changed for this.
+In both the walk target and the navigation were active the whole time and
+the activity was `rest`: it was walking, to the wrong place first.
 
-If the checks fail again, the note line says which step was late (-1 = never
-happened).
+Ruled out on the way: chunk loading (my first guess; the villager's chunk is
+entity-ticking and the villager ticks from place tick 11 in every run),
+claiming (always by tick 29), waking up during the night (a stack trace
+logged on every `stopSleeping` in seven of these runs showed only the morning
+wake-up), and wall time (nothing in the chain reads the clock; load only
+makes ticks slower).
+
+**Fix (test only, D190).** (1) In the tick the villager claims its bed, the
+test erases its walk target and stops its navigation, so the pre-claim stroll
+ends there and vanilla's walk to the bed starts in the next tick. Claiming,
+walking to the bed and sleeping stay the villager's own brain. (2) The night
+is event-driven: it ends when the villager has slept for 5 ticks and holds
+its meeting point, at the latest at place tick 330 (was: always 200), and the
+morning checks follow 30 ticks later (was: tick 230), so the day for the job
+check at tick 440 starts as early as it can. No mod code changed for this.
+
+**Is it a mod bug?** The stroll before the bed is vanilla's behaviour for a
+villager that appears homeless at night, not the bridge's. What the frame
+adds is that a stroll target off the lattice's own floor is slow to give up
+(P7's open items: no stuck detection or delayed recomputation for frame
+paths). That stays open.
 
 ## 2. P7 rest 2: built
 
@@ -97,13 +115,13 @@ Code (`src/common/java/gulliverblocks`):
   `LatticeSpawner.tick`, so it has the same switches (config
   `latticeSpawning`, frames installed or self-test, players present).
 - `debug/SelfTestP7Rest2` (area index 10), registered in `SelfTestPart.ALL`.
-- `debug/SelfTestP7`: the event-driven night (section 1).
+- `debug/SelfTestP7`: the stroll cut at the claim, the event-driven night, the night log (section 1).
 
 ## Decisions
 
 | # | Decision | Reason |
 |---|---|---|
-| D190 | The P7 self-test's night ends when the villager has slept 5 ticks and has its meeting point, at the latest at place tick 330; the morning checks run 30 ticks after | the claim-walk-sleep chain has unseeded random waits (AcquirePoi schedule and retry delays, strolls) with no bound near 190 ticks; a fixed tick fails in the tail. Event-driven also leaves more day for the job check |
+| D190 | The P7 self-test ends the villager's pre-claim stroll in the tick it claims its bed (walk target erased, navigation stopped), and its night ends when the villager has slept 5 ticks and has its meeting point, at the latest at place tick 330; the morning checks run 30 ticks after | the flake's cause: a homeless villager at night draws a stroll of up to 15 blocks (vanilla's rest package) and vanilla walks it to bed only when it has no walk target; on the 16 x 16 test floor the stroll took up to 190 ticks. The test is about claiming, walking to and sleeping in a lattice bed, not about that stroll. Event-driven because any fixed tick is either a bet or wasted day |
 | D191 | A mob whose home is lattice k despawns by vanilla's distances in lattice blocks (world distance / 2^k); the spawner's own "would vanish at once" limit uses the same scale. Mobs without a home tag keep world distances whatever their size | the counterpart of D130: a mob spawned 24–128 lattice blocks from a player must not be judged by 128 world blocks (a 1/8 mob would stay until its player is 128 blocks away, 8x its spawn range; a 2x mob spawned at 200 world blocks would vanish in the same tick). Home, not body size: the home tag is what says "this mob belongs to that lattice" and is saved; a Gulliver-resized world mob is Gulliver's to judge (7.6). Supersedes D130's "in addition nothing is spawned farther than the category's despawn distance in world blocks" |
 | D192 | A farmer's farmland sensor and its harvest, bone meal and field stroll behaviours run in its frame (the POI bridge's rule, D135) | they are about blocks: the farmland of a 1/8 farmer is 1/8 farmland, which a world position cannot name; in the frame vanilla's scan (4 blocks), reach (1 block) and block changes are right as they are |
 | D193 | Farmland is trampled by a body of its own lattice by vanilla's rule (fall distance and body volume in frame units); bodies of another scale don't trample it | the fall is handled where the body moves: a framed body lands on the lattice's farmland block, a body of another scale lands on the cover or split marker, which has no trample rule. For a smaller body this equals vanilla's size threshold (a normal zombie is 0.09 block volumes at 2x, under 0.512); a much larger body flattening fine farmland would be an effect across scales, which belongs with the other cross-scale effects (explosions, D75), not here |
@@ -120,7 +138,43 @@ Code (`src/common/java/gulliverblocks`):
 this branch before any change: fabric 800 + 58, zero failures. This branch
 adds 12 checks to phase `place` and 1 to `verify`: **812 + 59**.
 
-RUNS_TABLE
+Every self-test run of this session, in order (place + verify checks ok,
+failures; "asleep" is the place tick of the villager's sleep). All under
+load from the other agents' runs.
+
+| # | code state | loader | run | place | verify | failures | asleep |
+|---|---|---|---|---|---|---|---|
+| 1 | main 078ce65 | fabric | full | 800 | 58 | 0 | not logged |
+| 2–4 | + night log only | fabric | place x3 | 800, 799, 799 | – | run 3 and 4: one P3 portal check each (the known portal flake, not this package) | 52, 89, 84 |
+| 5 | event-driven night, despawn, farmers, trampling | fabric | full | 810 | 59 | 0 | 51 |
+| 6 | same | neoforge | full | 810 | 59 | 0 | 54 |
+| 7 | + cats | fabric | full | 812 | 59 | 0 | 38 |
+| 8–9 | same | neoforge | place x2 | 812, 812 | – | 0 | 89, 52 |
+| 10–11 | same, night check back at tick 200 for the study | neoforge | place x2 | 812, 812 | – | 0 | 41, 4x |
+| 12–16 | same study state | fabric | place x5 | 812, 812, **809**, 812, 812 | – | run 14: P7 night, morning, golem (the flake, reproduced) | 42, 166, never, 54, 117 |
+| 17 | event-driven night + position log + an event-driven job check | fabric | full | 812 | 59 | 0 | 209 (stroll) |
+| 18 | same | neoforge | full | **810** | 59 | 2: P7 "works at it", "looking at the table": the event-driven job check I had added ran in the tick the profession was assigned; removed again (job check back at tick 440) | 174 (stroll) |
+| 19 | **stroll cut at the claim**, event-driven night, job check at 440 | fabric | full | 812 | 59 | 0 | 41 |
+| 20 | same | neoforge | full | 812 | 59 | 0 | 42 |
+| 21 | same | fabric | place | **811** | – | 1: P7 "vanilla's spawner grows 1/8 monsters": 4 spawned, 5 bodies with home −3 on the cave floor (see below) | 43 |
+| 22–26 | same | neoforge, fabric, neoforge, fabric, neoforge | place x5 | 812 each | – | 0 | 41, 58, 41, 64, 54 |
+| 27 | **final** (+ the spawn count check allows jockeys) | both | quickcheck | OK | OK | – | – |
+| 28 | final | fabric | full | 812 | 59 | 0 | 43 |
+| 29 | final | neoforge | full | 812 | 59 | 0 | 43 |
+
+The villager checks with the stroll cut: **10 runs (5 fabric, 5 neoforge),
+no night / morning / golem failure, asleep at place tick 41–64** (before:
+38–209 and one never; 1 failure in 10 runs at the old fixed tick).
+
+Run 21's failure is a second, rarer flake of an existing P7 check, not the
+villager: the check required exactly as many bodies with home −3 as
+vanilla's spawn callback counted. The log was overwritten by the next run
+before I read the types, so the cause is **not confirmed**; the likely one is
+a jockey (spider with skeleton, or a baby zombie on a chicken), which is two
+bodies for one callback, both at the mount's position at spawn. The check
+now accepts up to one extra body per spawned mob, a chicken among them, and
+prints every type. Seen once in 26 runs; if it fails again the message names
+the fifth body.
 
 New checks (`P7 rest 2`), all in lattice −3 unless said:
 
@@ -146,26 +200,28 @@ mixin falls back to the stand-ins only when vanilla finds no player). The
 cat checks claim the beds with `PoiManager.take` instead of five villagers
 and call `LatticeLife.cat` for a chosen column; the 1200-tick timer and the
 random column around a player (`LatticeLife.tickWorld`) are not exercised.
-No mutation check was run this session.
+No mutation check was run this session. The spawn check's y tolerance for
+"on the cave floor" is now one fine block (a rider sits above its mount).
 
 ## Shared files touched
 
 - `debug/SelfTestPart.java`: one line added to `ALL` (the new part, last in
   the list; it does not depend on list order).
-- `debug/SelfTestP7.java`: the night's end and the morning checks are no
-  longer at fixed ticks 200 / 230; the server's clock goes back to day when
-  P7's villager sleeps (typically place tick 45–100, at the latest 330).
-  **Other parts that rely on "night until tick 200" must not**; none on main
-  does.
+- `debug/SelfTestP7.java`: the walk target is erased once at the claim; the
+  night's end and the morning checks are no longer at fixed ticks 200 / 230:
+  the server's clock goes back to day when P7's villager sleeps (typically
+  place tick 45–70 so far, at the latest 330). **Other parts must not rely on
+  "night until tick 200"**; none on main does. Extra log lines
+  (`selftest note P7 night ...`).
 - `life/LatticeSpawner.java`: `own` is package-private, `tick` also calls
   `LatticeLife.tickWorld`, the despawn limit in `allowed` is in lattice
   blocks.
 
 ## Open items
 
-- **Flake:** the >190-tick night was never reproduced here (see section 1);
-  if a run still fails the three checks at the tick-330 limit, the note line
-  shows which step hung, and the cause is then a real stall, not the tail.
+- **Frame walks to a target off the lattice's floor** are slow to give up
+  (60–190 ticks in the runs of section 1); the test no longer depends on it,
+  the behaviour is unchanged (stuck detection for frame paths, P7's list).
 - **Not built** (decisions above): zombie sieges per lattice (D196), raids
   (D197), bees (D198), POIs across tile seams (D199), per-lattice phantoms /
   patrols / traders (D194, by decision).
