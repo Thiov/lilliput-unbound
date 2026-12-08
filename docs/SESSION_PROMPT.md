@@ -29,6 +29,7 @@ Continue Lilliput Unbound (formerly Gulliver Blocks 2, "the Lattice"; mod id sta
 - Open items per phase: Status table in DESIGN.md and `docs/status/<phase>.md`.
 
 **Next steps, in order** (independent ones in parallel, one worktree agent each; next free decision range D140+, list it in docs/status/README.md):
+0. **Range claims:** self-test lattices +4 and +5 (16x, 32x; config allows maxLattice 5, never run), and fix the P3-gaps falling-sand failures under `GB_SELFTEST_MIN_LATTICE=-5` (3 failures since P3 gaps, found in round 3). The store text claims 1/32x to 32x.
 1. **P3 rest:** projectiles (split `AbstractArrow.tick`: block hits in the frame, entity hits in the world), primed TNT and TNT minecarts, player-steered vehicles (`handleMoveVehicle`), lattice-k portals.
 2. **P2/P5/P6 open items:** coarse-light shell (D39; also makes dark 1/8 caves read 0), piston glue and sliding, lava ignition, buckets from big fluid slices, `useOn` items (flint and steel, bone meal, buckets) on lattice blocks, bundles and shulker items, ammo window, loom/grindstone/cartography mixed-scale checks.
 3. **P7 rest 2:** despawn distances, custom spawners (phantoms, patrols, traders), farmers' farmland, raids, bees, POIs across seams.

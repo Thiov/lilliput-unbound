@@ -323,8 +323,11 @@ public final class SelfTestP4 implements SelfTestPart {
     }
 
     private void drops(ServerLevel world) {
-        int half = scaled(world, new BlockPos(OX + 6, OY, OZ + 2), Items.COBBLESTONE, -1);
-        check(half == 1, "the 1/2 stone dropped one 1/2 cobblestone in the world (" + half + ")");
+        // The drop flies with vanilla's random velocity for ~25 ticks and was seen landing 0.18 inside
+        // a 0.5 margin, so count within 1.5 blocks (no other 1/2 cobblestone is dropped that close).
+        BlockPos halfAt = new BlockPos(OX + 6, OY, OZ + 2);
+        int half = scaledNear(world, halfAt, Items.COBBLESTONE, -1, 1.5D);
+        check(half == 1, "the 1/2 stone dropped one 1/2 cobblestone in the world (" + half + (half == 1 ? "" : ";" + where(world, halfAt)) + ")");
         // Item entities aren't framed yet (non-living bodies, P3), so a 1/8 drop is pushed out of its
         // 1/8 hole and lands somewhere nearby: count the sweep's two and the chip's one together.
         int fine = 0;
