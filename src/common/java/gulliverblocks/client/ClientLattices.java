@@ -99,6 +99,7 @@ public final class ClientLattices {
             else if (payload instanceof LatticePayloads.BlockEvent p) onBlockEvent(p);
             else if (payload instanceof LatticePayloads.BlockDestruction p) onDestruction(p);
             else if (payload instanceof LatticePayloads.LevelEvent p) onLevelEvent(p);
+            else if (payload instanceof LatticePayloads.Light p) onLight(p);
             else if (payload instanceof LatticePayloads.Forget p) onForget(p);
         } catch (RuntimeException e) {
             GulliverBlocks.LOGGER.warn("Bad lattice packet {}: {}", payload.type().id(), e.toString());
@@ -143,6 +144,44 @@ public final class ClientLattices {
             if (!data && !none) continue;
             engine.queueSectionData(layer, SectionPos.of(x, engine.getMinLightSection() + i, z),
                     data ? new DataLayer(updates.next().clone()) : new DataLayer());
+        }
+    }
+
+    /** Light of a column, with or without a chunk there (D163): the sections it names are meshed again. */
+    private static void onLight(LatticePayloads.Light p) {
+        ClientLatticeLevel level = LEVELS.get(p.key());
+        if (level == null) return;
+        ClientboundLightUpdatePacketData data = ChunkCodec.decodeLight(p.data()).lightData();
+        applyLight(level, p.x(), p.z(), data);
+        LevelLightEngine engine = level.getChunkSource().getLightEngine();
+        BitSet touched = new BitSet();
+        touched.or(data.skyYMask());
+        touched.or(data.emptySkyYMask());
+        touched.or(data.blockYMask());
+        touched.or(data.emptyBlockYMask());
+        for (int i = touched.nextSetBit(0); i >= 0; i = touched.nextSetBit(i + 1)) {
+            int y = engine.getMinLightSection() + i;
+            level.setSectionRangeDirty(p.x() - 1, y - 1, p.z() - 1, p.x() + 1, y + 1, p.z() + 1);
+        }
+    }
+
+    /** Drops the light of the columns around a forgotten chunk that no chunk needs any more. */
+    private static void forgetLight(ClientLatticeLevel level, int x, int z) {
+        LevelLightEngine light = level.getChunkSource().getLightEngine();
+        for (int nx = x - 1; nx <= x + 1; nx++) {
+            for (int nz = z - 1; nz <= z + 1; nz++) {
+                boolean needed = false;
+                for (int dx = -1; dx <= 1 && !needed; dx++)
+                    for (int dz = -1; dz <= 1 && !needed; dz++) needed = level.getChunkSource().hasChunk(nx + dx, nz + dz);
+                if (needed) continue;
+                ChunkPos pos = new ChunkPos(nx, nz);
+                light.setLightEnabled(pos, false);
+                for (int y = light.getMinLightSection(); y < light.getMaxLightSection(); y++) {
+                    SectionPos sp = SectionPos.of(pos, y);
+                    light.queueSectionData(LightLayer.BLOCK, sp, null);
+                    light.queueSectionData(LightLayer.SKY, sp, null);
+                }
+            }
         }
     }
 
@@ -194,12 +233,8 @@ public final class ClientLattices {
         ChunkPos pos = new ChunkPos(p.x(), p.z());
         level.getChunkSource().drop(pos);
         LevelLightEngine light = level.getChunkSource().getLightEngine();
-        light.setLightEnabled(pos, false);
-        for (int y = light.getMinLightSection(); y < light.getMaxLightSection(); y++) {
-            SectionPos sp = SectionPos.of(pos, y);
-            light.queueSectionData(LightLayer.BLOCK, sp, null);
-            light.queueSectionData(LightLayer.SKY, sp, null);
-        }
+        // Its light stays while a chunk beside it is drawn with it (D163).
+        forgetLight(level, p.x(), p.z());
         for (int y = level.getMinSectionY(); y <= level.getMaxSectionY(); y++) light.updateSectionStatus(SectionPos.of(pos, y), true);
         LatticeRenderer.dropChunk(level, p.x(), p.z());
     }

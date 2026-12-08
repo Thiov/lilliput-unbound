@@ -108,14 +108,77 @@ public final class LatticeChunkTracker {
         }
     }
 
+    /**
+     * The light engine of a lattice level changed a section (MixinServerChunkCacheTrack; any thread). The
+     * section may lie in a chunk without data: light crosses chunk borders (D163).
+     */
+    public static void onLightChanged(LatticeLevel l, net.minecraft.world.level.LightLayer layer, SectionPos pos) {
+        LIGHT_CHANGED.add(new LightChange(l, layer, pos.asLong()));
+    }
+
+    private record LightChange(LatticeLevel level, net.minecraft.world.level.LightLayer layer, long section) {
+    }
+
+    private static final java.util.Set<LightChange> LIGHT_CHANGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Whether a viewer has the chunk or one of the eight around it (then it keeps that column's light). */
+    private static boolean seesLightOf(LongOpenHashSet sent, int cx, int cz) {
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (sent.contains(ChunkPos.pack(cx + dx, cz + dz))) return true;
+        return false;
+    }
+
+    private static void flushLight() {
+        if (LIGHT_CHANGED.isEmpty()) return;
+        List<LightChange> work = new ArrayList<>(LIGHT_CHANGED);
+        work.forEach(LIGHT_CHANGED::remove);
+        if (VIEWERS.isEmpty()) return;
+        // Per level and chunk column: the changed sections of each layer.
+        Map<LatticeLevel, Long2ObjectOpenHashMap<java.util.BitSet[]>> byChunk = new IdentityHashMap<>();
+        for (LightChange c : work) {
+            LatticeLevel l = c.level();
+            int index = SectionPos.y(c.section()) - l.getLightEngine().getMinLightSection();
+            if (index < 0 || index >= l.getLightEngine().getLightSectionCount()) continue;
+            java.util.BitSet[] bits = byChunk.computeIfAbsent(l, x -> new Long2ObjectOpenHashMap<>())
+                    .computeIfAbsent(ChunkPos.pack(SectionPos.x(c.section()), SectionPos.z(c.section())), x -> new java.util.BitSet[]{new java.util.BitSet(), new java.util.BitSet()});
+            bits[c.layer() == net.minecraft.world.level.LightLayer.SKY ? 0 : 1].set(index);
+        }
+        for (var le : byChunk.entrySet()) {
+            LatticeLevel l = le.getKey();
+            LatticeKey key = keyOf(l);
+            for (var ce : le.getValue().long2ObjectEntrySet()) {
+                int cx = ChunkPos.getX(ce.getLongKey()), cz = ChunkPos.getZ(ce.getLongKey());
+                GBPayload payload = null;
+                for (Map.Entry<ServerPlayer, Viewer> e : VIEWERS.entrySet()) {
+                    LongOpenHashSet sent = e.getValue().sent.get(l);
+                    if (sent == null || !seesLightOf(sent, cx, cz)) continue;
+                    if (payload == null) payload = lightPayload(l, key, cx, cz, ce.getValue()[0], ce.getValue()[1]);
+                    if (payload == null) break;
+                    send(e.getKey(), payload);
+                }
+            }
+        }
+    }
+
+    private static @Nullable GBPayload lightPayload(LatticeLevel l, LatticeKey key, int cx, int cz, java.util.@Nullable BitSet sky,
+                                                    java.util.@Nullable BitSet block) {
+        try {
+            return new LatticePayloads.Light(key, cx, cz, ChunkCodec.encodeLight(new ChunkPos(cx, cz), l.getLightEngine(), sky, block));
+        } catch (RuntimeException e) {
+            GulliverBlocks.LOGGER.warn("Couldn't encode lattice light {},{} of {}: {}", cx, cz, l.dimension().identifier(), e.toString());
+            return null;
+        }
+    }
+
     public static void onTickEnd(MinecraftServer server) {
         flushChanges();
+        flushLight();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) update(server, player);
     }
 
     public static void onServerStopped() {
         VIEWERS.clear();
         CHANGED.clear();
+        LIGHT_CHANGED.clear();
     }
 
     // ------------------------------------------------------------------ range
@@ -202,6 +265,15 @@ public final class LatticeChunkTracker {
                 GBPayload p = chunkPayload(l, chunk, radius);
                 if (p == null) continue;
                 send(player, p);
+                // The light of the eight columns around it that the player has no chunk for (D163).
+                int cx = ChunkPos.getX(c), cz = ChunkPos.getZ(c);
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if ((dx == 0 && dz == 0) || sent.contains(ChunkPos.pack(cx + dx, cz + dz))) continue;
+                        GBPayload light = lightPayload(l, keyOf(l), cx + dx, cz + dz, null, null);
+                        if (light != null) send(player, light);
+                    }
+                }
                 sent.add(c);
                 budget--;
             }

@@ -43,6 +43,7 @@ public final class GBNetwork {
             new Spec<>(BlockEvent.ID, BlockEvent.class, BlockEvent::read),
             new Spec<>(LatticePayloads.BlockDestruction.ID, LatticePayloads.BlockDestruction.class, LatticePayloads.BlockDestruction::read),
             new Spec<>(LatticePayloads.LevelEvent.ID, LatticePayloads.LevelEvent.class, LatticePayloads.LevelEvent::read),
+            new Spec<>(LatticePayloads.Light.ID, LatticePayloads.Light.class, LatticePayloads.Light::read),
             new Spec<>(Forget.ID, Forget.class, Forget::read));
 
     public static final List<Spec<?>> SERVERBOUND = List.of(

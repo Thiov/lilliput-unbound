@@ -248,6 +248,45 @@ public final class LatticePayloads {
         }
     }
 
+    /**
+     * Light of one lattice chunk column (D163): vanilla's light-update
+     * packet data (the changed sections, or all of them), deflated. Sent
+     * when the server's light engine has finished a change (the chunk
+     * packet carries the light of the moment it was sent) and for the eight
+     * chunks around every sent chunk, which have no data of their own but
+     * hold the light that crosses the chunk border.
+     */
+    public record Light(LatticeKey key, int x, int z, byte[] data) implements GBPayload {
+        public static final CustomPacketPayload.Type<Light> ID = new CustomPacketPayload.Type<>(GulliverBlocks.id("lattice_light"));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            key.write(buf);
+            buf.writeInt(x);
+            buf.writeInt(z);
+            buf.writeByteArray(data);
+        }
+
+        public static Light read(FriendlyByteBuf buf) {
+            return new Light(LatticeKey.read(buf), buf.readInt(), buf.readInt(), buf.readByteArray(ChunkCodec.MAX_PACKED));
+        }
+
+        @Override
+        public Type<Light> type() {
+            return ID;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Light l && key.equals(l.key) && x == l.x && z == l.z && Arrays.equals(data, l.data);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(key, x, z, Arrays.hashCode(data));
+        }
+    }
+
     /** A lattice chunk left the player's range (or lost its data): drop it. */
     public record Forget(LatticeKey key, int x, int z) implements GBPayload {
         public static final CustomPacketPayload.Type<Forget> ID = new CustomPacketPayload.Type<>(GulliverBlocks.id("lattice_forget"));

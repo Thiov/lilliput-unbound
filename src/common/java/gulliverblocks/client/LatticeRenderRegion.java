@@ -51,8 +51,16 @@ public final class LatticeRenderRegion extends RenderSectionRegion {
 
     @Override
     public int getBrightness(LightLayer layer, BlockPos pos) {
-        int own = getLightEngine().getLayerListener(layer).getLightValue(pos);
         int there = world.getBrightness(layer, worldPos(pos));
+        // A column the client has no lattice light for (the server sends the light of every chunk with data
+        // and of the eight columns around it, D163) has no content near it: the light there is the world's
+        // (D161), not the 0 of an unlit column.
+        if (!getLightEngine().lightOnInColumn(SectionPos.getZeroNode(SectionPos.blockToSectionCoord(pos.getX()),
+                SectionPos.blockToSectionCoord(pos.getZ())))) return there;
+        int own = getLightEngine().getLayerListener(layer).getLightValue(pos);
+        // Inside an opaque lattice block there is no light, as in vanilla (smooth lighting reads these
+        // cells); the world's value there is the light of the whole split cell or cover (D165).
+        if (getBlockState(pos).isSolidRender()) return own;
         return layer == LightLayer.BLOCK ? ComposedLight.block(own, there) : ComposedLight.sky(own, there);
     }
 

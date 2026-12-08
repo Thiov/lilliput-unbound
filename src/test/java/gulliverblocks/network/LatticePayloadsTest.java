@@ -33,7 +33,7 @@ class LatticePayloadsTest {
 
     @Test
     void everyPacketIsInTheTableOnce() {
-        assertEquals(8, GBNetwork.CLIENTBOUND.size());
+        assertEquals(9, GBNetwork.CLIENTBOUND.size());
         assertEquals(GBNetwork.CLIENTBOUND.size(), GBNetwork.CLIENTBOUND.stream().map(GBNetwork.Spec::id).distinct().count());
     }
 
@@ -136,6 +136,17 @@ class LatticePayloadsTest {
         for (LatticeKey key : KEYS) {
             var p = new LatticePayloads.LevelEvent(key, 2001, 0x7FFF_FFFF_FFFFL, -1);
             assertEquals(p, roundTrip(spec(LatticePayloads.LevelEvent.class), p));
+        }
+    }
+
+    @Test
+    void lightRoundTrip() {
+        Random r = new Random(7);
+        for (LatticeKey key : KEYS) {
+            byte[] data = new byte[300];
+            r.nextBytes(data);
+            var p = new LatticePayloads.Light(key, -524_289, 524_288, data);
+            assertEquals(p, roundTrip(spec(LatticePayloads.Light.class), p));
         }
     }
 
