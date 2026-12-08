@@ -10,5 +10,6 @@ public final class GulliverBlocksClient {
 
     public static void init() {
         ClientLattices.init();
+        LatticeTargeting.init(); // P4: targeting, outline, lattice actions
     }
 }

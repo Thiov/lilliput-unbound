@@ -100,9 +100,7 @@ public final class SelfTestP4 implements SelfTestPart {
                         world.setBlock(m.set(x, y, z), y == OY - 1 ? STONE : Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             world.setBlock(WORLD_STONE, STONE, Block.UPDATE_CLIENTS);
             world.setBlock(CHIPPED, STONE, Block.UPDATE_CLIENTS);
-            player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p4".getBytes()), "gb_p4"),
-                    ClientInformation.createDefault());
-            player.setPos(OX + 0.5D, OY, OZ + 0.5D);
+            player = player(server, world);
             codec();
         } else if (tick == 1) {
             // not at tick 0: the core test checks then that 1/8 tile 0 0 is still empty
@@ -131,12 +129,29 @@ public final class SelfTestP4 implements SelfTestPart {
             Bodies.setTestSize(player, null);
             SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 32, OZ + 32, false);
         }
+        SelfTestP4Rest.place(player, world, w, tick);
+    }
+
+    /** A real server player without a connection (messages to it go nowhere). */
+    private static ServerPlayer player(MinecraftServer server, ServerLevel world) {
+        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p4".getBytes()), "gb_p4"),
+                ClientInformation.createDefault()) {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message, boolean overlay) {
+            }
+        };
+        p.setPos(OX + 0.5D, OY, OZ + 0.5D);
+        return p;
     }
 
     @Override
     public void verify(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {
-        if (tick == 0) SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 32, OZ + 32, true);
+        if (tick == 0) {
+            SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 32, OZ + 32, true);
+            player = player(server, world);
+        }
         if (tick != 20) return;
+        SelfTestP4Rest.verify(player, world, w);
         check(state(w, PLACED).is(Blocks.STONE), "the 1/8 stone placed by hand is still there after the restart (" + state(w, PLACED) + ")");
         SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 32, OZ + 32, false);
     }

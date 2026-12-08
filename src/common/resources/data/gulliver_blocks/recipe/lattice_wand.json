@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "N": "minecraft:nether_star",
+    "A": "minecraft:amethyst_shard",
+    "R": "minecraft:breeze_rod"
+  },
+  "pattern": [
+    " AN",
+    " RA",
+    "R  "
+  ],
+  "result": {
+    "id": "gulliver_blocks:lattice_wand"
+  }
+}

@@ -1,0 +1,67 @@
+package gulliverblocks.mixin.client;
+
+import gulliverblocks.client.LatticeHandsClient;
+import gulliverblocks.hands.Hands;
+import gulliverblocks.hands.LatticeBlockHitResult;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * The client's attack and use on lattice blocks go to the server as
+ * lattice actions instead of vanilla's packets (DESIGN.md 9, 15), and the
+ * client predicts 12.2 for blocks of the world like the server applies it.
+ */
+@Mixin(MultiPlayerGameMode.class)
+public abstract class MixinMultiPlayerGameModeHands {
+    @Inject(method = "startDestroyBlock", at = @At("HEAD"), cancellable = true)
+    private void gb$p4bStartDestroy(BlockPos pos, Direction direction, CallbackInfoReturnable<Boolean> cir) {
+        Boolean r = LatticeHandsClient.attack(pos, true);
+        if (r != null) cir.setReturnValue(r);
+    }
+
+    @Inject(method = "continueDestroyBlock", at = @At("HEAD"), cancellable = true)
+    private void gb$p4bContinueDestroy(BlockPos pos, Direction direction, CallbackInfoReturnable<Boolean> cir) {
+        Boolean r = LatticeHandsClient.attack(pos, false);
+        if (r != null) cir.setReturnValue(r);
+    }
+
+    @Inject(method = "stopDestroyBlock", at = @At("HEAD"))
+    private void gb$p4bStopDestroy(CallbackInfo ci) {
+        LatticeHandsClient.release();
+    }
+
+    @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
+    private void gb$p4bUseItemOn(LocalPlayer player, InteractionHand hand, BlockHitResult blockHit, CallbackInfoReturnable<InteractionResult> cir) {
+        InteractionResult r = LatticeHandsClient.use(player, hand, blockHit);
+        if (r != null) cir.setReturnValue(r);
+    }
+
+    /** Pick block on a lattice hit: the hit's position is a lattice position, not a world block (pick with scale: open, 14.5). */
+    @Inject(method = "handlePickItemFromBlock", at = @At("HEAD"), cancellable = true)
+    private void gb$p4bPickItem(BlockPos pos, boolean includeData, CallbackInfo ci) {
+        if (Minecraft.getInstance().hitResult instanceof LatticeBlockHitResult) ci.cancel();
+    }
+
+    @Redirect(method = "performUseItemOn", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/block/state/BlockState;useItemOn(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"))
+    private InteractionResult gb$p4bOperate(BlockState state, ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!Hands.mayOperate(player, state, 0)) return InteractionResult.PASS;
+        return state.useItemOn(stack, level, player, hand, hit);
+    }
+}

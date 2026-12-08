@@ -22,6 +22,18 @@ public final class FabricNetworking {
 
     public static void registerClient() {
         for (GBNetwork.Spec<?> spec : GBNetwork.CLIENTBOUND) registerClientReceiver(spec);
+        // P4: lattice actions to the server
+        gulliverblocks.hands.LatticeAction.setSender(new gulliverblocks.hands.LatticeAction.Sender() {
+            @Override
+            public boolean available() {
+                return ClientPlayNetworking.canSend(gulliverblocks.hands.LatticeAction.ID);
+            }
+
+            @Override
+            public void send(gulliverblocks.hands.LatticeAction action) {
+                ClientPlayNetworking.send(action);
+            }
+        });
     }
 
     private static <T extends GBPayload> void registerClientbound(GBNetwork.Spec<T> spec) {
