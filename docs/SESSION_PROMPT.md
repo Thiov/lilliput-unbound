@@ -13,7 +13,7 @@ Check usage before and after every larger step. The hard stop is 98 %. Parallel 
 ## Owner rules
 
 - Minecraft 26.3 only, Fabric + NeoForge; no ports until the owner says so.
-- Decide design questions yourself on objective grounds and record them in DESIGN.md section 20 (next free number **D240**). Don't ask the owner what you can decide.
+- Decide design questions yourself on objective grounds and record them in DESIGN.md section 20 (next free number **D241**). Don't ask the owner what you can decide.
 - Game windows (runClient, golden.sh) are allowed, one client at a time; close it when done.
 - Never enter, paste or store tokens or passwords. GitHub login only through `gh auth login --web` (account Thiov), approved by the owner in the browser. The active gh account on this Mac may be another one; push with a per-command credential helper that asks `gh auth token --user Thiov`, don't switch the active account (other sessions use it).
 - Commit and push straight to main, no PRs, and only when the checks are green. Identity in both repos: `git config user.name Thiov`, `git config user.email 50300622+Thiov@users.noreply.github.com`. Never the owner's real name, no Claude/AI attribution in commit messages.
@@ -35,7 +35,7 @@ Check usage before and after every larger step. The hard stop is 98 %. Parallel 
 
 ## Round 5, in order
 
-1. **The owner's play-test** with `docs/PLAYTEST.md` (21 numbered items + "Being small" with Gulliver players), then a fix round for what it finds. If the owner hasn't played yet, do 2–6 first.
+1. **Fix round from the owner's first play-test** (2026-12-08 evening): `docs/status/PLAYTEST-1.md` lists six reports with first diagnoses (jitter/stuck at scaled blocks, instant breaking, drops at normal size with a wrong-looking texture, whole-block outline, held items not scaled, no swimming in scaled water). D240 is an interim hotfix for the jitter (Gulliver-resized players unframed). Start by reproducing each in a client run with a player scenario (the file says how), fix, then client-side frame prediction for players so D240 can be lifted. Then the rest of `docs/PLAYTEST.md`.
 2. **Client gaps:** 1/16 and 1/32 on the client (pages of one tile share a client key; `hands/Hands.java` uses the unpaged lookup), golden pictures at 16x/32x, Sodium on NeoForge (`GB_COMPAT=sodium scripts/golden.sh 26.3 neoforge`), Iris, Jade in a running client (`runClient -Pcompat=jade`), JourneyMap/Xaero smoke runs, the early lattice-3 chunk send, border light work on the server thread, inventory badge and bundle tooltip scale mark, pick block, mining particles.
 3. **Gulliver:** Gulliver-sized *players* in frames (server and client prediction), non-power-of-two residual sizes, `frame.gulliverFalling`; then the owner releases a Gulliver version with the ScaleFrame API (tokens are the owner's).
 4. **P7 rest 3:** raids, bees, zombie sieges, POIs across tile seams, baby/breeding beds and bells in lattice units (`docs/status/R4-life.md`).

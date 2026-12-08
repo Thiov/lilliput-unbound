@@ -63,11 +63,13 @@ frame, so a 1/8 body walks, swims and jumps exactly like a normal body in normal
 For bodies **shrunk by Gulliver Unbound** this needs Gulliver's new Scale Frame API
 (Gulliver main, 2026-12-08; not in 1.6.0): use the Gulliver jars from the play-test
 folder. Verified automatically: 1/8 and 2x Gulliver-sized **mobs** walk, fall, jump and
-swim exactly like normal mobs. **Not yet verified: players.** Shrink yourself to 1/8
-with Gulliver and walk, jump, swim and climb stairs in a 1/8 build; then 2x in a 2x
-build; then sizes in between (e.g. 0.3). Gulliver's fall damage and other body rules
-stay Gulliver's. Without Gulliver everything else (blocks, fluids, redstone, mobs,
-items at other scales) works the same.
+swim exactly like normal mobs.
+
+**Players** (after play-test 1, D240): a player shrunk or grown by Gulliver is *not*
+moved in the lattice's frame for now, because the client can't follow it yet (that made
+you jitter and get stuck). Re-test: at 1/8 and at 8x, walk into, onto and along scaled
+blocks, jump on them, swim in 1/8 and 8x water. It should no longer jitter; movement
+follows Gulliver's own rules.
 
 ## What to check
 
@@ -129,7 +131,9 @@ plain, crumbling, transparency, improved transparency, an opening chest and nigh
 
 ## Known limits (not bugs to report)
 
-- Gulliver players in frames are untested (above).
+- Since play-test 1 (D240): players shrunk by Gulliver are **not** moved in the lattice's frame
+  (the client can't follow it yet); they use Gulliver's own movement. Mobs still are.
+- Play-test 1 findings and their state: `docs/status/PLAYTEST-1.md`.
 - With Sodium, scaled water is shaded a little differently from normal water.
 - Pick block on a scaled block does nothing; F3 shows the lattice position.
 - Slab and stair octants can't be chiselled (full cubes only).

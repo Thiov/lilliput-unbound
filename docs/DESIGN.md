@@ -1573,6 +1573,7 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D237 | (R4 Gulliver) Lung size stays a body rule: a Gulliver tiny has `300 x size` air, so `SelfTestGulliver` doesn't compare air supplies of the pair. | Contract rule 2 (breath); the difference is Gulliver's, not the frame's. |
 | D238 | (R4 Gulliver) The Gulliver jar is an optional dev-runtime dependency of the two 26.3 builds (`-PgulliverJar=/abs/path.jar`; `GB_SELFTEST_GULLIVER_JAR` for `scripts/selftest.sh`), off by default. No compile dependency: Gulliver Blocks keeps talking to Gulliver by reflection. | Normal builds and self-tests are unchanged; Gulliver stays optional. |
 | D239 | (R4 Gulliver) `SelfTestGulliver` (index 13) runs only when Gulliver is loaded and adds no checks otherwise. | The default self-test stays 800 + 58. |
+| D240 | (play-test 1) Players resized by Gulliver are not framed (`ScaleFrame.select`) until the client predicts frames; mobs, non-living bodies and test-sized self-test players still are | the owner's first play-test with the ScaleFrame API: the server framed a 1/8 and an 8x player, the client didn't, so client and server disagreed about every step (jitter, getting stuck, "standing on air" in the server log, no swimming in scaled water). Unframed players move by Gulliver's full-size rules and collide through the scale-aware world queries on both sides, as before the API |
 
 ## 21. Testing: the Scale Equivalence Harness
 
