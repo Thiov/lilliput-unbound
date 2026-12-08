@@ -49,6 +49,30 @@ public final class ChunkCodec {
         }
     }
 
+    /** Light of one chunk column: vanilla's light-update packet (null filters: every section), deflated. */
+    public static byte[] encodeLight(net.minecraft.world.level.ChunkPos pos, LevelLightEngine light, java.util.@org.jspecify.annotations.Nullable BitSet sky,
+                                     java.util.@org.jspecify.annotations.Nullable BitSet block) {
+        ByteBuf raw = Unpooled.buffer();
+        try {
+            net.minecraft.network.protocol.game.ClientboundLightUpdatePacket.STREAM_CODEC.encode(raw,
+                    new net.minecraft.network.protocol.game.ClientboundLightUpdatePacket(pos, light, sky, block));
+            byte[] bytes = new byte[raw.readableBytes()];
+            raw.readBytes(bytes);
+            return deflate(bytes);
+        } finally {
+            raw.release();
+        }
+    }
+
+    public static net.minecraft.network.protocol.game.ClientboundLightUpdatePacket decodeLight(byte[] packed) {
+        ByteBuf raw = Unpooled.wrappedBuffer(inflate(packed));
+        try {
+            return net.minecraft.network.protocol.game.ClientboundLightUpdatePacket.STREAM_CODEC.decode(raw);
+        } finally {
+            raw.release();
+        }
+    }
+
     public static byte[] deflate(byte[] bytes) {
         Deflater d = new Deflater(Deflater.BEST_SPEED);
         try {

@@ -19,6 +19,22 @@ class GoldenCompareTest {
     }
 
     @Test
+    void uniformShiftIsMeasuredAndTakenOut() {
+        int[] a = new int[64], b = new int[64];
+        for (int i = 0; i < 64; i++) {
+            a[i] = 0xFF000000 | (i * 3) << 16 | (i * 2) << 8 | i;
+            b[i] = 0xFF000000 | (i * 3 + 5) << 16 | (i * 2 + 6) << 8 | (i + 4);
+        }
+        double[] shift = GoldenCompare.meanShift(a, b);
+        assertEquals(4.0, shift[0], 1e-9);
+        assertEquals(6.0, shift[1], 1e-9);
+        assertEquals(5.0, shift[2], 1e-9);
+        assertEquals(0, GoldenCompare.compareShifted(a, b, 8, 8, 0, shift).different());
+        b[10] ^= 0x00400000; // one pixel that really differs stays different
+        assertEquals(1, GoldenCompare.compareShifted(a, b, 8, 8, 6, GoldenCompare.meanShift(a, b)).different());
+    }
+
+    @Test
     void identicalImagesMatch() {
         int[] a = image(64, 48, 1);
         GoldenCompare.Result r = GoldenCompare.compare(a, a.clone(), 64, 48, 0);
