@@ -66,6 +66,32 @@ class GoldenCompareTest {
     }
 
     @Test
+    void distanceFogIsTakenOutAndNothingElse() {
+        int[] a = image(100, 100, 5), b = new int[a.length];
+        // 5 % fog towards a light blue: dark pixels move by up to 12, more than a uniform shift explains.
+        int[] fogColour = {255, 220, 190};
+        for (int i = 0; i < a.length; i++) {
+            int px = a[i] & 0xFF000000;
+            for (int c = 0; c < 3; c++) px |= (int) Math.round(0.95 * ((a[i] >>> (8 * c)) & 0xFF) + 0.05 * fogColour[c]) << (8 * c);
+            b[i] = px;
+        }
+        double[][] fog = GoldenCompare.fog(a, b, GoldenCompare.MAX_FOG);
+        assertEquals(0.05, GoldenCompare.fogFraction(fog), 0.005);
+        assertFalse(GoldenCompare.compare(a, b, 100, 100, 6).matches(0));
+        assertTrue(GoldenCompare.compareFogged(a, b, 100, 100, 2, fog).matches(0));
+        // A block that didn't render is still caught with the fog taken out.
+        for (int y = 40; y < 50; y++) for (int x = 40; x < 50; x++) b[y * 100 + x] ^= 0x808080;
+        fog = GoldenCompare.fog(a, b, GoldenCompare.MAX_FOG);
+        assertFalse(GoldenCompare.compareFogged(a, b, 100, 100, GoldenCompare.CHANNEL_TOLERANCE, fog).matches(GoldenCompare.MAX_DIFFERENT_FRACTION));
+        // More fog than allowed is not taken out: a picture half as bright does not pass as "fog".
+        int[] dark = new int[a.length];
+        for (int i = 0; i < a.length; i++) dark[i] = (a[i] >>> 1) & 0x7F7F7F;
+        fog = GoldenCompare.fog(a, dark, GoldenCompare.MAX_FOG);
+        assertEquals(GoldenCompare.MAX_FOG, GoldenCompare.fogFraction(fog), 1.0e-9);
+        assertFalse(GoldenCompare.compareFogged(a, dark, 100, 100, GoldenCompare.CHANNEL_TOLERANCE, fog).matches(GoldenCompare.MAX_DIFFERENT_FRACTION));
+    }
+
+    @Test
     void sizeMismatchIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> GoldenCompare.compare(new int[4], new int[6], 2, 2, 0));
     }

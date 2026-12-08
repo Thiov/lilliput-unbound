@@ -43,8 +43,7 @@ public final class LatticeGoldenImages {
      */
     static final int CELL_X = 1600, CELL_Y = 20, CELL_Z = 1600;
     private static int ticks;
-    private static int shot = -1;
-    private static final Map<Integer, int[]> IMAGES = new HashMap<>();
+    private static final Map<String, int[]> IMAGES = new HashMap<>();
     private static int width, height;
     private static final List<String> RESULTS = new ArrayList<>();
     /** Client self-checks: {"ok" or "FAIL", what}. */
@@ -175,42 +174,157 @@ public final class LatticeGoldenImages {
         if (mc.level == null || mc.player == null || server == null) return;
         ticks++;
         if (ticks == 40) server.execute(() -> prepare(server));
-        // Per scene (PERIOD ticks): the camera goes there, then the scene is built in front of it (chunks
-        // loaded, so light settles as in play), then the picture is taken (meshes compiled, light settled).
-        int i = (ticks - START) / PERIOD, phase = (ticks - START) % PERIOD;
-        if (ticks >= START && i < LATTICES.length) {
-            int idx = i;
-            if (phase == 0) {
-                // No HUD: the vignette fades with the light where the camera has just been.
-                if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
-                server.execute(() -> placeCamera(server, idx));
-            } else if (phase == 30) {
-                server.execute(() -> build(server, idx));
-            } else if (phase >= SHOT && shot != i && (animationSteps % ANIMATION_CYCLE == 0 || phase == PERIOD - 1)) {
-                shot = i;
-                int k = LATTICES[i];
-                checkLight(mc, i);
-                Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> keep(mc, k, image));
-            }
-        } else {
-            // Then the crosshair (P4's client half): from just above each scaled lantern, looking down.
-            int t = ticks - (START + PERIOD * LATTICES.length), j = t / AIM_PERIOD + 1, aimPhase = t % AIM_PERIOD;
-            if (j < LATTICES.length) {
-                int idx = j;
-                if (aimPhase == 0) server.execute(() -> aimCamera(server, idx));
-                else if (aimPhase == AIM_PERIOD - 1) checkAim(mc, idx);
-            } else if (j == LATTICES.length && aimPhase == 0) {
-                finish(mc);
-            }
+        if (ticks < START) return;
+        if (lattice < LATTICES.length) {
+            stageTick(mc, server);
+            return;
+        }
+        // Then the crosshair (P4's client half): from just above each scaled lantern, looking down.
+        int t = ticks - aimStart, j = t / AIM_PERIOD + 1, aimPhase = t % AIM_PERIOD;
+        if (j < LATTICES.length) {
+            int idx = j;
+            if (aimPhase == 0) server.execute(() -> aimCamera(server, idx));
+            else if (aimPhase == AIM_PERIOD - 1) checkAim(mc, idx);
+        } else if (j == LATTICES.length && aimPhase == 0) {
+            finish(mc);
         }
     }
 
     /**
-     * Ticks per scene, and the first tick of a scene at which its picture may be taken: it is taken when the
-     * animated textures are at the start of their cycle (water: 32 frames of 2 steps), so every picture shows
-     * the same frame.
+     * Per lattice, in this order (D201): the camera goes there; the scene is built in front of it (chunks
+     * loaded, so light settles as in play) and photographed; then, each with its own picture: breaking
+     * progress on four blocks (crumbling); translucent blocks added (stained glass, ice, over the pool), drawn
+     * the classic way; the same with "improved transparency" (OIT); the chest's lid opened by a block event
+     * (block-entity animation); midnight (block light of the lantern alone). "move" has no picture.
      */
-    private static final int START = 200, PERIOD = 220, SHOT = 110, ANIMATION_CYCLE = 64;
+    private static final String[] STAGES = {"move", "", "crumbling", "transparency", "oit", "animation", "night"};
+    /** Ticks from a stage's action to the earliest tick of its picture (meshing, light, the lid's 10 ticks). */
+    private static final int[] SETTLE = {30, 80, 20, 60, 40, 40, 80};
+    /** A stage's action runs this many ticks into it: the picture of the stage before is taken by then. */
+    private static final int ACTION = 3;
+    /** Ticks after the lid's block event at which the lid must be on its way (it takes 10 ticks). */
+    private static final int LID_TICK = 6;
+    private static int lattice, stage, stageTicks, aimStart;
+    private static final float[] LID_MID = new float[LATTICES.length];
+
+    private static void stageTick(Minecraft mc, MinecraftServer server) {
+        int idx = lattice, k = LATTICES[idx];
+        String name = STAGES[stage];
+        if (stageTicks == ACTION) begin(mc, server, idx, name);
+        if (name.equals("animation") && stageTicks == ACTION + LID_TICK) LID_MID[idx] = lid(mc, k);
+        stageTicks++;
+        if (stageTicks <= ACTION + SETTLE[stage]) return;
+        if (!name.equals("move")) {
+            // The picture is taken when the animated textures are at the start of their cycle.
+            if (animationSteps % ANIMATION_CYCLE != 0 && stageTicks < ACTION + SETTLE[stage] + 2 * ANIMATION_CYCLE) return;
+            if (name.isEmpty()) checkLight(mc, idx);
+            if (name.equals("animation")) checkLid(mc, idx);
+            Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> keep(mc, name, k, image));
+        }
+        stageTicks = 0;
+        if (++stage == STAGES.length) {
+            stage = 0;
+            if (++lattice == LATTICES.length) {
+                mc.options.improvedTransparency().set(false);
+                aimStart = ticks + 1;
+            }
+        }
+    }
+
+    private static void begin(Minecraft mc, MinecraftServer server, int idx, String name) {
+        switch (name) {
+            case "move" -> {
+                // No HUD: the vignette fades with the light where the camera has just been.
+                if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+                mc.options.improvedTransparency().set(false);
+                server.execute(() -> {
+                    command(server, "time set noon");
+                    placeCamera(server, idx);
+                });
+            }
+            case "" -> server.execute(() -> build(server, idx, scene()));
+            case "crumbling" -> server.execute(() -> crumble(server, idx, 7));
+            case "transparency" -> server.execute(() -> {
+                crumble(server, idx, -1);
+                build(server, idx, translucent());
+            });
+            case "oit" -> mc.options.improvedTransparency().set(true);
+            case "animation" -> {
+                mc.options.improvedTransparency().set(false);
+                server.execute(() -> {
+                    LatticeWorld.At chest = at(server, idx, CHEST);
+                    if (chest != null) chest.level().blockEvent(chest.pos(), Blocks.CHEST, 1, 1);
+                });
+            }
+            case "night" -> server.execute(() -> command(server, "time set midnight"));
+            default -> { }
+        }
+    }
+
+    private static final int[] CHEST = {1, 1, 2};
+    /** Blocks whose breaking overlay is photographed: the near corner's dirt, glass, leaves, grass, the chest (its renderer's). */
+    private static final int[][] CRUMBLING = {{0, 0, 0}, {2, 1, 1}, {2, 2, 2}, {3, 0, 1}, {1, 1, 2}};
+
+    /** The translucent blocks of the transparency pictures: in front of and above the pool, the chest and each other. */
+    static List<Object[]> translucent() {
+        List<Object[]> out = new ArrayList<>();
+        out.add(new Object[]{1, 1, 0, Blocks.STAINED_GLASS.pick(net.minecraft.world.item.DyeColor.RED).defaultBlockState()});
+        out.add(new Object[]{0, 1, 1, Blocks.STAINED_GLASS.pick(net.minecraft.world.item.DyeColor.BLUE).defaultBlockState()});
+        out.add(new Object[]{1, 2, 1, Blocks.STAINED_GLASS.pick(net.minecraft.world.item.DyeColor.LIME).defaultBlockState()});
+        out.add(new Object[]{3, 1, 0, Blocks.ICE.defaultBlockState()});
+        return out;
+    }
+
+    /** The server level and position of a scene cell of scene {@code idx}. */
+    private static LatticeWorld.At at(MinecraftServer server, int idx, int[] cell) {
+        ServerLevel world = server.overworld();
+        int k = LATTICES[idx];
+        int[] o = origin(world.dimensionType(), k);
+        return LatticeWorld.of(world).at(new gulliverblocks.lattice.octree.LatticeOctree.Cell(k, o[0] + cell[0], o[1] + cell[1], o[2] + cell[2]));
+    }
+
+    /** Breaking progress (or none, -1) on the crumbling blocks, the way mining reports it: through the block's own level. */
+    private static void crumble(MinecraftServer server, int idx, int progress) {
+        for (int n = 0; n < CRUMBLING.length; n++) {
+            LatticeWorld.At a = at(server, idx, CRUMBLING[n]);
+            if (a == null) RESULTS.add("lattice " + LATTICES[idx] + ": no level for crumbling cell " + n);
+            else a.level().destroyBlockProgress(-9000 - n, a.pos(), progress);
+        }
+    }
+
+    /** How far open the client's chest of the lattice-k scene is (0..1), or -1 when it is not there. */
+    private static float lid(Minecraft mc, int k) {
+        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(CELL_X + CHEST[0], CELL_Y + CHEST[1], CELL_Z + CHEST[2]);
+        net.minecraft.world.level.Level level = mc.level;
+        if (k != 0) {
+            level = null;
+            for (ClientLatticeLevel l : ClientLattices.levels()) {
+                if (l.key().lattice() == k && l.key().tileX() == 0 && l.key().tileZ() == 0) level = l;
+            }
+        }
+        return level != null && level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest
+                ? chest.getOpenNess(1.0F) : -1.0F;
+    }
+
+    /**
+     * Block-entity animation: a lattice chest's lid, opened by a block event in its lattice level, must be on
+     * its way after {@link #LID_TICK} ticks, about as far as the lattice-0 chest was (two ticks of slack: the event comes in its own packet),
+     * and fully open for the picture.
+     */
+    private static void checkLid(Minecraft mc, int idx) {
+        int k = LATTICES[idx];
+        float mid = LID_MID[idx], end = lid(mc, k), ref = LID_MID[0];
+        boolean ok = mid > 0.0F && mid < 1.0F && end == 1.0F && (k == 0 || Math.abs(mid - ref) <= 0.2501F);
+        CHECKS.add(new String[]{ok ? "ok" : "FAIL", String.format("animation lattice %d: the chest's lid is %.1f open %d ticks after its block event%s, %.1f at the picture",
+                k, mid, LID_TICK, k == 0 ? "" : String.format(" (lattice 0: %.1f)", ref), end)});
+    }
+
+    private static void command(MinecraftServer server, String command) {
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+    }
+
+    /** First tick of the first scene; the animated textures' cycle (water: 32 frames of 2 steps, D167). */
+    private static final int START = 200, ANIMATION_CYCLE = 64;
     /** Steps of the animated textures so far (MixinTextureManagerGolden). */
     public static int animationSteps;
 
@@ -243,6 +357,7 @@ public final class LatticeGoldenImages {
         int[] o = origin(mc.level.dimensionType(), k);
         gulliverblocks.lattice.octree.LatticeOctree.Cell want = new gulliverblocks.lattice.octree.LatticeOctree.Cell(k, o[0] + LANTERN[0], o[1] + LANTERN[1], o[2] + LANTERN[2]);
         if (!(mc.hitResult instanceof gulliverblocks.hands.LatticeBlockHitResult hit)) {
+            aimDiagnosis(mc, k);
             CHECKS.add(new String[]{"FAIL", name + "the crosshair is on " + (mc.hitResult == null ? "nothing" : mc.hitResult.getClass().getSimpleName()
                     + " " + mc.hitResult.getType()) + ", not on a lattice block"});
             return;
@@ -281,19 +396,35 @@ public final class LatticeGoldenImages {
                 + " spans " + got + (same ? "" : ", expected " + expected)});
     }
 
-    private static void prepare(MinecraftServer server) {
-        // The same sky in every picture: noon, the clock stopped, no weather.
-        for (String command : new String[]{"time set noon", "time pause", "weather clear"}) {
-            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+    /** Why the crosshair missed: what the ray meets in every client lattice level of lattice k (logged). */
+    private static void aimDiagnosis(Minecraft mc, int k) {
+        net.minecraft.world.entity.Entity camera = mc.getCameraEntity();
+        if (camera == null || mc.player == null) return;
+        net.minecraft.world.phys.Vec3 from = camera.getEyePosition(1.0F), dir = camera.getViewVector(1.0F);
+        double reach = mc.player.blockInteractionRange();
+        GulliverBlocks.LOGGER.info("golden aim lattice {}: eye {} dir {} reach {} player {} camera {}", k, from, dir, reach, mc.player.position(),
+                camera == mc.player ? "player" : camera.toString());
+        for (ClientLatticeLevel l : ClientLattices.levels()) {
+            if (l.key().lattice() != k) continue;
+            LatticeTransform t = l.transform();
+            net.minecraft.world.phys.Vec3 lf = new net.minecraft.world.phys.Vec3(t.toLevelX(from.x), t.toLevelY(from.y), t.toLevelZ(from.z));
+            net.minecraft.core.BlockPos lantern = new net.minecraft.core.BlockPos(CELL_X + LANTERN[0], CELL_Y + LANTERN[1], CELL_Z + LANTERN[2]);
+            GulliverBlocks.LOGGER.info("golden aim lattice {}: level {} eye in level {} lantern cell {} holds {} chunk {}", k, l.key(), lf, lantern,
+                    l.getBlockState(lantern), l.getChunkSource().hasChunk(lantern.getX() >> 4, lantern.getZ() >> 4));
         }
     }
 
-    private static void build(MinecraftServer server, int i) {
+    private static void prepare(MinecraftServer server) {
+        // The same sky in every picture: the clock stopped (the stages set noon and midnight), no weather.
+        for (String command : new String[]{"time set noon", "time pause", "weather clear"}) command(server, command);
+    }
+
+    private static void build(MinecraftServer server, int i, List<Object[]> cells) {
         ServerLevel world = server.overworld();
         LatticeWorld w = LatticeWorld.of(world);
         int k = LATTICES[i];
         int[] o = origin(world.dimensionType(), k);
-        for (Object[] c : scene()) {
+        for (Object[] c : cells) {
             int x = (int) c[0], y = (int) c[1], z = (int) c[2];
             BlockState s = (BlockState) c[3];
             if (k == 0) {
@@ -319,18 +450,18 @@ public final class LatticeGoldenImages {
         p.teleportTo(server.overworld(), ex, ey - p.getEyeHeight(), ez, Set.of(), -45.0F, 30.0F, true);
     }
 
-    private static void keep(Minecraft mc, int k, NativeImage image) {
+    private static void keep(Minecraft mc, String stage, int k, NativeImage image) {
         try (image) {
             width = image.getWidth();
             height = image.getHeight();
             int[] px = new int[width * height];
             for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) px[y * width + x] = image.getPixel(x, y);
-            IMAGES.put(k, px);
+            IMAGES.put(stage + "_" + k, px);
             File dir = new File(mc.gameDirectory, "screenshots");
             dir.mkdirs();
-            image.writeToFile(new File(dir, "golden_" + k + ".png"));
+            image.writeToFile(new File(dir, "golden_" + (stage.isEmpty() ? "" : stage + "_") + k + ".png"));
         } catch (Exception e) {
-            RESULTS.add("screenshot " + k + ": " + e);
+            RESULTS.add("screenshot " + stage + " " + k + ": " + e);
         }
     }
 
@@ -344,34 +475,57 @@ public final class LatticeGoldenImages {
     }
 
     private static void finish(Minecraft mc) {
-        int[] ref = IMAGES.get(0);
-        boolean ok = ref != null && RESULTS.isEmpty();
-        for (int k : LATTICES) {
-            if (k == 0) continue;
-            int[] img = IMAGES.get(k);
-            if (ref == null || img == null || img.length != ref.length) {
-                RESULTS.add("lattice " + k + ": no image");
-                ok = false;
-                continue;
+        boolean ok = IMAGES.get("_0") != null;
+        for (String stage : STAGES) {
+            if (stage.equals("move")) continue;
+            String label = stage.isEmpty() ? "" : stage + " ";
+            int[] ref = IMAGES.get(stage + "_0");
+            for (int k : LATTICES) {
+                int[] img = IMAGES.get(stage + "_" + k);
+                if (ref == null || img == null || img.length != ref.length) {
+                    RESULTS.add(label + "lattice " + k + ": no image");
+                    continue;
+                }
+                // What the stage is about must be in the picture at all: it differs from the scene's plain picture.
+                // (the open lid: from the picture before it, which has the translucent blocks too)
+                int[] base = IMAGES.get((stage.equals("animation") ? "transparency_" : "_") + k);
+                if (!stage.isEmpty() && !stage.equals("oit") && base != null && base.length == img.length) {
+                    GoldenCompare.Result shown = GoldenCompare.compare(base, img, width, height, GoldenCompare.CHANNEL_TOLERANCE);
+                    CHECKS.add(new String[]{shown.differentFraction() >= MIN_SHOWN ? "ok" : "FAIL", String.format(
+                            "%slattice %d: the picture differs from the one without it in %.3f%% of the pixels", label, k, 100 * shown.differentFraction())});
+                }
+                if (k == 0) continue;
+                GoldenCompare.Result r = GoldenCompare.compare(ref, img, width, height, GoldenCompare.CHANNEL_TOLERANCE);
+                boolean match = r.matches(GoldenCompare.MAX_DIFFERENT_FRACTION);
+                String fogged = "";
+                if (k > 0) {
+                    // A coarse scene is 2^k times as far away: its picture is judged with the distance fog taken out (D202).
+                    double[][] fog = GoldenCompare.fog(ref, img, GoldenCompare.MAX_FOG);
+                    GoldenCompare.Result clear = GoldenCompare.compareFogged(ref, img, width, height, GoldenCompare.CHANNEL_TOLERANCE, fog);
+                    match = clear.matches(GoldenCompare.MAX_DIFFERENT_FRACTION);
+                    fogged = String.format("; with %.1f%% distance fog taken out %.3f%%, %.2f", 100 * GoldenCompare.fogFraction(fog),
+                            100 * clear.differentFraction(), clear.meanChannelError());
+                }
+                RESULTS.add(String.format("%slattice %d: %s, %.3f%% pixels differ, mean channel error %.2f%s", label, k, match ? "matches" : "DIFFERS",
+                        100 * r.differentFraction(), r.meanChannelError(), fogged));
+                if (!stage.isEmpty()) continue;
+                // The pool alone, at a tighter tolerance (D164): fluid must not hide in the whole-image threshold.
+                int x0 = (int) (POOL[0] * width), y0 = (int) (POOL[1] * height), pw = (int) (POOL[2] * width) - x0, ph = (int) (POOL[3] * height) - y0;
+                int[] poolRef = crop(ref, x0, y0, pw, ph), poolImg = crop(img, x0, y0, pw, ph);
+                // A uniform shift is distance fog (the 8x scene is 8x as far away); what is left must be the same water.
+                double[] shift = GoldenCompare.meanShift(poolRef, poolImg);
+                double worst = Math.max(Math.abs(shift[0]), Math.max(Math.abs(shift[1]), Math.abs(shift[2])));
+                GoldenCompare.Result pool = GoldenCompare.compareShifted(poolRef, poolImg, pw, ph, GoldenCompare.POOL_CHANNEL_TOLERANCE, shift);
+                boolean poolMatch = pool.matches(GoldenCompare.POOL_MAX_DIFFERENT_FRACTION) && worst <= GoldenCompare.POOL_MAX_SHIFT;
+                CHECKS.add(new String[]{poolMatch ? "ok" : "FAIL", String.format(
+                        "fluid lattice %d: pool region %.3f%% pixels differ, mean channel error %.2f, uniform shift %.1f", k,
+                        100 * pool.differentFraction(), pool.meanChannelError(), worst)});
             }
-            GoldenCompare.Result r = GoldenCompare.compare(ref, img, width, height, GoldenCompare.CHANNEL_TOLERANCE);
-            boolean match = r.matches(GoldenCompare.MAX_DIFFERENT_FRACTION);
-            ok &= match;
-            RESULTS.add(String.format("lattice %d: %s, %.3f%% pixels differ, mean channel error %.2f", k, match ? "matches" : "DIFFERS",
-                    100 * r.differentFraction(), r.meanChannelError()));
-            // The pool alone, at a tighter tolerance (D164): fluid must not hide in the whole-image threshold.
-            int x0 = (int) (POOL[0] * width), y0 = (int) (POOL[1] * height), pw = (int) (POOL[2] * width) - x0, ph = (int) (POOL[3] * height) - y0;
-            int[] poolRef = crop(ref, x0, y0, pw, ph), poolImg = crop(img, x0, y0, pw, ph);
-            // A uniform shift is distance fog (the 8x scene is 8x as far away); what is left must be the same water.
-            double[] shift = GoldenCompare.meanShift(poolRef, poolImg);
-            double worst = Math.max(Math.abs(shift[0]), Math.max(Math.abs(shift[1]), Math.abs(shift[2])));
-            GoldenCompare.Result pool = GoldenCompare.compareShifted(poolRef, poolImg, pw, ph, GoldenCompare.POOL_CHANNEL_TOLERANCE, shift);
-            boolean poolMatch = pool.matches(GoldenCompare.POOL_MAX_DIFFERENT_FRACTION) && worst <= GoldenCompare.POOL_MAX_SHIFT;
-            CHECKS.add(new String[]{poolMatch ? "ok" : "FAIL", String.format(
-                    "fluid lattice %d: pool region %.3f%% pixels differ, mean channel error %.2f, uniform shift %.1f", k,
-                    100 * pool.differentFraction(), pool.meanChannelError(), worst)});
         }
-        for (String r : RESULTS) GulliverBlocks.LOGGER.info("golden {}", r);
+        for (String r : RESULTS) {
+            GulliverBlocks.LOGGER.info("golden {}", r);
+            ok &= r.contains(": matches,");
+        }
         for (String[] c : CHECKS) {
             GulliverBlocks.LOGGER.info("client check {}: {}", c[0], c[1]);
             ok &= c[0].equals("ok");
@@ -379,4 +533,7 @@ public final class LatticeGoldenImages {
         GulliverBlocks.LOGGER.info("GULLIVER BLOCKS GOLDEN IMAGES {}", ok ? "PASS" : "FAIL");
         mc.stop();
     }
+
+    /** The least part of a stage's picture that must differ from the plain scene's (the overlay, the open lid, the night). */
+    private static final double MIN_SHOWN = 0.001D;
 }

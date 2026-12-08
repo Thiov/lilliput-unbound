@@ -6,7 +6,7 @@
 # "GULLIVER BLOCKS GOLDEN IMAGES PASS|FAIL" and quits.
 #   scripts/golden.sh <mc-version> <loader> [keep]
 # Opens a game window. The world is recreated every run unless "keep" is
-# given. Screenshots: versions/<mc>/<loader>/run/screenshots/golden_<k>.png.
+# given. Screenshots: versions/<mc>/<loader>/run/screenshots/golden_[<stage>_]<k>.png.
 set -u
 cd "$(dirname "$0")/.."
 ROOT="$(pwd -P)"
@@ -42,7 +42,7 @@ printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n
 out="$LOG_DIR/$MC-$LOADER.log"
 before=" $(pgrep -f java | tr '\n' ' ') "
 ./gradlew -p "$DIR" runClient -Pgolden --console=plain > "$out" 2>&1 &
-pid=$!; waited=0; limit="${GB_GOLDEN_TIMEOUT:-420}"
+pid=$!; waited=0; limit="${GB_GOLDEN_TIMEOUT:-600}"
 tag="GULLIVER BLOCKS GOLDEN IMAGES"
 while kill -0 $pid 2>/dev/null; do
     if grep -q "$tag \(PASS\|FAIL\)" "$out"; then break; fi
@@ -60,7 +60,7 @@ for p in $(pgrep -f java); do
     kill "$p" >/dev/null 2>&1
 done
 kill $pid >/dev/null 2>&1; wait $pid 2>/dev/null
-grep -E "golden |client check |Mixin apply failed|InvalidInjectionException|InvalidMixinException|Critical injection failure|lattice drawing" "$out" | head -40
+grep -E "golden |client check |Mixin apply failed|InvalidInjectionException|InvalidMixinException|Critical injection failure|lattice drawing" "$out" | head -150
 result=$(grep -o "$tag \(PASS\|FAIL\)" "$out" | tail -1)
 [ -z "$result" ] && result="$tag NO RESULT (see $out)"
 echo "[$MC/$LOADER] $result"
