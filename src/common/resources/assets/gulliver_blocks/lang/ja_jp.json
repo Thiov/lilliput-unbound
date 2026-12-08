@@ -37,6 +37,12 @@
   "config.gulliver_blocks.randomTickBudgetMs.tooltip": "各格子が1ティックでランダムティック(作物の成長、葉の消滅)に使える時間。使い切ると残りは次のティックに回る。ブロックと液体のティックは決して飛ばされない。",
   "config.gulliver_blocks.latticeSpawning": "スケールに合わせたスポーン",
   "config.gulliver_blocks.latticeSpawning.tooltip": "スケール建築の中に、そのスケールのMobが自然にスポーンする。暗い1/8の洞窟には1/8のモンスター、1/8の草の上には1/8の動物。",
+  "config.gulliver_blocks.maxSplitCellsPerChunk": "チャンクごとの分割ブロック数: %s",
+  "config.gulliver_blocks.maxSplitCellsPerChunk.tooltip": "1つのチャンクで、通常のブロックをいくつまで小さなセルに分割できるか。チャンクがいっぱいになると、小さなブロックはすでに分割されたブロックにしか置けません。値を下げるとメモリを節約できます。",
+  "config.gulliver_blocks.latticeBandwidthKB": "プレイヤーごとの格子データ: %s KB/秒",
+  "config.gulliver_blocks.latticeBandwidthKB.tooltip": "スケールされたブロックのデータを各プレイヤーに毎秒どれだけ送るか。これを超えると、最も遠いチャンクが待機します。すでに見えているブロックの変化が保留されることはありません。",
+  "config.gulliver_blocks.latticeRenderDistance": "小さなブロックの描画距離: %s チャンク",
+  "config.gulliver_blocks.latticeRenderDistance.tooltip": "通常より小さいブロックをどこまで描画するか。ゲームの描画距離以上では何も制限しません。値を下げると、小さなスケールの大きな建築物の近くでフレームレートが上がります。",
   "config.gulliver_blocks.note.restart": "ブロックの最小・最大スケールは、ワールドを開き直すと反映される。",
   "config.gulliver_blocks.note.server": "サーバー参加中: サーバー自身の設定が使われる。この設定は自分で開くワールド用。",
   "config.gulliver_blocks.reset": "初期値に戻す"

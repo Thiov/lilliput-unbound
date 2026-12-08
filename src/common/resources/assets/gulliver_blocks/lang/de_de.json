@@ -37,6 +37,12 @@
   "config.gulliver_blocks.randomTickBudgetMs.tooltip": "Zeit pro Tick, die jedes Gitter für Zufallsticks aufwenden darf (Pflanzenwachstum, Laubzerfall). Ist sie aufgebraucht, wartet der Rest auf den nächsten Tick. Block- und Flüssigkeitsticks werden nie ausgelassen.",
   "config.gulliver_blocks.latticeSpawning": "Spawnen im Maßstab",
   "config.gulliver_blocks.latticeSpawning.tooltip": "Kreaturen spawnen in skalierten Bauten auf natürliche Weise, im jeweiligen Maßstab: 1/8-Monster in einer dunklen 1/8-Höhle, 1/8-Tiere auf 1/8-Gras.",
+  "config.gulliver_blocks.maxSplitCellsPerChunk": "Geteilte Blöcke pro Chunk: %s",
+  "config.gulliver_blocks.maxSplitCellsPerChunk.tooltip": "Wie viele normale Blöcke eines Chunks in kleinere Zellen geteilt werden dürfen. Ist ein Chunk voll, passen kleine Blöcke nur noch in bereits geteilte Blöcke. Niedrigere Werte sparen Arbeitsspeicher.",
+  "config.gulliver_blocks.latticeBandwidthKB": "Gitterdaten pro Spieler: %s KB/s",
+  "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Wie viele Daten skalierter Blöcke jeder Spieler pro Sekunde erhält. Darüber hinaus warten die entferntesten Chunks. Änderungen an Blöcken, die ein Spieler bereits sieht, werden nie zurückgehalten.",
+  "config.gulliver_blocks.latticeRenderDistance": "Sichtweite kleiner Blöcke: %s Chunks",
+  "config.gulliver_blocks.latticeRenderDistance.tooltip": "Wie weit Blöcke gezeichnet werden, die kleiner als normal sind. Ab der Sichtweite des Spiels begrenzt das nichts. Niedrigere Werte erhöhen die Bildrate bei großen Bauten in kleinem Maßstab.",
   "config.gulliver_blocks.note.restart": "Kleinster und größter Blockmaßstab gelten, sobald die Welt neu geöffnet wird.",
   "config.gulliver_blocks.note.server": "Du bist auf einem Server: Dort gelten dessen eigene Einstellungen. Diese hier gelten für Welten, die du selbst öffnest.",
   "config.gulliver_blocks.reset": "Standardwerte"

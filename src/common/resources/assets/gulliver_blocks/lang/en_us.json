@@ -37,6 +37,12 @@
   "config.gulliver_blocks.randomTickBudgetMs.tooltip": "Time per tick each lattice may spend on random ticks (crops growing, leaves decaying). When it runs out, the rest waits for the next tick. Block and fluid ticks are never skipped.",
   "config.gulliver_blocks.latticeSpawning": "Spawning at scale",
   "config.gulliver_blocks.latticeSpawning.tooltip": "Mobs spawn naturally inside scaled builds, at that scale: 1/8 monsters in a dark 1/8 cave, 1/8 animals on 1/8 grass.",
+  "config.gulliver_blocks.maxSplitCellsPerChunk": "Split blocks per chunk: %s",
+  "config.gulliver_blocks.maxSplitCellsPerChunk.tooltip": "How many normal blocks of one chunk may be divided into smaller cells. When a chunk is full, small blocks only fit into blocks that are divided already. Lower values save memory.",
+  "config.gulliver_blocks.latticeBandwidthKB": "Lattice data per player: %s KB/s",
+  "config.gulliver_blocks.latticeBandwidthKB.tooltip": "How much data of scaled blocks each player is sent per second. Beyond it the farthest chunks wait. Changes to blocks a player already sees are never held back.",
+  "config.gulliver_blocks.latticeRenderDistance": "Small block view distance: %s chunks",
+  "config.gulliver_blocks.latticeRenderDistance.tooltip": "How far blocks smaller than normal are drawn. At or above the game's render distance this limits nothing. Lower values raise the frame rate near large small-scale builds.",
   "config.gulliver_blocks.note.restart": "The smallest and largest block scale apply once the world is reopened.",
   "config.gulliver_blocks.note.server": "You are on a server: its own settings apply. These are for worlds you open yourself.",
   "config.gulliver_blocks.reset": "Defaults"

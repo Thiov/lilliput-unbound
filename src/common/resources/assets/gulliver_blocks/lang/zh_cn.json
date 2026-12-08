@@ -37,6 +37,12 @@
   "config.gulliver_blocks.randomTickBudgetMs.tooltip": "每个晶格每刻可用于随机刻（作物生长、树叶消失）的时间。用完后，其余的留到下一刻。方块刻和流体刻永远不会被跳过。",
   "config.gulliver_blocks.latticeSpawning": "按比例生成",
   "config.gulliver_blocks.latticeSpawning.tooltip": "生物会在缩放建筑内按相应比例自然生成：黑暗的 1/8 洞穴里生成 1/8 怪物，1/8 草地上生成 1/8 动物。",
+  "config.gulliver_blocks.maxSplitCellsPerChunk": "每区块分割方块数：%s",
+  "config.gulliver_blocks.maxSplitCellsPerChunk.tooltip": "一个区块中最多有多少普通方块可以被分割成更小的单元。区块已满时，小方块只能放进已经分割的方块里。数值越低越节省内存。",
+  "config.gulliver_blocks.latticeBandwidthKB": "每位玩家的格子数据：%s KB/秒",
+  "config.gulliver_blocks.latticeBandwidthKB.tooltip": "每秒向每位玩家发送多少缩放方块的数据。超出后，最远的区块将等待。玩家已经看到的方块的变化从不会被延后。",
+  "config.gulliver_blocks.latticeRenderDistance": "小方块视距：%s 区块",
+  "config.gulliver_blocks.latticeRenderDistance.tooltip": "比普通方块小的方块绘制到多远。达到或超过游戏的渲染距离时不作任何限制。数值越低，在大型小比例建筑附近帧率越高。",
   "config.gulliver_blocks.note.restart": "最小和最大方块比例在重新打开世界后生效。",
   "config.gulliver_blocks.note.server": "你正在服务器上：以服务器自己的设置为准。这些设置用于你自己打开的世界。",
   "config.gulliver_blocks.reset": "恢复默认"

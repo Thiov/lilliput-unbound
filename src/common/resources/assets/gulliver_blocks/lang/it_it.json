@@ -37,6 +37,12 @@
   "config.gulliver_blocks.randomTickBudgetMs.tooltip": "Tempo per tick che ogni reticolo può dedicare ai tick casuali (crescita delle colture, decadimento delle foglie). Quando finisce, il resto aspetta il tick successivo. I tick di blocchi e fluidi non vengono mai saltati.",
   "config.gulliver_blocks.latticeSpawning": "Generazione in scala",
   "config.gulliver_blocks.latticeSpawning.tooltip": "Le creature si generano naturalmente dentro le costruzioni in scala, a quella scala: mostri a 1/8 in una grotta buia a 1/8, animali a 1/8 su erba a 1/8.",
+  "config.gulliver_blocks.maxSplitCellsPerChunk": "Blocchi divisi per chunk: %s",
+  "config.gulliver_blocks.maxSplitCellsPerChunk.tooltip": "Quanti blocchi normali di un chunk possono essere divisi in celle più piccole. Quando un chunk è pieno, i blocchi piccoli entrano solo in blocchi già divisi. Valori bassi risparmiano memoria.",
+  "config.gulliver_blocks.latticeBandwidthKB": "Dati del reticolo per giocatore: %s KB/s",
+  "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Quanti dati di blocchi in scala riceve ogni giocatore al secondo. Oltre questo limite i chunk più lontani aspettano. Le modifiche ai blocchi che un giocatore vede già non vengono mai trattenute.",
+  "config.gulliver_blocks.latticeRenderDistance": "Distanza visiva dei blocchi piccoli: %s chunk",
+  "config.gulliver_blocks.latticeRenderDistance.tooltip": "Fino a che distanza vengono disegnati i blocchi più piccoli del normale. Dalla distanza di rendering del gioco in su non limita nulla. Valori bassi migliorano i fotogrammi vicino a grandi costruzioni in piccola scala.",
   "config.gulliver_blocks.note.restart": "La scala minima e massima dei blocchi valgono alla riapertura del mondo.",
   "config.gulliver_blocks.note.server": "Sei su un server: valgono le sue impostazioni. Queste valgono per i mondi che apri tu.",
   "config.gulliver_blocks.reset": "Predefiniti"

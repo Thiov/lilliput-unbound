@@ -37,6 +37,12 @@
   "config.gulliver_blocks.randomTickBudgetMs.tooltip": "Temps par tick que chaque treillis peut consacrer aux ticks aléatoires (pousse des cultures, disparition des feuilles). Une fois épuisé, le reste attend le tick suivant. Les ticks de blocs et de fluides ne sont jamais sautés.",
   "config.gulliver_blocks.latticeSpawning": "Apparitions à l'échelle",
   "config.gulliver_blocks.latticeSpawning.tooltip": "Les créatures apparaissent naturellement dans les constructions à l'échelle, à cette échelle : des monstres au 1/8 dans une grotte sombre au 1/8, des animaux au 1/8 sur de l'herbe au 1/8.",
+  "config.gulliver_blocks.maxSplitCellsPerChunk": "Blocs divisés par chunk : %s",
+  "config.gulliver_blocks.maxSplitCellsPerChunk.tooltip": "Combien de blocs normaux d'un chunk peuvent être divisés en cellules plus petites. Quand un chunk est plein, les petits blocs ne tiennent plus que dans des blocs déjà divisés. Des valeurs basses économisent la mémoire.",
+  "config.gulliver_blocks.latticeBandwidthKB": "Données de treillis par joueur : %s Ko/s",
+  "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Quantité de données de blocs à l'échelle envoyée à chaque joueur par seconde. Au-delà, les chunks les plus éloignés attendent. Les changements de blocs qu'un joueur voit déjà ne sont jamais retenus.",
+  "config.gulliver_blocks.latticeRenderDistance": "Distance d'affichage des petits blocs : %s chunks",
+  "config.gulliver_blocks.latticeRenderDistance.tooltip": "Jusqu'où les blocs plus petits que la normale sont dessinés. À partir de la distance de rendu du jeu, cela ne limite rien. Des valeurs basses améliorent la fluidité près des grandes constructions à petite échelle.",
   "config.gulliver_blocks.note.restart": "La plus petite et la plus grande échelle de bloc s'appliquent à la réouverture du monde.",
   "config.gulliver_blocks.note.server": "Vous êtes sur un serveur : ses propres paramètres s'appliquent. Ceux-ci valent pour les mondes que vous ouvrez vous-même.",
   "config.gulliver_blocks.reset": "Par défaut"

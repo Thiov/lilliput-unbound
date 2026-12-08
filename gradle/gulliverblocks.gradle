@@ -423,6 +423,78 @@ if (loader == 'fabric' && project.hasProperty('modmenu_version')) {
     }
 }
 
+// Compat mods (DESIGN.md 17, docs/status/R4-compat.md), all from Modrinth's Maven and pinned by Modrinth's
+// version id. The ones gulliverblocks.compat has plugins for are compile-only dependencies: none of them is
+// needed to run the mod. `-Pcompat=opac,jade,...` (or `-Pcompat=all`) also puts the named mods, and the
+// libraries they need, on the classpath of the dev runs (runServer, runClient):
+//     ./gradlew -p versions/26.3/fabric runServer -Pselftest -Pcompat=opac
+def compatCatalog = [
+        // name      : [Modrinth slug, [fabric: id, neoforge: id], version (for the reader), compile against it, needs]
+        sodium    : ['sodium', [fabric: 'WpLMZKBh', neoforge: 'oDyChBjA'], 'mc26.3-0.9.4', false, []],
+        iris      : ['iris', [fabric: 'fvZhQOqk', neoforge: 'FXnlSFOS'], '1.12.3+26.3', false, ['sodium']],
+        jade      : ['jade', [fabric: '71CTWqdE', neoforge: 'dVB8U7Td'], '26.3.5', true, []],
+        wthit     : ['wthit', [fabric: 'egNmrjRn', neoforge: 'lE4vGbyf'], '21.1.0', false, ['badpackets']],
+        jei       : ['jei', [fabric: 'E9rh5OqA', neoforge: 'h0ChCCm1'], '31.25.0.136', false, ['mezzconfig']],
+        rei       : ['rei', [fabric: 'rKsAE6bX', neoforge: 'uwE0PJmc'], '26.3.824', false, ['architectury', 'clothconfig']],
+        opac      : ['open-parties-and-claims', [fabric: 'UWjYzO61', neoforge: 'AJk0UZWH'], '0.34.1', false, ['forgeconfigapiport']],
+        xaero     : ['xaeros-minimap', [fabric: 'nlWMQvIZ', neoforge: 'i4pchAk0'], '26.6.3', false, []],
+        journeymap: ['journeymap', [fabric: 'Oi8vqe12', neoforge: 'ZZivSEyR'], '6.0.12', false, []],
+        // libraries of the above
+        badpackets        : ['badpackets', [fabric: '1Gg68vyY', neoforge: 'oPDewtRE'], '0.12.3', false, []],
+        mezzconfig        : ['mezzconfig', [fabric: '26GXFp06', neoforge: 'Y5gRtxs4'], '0.7.1', false, []],
+        architectury      : ['architectury-api', [fabric: 'BqvOgTp1', neoforge: 'qsquQ3dx'], '22.1.7', false, []],
+        clothconfig       : ['cloth-config', [fabric: 'x10ElkQ0', neoforge: 'KWfYVFYi'], '26.3.161', false, []],
+        // Open Parties and Claims needs it on Fabric only (NeoForge has the config system built in)
+        forgeconfigapiport: ['forge-config-api-port', [fabric: 'JpKvrr9J'], '26.3.1', false, []],
+]
+def compatTop = ['sodium', 'iris', 'jade', 'wthit', 'jei', 'rei', 'opac', 'xaero', 'journeymap']
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+def compatNotation = { String name ->
+    def entry = compatCatalog[name]
+    if (entry == null) throw new GradleException("Unknown compat mod '$name' (known: ${compatTop.join(', ')}, all)")
+    def id = entry[1][loader]
+    return id == null ? null : "maven.modrinth:${entry[0]}:${id}"
+}
+def compatCompileConf = configurations.findByName('modCompileOnly') ? 'modCompileOnly' : 'compileOnly'
+def compatRunConf = configurations.findByName('modLocalRuntime') ? 'modLocalRuntime'
+        : (configurations.findByName('localRuntime') ? 'localRuntime' : 'runtimeOnly')
+def compatAsked = (project.findProperty('compat') ?: '').toString().split(',').collect { it.trim() }.findAll { !it.isEmpty() }
+if (compatAsked.contains('all')) compatAsked = compatTop
+def compatWanted = new LinkedHashSet<String>()
+def compatAdd
+compatAdd = { String name ->
+    if (!compatWanted.add(name)) return
+    compatNotation(name)
+    compatCatalog[name][4].each { compatAdd(it) }
+}
+compatAsked.each { compatAdd(it) }
+dependencies {
+    compatCatalog.each { name, entry ->
+        def notation = compatNotation(name)
+        if (entry[3] && notation != null) add(compatCompileConf, notation) { transitive = false }
+    }
+    compatWanted.each { name ->
+        def notation = compatNotation(name)
+        if (notation != null) add(compatRunConf, notation) { transitive = false }
+    }
+}
+if (!compatWanted.isEmpty()) logger.lifecycle("Compat mods on the run classpath: ${compatWanted.join(', ')}")
+// `compatJars -Pcompat=...` downloads the named compat mods and prints where their jars are (to look into them).
+tasks.register('compatJars') {
+    group = 'help'
+    doLast {
+        def notations = compatWanted.collect { compatNotation(it) }.findAll { it != null }
+        def conf = configurations.detachedConfiguration(notations.collect { dependencies.create(it) } as Dependency[])
+        conf.transitive = false
+        conf.files.each { println it }
+    }
+}
+
 if (loader == 'fabric') {
     configurations { gulliverProdMods { transitive = false } }
     dependencies {

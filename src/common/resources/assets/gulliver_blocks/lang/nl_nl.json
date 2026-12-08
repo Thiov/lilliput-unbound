@@ -37,6 +37,12 @@
   "config.gulliver_blocks.randomTickBudgetMs.tooltip": "Tijd per tick die elk rooster aan willekeurige ticks mag besteden (gewassen die groeien, bladeren die vergaan). Is die op, dan wacht de rest op de volgende tick. Blok- en vloeistofticks worden nooit overgeslagen.",
   "config.gulliver_blocks.latticeSpawning": "Spawnen op schaal",
   "config.gulliver_blocks.latticeSpawning.tooltip": "Wezens spawnen op natuurlijke wijze in geschaalde bouwwerken, op die schaal: 1/8-monsters in een donkere 1/8-grot, 1/8-dieren op 1/8-gras.",
+  "config.gulliver_blocks.maxSplitCellsPerChunk": "Gesplitste blokken per chunk: %s",
+  "config.gulliver_blocks.maxSplitCellsPerChunk.tooltip": "Hoeveel normale blokken van één chunk in kleinere cellen verdeeld mogen worden. Is een chunk vol, dan passen kleine blokken alleen nog in blokken die al verdeeld zijn. Lagere waarden besparen geheugen.",
+  "config.gulliver_blocks.latticeBandwidthKB": "Roostergegevens per speler: %s KB/s",
+  "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Hoeveel gegevens van geschaalde blokken elke speler per seconde krijgt. Daarboven wachten de verste chunks. Wijzigingen aan blokken die een speler al ziet worden nooit tegengehouden.",
+  "config.gulliver_blocks.latticeRenderDistance": "Zichtafstand van kleine blokken: %s chunks",
+  "config.gulliver_blocks.latticeRenderDistance.tooltip": "Tot hoe ver blokken kleiner dan normaal worden getekend. Vanaf de renderafstand van het spel beperkt dit niets. Lagere waarden verhogen de beeldsnelheid bij grote bouwwerken op kleine schaal.",
   "config.gulliver_blocks.note.restart": "De kleinste en grootste blokschaal gelden zodra de wereld opnieuw wordt geopend.",
   "config.gulliver_blocks.note.server": "Je zit op een server: daar gelden de eigen instellingen van de server. Deze gelden voor werelden die je zelf opent.",
   "config.gulliver_blocks.reset": "Standaard"

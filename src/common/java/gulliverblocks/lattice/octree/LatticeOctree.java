@@ -123,6 +123,9 @@ public final class LatticeOctree<S> {
 
     // ------------------------------------------------------------------ operations
 
+    /** Why {@link #place} refuses to split one more world cell. */
+    public static final String SPLIT_CAP = "this chunk holds as many split blocks as allowed (maxSplitCellsPerChunk)";
+
     /**
      * Places a block of lattice k into a cell (air removes). The cell is made
      * real first: covering split chains are extended by splitting divisible
@@ -159,6 +162,10 @@ public final class LatticeOctree<S> {
             }
         }
 
+        if (k < 0) {
+            Cell worldCell = target.ancestor(0);
+            if (!s.isSplit(get(worldCell)) && !s.maySplitWorldCell(worldCell.x(), worldCell.y(), worldCell.z())) return SPLIT_CAP;
+        }
         if (info.kind() == Kind.COVERED && info.owner().k() > 0) removeBig(info.owner());
         for (int j = 0; j > k; j--) {
             Cell a = target.ancestor(j);

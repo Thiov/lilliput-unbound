@@ -23,6 +23,10 @@ class GBConfigTest {
         assertEquals(24, c.latticeChunksPerTick);
         assertEquals(10, c.randomTickBudgetMs);
         assertTrue(c.latticeSpawning);
+        assertEquals(4096, c.maxSplitCellsPerChunk);
+        assertEquals(256, c.latticeBandwidthKB);
+        assertEquals(32, c.latticeRenderDistance);
+        assertTrue(c.latticeLevelsDeny.isEmpty() && c.latticeLevelsAllow.isEmpty());
         for (GBConfig.Option o : GBConfig.OPTIONS) {
             assertEquals(o.fallback(), o.get().applyAsInt(c), o.key() + " default");
             assertEquals(o.fallback(), o.clamp(o.fallback()), o.key() + " default in range");
@@ -37,6 +41,7 @@ class GBConfigTest {
         for (var f : GBConfig.class.getDeclaredFields()) {
             if (!java.lang.reflect.Modifier.isStatic(f.getModifiers())) fields.add(f.getName());
         }
+        keys.addAll(GBConfig.LISTS);
         assertEquals(fields, keys);
     }
 
@@ -105,6 +110,26 @@ class GBConfigTest {
             for (int i = 0; i < o.stops(); i++) assertEquals(i, o.stopOf(o.at(i)), o.key() + " stop " + i);
             assertEquals(o.fallback(), o.at(o.stopOf(o.fallback())), o.key() + ": the default is a stop");
         }
+    }
+
+    @Test
+    void theLevelListsRoundTripAndAreCleaned(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("gulliver_blocks.json");
+        Files.writeString(file, "{\n  \"latticeLevelsDeny\": [\"somemod\", \" other.pkg. \", \"\", null, \"somemod\"],\n  \"maxSplitCellsPerChunk\": 7\n}\n");
+        GBConfig c = GBConfig.read(file);
+        assertEquals(java.util.List.of("somemod", "other.pkg."), c.latticeLevelsDeny);
+        assertTrue(c.latticeLevelsAllow.isEmpty(), "a missing list is empty");
+        assertEquals(256, c.maxSplitCellsPerChunk, "clamped");
+        c.latticeLevelsAllow.add("xaero.");
+        c.write(file);
+        GBConfig back = GBConfig.read(file);
+        assertEquals(c.latticeLevelsDeny, back.latticeLevelsDeny);
+        assertEquals(java.util.List.of("xaero."), back.latticeLevelsAllow);
+        GBConfig copy = back.copy();
+        copy.latticeLevelsDeny.add("x");
+        assertEquals(2, back.latticeLevelsDeny.size(), "a copy has its own lists");
+        Files.writeString(file, "{\n  \"latticeLevelsDeny\": null\n}\n");
+        assertTrue(GBConfig.read(file).latticeLevelsDeny.isEmpty());
     }
 
     @Test

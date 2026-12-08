@@ -386,12 +386,14 @@ public final class LatticeWorld {
      * nothing pops off while its surroundings are still being restored.
      */
     public @Nullable String placeQuiet(int k, int x, int y, int z, BlockState state, boolean force) {
-        boolean was = store.quiet;
+        boolean was = store.quiet, capped = store.uncapped;
         store.quiet = true;
+        store.uncapped = true;
         try {
             return octree.place(k, x, y, z, state, force);
         } finally {
             store.quiet = was;
+            store.uncapped = capped;
         }
     }
 
@@ -401,6 +403,11 @@ public final class LatticeWorld {
 
     public Info<BlockState> classify(int k, int x, int y, int z) {
         return octree.classify(k, x, y, z);
+    }
+
+    /** Split world cells in a world chunk (the count maxSplitCellsPerChunk caps). */
+    public int splitCells(int chunkX, int chunkZ) {
+        return store.splitCells(chunkX, chunkZ);
     }
 
     public List<String> verify(Box box) {
@@ -442,6 +449,8 @@ public final class LatticeWorld {
             if (info.kind() != Kind.COVERED || info.owner().k() > 0 || !info.state().isAir()) return false;
             int splits = info.owner().k() - k;
             if (splitsLeft < splits) return false;
+            // The budget of split cells per chunk (19): a new world cell is split only while there is room.
+            if (info.owner().k() == 0 && !store.maySplitWorldCell(info.owner().x(), info.owner().y(), info.owner().z())) return false;
             splitsLeft -= splits;
             for (int j = info.owner().k(); j > k; j--) octree.split(cell.ancestor(j), store.air());
             boolean ok = l.rawSetBlock(pos, state, flags, limit);
@@ -650,6 +659,7 @@ public final class LatticeWorld {
         if (world instanceof LatticeLevel) return;
         LatticeWorld w = WORLDS.get(world);
         if (w == null) return;
+        w.store.worldCellChanged(pos, old, now);
         Cell c = new Cell(0, pos.getX(), pos.getY(), pos.getZ());
         if (!w.coarseViews.isEmpty() || !w.shapes.isEmpty()) w.invalidateCoarse(c);
         if (!w.hasFineTiles()) return;
