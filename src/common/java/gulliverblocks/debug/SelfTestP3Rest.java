@@ -373,7 +373,7 @@ final class SelfTestP3Rest {
                     try {
                         p.mismatch += " [lattice arrow in its frame at " + p.b.position() + " moving " + p.b.getDeltaMovement() + ", sees "
                                 + p.b.level().getEntities(p.b, p.b.getBoundingBox().inflate(8.0D), e -> true).size() + " bodies, the target's box there "
-                                + gulliverblocks.frame.EntityWindow.frameBox(p.pigB) + ", in the world " + p.pigB.getBoundingBox() + " DBG box " + gulliverblocks.frame.EntityWindow.DBG_BOX + " mapped " + gulliverblocks.frame.EntityWindow.DBG_MAPPED + " q " + gulliverblocks.frame.EntityWindow.DBG_Q + " found " + gulliverblocks.frame.EntityWindow.DBG_FOUND + "]";
+                                + gulliverblocks.frame.EntityWindow.frameBox(p.pigB) + ", in the world " + p.pigB.getBoundingBox() + "]";
                     } finally {
                         ScaleFrame.exit(p.b);
                     }

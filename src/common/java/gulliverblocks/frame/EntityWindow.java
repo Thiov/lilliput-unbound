@@ -55,11 +55,8 @@ public final class EntityWindow {
      * into the frame of the body framed right now (hit tests of a framed
      * projectile, D140). The framed body's own box already is a frame box.
      */
-    public static int DBG_BOX, DBG_MAPPED, DBG_Q, DBG_FOUND; // TEMP
     public static AABB frameBox(Entity e) {
         Entity framed = ScaleFrame.framedBody();
-        DBG_BOX++; // TEMP
-        if (!(framed == null || framed == e || !(framed.level() instanceof LatticeLevel) || e.level() == framed.level())) DBG_MAPPED++; // TEMP
         if (framed == null || framed == e || !(framed.level() instanceof LatticeLevel l) || e.level() == l) return e.getBoundingBox();
         return toFrame(l, e.getBoundingBox());
     }
@@ -82,7 +79,6 @@ public final class EntityWindow {
         }
         if (framed == null) return new ArrayList<>();
         List<Entity> out = l.parent().getEntities(except, toWorld(l, box), e -> e != framed && selector.test(e));
-        if (except instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow) { DBG_Q++; DBG_FOUND += out.size(); } // TEMP
         if (framed != except && framed.getBoundingBox().intersects(box) && selector.test(framed)) out.add(framed);
         return out;
     }

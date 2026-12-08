@@ -16,7 +16,12 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(ProjectileUtil.class)
 public abstract class MixinProjectileUtilFrame {
-    @Redirect(method = {"getEntityHitResult", "getManyEntityHitResult"}, at = @At(value = "INVOKE",
+    // every overload that walks the entities, by descriptor: a bare name only selects the first method of that name
+    @Redirect(method = {
+            "getEntityHitResult(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;D)Lnet/minecraft/world/phys/EntityHitResult;",
+            "getEntityHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;F)Lnet/minecraft/world/phys/EntityHitResult;",
+            "getManyEntityHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;FLnet/minecraft/world/level/ClipContext$Block;ZZ)Ljava/util/Collection;"},
+            at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Entity;getBoundingBox()Lnet/minecraft/world/phys/AABB;"))
     private static AABB gb$p3cBoxInFrame(Entity entity) {
         return EntityWindow.frameBox(entity);
