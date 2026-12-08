@@ -5,7 +5,7 @@ how verified) instead of editing `docs/DESIGN.md`; the integrating session folds
 them into DESIGN.md's Status section and decisions log on merge.
 
 Reserved decision numbers: P3 D40–D49, P6 D50–D59, P1 D60–D69, P5 D70–D79,
-P4 D80–D89, P7 D90–D99, P8 D100–D109; second round (2026-12-08): P3 gaps D110–D119, P4 rest D120–D129, P7 rest D130–D139.
+P4 D80–D89, P7 D90–D99, P8 D100–D109; second round (2026-12-08): P3 gaps D110–D119, P4 rest D120–D129, P7 rest D130–D139; round 3: P3 rest D140–D149, matter/items D150–D159, client D160–D169, P8 ship D170–D179. Next free: D180. Self-test part index 8 = P8 ship (migration/config); next free index 9.
 Third round (2026-12-08): P8 ship D170–D179.
 
 Reserved self-test parts (`debug/SelfTestPart`, area origin 4096 + 2048·index):
