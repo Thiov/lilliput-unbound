@@ -352,6 +352,12 @@ public final class LatticeLevel extends ServerLevel {
         return EntityExport.get().export(this, entity);
     }
 
+    /** One export for the whole tree (the exporter takes the riders along); vanilla's default would add every rider a second time (P7). */
+    @Override
+    public void addFreshEntityWithPassengers(Entity entity) {
+        EntityExport.get().export(this, entity);
+    }
+
     // ------------------------------------------------------------------ bodies in frames (DESIGN.md 7.3)
 
     // While a body's Scale Frame is active in this level, entity queries go
@@ -431,6 +437,12 @@ public final class LatticeLevel extends ServerLevel {
                     pos.getX(), geometry.toAbsY(pos.getY()), pos.getZ()));
         }
         return LatticeWorld.of(parent).viewOfAir(this, pos);
+    }
+
+    /** Entity events of a framed body (P7: a villager's particles when it claims a bed in its frame) go to the world's trackers. */
+    @Override
+    public void broadcastEntityEvent(Entity entity, byte event) {
+        parent.broadcastEntityEvent(entity, event);
     }
 
     /**

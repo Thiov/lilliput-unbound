@@ -51,6 +51,18 @@ public final class FramePaths {
         }
     }
 
+    /** A vanilla path that is a frame path carries its {@link FramedPath} (MixinPathP7). */
+    public interface Framed {
+        @Nullable FramedPath gb$p7bFramed();
+
+        void gb$p7bSetFramed(FramedPath path);
+    }
+
+    /** The frame path behind a vanilla path, or null for a path in world coordinates. */
+    public static @Nullable FramedPath of(@Nullable Path path) {
+        return path == null ? null : ((Framed) (Object) path).gb$p7bFramed();
+    }
+
     /**
      * Finds a path for {@code mob} to a world target, searched in the mob's
      * frame; null when the mob has no frame (size 1) or no path starts.
@@ -61,16 +73,65 @@ public final class FramePaths {
         FramedPath[] out = new FramedPath[1];
         ScaleFrame.run(mob, () -> {
             if (!(mob.level() instanceof LatticeLevel l)) return;
-            float length = Math.min(MAX_FRAME_LENGTH, (float) (worldLength / l.scale()));
-            BlockPos from = mob.blockPosition();
-            BlockPos target = BlockPos.containing(ScaleFrame.toFrame(l, worldTarget));
-            int r = (int) length + 8;
-            ViewRegion region = new ViewRegion(l, from.offset(-r, -r, -r), from.offset(r, r, r));
-            PathFinder finder = new PathFinder(mob.getNavigation().getNodeEvaluator(), Mth.floor(length * 16.0F));
-            Path p = finder.findPath(region, mob, Set.of(target), length, reachRange, 1.0F);
-            if (p != null) out[0] = new FramedPath(l, p);
+            out[0] = search(mob, l, Set.of(BlockPos.containing(ScaleFrame.toFrame(l, worldTarget))), reachRange, (float) (worldLength / l.scale()));
         });
         return out[0];
+    }
+
+    /**
+     * Finds a path for a mob that is in its frame right now (the POI bridge:
+     * brain behaviours running in the frame) to targets given in frame
+     * coordinates; {@code frameLength} is in frame blocks. Null when the mob
+     * isn't framed or no path starts.
+     */
+    public static @Nullable FramedPath findInFrame(Mob mob, Set<BlockPos> frameTargets, int reachRange, float frameLength) {
+        if (!(mob.level() instanceof LatticeLevel l) || frameTargets.isEmpty()) return null;
+        return search(mob, l, frameTargets, reachRange, frameLength);
+    }
+
+    private static @Nullable FramedPath search(Mob mob, LatticeLevel l, Set<BlockPos> targets, int reachRange, float frameLength) {
+        float length = Math.min(MAX_FRAME_LENGTH, frameLength);
+        BlockPos from = mob.blockPosition();
+        int r = (int) length + 8;
+        ViewRegion region = new ViewRegion(l, from.offset(-r, -r, -r), from.offset(r, r, r));
+        PathFinder finder = new PathFinder(mob.getNavigation().getNodeEvaluator(), Mth.floor(length * 16.0F));
+        Path p = finder.findPath(region, mob, targets, length, reachRange, 1.0F);
+        if (p == null) return null;
+        FramedPath fp = new FramedPath(l, p);
+        ((Framed) (Object) p).gb$p7bSetFramed(fp);
+        return fp;
+    }
+
+    /** The block a mob's AI feels at a position of its frame level: the view, a marker resolved to the real block behind it. */
+    public static BlockState surface(LatticeLevel l, BlockPos pos) {
+        return l.isOutsideBuildHeight(pos) ? Blocks.AIR.defaultBlockState() : Surfaces.surface(l, pos, l.viewState(pos));
+    }
+
+    /**
+     * Vanilla's "the block I stand in is in my way, jump" test of
+     * {@code MoveControl.tick}, in frame units (D134): the block at the
+     * mob's frame position, its collision shape in the lattice's view.
+     * Null when the mob has no frame (vanilla's own test applies).
+     */
+    public static @Nullable Boolean blockedInFrame(Mob mob) {
+        Boolean[] out = new Boolean[1];
+        ScaleFrame.run(mob, () -> {
+            if (!(mob.level() instanceof LatticeLevel l)) return;
+            BlockPos pos = mob.blockPosition();
+            BlockState view = l.isOutsideBuildHeight(pos) ? Blocks.AIR.defaultBlockState() : l.viewState(pos);
+            net.minecraft.world.phys.shapes.VoxelShape shape = view.getCollisionShape(l, pos);
+            BlockState real = Surfaces.surface(l, pos, view);
+            out[0] = !shape.isEmpty() && mob.getY() < shape.max(net.minecraft.core.Direction.Axis.Y) + pos.getY()
+                    && !real.is(net.minecraft.tags.BlockTags.DOORS) && !real.is(net.minecraft.tags.BlockTags.FENCES);
+        });
+        return out[0];
+    }
+
+    /** 2^k of the lattice a framed mob moves in (world blocks per frame block); 1 for a mob without a frame. */
+    public static double frameScale(Mob mob) {
+        if (!framed(mob)) return 1.0D;
+        ScaleFrame.State st = ScaleFrame.state(mob);
+        return Math.scalb(1.0D, st != null && st.lattice() != 0 ? st.lattice() : Bodies.latticeFor(Bodies.size(mob)));
     }
 
     /**
@@ -116,8 +177,13 @@ public final class FramePaths {
         private int next;
 
         public Follower(FramedPath path) {
+            this(path, 0);
+        }
+
+        /** Follows from node {@code from} on (a path taken over half-way, at least past the start node). */
+        public Follower(FramedPath path, int from) {
             this.path = path;
-            this.next = Math.min(1, path.path().getNodeCount());
+            this.next = Math.min(Math.max(1, from), path.path().getNodeCount());
         }
 
         public FramedPath path() {

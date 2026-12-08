@@ -1,5 +1,6 @@
 package gulliverblocks.mixin;
 
+import gulliverblocks.lattice.LatticeLevel;
 import gulliverblocks.life.FramePaths;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;
@@ -24,7 +25,8 @@ import java.util.Set;
  * (nodes in frame coordinates), and its navigation follows that path in
  * world units with a {@link FramePaths.Follower} instead of vanilla's
  * {@code followThePath}. {@code trimPath} is skipped for such paths (it
- * reads world blocks at node coordinates).
+ * reads world blocks at node coordinates). A mob that asks while it is in
+ * its frame (the POI bridge, D136) gives its targets in frame coordinates.
  */
 @Mixin(PathNavigation.class)
 public abstract class MixinPathNavigationFrame {
@@ -38,16 +40,22 @@ public abstract class MixinPathNavigationFrame {
     @Inject(method = "createPath(Ljava/util/Set;IZIF)Lnet/minecraft/world/level/pathfinder/Path;", at = @At("HEAD"), cancellable = true)
     private void gb$framedCreatePath(Set<BlockPos> targets, int radiusOffset, boolean above, int reachRange, float maxPathLength,
                                      CallbackInfoReturnable<Path> cir) {
-        if (targets.isEmpty() || !FramePaths.framed(mob)) return;
-        FramePaths.FramedPath fp = FramePaths.find(mob, Vec3.atBottomCenterOf(targets.iterator().next()), reachRange, maxPathLength);
-        gb$follower = fp == null ? null : new FramePaths.Follower(fp);
+        if (targets.isEmpty()) return;
+        FramePaths.FramedPath fp;
+        if (mob.level() instanceof LatticeLevel) fp = FramePaths.findInFrame(mob, targets, reachRange, maxPathLength);
+        else if (FramePaths.framed(mob)) fp = FramePaths.find(mob, Vec3.atBottomCenterOf(targets.iterator().next()), reachRange, maxPathLength);
+        else return;
         cir.setReturnValue(fp == null ? null : fp.path());
     }
 
+    /** The follower of the current path when that is a frame path (whoever handed it to this navigation). */
     @Unique
     private FramePaths.@Nullable Follower gb$framedFollower() {
+        FramePaths.FramedPath fp = FramePaths.of(path);
+        if (fp == null) return null;
         FramePaths.Follower f = gb$follower;
-        return f != null && path != null && path == f.path().path() ? f : null;
+        if (f == null || f.path() != fp) gb$follower = f = new FramePaths.Follower(fp, path.getNextNodeIndex());
+        return f;
     }
 
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
@@ -62,6 +70,12 @@ public abstract class MixinPathNavigationFrame {
 
     @Inject(method = "trimPath", at = @At("HEAD"), cancellable = true)
     private void gb$framedTrimPath(CallbackInfo ci) {
-        if (gb$framedFollower() != null) ci.cancel();
+        if (FramePaths.of(path) != null) ci.cancel();
+    }
+
+    /** Asked in the frame (random walk targets of framed behaviours), the ground is the lattice's view. */
+    @Inject(method = "isStableDestination", at = @At("HEAD"), cancellable = true)
+    private void gb$p7bStableInFrame(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        if (mob.level() instanceof LatticeLevel l) cir.setReturnValue(FramePaths.surface(l, pos.below()).isSolidRender());
     }
 }
