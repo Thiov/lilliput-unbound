@@ -18,6 +18,13 @@ repositories {
     mavenCentral()
 }
 
+// Dev runtime only, off by default: Gulliver from a local jar (-PgulliverJar=/abs/path.jar, docs/status/R4-gulliver.md).
+if (project.hasProperty('gulliverJar')) {
+    dependencies {
+        runtimeOnly files(project.gulliverJar)
+    }
+}
+
 neoForge {
     version = project.neo_version
 
