@@ -459,6 +459,8 @@ final class SelfTestP5R3 {
     private static void glueSetup(ServerLevel world, LatticeWorld w) {
         world.setBlock(new BlockPos(GX, Y, ZG), Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST), Block.UPDATE_ALL);
         world.setBlock(new BlockPos(GX + 1, Y, ZG), Blocks.SLIME_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        // nothing under the slime: it would drag the floor along (and fail at vanilla's limit of 12)
+        world.setBlock(new BlockPos(GX + 1, Y - 1, ZG), AIR, Block.UPDATE_ALL);
         // north of the slime: a 1/8 stone touching its face; south: a 1/8 stone that doesn't; above: a 1/8 honey block touching it
         boolean ok = put(w, fine(GX + 1, ZG - 1, 3, 0, 7), STONE);
         ok &= put(w, fine(GX + 1, ZG + 1, 3, 0, 4), STONE);

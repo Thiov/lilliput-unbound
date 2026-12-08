@@ -111,7 +111,9 @@ public final class LightView {
                     long chunk = ChunkPos.pack(lx >> 4, lz >> 4);
                     if (chunk != lastChunk) {
                         lastChunk = chunk;
-                        near = nearData(l, lx >> 4, lz >> 4);
+                        // only finished chunks: one still being generated lights itself (with this view) when it is done,
+                        // and a check on it would read its sections while they are written
+                        near = nearData(l, lx >> 4, lz >> 4) && l.getChunkSource().getChunkNow(lx >> 4, lz >> 4) != null;
                     }
                     if (!near) continue;
                     for (int dy = 0; dy < n; dy++) {
