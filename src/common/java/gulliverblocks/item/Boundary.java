@@ -66,4 +66,17 @@ public final class Boundary {
         int real = s != 0 ? s : kFrom == null ? 0 : kFrom;
         return real == kTo;
     }
+
+    /**
+     * May a menu slot on this container take the stack? For slot classes
+     * that override {@code Slot.mayPlace} without calling it (round 4, D212):
+     * a lattice block entity's view takes only its lattice's scale, a block
+     * entity in the world only scale 0; other containers decide themselves.
+     */
+    public static boolean slotTakes(Container container, ItemStack stack) {
+        if (stack.isEmpty()) return true;
+        if (container instanceof StampedView v) return ItemScale.of(stack) == v.lattice();
+        Integer k = latticeOf(container);
+        return k == null || ItemScale.of(stack) == k;
+    }
 }

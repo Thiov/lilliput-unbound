@@ -36,6 +36,7 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestP7(), // P7 (index 5)
             new gulliverblocks.debug.SelfTestPages(), // P8 (index 6, only with minLattice -5)
             new gulliverblocks.debug.SelfTestP1(), // P1 (index 7)
-            new gulliverblocks.debug.SelfTestP8Ship() // P8 ship: 1.x migration, config (index 8)
+            new gulliverblocks.debug.SelfTestP8Ship(), // P8 ship: 1.x migration, config (index 8)
+            new gulliverblocks.debug.SelfTestP6Rest() // R4 things: bundles, ammo, stations, shulker boxes (index 11)
     );
 }
