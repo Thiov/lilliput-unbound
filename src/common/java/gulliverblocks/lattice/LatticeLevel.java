@@ -380,6 +380,37 @@ public final class LatticeLevel extends ServerLevel {
         return gulliverblocks.frame.EntityWindow.collisions(this, source, area);
     }
 
+    /**
+     * An explosion set off here while a body is framed in this level (a
+     * framed fireball or TNT minecart, a bed a framed player uses) is an
+     * explosion of the world (P3 rest, D142): it runs there at the mapped
+     * position with power x 2^k, the framed body stepping outside, so
+     * entities are hit once and in world units; P5's passes then bring it
+     * back to every lattice, this one included, at its own power.
+     */
+    @Override
+    public void explode(@Nullable Entity source, net.minecraft.world.damagesource.@Nullable DamageSource damageSource,
+                        net.minecraft.world.level.@Nullable ExplosionDamageCalculator damageCalculator, double x, double y, double z, float r, boolean fire,
+                        Level.ExplosionInteraction interactionType, net.minecraft.core.particles.ParticleOptions smallExplosionParticles,
+                        net.minecraft.core.particles.ParticleOptions largeExplosionParticles,
+                        net.minecraft.util.random.WeightedList<net.minecraft.core.particles.ExplosionParticleInfo> blockParticles,
+                        net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> explosionSound) {
+        Entity framed = gulliverblocks.frame.ScaleFrame.framedIn(this);
+        if (framed == null || gulliverblocks.matter.Explosions.inPass()) {
+            super.explode(source, damageSource, damageCalculator, x, y, z, r, fire, interactionType, smallExplosionParticles, largeExplosionParticles,
+                    blockParticles, explosionSound);
+            return;
+        }
+        net.minecraft.world.phys.Vec3 at = gulliverblocks.frame.ScaleFrame.toWorld(this, new net.minecraft.world.phys.Vec3(x, y, z));
+        float power = (float) (r * scale());
+        if (blastProbe != null && source != null) blastProbe.accept(source, power);
+        gulliverblocks.frame.ScaleFrame.outside(framed, () -> parent.explode(source, damageSource, damageCalculator, at.x, at.y, at.z, power, fire,
+                interactionType, smallExplosionParticles, largeExplosionParticles, blockParticles, explosionSound));
+    }
+
+    /** Self-test probe: the source and world power of an explosion passed on to the world. */
+    public static java.util.function.BiConsumer<Entity, Float> blastProbe;
+
     /** While a body is framed here every chunk answers (through the view): its fall and support checks must not see "unloaded" (P3 gaps). */
     @Override
     public boolean hasChunk(int chunkX, int chunkZ) {

@@ -76,10 +76,30 @@ public abstract class MixinEntityFrame implements ScaleFrame.Body {
         ci.cancel();
     }
 
+    /**
+     * A framed vehicle places its riders in the world (P3 rest, D142): the
+     * riders are not framed, and the seat is the vehicle's world position
+     * plus offsets in world units (NeoForge re-seats the player inside the
+     * vehicle's packet move; a framed boat or minecart does so in its tick).
+     */
+    @Inject(method = "positionRider(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity$MoveFunction;)V", at = @At("HEAD"), cancellable = true)
+    private void gb$p3cSeatInWorld(Entity passenger, Entity.MoveFunction moveFunction, CallbackInfo ci) {
+        Entity self = (Entity) (Object) this;
+        if (ScaleFrame.activeFrame(self) == null || ScaleFrame.activeFrame(passenger) != null) return;
+        ScaleFrame.outside(self, () -> {
+            Vec3 seat = self.getPassengerRidingPosition(passenger);
+            Vec3 offset = passenger.getVehicleAttachmentPoint(self);
+            moveFunction.accept(passenger, seat.x - offset.x, seat.y - offset.y, seat.z - offset.z);
+        });
+        ci.cancel();
+    }
+
     @ModifyVariable(method = "setAsInsidePortal", at = @At("HEAD"), argsOnly = true)
     private BlockPos gb$p3bPortalPos(BlockPos pos) {
         ScaleFrame.State s = ScaleFrame.activeFrame((Entity) (Object) this);
         if (s == null || s.frameLevel() == null) return pos;
+        // the portal block itself, for a portal of the body's lattice (P3 rest, D143): the one the portal step takes (the first of a tick)
+        if (portalProcess == null || !portalProcess.isInsidePortalThisTick()) ScaleFrame.recordPortal((Entity) (Object) this, pos);
         return BlockPos.containing(ScaleFrame.toWorld(s.frameLevel(), Vec3.atCenterOf(pos)));
     }
 

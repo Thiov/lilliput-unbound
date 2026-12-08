@@ -56,6 +56,8 @@ public final class SelfTestP3 implements SelfTestPart {
     private final List<Pair> pairs = new ArrayList<>();
     /** Non-living bodies and server players (P3 gaps), in the same area. */
     private final SelfTestP3Gaps gaps = new SelfTestP3Gaps();
+    /** Projectiles, TNT, anvils, plates and rails, steered vehicles, lattice portals (P3 rest), in the same area. */
+    private final SelfTestP3Rest rest = new SelfTestP3Rest();
 
     @Override
     public String name() {
@@ -192,10 +194,12 @@ public final class SelfTestP3 implements SelfTestPart {
         else if (tick > START && tick <= START + TICKS) compare(w);
         else if (tick == START + TICKS + 1) finish(world, w);
         gaps.place(server, world, w, tick);
+        rest.place(server, world, w, tick);
     }
 
     @Override
     public void verify(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {
+        rest.verify(server, world, w, tick);
     }
 
     static int offX(int k) {

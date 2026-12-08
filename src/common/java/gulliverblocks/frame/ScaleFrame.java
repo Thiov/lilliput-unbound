@@ -79,6 +79,9 @@ public final class ScaleFrame {
         final List<Vec3> aliases = new ArrayList<>(0);
         /** The size factor the body's dimensions were last refreshed for (matter bodies, D110). */
         double dimsFactor = 1.0D;
+        /** The lattice portal block the body last stood in, in its frame (P3 rest, D143): level and level position. */
+        @Nullable LatticeLevel portalLevel;
+        @Nullable BlockPos portalPos;
 
         /** The lattice the body's frame was in when it last moved (0 = the world). */
         public int lattice() {
@@ -131,6 +134,13 @@ public final class ScaleFrame {
         return Math.max(w.minLattice(), Math.min(w.maxLattice(), k));
     }
 
+    /** The lattice whose units a body lives in: its active frame's, else the one its next frame would be in (0 = the world). */
+    public static int latticeOf(Entity e) {
+        State s = ((Body) e).gb$frame();
+        if (s != null && s.depth > 0) return s.k;
+        return select(e, s);
+    }
+
     /** The frame of a framed body, or null. */
     public static @Nullable State activeFrame(Entity e) {
         State s = ((Body) e).gb$frame();
@@ -141,6 +151,11 @@ public final class ScaleFrame {
     public static @Nullable Entity framedIn(LatticeLevel l) {
         Entity e = current;
         return e != null && e.level() == l ? e : null;
+    }
+
+    /** The body whose frame is active right now, or null. */
+    public static @Nullable Entity framedBody() {
+        return current;
     }
 
     /** The body's frame state (lattice of its last frame, exact frame position), or null if it never had one. */
@@ -451,9 +466,47 @@ public final class ScaleFrame {
         if (s == null) return false;
         double world = fallDistance * Math.scalb(1.0D, s.k);
         s.deferred.add(() -> {
-            if (!e.isRemoved()) e.causeFallDamage(world, multiplier, source);
+            if (e.isRemoved()) return;
+            replayingFall = true;
+            try {
+                e.causeFallDamage(world, multiplier, source);
+            } finally {
+                replayingFall = false;
+            }
         });
         return true;
+    }
+
+    private static boolean replayingFall;
+
+    /**
+     * Whether a deferred fall is being applied in world units right now. What
+     * a body does to itself on a fall (a TNT minecart exploding) was decided
+     * in its frame and must not run a second time (P3 rest, D141).
+     */
+    public static boolean replayingFall() {
+        return replayingFall;
+    }
+
+    // ------------------------------------------------------------------ lattice portals (P3 rest, D143)
+
+    /** A framed body stands in a portal block of its frame's level: remembered for the portal step, which runs in the world. */
+    public static void recordPortal(Entity e, BlockPos framePos) {
+        State s = activeFrame(e);
+        if (s == null || s.level == null) return;
+        s.portalLevel = s.level;
+        s.portalPos = framePos.immutable();
+    }
+
+    /** The level of the lattice portal block the body last stood in, or null. */
+    public static @Nullable LatticeLevel portalLevel(Entity e) {
+        State s = ((Body) e).gb$frame();
+        return s == null ? null : s.portalLevel;
+    }
+
+    public static @Nullable BlockPos portalPos(Entity e) {
+        State s = ((Body) e).gb$frame();
+        return s == null ? null : s.portalPos;
     }
 
     /** A game event of the framed body in its lattice level: also emitted in the world at the mapped position, after the frame. */
