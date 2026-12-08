@@ -22,8 +22,8 @@ This account starts at about **90 % weekly usage**. The owner's hard stop is **9
 
 ## Setup on Windows (step 0)
 
-The owner wants Claude to do all of the setup; don't hand steps to the owner.
-1. Install whatever is missing yourself, e.g. with `winget`: Git for Windows (gives Git Bash), GitHub CLI, Python 3, Eclipse Temurin JDK 25. Gradle comes from the wrapper.
+The owner wants Claude to do all of the setup; don't hand steps to the owner. **Check what's already there first**: tools on PATH (`git`, `gh`, `python`/`py`, `java -version`), JDKs in `~/.gradle/jdks` or `C:\Program Files\Eclipse Adoptium`, `gh auth status`, and an existing clone of this repo (search the user's folders for `lilliput-unbound` or `gulliver-blocks`; if one exists, `git pull` it instead of cloning again).
+1. Install only what is missing yourself, e.g. with `winget`: Git for Windows (gives Git Bash), GitHub CLI, Python 3, Eclipse Temurin JDK 25. Gradle comes from the wrapper.
 2. Check `gh auth status` for the GitHub account Thiov. If it isn't logged in, start `gh auth login --web` yourself; the only part you can't do is approving the login in the browser, so tell the owner the one-time code in one line. Never type a token or password. Then `git clone https://github.com/Thiov/lilliput-unbound.git` and set the git identity above.
 3. Run everything from **Git Bash**. Set `JAVA_HOME` to the JDK 25 folder (e.g. `export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-25..."`); the scripts default to a macOS path otherwise.
 4. **Port the scripts to Windows** (first code change of the session): `scripts/selftest.sh` and `scripts/golden.sh` find and kill their own JVMs with `pgrep -f java` and `ps -o command= -p`, which Git Bash doesn't have. Replace that with something that works on both macOS and Windows (e.g. record the PID Gradle's run task starts, or query `wmic`/PowerShell `Get-CimInstance Win32_Process` on Windows by command line containing the checkout path). Keep macOS working. Check `quickcheck.sh` too (it calls `python3`; on Windows that may be `python` or `py`). Watch for CRLF: keep `.sh` files LF (`git config core.autocrlf input` before editing).
