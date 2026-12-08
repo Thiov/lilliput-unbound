@@ -1,0 +1,120 @@
+package gulliverblocks.migrate;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import gulliverblocks.init.GBComponents;
+import gulliverblocks.init.GBItems;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
+import org.jspecify.annotations.Nullable;
+
+import java.util.function.BiConsumer;
+
+/**
+ * What Gulliver Blocks 1.x (mod id {@code gulliverblocks}) left in saves,
+ * kept readable (DESIGN.md 18, D23): its two items and its item component
+ * are registered under their old ids, so a saved stack still decodes, and
+ * every decoded stack is turned into today's item on the spot
+ * ({@code MixinItemStackLegacy}): a scaled block item becomes the block's
+ * own item with the scale component, the resizing wand the Lattice Wand.
+ * The old blocks are not registered: their cells load as air and their
+ * block entities are converted by {@link Migration}.
+ */
+public final class Legacy {
+    /** The 1.x mod id (2.x is {@code gulliver_blocks}). */
+    public static final String NAMESPACE = "gulliverblocks";
+    public static final String MICRO_HOST = NAMESPACE + ":micro_host";
+    public static final String BIG_BLOCK = NAMESPACE + ":big_block";
+
+    /** 1.x's one item for every scaled block; never obtainable in 2.x. */
+    public static Item SCALED_BLOCK;
+    /** 1.x's wand. */
+    public static Item RESIZING_WAND;
+    /** 1.x's item component: which block, at which power-of-two step (-3..3). */
+    public static DataComponentType<ScaledBlock> SCALED_BLOCK_DATA;
+
+    private Legacy() {}
+
+    public record ScaledBlock(Identifier block, int step) {
+        public static final Codec<ScaledBlock> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Identifier.CODEC.fieldOf("block").forGetter(ScaledBlock::block),
+                Codec.INT.fieldOf("step").forGetter(ScaledBlock::step)
+        ).apply(i, ScaledBlock::new));
+    }
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(NAMESPACE, path);
+    }
+
+    public static void registerItems(BiConsumer<Identifier, Item> registrar) {
+        SCALED_BLOCK = item("scaled_block", registrar);
+        RESIZING_WAND = item("resizing_wand", registrar);
+    }
+
+    private static Item item(String name, BiConsumer<Identifier, Item> registrar) {
+        Identifier id = id(name);
+        Item item = new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)));
+        registrar.accept(id, item);
+        return item;
+    }
+
+    public static void registerComponents(BiConsumer<Identifier, DataComponentType<?>> registrar) {
+        // Saved only: a 1.x stack never reaches a client, it is converted when it is decoded.
+        SCALED_BLOCK_DATA = DataComponentType.<ScaledBlock>builder().persistent(ScaledBlock.CODEC).build();
+        registrar.accept(id("scaled_block"), SCALED_BLOCK_DATA);
+    }
+
+    // ------------------------------------------------------------------ stacks
+
+    private static @Nullable ScaledBlock data(DataComponentPatch patch) {
+        return SCALED_BLOCK_DATA == null ? null : patch.get(DataComponentMap.EMPTY, SCALED_BLOCK_DATA);
+    }
+
+    /** The item a decoded stack really is: 1.x items become their 2.x item, everything else stays. */
+    public static Holder<Item> item(Holder<Item> item, DataComponentPatch patch) {
+        if (SCALED_BLOCK == null || !item.isBound()) return item;
+        Item value = item.value();
+        if (value == RESIZING_WAND) return BuiltInRegistries.ITEM.wrapAsHolder(GBItems.LATTICE_WAND);
+        if (value != SCALED_BLOCK) return item;
+        ScaledBlock data = data(patch);
+        return BuiltInRegistries.ITEM.wrapAsHolder(data == null ? Items.AIR : itemOf(BuiltInRegistries.BLOCK.getValue(data.block())));
+    }
+
+    /**
+     * The item that stands for a block: its own item; for a fluid block its
+     * bucket (1.x had scaled water and lava "blocks" as items, D175); air when
+     * the block has neither (or is gone with its mod).
+     */
+    public static Item itemOf(Block block) {
+        Item item = block.asItem();
+        if (item == Items.AIR && block instanceof LiquidBlock) item = block.defaultBlockState().getFluidState().getType().getBucket();
+        return item;
+    }
+
+    /** The scale (lattice) a decoded 1.x scaled block stack carries, or null when the patch isn't one. */
+    public static @Nullable Integer scale(DataComponentPatch patch) {
+        ScaledBlock data = data(patch);
+        return data == null ? null : Math.max(-8, Math.min(8, data.step()));
+    }
+
+    /** A 1.x scaled block stack as 1.x saved it (fixtures and tests; built without the converting constructor). */
+    public static net.minecraft.world.item.ItemStack legacyStack(Identifier block, int step, int count) {
+        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(SCALED_BLOCK, count);
+        stack.set(SCALED_BLOCK_DATA, new ScaledBlock(block, step));
+        return stack;
+    }
+
+    static boolean hasScale() {
+        return GBComponents.SCALE != null;
+    }
+}

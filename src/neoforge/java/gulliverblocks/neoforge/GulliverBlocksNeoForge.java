@@ -29,12 +29,16 @@ public final class GulliverBlocksNeoForge {
         if (FMLEnvironment.getDist().isClient()) {
             gulliverblocks.client.GulliverBlocksClient.init();
             NeoForgeClientHands.init(); // P4: lattice actions to the server
+            NeoForgeClientConfig.init(container); // P8: the mod list's Config button
         }
     }
 
     private static void onRegister(RegisterEvent event) {
         event.register(Registries.BLOCK, helper -> GBBlocks.register(helper::register));
         event.register(Registries.ITEM, helper -> GBItems.register(helper::register));
+        // P8: what 1.x left in saves stays readable (ids of the old mod), and is converted when read.
+        event.register(Registries.ITEM, helper -> gulliverblocks.migrate.Legacy.registerItems(helper::register));
+        event.register(Registries.DATA_COMPONENT_TYPE, helper -> gulliverblocks.migrate.Legacy.registerComponents(helper::register));
         event.register(Registries.CREATIVE_MODE_TAB, helper -> GBItems.registerTab(helper::register));
         event.register(Registries.TICKET_TYPE, helper -> GBTickets.register(helper::register));
         event.register(Registries.DATA_COMPONENT_TYPE, helper -> GBComponents.register(helper::register));

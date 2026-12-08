@@ -7,25 +7,106 @@ import gulliverblocks.platform.Services;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.function.ToIntFunction;
 
 /**
  * config/gulliver_blocks.json. Read once at start; a missing or broken file
- * gives the defaults (and is rewritten with them).
+ * gives the defaults (and is rewritten with them). The config screen
+ * (client/GBConfigScreen) edits a copy and {@link #apply applies} it.
+ *
+ * Every value is listed once in {@link #OPTIONS} with its range: the file
+ * is clamped by it and the screen is built from it.
  */
 public final class GBConfig {
-    /** Finest lattice that can hold blocks: -3 is 1/8 (1/16 and 1/32 need paged lattices, DESIGN.md 5.3). */
+    /** Finest lattice that can hold blocks: -3 is 1/8 (1/16 and 1/32 are paged lattices, DESIGN.md 5.3). */
     public int minLattice = -3;
     /** Coarsest lattice that can hold blocks: 3 is 8x (up to 5 = 32x). */
     public int maxLattice = 3;
-    /** Coarse air cells that fine content may split per server tick to make room (fluids flowing out, DESIGN.md 6.5). */
+    /** Coarse air cells that fine content may split per server tick to make room (fluids flowing out, DESIGN.md 6.5, 19). */
     public int splitsPerTick = 4096;
+    /** Lattice chunks sent to one player per tick, nearest first (the network cap of DESIGN.md 19). */
+    public int latticeChunksPerTick = 24;
+    /**
+     * Milliseconds per tick one lattice of a dimension may spend on random
+     * ticks; beyond it the rest of that tick's random ticks are skipped
+     * (never block or fluid ticks; DESIGN.md 19). 0 = no limit.
+     */
+    public int randomTickBudgetMs = 10;
+    /** Natural spawning inside lattices (1/8 monsters in 1/8 caves, DESIGN.md 7.6). */
+    public boolean latticeSpawning = true;
 
+    /** The values in force. */
     public static GBConfig INSTANCE = new GBConfig();
+    /** The values in the file: {@link #INSTANCE}, except for an edited lattice range that waits for the next start. */
+    public static GBConfig SAVED = INSTANCE;
+
+    /** One value: its json name (also its lang key suffix), range, and whether a change needs the world reloaded. */
+    public record Option(String key, int min, int max, int step, int fallback, boolean toggle, boolean restart,
+                         ToIntFunction<GBConfig> get, Setter set) {
+        public int clamp(int v) {
+            return Math.max(min, Math.min(max, v));
+        }
+
+        /** Number of positions a slider over this option has. */
+        public int stops() {
+            return (max - min) / step + 1;
+        }
+
+        /** The value at a slider position 0..stops-1. */
+        public int at(int stop) {
+            return clamp(min + Math.max(0, Math.min(stops() - 1, stop)) * step);
+        }
+
+        /** The slider position nearest to a value. */
+        public int stopOf(int value) {
+            return Math.max(0, Math.min(stops() - 1, Math.round((clamp(value) - min) / (float) step)));
+        }
+    }
+
+    @FunctionalInterface
+    public interface Setter {
+        void set(GBConfig config, int value);
+    }
+
+    public static final List<Option> OPTIONS = List.of(
+            new Option("minLattice", -5, -1, 1, -3, false, true, c -> c.minLattice, (c, v) -> c.minLattice = v),
+            new Option("maxLattice", 1, 5, 1, 3, false, true, c -> c.maxLattice, (c, v) -> c.maxLattice = v),
+            new Option("splitsPerTick", 0, 65536, 256, 4096, false, false, c -> c.splitsPerTick, (c, v) -> c.splitsPerTick = v),
+            new Option("latticeChunksPerTick", 1, 256, 1, 24, false, false, c -> c.latticeChunksPerTick, (c, v) -> c.latticeChunksPerTick = v),
+            new Option("randomTickBudgetMs", 0, 50, 1, 10, false, false, c -> c.randomTickBudgetMs, (c, v) -> c.randomTickBudgetMs = v),
+            new Option("latticeSpawning", 0, 1, 1, 1, true, false, c -> c.latticeSpawning ? 1 : 0, (c, v) -> c.latticeSpawning = v != 0));
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    static void load() {
-        Path file = Services.platform().configDir().resolve("gulliver_blocks.json");
+    /** Brings every value into its range. */
+    public void sanitize() {
+        for (Option o : OPTIONS) o.set().set(this, o.clamp(o.get().applyAsInt(this)));
+    }
+
+    public GBConfig copy() {
+        GBConfig c = new GBConfig();
+        for (Option o : OPTIONS) o.set().set(c, o.get().applyAsInt(this));
+        return c;
+    }
+
+    /** Back to the defaults. */
+    public void reset() {
+        for (Option o : OPTIONS) o.set().set(this, o.fallback());
+    }
+
+    /** Whether a value that only takes effect after the world is reloaded differs. */
+    public boolean needsRestart(GBConfig other) {
+        for (Option o : OPTIONS) if (o.restart() && o.get().applyAsInt(this) != o.get().applyAsInt(other)) return true;
+        return false;
+    }
+
+    public static Path file() {
+        return Services.platform().configDir().resolve("gulliver_blocks.json");
+    }
+
+    /** Reads a config file; the defaults when it is missing or broken. Always in range. */
+    public static GBConfig read(Path file) {
         GBConfig cfg = null;
         try {
             if (Files.exists(file)) cfg = GSON.fromJson(Files.readString(file), GBConfig.class);
@@ -33,15 +114,38 @@ public final class GBConfig {
             GulliverBlocks.LOGGER.warn("Unreadable {}, using defaults: {}", file, e.toString());
         }
         if (cfg == null) cfg = new GBConfig();
-        cfg.minLattice = Math.max(-5, Math.min(-1, cfg.minLattice));
-        cfg.maxLattice = Math.max(1, Math.min(5, cfg.maxLattice));
-        cfg.splitsPerTick = Math.max(0, cfg.splitsPerTick);
-        INSTANCE = cfg;
+        cfg.sanitize();
+        return cfg;
+    }
+
+    public void write(Path file) {
         try {
-            Files.createDirectories(file.getParent());
-            Files.writeString(file, GSON.toJson(cfg));
+            if (file.getParent() != null) Files.createDirectories(file.getParent());
+            Files.writeString(file, GSON.toJson(this));
         } catch (IOException e) {
             GulliverBlocks.LOGGER.warn("Couldn't write {}: {}", file, e.toString());
         }
+    }
+
+    static void load() {
+        Path file = file();
+        INSTANCE = read(file);
+        SAVED = INSTANCE;
+        INSTANCE.write(file);
+    }
+
+    /**
+     * Makes an edited config live and writes the file. The lattice range of
+     * a running world stays as it was loaded (lattice levels exist per
+     * range); it follows on the next start.
+     */
+    public static void apply(GBConfig edited) {
+        GBConfig saved = edited.copy();
+        saved.sanitize();
+        GBConfig live = saved.copy();
+        for (Option o : OPTIONS) if (o.restart()) o.set().set(live, o.get().applyAsInt(INSTANCE));
+        INSTANCE = live;
+        SAVED = saved;
+        saved.write(file());
     }
 }

@@ -178,7 +178,7 @@ public final class LatticeChunkTracker {
             if (e.getValue().isEmpty()) it.remove();
         }
         // Send what entered it, nearest first, within the per-tick budget.
-        int budget = CHUNKS_PER_TICK;
+        int budget = gulliverblocks.GBConfig.INSTANCE.latticeChunksPerTick;
         for (Map.Entry<LatticeLevel, LongArrayList> e : wanted.entrySet()) {
             LatticeLevel l = e.getKey();
             LongOpenHashSet sent = v.sent.computeIfAbsent(l, x -> new LongOpenHashSet());

@@ -88,7 +88,7 @@ public final class LatticeSpawner {
 
     /** MinecraftServer.tickChildren TAIL (no level is being ticked). */
     public static void tick(MinecraftServer server) {
-        if (!enabled()) return;
+        if (!enabled() || !gulliverblocks.GBConfig.INSTANCE.latticeSpawning) return;
         for (ServerLevel world : server.getAllLevels()) {
             if (!(world instanceof LatticeLevel)) tickWorld(world);
         }
