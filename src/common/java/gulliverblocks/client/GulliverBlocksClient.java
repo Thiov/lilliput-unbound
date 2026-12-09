@@ -10,6 +10,7 @@ public final class GulliverBlocksClient {
 
     public static void init() {
         ClientLattices.init();
+        ClientSeams.init(); // D242: marker shapes on the client
         LatticeTargeting.init(); // P4: targeting, outline, lattice actions
     }
 }

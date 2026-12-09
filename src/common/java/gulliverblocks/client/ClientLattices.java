@@ -43,6 +43,8 @@ import java.util.Map;
 public final class ClientLattices {
     private static final Map<LatticeKey, ClientLatticeLevel> LEVELS = new HashMap<>();
     private static @Nullable ClientLevel owner;
+    /** The finest and coarsest lattice with a client level (0, 0 when there is none). */
+    private static int minLattice, maxLattice;
 
     private ClientLattices() {}
 
@@ -55,11 +57,31 @@ public final class ClientLattices {
         return new ArrayList<>(LEVELS.values());
     }
 
+    /** The client level of lattice k and tile (tileX, tileZ) (0, 0 for coarse lattices), or null. */
+    public static @Nullable ClientLatticeLevel get(int k, int tileX, int tileZ) {
+        return LEVELS.isEmpty() ? null : LEVELS.get(new LatticeKey(k, tileX, tileZ));
+    }
+
+    /** Whether lattice k has a client level (the world, k = 0, always). */
+    public static boolean has(int k) {
+        return k == 0 || (!LEVELS.isEmpty() && k >= minLattice && k <= maxLattice);
+    }
+
+    public static int minLattice() {
+        return minLattice;
+    }
+
+    public static int maxLattice() {
+        return maxLattice;
+    }
+
     private static boolean syncOwner() {
         ClientLevel now = Minecraft.getInstance().level;
         if (now != owner) {
             LatticeRenderer.clear();
             LEVELS.clear();
+            minLattice = maxLattice = 0;
+            ClientSeams.changed();
             owner = now;
         }
         return owner != null;
@@ -114,11 +136,14 @@ public final class ClientLattices {
         if (level == null) {
             level = ClientLatticeLevel.create(connection, owner, p.key(), p.shape(), p.radius());
             LEVELS.put(p.key(), level);
+            minLattice = Math.min(minLattice, p.key().lattice());
+            maxLattice = Math.max(maxLattice, p.key().lattice());
         }
         level.growRadius(p.radius());
         if (mc.player != null) level.centreOn(mc.player.getX(), mc.player.getZ());
         ClientboundLevelChunkWithLightPacket packet = ChunkCodec.decode(p.data(), connection.registryAccess());
         LevelChunk chunk = level.getChunkSource().replaceWithPacketData(p.x(), p.z(), packet.chunkData());
+        ClientSeams.changed();
         if (chunk == null) return;
         applyLight(level, p.x(), p.z(), packet.lightData());
         LevelLightEngine light = level.getChunkSource().getLightEngine();
@@ -187,7 +212,9 @@ public final class ClientLattices {
 
     private static void onBlock(LatticePayloads.BlockUpdate p) {
         ClientLatticeLevel level = LEVELS.get(p.key());
-        if (level != null) level.setServerVerifiedBlockState(BlockPos.of(p.pos()), Block.stateById(p.state()), Block.UPDATE_ALL_IMMEDIATE);
+        if (level == null) return;
+        level.setServerVerifiedBlockState(BlockPos.of(p.pos()), Block.stateById(p.state()), Block.UPDATE_ALL_IMMEDIATE);
+        ClientSeams.changed();
     }
 
     private static void onSection(LatticePayloads.SectionUpdate p) {
@@ -200,6 +227,7 @@ public final class ClientLattices {
             pos.set(section.relativeToBlockX(rel), section.relativeToBlockY(rel), section.relativeToBlockZ(rel));
             level.setServerVerifiedBlockState(pos, Block.stateById(p.states()[i]), Block.UPDATE_ALL_IMMEDIATE);
         }
+        ClientSeams.changed();
     }
 
     private static void onBlockEntity(LatticePayloads.BlockEntityData p) {
@@ -232,6 +260,7 @@ public final class ClientLattices {
         if (level == null) return;
         ChunkPos pos = new ChunkPos(p.x(), p.z());
         level.getChunkSource().drop(pos);
+        ClientSeams.changed();
         LevelLightEngine light = level.getChunkSource().getLightEngine();
         // Its light stays while a chunk beside it is drawn with it (D163).
         forgetLight(level, p.x(), p.z());

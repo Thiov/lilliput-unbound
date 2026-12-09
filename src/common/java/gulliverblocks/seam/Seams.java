@@ -19,9 +19,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * What markers present at the seams (DESIGN.md 6.1–6.4, 6.8): a split cell
@@ -34,7 +35,7 @@ public final class Seams {
     public enum Kind {
         COLLISION, OUTLINE, SUPPORT;
 
-        VoxelShape of(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        public VoxelShape of(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
             return switch (this) {
                 case COLLISION -> state.getCollisionShape(level, pos, ctx);
                 case OUTLINE -> state.getShape(level, pos, ctx);
@@ -47,13 +48,28 @@ public final class Seams {
     private static final int MAX_DEPTH = 24;
     private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
 
-    /** Slices of owner shapes, by owner state, lattice gap and sub-cube (states are immutable, so never stale). */
-    private static final Map<SliceKey, VoxelShape> SLICES = new HashMap<>();
+    /**
+     * Slices of owner shapes, by owner state, lattice gap and sub-cube (states are immutable, so never stale).
+     * Shared by the server and the client thread of a singleplayer game.
+     */
+    private static final Map<SliceKey, VoxelShape> SLICES = new ConcurrentHashMap<>();
 
     private record SliceKey(BlockState owner, Kind kind, int gap, int sx, int sy, int sz) {
     }
 
     private Seams() {}
+
+    /**
+     * Marker shapes where {@link #site} can't answer: the client's world and
+     * client lattice levels (gulliverblocks.client.ClientSeams, D242). Null
+     * from the source means "not a level it knows" (region views).
+     */
+    public interface ShapeSource {
+        @Nullable VoxelShape shape(boolean split, BlockGetter level, BlockPos pos, CollisionContext ctx, Kind kind);
+    }
+
+    /** Set by the client entry point; a dedicated server never has one. */
+    public static volatile @Nullable ShapeSource client;
 
     /** Where a marker stands: its lattice world and absolute cell. Null where that can't be known (client, region views). */
     public record Site(LatticeWorld world, Cell cell) {
@@ -83,7 +99,17 @@ public final class Seams {
 
     public static VoxelShape shape(boolean split, BlockGetter level, BlockPos pos, CollisionContext ctx, Kind kind) {
         Site s = site(level, pos);
-        if (s == null || !enter()) return Shapes.empty();
+        if (s == null) {
+            ShapeSource c = client;
+            if (c == null || !enter()) return Shapes.empty();
+            try {
+                VoxelShape out = c.shape(split, level, pos, ctx, kind);
+                return out == null ? Shapes.empty() : out;
+            } finally {
+                leave();
+            }
+        }
+        if (!enter()) return Shapes.empty();
         try {
             return split ? splitShape(s.world(), s.cell(), ctx, kind) : coverShape(s.world(), s.cell(), ctx, kind);
         } finally {
@@ -91,50 +117,39 @@ public final class Seams {
         }
     }
 
-    private static VoxelShape splitShape(LatticeWorld w, Cell cell, CollisionContext ctx, Kind kind) {
-        if (cell.k() - 1 < w.minLattice()) return Shapes.empty();
-        boolean cacheable = kind == Kind.SUPPORT || ctx == CollisionContext.empty();
-        if (cacheable) {
-            VoxelShape cached = w.cachedShape(cell, kind.ordinal());
-            if (cached != null) return cached;
-        }
-        VoxelShape out = Shapes.empty();
-        for (int i = 0; i < 8; i++) {
-            Cell c = cell.child(i);
-            LatticeWorld.At at = w.at(c);
-            if (at == null || at.state().isAir()) continue;
-            VoxelShape cs = kind.of(at.state(), at.level(), at.pos(), ctx);
-            if (cs.isEmpty()) continue;
-            double ox = (i & 1) * 0.5, oy = ((i >> 1) & 1) * 0.5, oz = ((i >> 2) & 1) * 0.5;
-            VoxelShape[] acc = {out};
-            cs.forAllBoxes((x1, y1, z1, x2, y2, z2) -> acc[0] = Shapes.joinUnoptimized(acc[0],
-                    Shapes.box(ox + x1 * 0.5, oy + y1 * 0.5, oz + z1 * 0.5, ox + x2 * 0.5, oy + y2 * 0.5, oz + z2 * 0.5), BooleanOp.OR));
-            out = acc[0];
-        }
-        out = out.optimize();
-        if (cacheable) w.cacheShape(cell, kind.ordinal(), out);
-        return out;
+    /** Whether a split shape of this kind and context may be cached per cell (it changes only when the cells do). */
+    public static boolean cacheable(CollisionContext ctx, Kind kind) {
+        return kind == Kind.SUPPORT || ctx == CollisionContext.empty();
     }
 
-    private static VoxelShape coverShape(LatticeWorld w, Cell cell, CollisionContext ctx, Kind kind) {
-        Info<BlockState> info = w.classify(cell.k(), cell.x(), cell.y(), cell.z());
-        if (info.kind() != LatticeOctree.Kind.COVERED) return Shapes.empty();
-        BlockState owner = info.state();
-        if (owner.isAir() || LatticeMarkerBlock.is(owner)) return Shapes.empty();
-        Cell o = info.owner();
-        int gap = o.k() - cell.k();
-        int f = 1 << gap;
-        int sx = cell.x() - (o.x() << gap), sy = cell.y() - (o.y() << gap), sz = cell.z() - (o.z() << gap);
+    /** {@code out} with the shape of child {@code i} (bit 0 x, 1 y, 2 z) of a split cell added, in the split cell's units. */
+    public static VoxelShape addChild(VoxelShape out, int i, VoxelShape child) {
+        if (child.isEmpty()) return out;
+        double ox = (i & 1) * 0.5, oy = ((i >> 1) & 1) * 0.5, oz = ((i >> 2) & 1) * 0.5;
+        VoxelShape[] acc = {out};
+        child.forAllBoxes((x1, y1, z1, x2, y2, z2) -> acc[0] = Shapes.joinUnoptimized(acc[0],
+                Shapes.box(ox + x1 * 0.5, oy + y1 * 0.5, oz + z1 * 0.5, ox + x2 * 0.5, oy + y2 * 0.5, oz + z2 * 0.5), BooleanOp.OR));
+        return acc[0];
+    }
+
+    /**
+     * The slice of an owner's shape a cover presents: the sub-cube (sx, sy, sz)
+     * of the owner's cell, {@code gap} lattices finer, in the cover's units.
+     * {@code ownerShape} is asked only when the slice isn't cached; null from
+     * it (the owner can't be read now) gives an empty slice that isn't cached.
+     */
+    public static VoxelShape slice(BlockState owner, Kind kind, CollisionContext ctx, int gap, int sx, int sy, int sz,
+                                   Supplier<@Nullable VoxelShape> ownerShape) {
         boolean cacheable = !((gulliverblocks.mixin.BlockBehaviourAccessor) owner.getBlock()).gb$dynamicShape()
-                && !owner.hasOffsetFunction() && (kind == Kind.SUPPORT || ctx == CollisionContext.empty());
+                && !owner.hasOffsetFunction() && cacheable(ctx, kind);
         SliceKey key = cacheable ? new SliceKey(owner, kind, gap, sx, sy, sz) : null;
         if (key != null) {
             VoxelShape cached = SLICES.get(key);
             if (cached != null) return cached;
         }
-        LatticeWorld.At at = w.at(o);
-        if (at == null) return Shapes.empty();
-        VoxelShape os = kind.of(owner, at.level(), at.pos(), ctx);
+        VoxelShape os = ownerShape.get();
+        if (os == null) return Shapes.empty();
+        int f = 1 << gap;
         double lo = 1.0D / f;
         double bx = sx * lo, by = sy * lo, bz = sz * lo;
         VoxelShape[] acc = {Shapes.empty()};
@@ -151,6 +166,39 @@ public final class Seams {
             SLICES.put(key, out);
         }
         return out;
+    }
+
+    private static VoxelShape splitShape(LatticeWorld w, Cell cell, CollisionContext ctx, Kind kind) {
+        if (cell.k() - 1 < w.minLattice()) return Shapes.empty();
+        boolean cacheable = cacheable(ctx, kind);
+        if (cacheable) {
+            VoxelShape cached = w.cachedShape(cell, kind.ordinal());
+            if (cached != null) return cached;
+        }
+        VoxelShape out = Shapes.empty();
+        for (int i = 0; i < 8; i++) {
+            Cell c = cell.child(i);
+            LatticeWorld.At at = w.at(c);
+            if (at == null || at.state().isAir()) continue;
+            out = addChild(out, i, kind.of(at.state(), at.level(), at.pos(), ctx));
+        }
+        out = out.optimize();
+        if (cacheable) w.cacheShape(cell, kind.ordinal(), out);
+        return out;
+    }
+
+    private static VoxelShape coverShape(LatticeWorld w, Cell cell, CollisionContext ctx, Kind kind) {
+        Info<BlockState> info = w.classify(cell.k(), cell.x(), cell.y(), cell.z());
+        if (info.kind() != LatticeOctree.Kind.COVERED) return Shapes.empty();
+        BlockState owner = info.state();
+        if (owner.isAir() || LatticeMarkerBlock.is(owner)) return Shapes.empty();
+        Cell o = info.owner();
+        int gap = o.k() - cell.k();
+        int sx = cell.x() - (o.x() << gap), sy = cell.y() - (o.y() << gap), sz = cell.z() - (o.z() << gap);
+        return slice(owner, kind, ctx, gap, sx, sy, sz, () -> {
+            LatticeWorld.At at = w.at(o);
+            return at == null ? null : kind.of(owner, at.level(), at.pos(), ctx);
+        });
     }
 
     // ------------------------------------------------------------------ redstone and comparators (ports, 6.4)

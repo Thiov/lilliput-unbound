@@ -67,17 +67,17 @@ public final class LatticeTargeting {
 
     /** Where a cell's block is on the client: the world for lattice 0, else the client lattice level holding it; null when not loaded. */
     public static @Nullable Where where(Cell c) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return null;
-        if (c.k() == 0) return new Where(mc.level, new BlockPos(c.x(), c.y(), c.z()), null);
-        for (ClientLatticeLevel l : ClientLattices.levels()) {
-            if (l.key().lattice() != c.k()) continue;
-            LatticeTransform t = l.transform();
-            long x = c.x() - (long) t.ax(), y = c.y() - (long) t.ay(), z = c.z() - (long) t.az();
-            if (c.k() < 0 && !Outlines.inTile(x, z)) continue;
-            return new Where(l, new BlockPos((int) x, (int) y, (int) z), t);
+        if (c.k() == 0) {
+            ClientLevel world = Minecraft.getInstance().level;
+            return world == null ? null : new Where(world, new BlockPos(c.x(), c.y(), c.z()), null);
         }
-        return null;
+        // tile-local x = absolute - tile * 2^24 - 2^23 (D34), inside the tile for tile = floor(absolute / 2^24)
+        ClientLatticeLevel l = c.k() > 0 ? ClientLattices.get(c.k(), 0, 0)
+                : ClientLattices.get(c.k(), Math.floorDiv(c.x(), 1 << LatticeTransform.TILE_BITS), Math.floorDiv(c.z(), 1 << LatticeTransform.TILE_BITS));
+        if (l == null) return null;
+        LatticeTransform t = l.transform();
+        long x = c.x() - (long) t.ax(), y = c.y() - (long) t.ay(), z = c.z() - (long) t.az();
+        return new Where(l, new BlockPos((int) x, (int) y, (int) z), t);
     }
 
     // ------------------------------------------------------------------ the pick (9.1)
@@ -107,7 +107,11 @@ public final class LatticeTargeting {
         Vec3 to = from.add(dir.x * reach, dir.y * reach, dir.z * reach);
         double bestD = Double.POSITIVE_INFINITY;
         int bestK = 0;
-        if (vanilla != null && vanilla.getType() != HitResult.Type.MISS) bestD = vanilla.getLocation().distanceToSqr(from);
+        // A marker presents lattice content (D242): that content is picked in its own level below, so vanilla's
+        // hit on the marker never wins (a cover would otherwise beat the big block it slices, ties going finer).
+        boolean marker = vanilla instanceof BlockHitResult vb && vb.getType() == HitResult.Type.BLOCK
+                && gulliverblocks.block.LatticeMarkerBlock.is(mc.level.getBlockState(vb.getBlockPos()));
+        if (vanilla != null && vanilla.getType() != HitResult.Type.MISS && !marker) bestD = vanilla.getLocation().distanceToSqr(from);
         LatticeBlockHitResult best = null;
         for (ClientLatticeLevel l : levels) {
             LatticeTransform t = l.transform();
@@ -126,7 +130,8 @@ public final class LatticeTargeting {
             bestK = t.lattice();
             best = new LatticeBlockHitResult(world, h.getDirection(), Outlines.cell(t, p.getX(), p.getY(), p.getZ()), h.isInside());
         }
-        return best != null ? best : vanilla;
+        if (best != null) return best;
+        return marker ? BlockHitResult.miss(to, net.minecraft.core.Direction.getApproximateNearest(dir.x, dir.y, dir.z), BlockPos.containing(to)) : vanilla;
     }
 
     /** The state vanilla's attack code should see at the position of the current hit: the lattice block's for a lattice hit. */

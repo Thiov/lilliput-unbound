@@ -31,6 +31,7 @@ loom {
             if (project.hasProperty('selftest')) vmArg '-Dgulliver_blocks.selftest=true'
             if (project.hasProperty('selftestPhase')) vmArg "-Dgulliver_blocks.selftest.phase=${project.selftestPhase}"
             if (project.hasProperty('golden')) vmArg '-Dgulliver_blocks.golden=true'
+            if (project.hasProperty('playtest')) vmArg '-Dgulliver_blocks.playtest=true'
         }
         server {
             programArgs '--nogui'
@@ -39,6 +40,8 @@ loom {
             if (project.hasProperty('selftest')) programArgs '--quickPlaySingleplayer', 'selftest'
             // P1 golden images (docs/status/P1.md): only when the owner allows a client.
             if (project.hasProperty('golden')) programArgs '--quickPlaySingleplayer', 'golden'
+            // Round 5 player scenario (scripts/playtest.sh, docs/status/R5-client.md).
+            if (project.hasProperty('playtest')) programArgs '--quickPlaySingleplayer', 'playtest'
         }
     }
 }

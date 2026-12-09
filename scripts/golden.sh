@@ -40,6 +40,8 @@ mkdir -p "$RUN/config"
 printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/gulliver_blocks.json"
 
 out="$LOG_DIR/$MC-$LOADER.log"
+. scripts/client-lock.sh
+gb_client_lock || exit 1
 before=" $(pgrep -f java | tr '\n' ' ') "
 # GB_COMPAT=sodium,iris,... puts those compat mods on the run classpath (gradle/gulliverblocks.gradle, docs/status/R4-compat.md).
 ./gradlew -p "$DIR" runClient -Pgolden ${GB_COMPAT:+-Pcompat="$GB_COMPAT"} --console=plain > "$out" 2>&1 &

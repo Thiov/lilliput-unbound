@@ -34,6 +34,8 @@ neoForge {
             if (project.hasProperty('selftest')) programArguments.addAll('--quickPlaySingleplayer', 'selftest')
             // P1 golden images (docs/status/P1.md): only when the owner allows a client.
             if (project.hasProperty('golden')) programArguments.addAll('--quickPlaySingleplayer', 'golden')
+            // Round 5 player scenario (scripts/playtest.sh, docs/status/R5-client.md).
+            if (project.hasProperty('playtest')) programArguments.addAll('--quickPlaySingleplayer', 'playtest')
         }
         server {
             server()
@@ -43,6 +45,7 @@ neoForge {
             if (project.hasProperty('selftest')) systemProperty 'gulliver_blocks.selftest', 'true'
             if (project.hasProperty('selftestPhase')) systemProperty 'gulliver_blocks.selftest.phase', project.selftestPhase.toString()
             if (project.hasProperty('golden')) systemProperty 'gulliver_blocks.golden', 'true'
+            if (project.hasProperty('playtest')) systemProperty 'gulliver_blocks.playtest', 'true'
             logLevel = org.slf4j.event.Level.INFO
         }
     }
