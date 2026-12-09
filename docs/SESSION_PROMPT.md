@@ -22,12 +22,12 @@ Check usage before and after every larger step. The hard stop is 98 %. Parallel 
 
 ## Read first
 
-`docs/DESIGN.md` (Status table at the top, decisions log section 20 up to D239, roadmap section 22), `docs/status/*.md` (phase notes; round 4: `R4-range.md`, `R4-life.md`, `R4-client.md`, `R4-things.md`, `R4-compat.md`, `R4-gulliver.md`; `README.md` there has the reserved ranges; next free self-test part index **14**), `docs/PLAYTEST.md` (the owner's play-test guide). Golden pictures: `docs/status/golden/`.
+`docs/DESIGN.md` (Status table at the top, decisions log section 20 up to D241, roadmap section 22), `docs/status/*.md` (phase notes; round 4: `R4-range.md`, `R4-life.md`, `R4-client.md`, `R4-things.md`, `R4-compat.md`, `R4-gulliver.md`; `README.md` there has the reserved ranges; next free self-test part index **14**), `docs/PLAYTEST.md` (the owner's play-test guide). Golden pictures: `docs/status/golden/`.
 
 ## Where things stand (2026-12-08 evening)
 
 - Round 4 is merged and pushed (six packages built by parallel Fable agents, integrated on the Mac): **R4 range** (16x/32x self-test `SelfTestRange`, frames in pages, the −5 falling-sand bug, the portal flake), **R4 life** (villager flake, despawn distances, farmers, trampling, cats; `SelfTestP7Rest2`), **R4 client** (coarse targeting against the sky, golden pictures for crumbling/transparency/OIT/animation/night), **R4 things** (`SelfTestP6Rest`: bundles, ammo, stations, shulker boxes; slot-boundary and grindstone-XP fixes), **R4 compat** (config options `maxSplitCellsPerChunk`, `latticeBandwidthKB`, `latticeRenderDistance`, level allow/deny lists; OPAC claims verified; Jade plugin; `-Pcompat=` dev runs), **R4 Gulliver** (Gulliver's `ScaleFrame` API pushed to Thiov/gulliver main eaad5fc; `SelfTestGulliver` proves Gulliver mobs bit-exact in frames). Integration fix: **Sodium** draws lattices (D229).
-- Decisions D180–D239 are in DESIGN.md section 20; the Status table is updated for round 4.
+- Decisions D180–D241 are in DESIGN.md section 20 (D240 player hotfix, D241 the owner goal); the Status table is updated for round 4.
 - Verification on main at the push: quickcheck OK on both loaders; server self-test **894 + 65 checks, zero failures, on Fabric and NeoForge**; `GB_SELFTEST_MIN_LATTICE=-5` 928 + 78; `GB_SELFTEST_MAX_LATTICE=5` 961 + 71; with the Gulliver jar 931 + 65 on both loaders; golden pictures pass on both loaders (Fabric also with Sodium, apart from the water shading check). Known flake left: one rare "P7 spawn count" extra body (seen once in 26 runs, check widened, R4 life).
 - The store text advertises 1/8×–8×, 16×/32× as experimental, no 1/32× (D188).
 - Play-test package for the owner: `minecraft-ports/_built-jars/lilliput-unbound/` (Lilliput jars for both loaders, Gulliver jars with the ScaleFrame API, `BUILD.txt`) and the guide `docs/PLAYTEST.md`.
