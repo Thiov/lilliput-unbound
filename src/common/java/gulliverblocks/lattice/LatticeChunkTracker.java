@@ -412,6 +412,7 @@ public final class LatticeChunkTracker {
         CHANGED.clear();
         for (Map.Entry<LatticeLevel, LongOpenHashSet> e : work) {
             LatticeLevel l = e.getKey();
+            wakeViewers(l, e.getValue());
             List<ServerPlayer> anyViewer = viewersOf(l);
             if (anyViewer.isEmpty()) continue;
             LatticeKey key = keyOf(l);
@@ -446,6 +447,31 @@ public final class LatticeChunkTracker {
                             be.getUpdateTag(l.registryAccess())));
                 }
                 for (ServerPlayer player : viewers) for (GBPayload p : out) send(player, p);
+            }
+        }
+    }
+
+    /**
+     * A block changed in a lattice chunk that a viewer in range doesn't have yet (the first scaled block placed
+     * in a fresh area): that viewer's range is evaluated in this tick, not at its next rescan up to
+     * {@link #RESCAN_TICKS} later, so the chunk goes out with the tick that made it, like a vanilla block
+     * update (D290).
+     */
+    private static void wakeViewers(LatticeLevel l, LongOpenHashSet positions) {
+        MinecraftServer server = l.getServer();
+        int k = l.lattice();
+        for (Map.Entry<ServerPlayer, Viewer> e : VIEWERS.entrySet()) {
+            Viewer v = e.getValue();
+            ServerPlayer player = e.getKey();
+            if (v.pending || v.world != l.parent() || player.level() != l.parent()) continue;
+            LongOpenHashSet sent = v.sent.get(l);
+            int view = viewDistance(server, player);
+            for (long p : positions) {
+                int cx = BlockPos.getX(p) >> 4, cz = BlockPos.getZ(p) >> 4;
+                if (sent != null && sent.contains(ChunkPos.pack(cx, cz))) continue;
+                if (!LatticeTracking.inRange(k, l.toAbsChunkX(cx), l.toAbsChunkZ(cz), player.getX(), player.getZ(), view)) continue;
+                v.pending = true;
+                break;
             }
         }
     }

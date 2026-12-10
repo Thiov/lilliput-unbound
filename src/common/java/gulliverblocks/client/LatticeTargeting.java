@@ -119,6 +119,11 @@ public final class LatticeTargeting {
             BlockPos p = h.getBlockPos();
             // a seam band is the neighbouring tile's mirror: that tile reports the same block
             if (l.isBandChunk(p.getX() >> 4, p.getZ() >> 4)) continue;
+            // A marker of a lattice level presents the content of a finer level, like a marker of the world: that
+            // content is picked in its own level (D291). The marker's shape is the union of that content, so both
+            // hits are the same point, and which of the two was "nearer" came down to rounding in two levels'
+            // coordinates: from up close the marker won, and a click or a held attack went to a cell with no block.
+            if (gulliverblocks.block.LatticeMarkerBlock.is(l.getBlockState(p))) continue;
             Vec3 hl = h.getLocation();
             Vec3 world = new Vec3(t.toWorldX(hl.x), t.toWorldY(hl.y), t.toWorldZ(hl.z));
             double d = world.distanceToSqr(from);
