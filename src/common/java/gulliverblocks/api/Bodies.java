@@ -80,6 +80,31 @@ public final class Bodies {
         return halve != null;
     }
 
+    private static @org.jspecify.annotations.Nullable Method destSize;
+    private static boolean lookedDest;
+
+    /** The size Gulliver is taking the body to (its animated resize's destination); its size without Gulliver. */
+    public static double destSize(Entity e) {
+        if (!lookedDest) {
+            lookedDest = true;
+            try {
+                destSize = Class.forName("gulliver.access.IGulliverEntityInternal").getMethod("gulliver$getEffectiveDestSize");
+            } catch (ReflectiveOperationException | LinkageError ex) {
+                destSize = null;
+            }
+        }
+        Method m = destSize;
+        if (m != null && m.getDeclaringClass().isInstance(e)) {
+            try {
+                float f = (Float) m.invoke(e);
+                if (f > 0.0F && Float.isFinite(f)) return f;
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // fall back to the live size
+            }
+        }
+        return size(e);
+    }
+
     /** One Gulliver size step (halve or double), animated by Gulliver; false without Gulliver. */
     public static boolean resizeStep(Entity e, boolean bigger) {
         Method m = step(bigger);

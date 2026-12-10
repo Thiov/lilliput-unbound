@@ -25,8 +25,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Lattice Wand's work on the server (DESIGN.md 25.1, D303): placing the loaded block at the
- * dial's size (its volume is taken from the wand), and resizing the holder or a mob one step toward
- * the dial through Gulliver, for charges. Loading and unloading happen in the inventory (WandItem).
+ * dial's size (its volume is taken from the wand), and resizing the holder or a mob to the dial's
+ * size through Gulliver, for charges per step. Loading and unloading happen in the inventory (WandItem).
  */
 public final class Wand {
     /** Charges per Gulliver step: the holder, a mob. */
@@ -63,12 +63,12 @@ public final class Wand {
         return InteractionResult.SUCCESS_SERVER;
     }
 
-    /** Sneak + use in the air: the holder one Gulliver step toward the dial. */
+    /** Sneak + use in the air: the holder to the dial's size. */
     public static InteractionResult resizeSelf(ServerPlayer p, LatticeWorld w, ItemStack stack) {
         return resize(p, w, stack, p, SELF_COST);
     }
 
-    /** Use on a mob: the mob one Gulliver step toward the dial. */
+    /** Use on a mob: the mob to the dial's size. */
     public static InteractionResult resizeMob(ServerPlayer p, LatticeWorld w, ItemStack stack, LivingEntity mob) {
         return resize(p, w, stack, mob, MOB_COST);
     }
@@ -76,11 +76,18 @@ public final class Wand {
     private static InteractionResult resize(ServerPlayer p, LatticeWorld w, ItemStack stack, LivingEntity body, float cost) {
         if (!Bodies.canResize()) return refuse(p, "no_gulliver");
         WandState s = WandItem.state(stack);
-        int k = dial(p, w, s), now = Bodies.latticeFor(Bodies.size(body));
+        // where Gulliver is taking the body (its destination, not the size mid-animation: a second click while
+        // it still grows or shrinks must not overshoot)
+        int k = dial(p, w, s), now = Bodies.latticeFor(Bodies.destSize(body));
         if (now == k) return refuse(p, "already", LatticeOctree.scaleName(k));
-        if (s.charges() < cost) return refuse(p, "no_charges", (int) Math.ceil(cost));
-        if (!Bodies.resizeStep(body, k > now)) return InteractionResult.FAIL;
-        stack.set(GBComponents.WAND, s.withCharges(s.charges() - cost));
+        // straight to the dial's size in one use (owner, play-test 5), one Gulliver step per power of two, each
+        // for its charges; as far as the charges reach
+        int steps = Math.min(Math.abs(k - now), (int) Math.floor(s.charges() / cost + 1e-4F));
+        if (steps < 1) return refuse(p, "no_charges", (int) Math.ceil(cost));
+        int done = 0;
+        while (done < steps && Bodies.resizeStep(body, k > now)) done++;
+        if (done == 0) return InteractionResult.FAIL;
+        stack.set(GBComponents.WAND, s.withCharges(s.charges() - cost * done));
         return InteractionResult.SUCCESS_SERVER;
     }
 

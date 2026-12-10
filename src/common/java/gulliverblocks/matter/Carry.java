@@ -12,13 +12,13 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayDeque;
 
 /**
- * What a body carries away (DESIGN.md 24.2, D247): items a body's own action
- * produces (a block it takes whole, a mob it kills, a mob it shears) whose
- * scale is above the body's handling window (q = item scale / body size > 4,
- * 10.2: it couldn't hold them) come out at the body's own scale, count
- * unchanged. A tiny cutting giant grass gets 1/8 seeds, a tiny's kill of a
- * normal chicken 1/8 chicken; a normal player mining a 1/8 log still gets a
- * 1/8 log (q = 1/8 is inside the window).
+ * What a body carries away (DESIGN.md 24.2, D247, D301): items a body's own
+ * action produces (a block it takes whole, a mob it kills, a mob it shears)
+ * that it couldn't hold come out at a size it can, count unchanged: for a
+ * body smaller than normal anything bigger than normal comes out normal (a
+ * tiny breaking a normal dirt gets a normal dirt, as with Gulliver alone; a
+ * tiny taking a 2x dirt whole a normal one); for a normal or bigger body an
+ * item more than 4 times its size comes out at its own size (10.2).
  *
  * The body is set for the duration of the action ({@link #begin}/{@link #end},
  * mixins on the player's block breaking, a mob's death and a player's use on
@@ -57,8 +57,10 @@ public final class Carry {
      * {@code k} is outside its handling window; else {@code k} (pure, unit-tested).
      */
     public static int carriedLattice(int k, double bodySize) {
-        if (bodySize <= 0.0D || Math.scalb(1.0D, k) / bodySize <= 4.0D) return k;
-        return Bodies.latticeFor(bodySize);
+        if (bodySize <= 0.0D || gulliverblocks.item.HandlingLaw.canHold(gulliverblocks.item.HandlingLaw.effective(k, bodySize))) return k;
+        // too big to hold: a body smaller than normal gets a normal item, the biggest it holds (D301, as with
+        // Gulliver alone); a bigger body gets its own size
+        return bodySize < 1.0D ? 0 : Bodies.latticeFor(bodySize);
     }
 
     /** ServerLevel.addFreshEntity, before the entity is added (MixinServerLevelCarry). */

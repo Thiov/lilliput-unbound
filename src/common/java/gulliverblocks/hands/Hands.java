@@ -308,7 +308,7 @@ public final class Hands {
         ServerLevel level = at.level();
         ItemStack stack = p.getItemInHand(hand);
         if (verdict.item() && stack.getItem() instanceof WandItem && !p.getCooldowns().isOnCooldown(stack))
-            return Wand.place(p, w, stack, hit);
+            return p.isSecondaryUseActive() ? Wand.resizeSelf(p, w, stack) : Wand.place(p, w, stack, hit);
         boolean hands = !p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty();
         if (verdict.block() && mayOperate(p, level.getBlockState(at.pos()), hit.lattice()) && !(p.isSecondaryUseActive() && hands)) {
             Vec3 loc = level instanceof LatticeLevel l ? ScaleFrame.toFrame(l, hit.getLocation()) : hit.getLocation();

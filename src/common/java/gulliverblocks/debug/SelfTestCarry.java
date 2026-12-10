@@ -79,9 +79,11 @@ public final class SelfTestCarry implements SelfTestPart {
             tiny = player(server, world, "gb_r5_tiny");
             normal = player(server, world, "gb_r5_normal");
             // the window arithmetic (q = item scale / body size > 4)
-            check(Carry.carriedLattice(0, 0.125D) == -3 && Carry.carriedLattice(1, 0.125D) == -3 && Carry.carriedLattice(-3, 1.0D) == -3
-                    && Carry.carriedLattice(0, 0.25D) == 0 && Carry.carriedLattice(0, 1.0D) == 0 && Carry.carriedLattice(3, 1.0D) == 0,
-                    "an item more than 4 times the body's size (a normal item for a 1/8 body, an 8x item for a normal one) is carried at the body's lattice, others keep theirs");
+            check(Carry.carriedLattice(0, 0.125D) == 0 && Carry.carriedLattice(1, 0.125D) == 0 && Carry.carriedLattice(3, 0.5D) == 0
+                    && Carry.carriedLattice(-3, 1.0D) == -3 && Carry.carriedLattice(-3, 0.125D) == -3 && Carry.carriedLattice(0, 1.0D) == 0
+                    && Carry.carriedLattice(3, 1.0D) == 0 && Carry.carriedLattice(3, 2.0D) == 3,
+                    "a small body keeps items up to normal and carries bigger ones as normal ones (D301); a normal or bigger body carries"
+                            + " an item more than 4 times its size at its own lattice; others keep theirs");
         } else if (tick == 1) {
             check(w.place(BIG_DIRT.k(), BIG_DIRT.x(), BIG_DIRT.y(), BIG_DIRT.z(), Blocks.DIRT.defaultBlockState(), false) == null,
                     "place the 2x dirt");
@@ -105,13 +107,13 @@ public final class SelfTestCarry implements SelfTestPart {
             Bodies.setTestSize(tiny, null);
         } else if (tick == 40) {
             int tinyPoppy = near(world, POPPY_TINY, Items.POPPY, -3), bigPoppy = near(world, POPPY_TINY, Items.POPPY, 0);
-            check(tinyPoppy == 1 && bigPoppy == 0, "the 1/8 body's poppy is a 1/8 poppy (" + where(world, POPPY_TINY) + ")");
+            check(tinyPoppy == 0 && bigPoppy == 1, "the 1/8 body's poppy is a normal poppy, as with Gulliver alone (" + where(world, POPPY_TINY) + ")");
             check(near(world, POPPY_NORMAL, Items.POPPY, 0) == 1, "the normal body's poppy is a normal poppy (" + where(world, POPPY_NORMAL) + ")");
             int meat = near(world, CHICKEN, Items.CHICKEN, -3), bigMeat = near(world, CHICKEN, Items.CHICKEN, 0);
-            check(meat >= 1 && bigMeat == 0, "the 1/8 body's kill drops 1/8 chicken, none normal (" + where(world, CHICKEN) + ")");
+            check(meat == 0 && bigMeat >= 1, "the 1/8 body's kill of a normal chicken drops normal chicken (" + where(world, CHICKEN) + ")");
             BlockPos dirtAt = new BlockPos(OX + 9, OY, OZ + 9);
-            int fine = near(world, dirtAt, Items.DIRT, -3), big = near(world, dirtAt, Items.DIRT, 1);
-            check(fine == 1 && big == 0, "the 2x dirt taken whole by the 1/8 body comes out of lattice 1 as one 1/8 dirt ("
+            int normalDirt = near(world, dirtAt, Items.DIRT, 0), big = near(world, dirtAt, Items.DIRT, 1);
+            check(normalDirt == 1 && big == 0, "the 2x dirt taken whole by the 1/8 body comes out of lattice 1 as one normal dirt ("
                     + where(world, dirtAt) + ")");
         } else if (tick == 41) {
             SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 32, OZ + 32, false);

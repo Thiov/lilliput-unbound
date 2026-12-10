@@ -561,6 +561,9 @@ public final class LatticePlayerScenario {
             return;
         }
         // At 1/8 (Gulliver): a tiny's first hour, D241. Lanes z = 56.. along +x; one body block is 1/8.
+        // Gulliver's pickup (play-test 5): a normal player picks up a 1/4 chicken, on the floor and on 1/2 blocks.
+        STATIONS.add(new PickUp("pick up a 1/4 chicken", 184, false));
+        STATIONS.add(new PickUp("pick up a 1/4 chicken standing on 1/2 blocks", 192, true));
         STATIONS.add(new Command("become 1/8", "basesize 0.125 @p", 120));
         STATIONS.add(new Walk("1/8: walk into a wall of 1/4 blocks", 3.5D, FLOOR + 1, 56.5D, 40, -1, -1, w -> {
             floor(w, 56);
@@ -615,7 +618,7 @@ public final class LatticePlayerScenario {
         // Placing a 1/8 block on a normal block where no 1/8 content is yet (play-test 3, D282).
         STATIONS.add(new Place("1/8: place a 1/8 dirt on a normal block in a fresh area", new Vec3(6.06D, FLOOR + 1.0D, 120.56D),
                 new Cell(-3, 48, 8 * (FLOOR + 1), 964), 5.6D, 120.56D));
-        STATIONS.add(new Mine("1/8: pick a normal poppy, get a 1/8 poppy", new Cell(0, 6, FLOOR + 1, 96), Blocks.POPPY.defaultBlockState(),
+        STATIONS.add(new Mine("1/8: pick a normal poppy, get a normal poppy", new Cell(0, 6, FLOOR + 1, 96), Blocks.POPPY.defaultBlockState(),
                 null, Items.POPPY, 6.15D, 96.5D) {
             @Override
             void setup(MinecraftServer server, ServerLevel world) {
@@ -623,16 +626,16 @@ public final class LatticePlayerScenario {
                 LatticeWorld.of(world).place(0, 6, FLOOR, 96, Blocks.GRASS_BLOCK.defaultBlockState(), true);
                 super.setup(server, world);
             }
-        }.instantWorld(-3, 0.375D));
-        // No carving (D271): a tiny breaks a normal dirt whole, at the ratio law's eighth of vanilla's speed, and carries a 1/8 dirt away (D247).
-        STATIONS.add(new Mine("1/8: break a normal dirt by hand, get a 1/8 dirt", new Cell(0, 6, FLOOR + 1, 88), Blocks.DIRT.defaultBlockState(),
+        }.instantWorld(0, 0.375D));
+        // No carving (D271): a tiny breaks a normal dirt whole, at the ratio law's eighth of vanilla's speed, and gets a normal dirt, as with Gulliver alone (D301).
+        STATIONS.add(new Mine("1/8: break a normal dirt by hand, get a normal dirt", new Cell(0, 6, FLOOR + 1, 88), Blocks.DIRT.defaultBlockState(),
                 null, Items.DIRT, 5.75D, 88.5D) {
             @Override
             void setup(MinecraftServer server, ServerLevel world) {
                 floor(LatticeWorld.of(world), 88);
                 super.setup(server, world);
             }
-        }.world(-3, 1.0D));
+        }.world(0, 1.0D));
         // Play-test 4 at 1/8.
         STATIONS.add(new UseClose("1/8: open a 1/8 chest from up close", new Cell(-3, 8 * 6 + 4, 8 * (FLOOR + 1), 8 * 168 + 4), 168, null));
         STATIONS.add(new UseClose("1/8: open a 1/8 chest from up close holding a 1/8 dirt", new Cell(-3, 8 * 6 + 4, 8 * (FLOOR + 1), 8 * 170 + 4), 170,
@@ -882,6 +885,79 @@ public final class LatticePlayerScenario {
         @Override
         void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
             check(opened == SPOTS, name + ": one click opened it from " + opened + " of " + SPOTS + " places;" + log);
+        }
+    }
+
+    /**
+     * Gulliver's pickup (owner, play-test 5): sneak + use with an empty hand on a mob much smaller than the player
+     * picks it up. A 1/4 chicken on the world's floor, or standing on 1/2 blocks (lattice content under it).
+     */
+    private static final class PickUp extends Station {
+        final int lane;
+        final boolean onLattice;
+        String log = "";
+        boolean hitEntity;
+
+        PickUp(String name, int lane, boolean onLattice) {
+            super(name);
+            this.lane = lane;
+            this.onLattice = onLattice;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            LatticeWorld w = LatticeWorld.of(world);
+            floor(w, lane);
+            double y = FLOOR + 1;
+            if (onLattice) {
+                for (int dx = 0; dx < 2; dx++)
+                    for (int dz = -1; dz < 1; dz++) w.place(-1, 8 + dx, 2 * (FLOOR + 1), 2 * lane + dz, Blocks.DIRT.defaultBlockState(), true);
+                y += 0.5D;
+            }
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            command(server, "kill @e[tag=gbpick]");
+            command(server, String.format(java.util.Locale.ROOT, "summon chicken 4.5 %.2f %.2f {NoAI:1b,Tags:[\"gbpick\"]}", y, lane + 0.0D));
+            command(server, "gulliver size @e[tag=gbpick] 0.25");
+            command(server, String.format(java.util.Locale.ROOT, "tp @p 3.0 %d %.2f", FLOOR + 1, lane + 0.0D));
+        }
+
+        private net.minecraft.world.entity.animal.chicken.@Nullable Chicken chicken(Minecraft mc) {
+            if (mc.level == null) return null;
+            AABB box = new AABB(3.0D, FLOOR, lane - 2.0D, 6.0D, FLOOR + 3.0D, lane + 2.0D);
+            java.util.List<net.minecraft.world.entity.animal.chicken.Chicken> l = mc.level.getEntitiesOfClass(net.minecraft.world.entity.animal.chicken.Chicken.class, box);
+            return l.isEmpty() ? null : l.get(0);
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            var c = chicken(mc);
+            if (t >= 40 && t <= 70 && c != null) {
+                Vec3 d = c.getBoundingBox().getCenter().subtract(p.getEyePosition());
+                float yaw = (float) (Math.atan2(-d.x, d.z) * 180.0D / Math.PI), pitch = (float) (-Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * 180.0D / Math.PI);
+                p.setYRot(yaw);
+                p.setXRot(pitch);
+                p.yRotO = yaw;
+                p.xRotO = pitch;
+            }
+            if (t == 40) mc.options.keyShift.setDown(true);
+            if (t == 50) {
+                hitEntity = mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult eh && eh.getEntity() == c;
+                log = String.format(java.util.Locale.ROOT, "chicken %s size %.3f, hit %s", c == null ? "missing" : "there",
+                        c == null ? Double.NaN : gulliverblocks.api.Bodies.size(c), describe(mc));
+                KeyMapping.click(mc.options.keyUse.getDefaultKey());
+            }
+            if (t == 70) mc.options.keyShift.setDown(false);
+            return t >= 80;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            var c = chicken(mc);
+            boolean carried = c != null && (c.isPassenger() || c.getVehicle() != null);
+            check(carried, name + ": the chicken is picked up (" + log + (hitEntity ? "" : "; the crosshair was not on it") + ")");
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (server != null) server.execute(() -> command(server, "kill @e[tag=gbpick]"));
         }
     }
 

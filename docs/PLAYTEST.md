@@ -44,9 +44,9 @@ Blocks 1.x content in it. Play once without any optional mod, then add them.
   blocks onto it to load them (one block type; it stores the amount as volume), right-click it
   with an empty cursor to take blocks out at your size. Sneak + scroll picks the size it places
   at (starts at your own size). Use on a block: place one at that size (a 2x block takes 8 normal
-  blocks' worth, one normal block gives 8 halves or 512 tiny ones). Sneak + use in the air: resize
-  yourself one step toward that size; use on an animal: resize it (both through Gulliver, for
-  charges). The wand bonds to you and grows: 16 charges at first, up to 256; recharges 1 every
+  blocks' worth, one normal block gives 8 halves or 512 tiny ones). Sneak + use (anywhere): resize
+  yourself straight to that size; use on an animal: resize it (both through Gulliver, 4 or 2
+  charges per halving or doubling). The wand bonds to you and grows: 16 charges at first, up to 256; recharges 1 every
   10 s at first, up to 1 per second.
 - **Gulliver Press** (powered): presses one item on top per second, 1 → 8 one scale
   smaller, or 8 → 1 one scale bigger; use toggles the mode.

@@ -108,6 +108,8 @@ public final class WandItem extends Item {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(level instanceof ServerLevel world) || world instanceof LatticeLevel || !(context.getPlayer() instanceof ServerPlayer p))
             return InteractionResult.PASS;
+        // sneak + use resizes the holder wherever it looks, a block in view or not (owner, play-test 5)
+        if (p.isSecondaryUseActive()) return Wand.resizeSelf(p, LatticeWorld.of(world), context.getItemInHand());
         BlockPos pos = context.getClickedPos();
         LatticeBlockHitResult hit = new LatticeBlockHitResult(context.getClickLocation(), context.getClickedFace(),
                 new Cell(0, pos.getX(), pos.getY(), pos.getZ()), context.isInside());
@@ -134,9 +136,35 @@ public final class WandItem extends Item {
         if (!t.equals(s)) stack.set(GBComponents.WAND, t);
     }
 
+    // The bond and charges change the stack every second (inventoryTick). That is the same wand: no re-equip
+    // bob in the hand and no restart of a block being broken with it (owner, play-test 5). These override the
+    // loaders' own item hooks where they exist (FabricItem on Fabric, IItemExtension on NeoForge).
+
+    /** Fabric: no re-equip animation when only the wand's components changed. */
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return false;
+    }
+
+    /** Fabric: keep breaking a block when only the wand's components changed. */
+    public boolean allowContinuingBlockBreaking(Player player, ItemStack oldStack, ItemStack newStack) {
+        return true;
+    }
+
+    /** NeoForge: re-equip only for another item or slot. */
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !newStack.is(this);
+    }
+
+    /** NeoForge: a block being broken is reset only by another item. */
+    public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+        return !newStack.is(this);
+    }
+
+    /** The charge bar shows while the wand recharges and goes away when it is full, like a mended tool. */
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        return state(stack).owner().isPresent();
+        WandState s = state(stack);
+        return s.owner().isPresent() && s.charges() < WandState.capacity(s.bond());
     }
 
     @Override
