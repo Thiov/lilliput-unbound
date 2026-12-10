@@ -1879,8 +1879,9 @@ longer the wand is with you.
   dial's size through Gulliver (4 charges per step); use on a mob resizes it one step toward the
   dial (2 per step). Only with Gulliver installed.
 - **Bond**: the wand bonds to the first player who holds it. While in that player's inventory its
-  capacity grows from 4 charges by 1 per 10 minutes up to 64, and its recharge from 1 per 5
-  minutes to 1 per 30 seconds. In other hands it uses what it has but doesn't grow or recharge.
+  capacity grows from 16 charges (a fresh wand shrinks you from 1 to 1/8: three steps, 12) by 1 per
+  minute carried up to 256 (about four hours), and its recharge from 1 charge per 10 seconds to 1
+  per second along the same bond time (owner: the first numbers were far too low). In other hands it uses what it has but doesn't grow or recharge.
   Death keeps the bond. An empty wand never breaks. It is always its holder's size (D284);
   recipe one dirt.
 - Gone: resizing placed blocks as objects (D126, D283) and the tiers (D300).
