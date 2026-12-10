@@ -223,6 +223,8 @@ public final class Hands {
         HandEvents events = HandEvents.get();
         for (BlockPos pos : touched) if (!events.allowBreak(p, world, pos, state, be)) return false;
         boolean broke;
+        gulliverblocks.matter.Carry.begin(p); // drops too big for the body come out at its scale (D247)
+        try {
         switch (t.mode()) {
             case CHIP -> broke = chip(w, hit.cell(), t.cell()) && destroy(p, w, t.cell(), true);
             case SWEEP -> {
@@ -236,6 +238,9 @@ public final class Hands {
                 }
             }
             default -> broke = destroy(p, w, t.cell(), true);
+        }
+        } finally {
+            gulliverblocks.matter.Carry.end();
         }
         if (broke) events.afterBreak(p, world, touched.get(0), state, be);
         return broke;

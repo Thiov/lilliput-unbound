@@ -41,6 +41,7 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestP7Rest2(), // R4 life: despawn distances, farmers, trampling, cats (index 10)
             new gulliverblocks.debug.SelfTestP6Rest(), // R4 things: bundles, ammo, stations, shulker boxes (index 11)
             new gulliverblocks.debug.SelfTestCompat(), // R4 compat: config caps, level lists (index 12)
-            new gulliverblocks.debug.SelfTestGulliver() // R4 Gulliver ScaleFrame API (index 13, only with Gulliver loaded)
+            new gulliverblocks.debug.SelfTestGulliver(), // R4 Gulliver ScaleFrame API (index 13, only with Gulliver loaded)
+            new gulliverblocks.debug.SelfTestCarry() // R5: what a body carries away, D247 (index 16)
     );
 }

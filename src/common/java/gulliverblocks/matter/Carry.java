@@ -1,0 +1,94 @@
+package gulliverblocks.matter;
+
+import gulliverblocks.api.Bodies;
+import gulliverblocks.api.ItemScale;
+import gulliverblocks.lattice.LatticeLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayDeque;
+
+/**
+ * What a body carries away (DESIGN.md 24.2, D247): items a body's own action
+ * produces (a block it takes whole, a mob it kills, a mob it shears) whose
+ * scale is above the body's handling window (q = item scale / body size > 4,
+ * 10.2: it couldn't hold them) come out at the body's own scale, count
+ * unchanged. A tiny cutting giant grass gets 1/8 seeds, a tiny's kill of a
+ * normal chicken 1/8 chicken; a normal player mining a 1/8 log still gets a
+ * 1/8 log (q = 1/8 is inside the window).
+ *
+ * The body is set for the duration of the action ({@link #begin}/{@link #end},
+ * mixins on the player's block breaking, a mob's death and a player's use on
+ * a mob; lattice actions in Hands). An item entering the world meanwhile is
+ * restamped at once; one spawned inside a lattice level is tagged and
+ * stamped when it is exported (Exporter), since items in a lattice carry no
+ * scale (D29).
+ */
+public final class Carry {
+    /** Entity tag of an item made in a lattice level for a body of lattice n: {@code gulliver_blocks.carry<n>}. */
+    public static final String TAG = "gulliver_blocks.carry";
+    /** No body (a nested action without one, e.g. a mob dying with no killer inside a player's action). */
+    private static final Object NONE = new Object();
+    private static final ThreadLocal<ArrayDeque<Object>> BODIES = ThreadLocal.withInitial(ArrayDeque::new);
+
+    private Carry() {}
+
+    public static void begin(@Nullable Entity body) {
+        ArrayDeque<Object> d = BODIES.get();
+        if (d.size() > 16) d.clear(); // a leaked frame (an exception between begin and end) must not stick
+        d.push(body == null ? NONE : body);
+    }
+
+    public static void end() {
+        ArrayDeque<Object> d = BODIES.get();
+        if (!d.isEmpty()) d.pop();
+    }
+
+    private static @Nullable Entity body() {
+        ArrayDeque<Object> d = BODIES.get();
+        return d.isEmpty() || !(d.peek() instanceof Entity e) ? null : e;
+    }
+
+    /**
+     * The lattice a body of this size carries items at, when an item of lattice
+     * {@code k} is outside its handling window; else {@code k} (pure, unit-tested).
+     */
+    public static int carriedLattice(int k, double bodySize) {
+        if (bodySize <= 0.0D || Math.scalb(1.0D, k) / bodySize <= 4.0D) return k;
+        return Bodies.latticeFor(bodySize);
+    }
+
+    /** ServerLevel.addFreshEntity, before the entity is added (MixinServerLevelCarry). */
+    public static void onSpawn(Level level, Entity e) {
+        if (!(e instanceof ItemEntity item)) return;
+        Entity body = body();
+        if (body == null) return;
+        double size = Bodies.size(body);
+        if (level instanceof LatticeLevel l) {
+            int to = carriedLattice(l.lattice(), size);
+            if (to != l.lattice()) item.addTag(TAG + to);
+            return;
+        }
+        ItemStack stack = item.getItem();
+        int k = ItemScale.of(stack);
+        int to = carriedLattice(k, size);
+        if (to != k) item.setItem(ItemScale.with(stack, to));
+    }
+
+    /** The lattice an exported item made for a body is stamped with (its carry tag), or {@code k}. */
+    public static int exportLattice(ItemEntity item, int k) {
+        for (String t : item.entityTags()) {
+            if (t.startsWith(TAG)) {
+                try {
+                    return Integer.parseInt(t.substring(TAG.length()));
+                } catch (NumberFormatException ignored) {
+                    return k;
+                }
+            }
+        }
+        return k;
+    }
+}
