@@ -37,7 +37,7 @@ import java.util.UUID;
 public final class SelfTestCarry implements SelfTestPart {
     private static final int OX = SelfTestPart.origin(16), OY = 104, OZ = SelfTestPart.origin(16);
     private static final BlockPos POPPY_TINY = new BlockPos(OX + 2, OY, OZ + 2);
-    private static final BlockPos POPPY_NORMAL = new BlockPos(OX + 6, OY, OZ + 2);
+    private static final BlockPos POPPY_NORMAL = new BlockPos(OX + 10, OY, OZ + 2); // far enough that the two drops never mix
     private static final BlockPos CHICKEN = new BlockPos(OX + 2, OY, OZ + 8);
     /** A 2x dirt: world x OX+8..9, y OY..OY+1, z OZ+8..9. */
     private static final Cell BIG_DIRT = new Cell(1, (OX + 8) >> 1, OY >> 1, (OZ + 8) >> 1);

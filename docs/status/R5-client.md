@@ -67,6 +67,19 @@ now starts where the item handling window ends (q = block scale / body size < 1/
 `k ≤ k_e − 5`): a normal player mines 1/8 and 1/16 blocks one at a time at the ratio
 law's speed (fast, with the crack), an 8× giant still sweeps 1/4 and finer content.
 
+## What a body carries away (D247, first piece of the start-tiny game)
+
+DESIGN.md 24.2: items a body's own action produces (a block it takes whole, a mob it
+kills, a mob it shears) whose scale is above its handling window (q > 4) come out at the
+body's scale, count unchanged. `matter/Carry` holds the acting body for the duration
+(mixins on `ServerPlayerGameMode.destroyBlock`, `LivingEntity.die` with the killer,
+`Player.interactOn`; `Hands.breakBlock`), restamps item entities entering the world at
+once and tags those made in a lattice level, which the exporter stamps
+(`Carry.exportLattice`). Self-test part 16 (`SelfTestCarry`): a 1/8 body picks a normal
+poppy (1/8 poppy), kills a normal chicken (1/8 chicken and feathers, none normal), takes
+a 2x dirt whole (one 1/8 dirt out of lattice 1); a normal body's poppy stays normal.
+Scenario station "1/8: pick a normal poppy, get a 1/8 poppy".
+
 ## The player scenario (`scripts/playtest.sh`)
 
 `client/LatticePlayerScenario` (run flag `-Pplaytest`, world "playtest", superflat void)
