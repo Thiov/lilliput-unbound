@@ -437,6 +437,12 @@ public final class LatticeRenderer {
         for (ClientLatticeLevel.Breaking b : level.breaking()) {
             BlockPos p = BlockPos.of(b.pos());
             BlockState state = level.getBlockState(p);
+            if (state.isAir() || gulliverblocks.block.LatticeMarkerBlock.is(state)) {
+                // A piece being chipped off a coarser block (D243): the coarse block's model at the piece's size.
+                ClientSeams.Owner o = ClientSeams.owner(Outlines.cell(t, p.getX(), p.getY(), p.getZ()));
+                if (o == null) continue;
+                state = o.where().state();
+            }
             if (state.getRenderShape() != RenderShape.MODEL) continue;
             poseStack.pushPose();
             poseStack.translate(t.toWorldX(p.getX()) - cam.x, t.toWorldY(p.getY()) - cam.y, t.toWorldZ(p.getZ()) - cam.z);

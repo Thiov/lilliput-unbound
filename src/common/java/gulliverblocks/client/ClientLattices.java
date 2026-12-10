@@ -118,6 +118,7 @@ public final class ClientLattices {
         LatticeGoldenImages.tick();
         ClientFrames.tick();
         FramePredictionCheck.tick();
+        LatticePlayerScenario.tick();
         if (!syncOwner() || LEVELS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = mc.gameRenderer.mainCamera().position();

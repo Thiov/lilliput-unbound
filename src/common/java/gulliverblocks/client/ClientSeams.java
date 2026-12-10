@@ -84,21 +84,37 @@ public final class ClientSeams implements Seams.ShapeSource {
     }
 
     private static VoxelShape cover(Cell cell, CollisionContext ctx, Seams.Kind kind) {
+        Owner o = owner(cell);
+        if (o == null) return Shapes.empty();
+        int gap = o.cell().k() - cell.k();
+        int sx = cell.x() - (o.cell().x() << gap), sy = cell.y() - (o.cell().y() << gap), sz = cell.z() - (o.cell().z() << gap);
+        BlockState state = o.where().state();
+        return Seams.slice(state, kind, ctx, gap, sx, sy, sz, () -> kind.of(state, o.where().level(), o.where().pos(), ctx));
+    }
+
+    /** The real block whose volume holds a cell (its coarser owner) and where it is. */
+    public record Owner(Cell cell, LatticeTargeting.Where where) {
+    }
+
+    /**
+     * The first real block above a cell through the coarser client levels, or
+     * null (nothing owns it from above, or a split marker on the way: the cell
+     * is owned at its own lattice or finer).
+     */
+    public static @Nullable Owner owner(Cell cell) {
         int top = Math.max(0, ClientLattices.maxLattice());
         for (int j = cell.k() + 1; j <= top; j++) {
             Cell o = cell.ancestor(j);
             LatticeTargeting.Where w = LatticeTargeting.where(o);
             if (w == null) continue;
-            BlockState owner = w.state();
-            if (owner.isAir()) continue;
-            if (owner.getBlock() instanceof LatticeMarkerBlock m) {
-                if (m.isSplit()) return Shapes.empty();
+            BlockState state = w.state();
+            if (state.isAir()) continue;
+            if (state.getBlock() instanceof LatticeMarkerBlock m) {
+                if (m.isSplit()) return null;
                 continue;
             }
-            int gap = j - cell.k();
-            int sx = cell.x() - (o.x() << gap), sy = cell.y() - (o.y() << gap), sz = cell.z() - (o.z() << gap);
-            return Seams.slice(owner, kind, ctx, gap, sx, sy, sz, () -> kind.of(owner, w.level(), w.pos(), ctx));
+            return new Owner(o, w);
         }
-        return Shapes.empty();
+        return null;
     }
 }

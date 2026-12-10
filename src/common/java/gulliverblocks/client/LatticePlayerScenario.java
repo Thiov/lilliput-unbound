@@ -1,0 +1,613 @@
+package gulliverblocks.client;
+
+import gulliverblocks.GulliverBlocks;
+import gulliverblocks.api.ItemScale;
+import gulliverblocks.hands.LatticeBlockHitResult;
+import gulliverblocks.lattice.LatticeWorld;
+import gulliverblocks.lattice.octree.LatticeOctree.Cell;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * The player scenario of round 5 (docs/status/R5-client.md): a real local
+ * player walks, jumps, swims and mines in scaled content, the way the owner
+ * played in play-test 1, and the client checks what the golden pictures
+ * never saw. Enabled only with {@code -Dgulliver_blocks.playtest=true}
+ * (gradle {@code -Pplaytest}, {@code scripts/playtest.sh}) in a singleplayer
+ * world named "playtest" (superflat void, created on first use).
+ *
+ * The player is driven through vanilla's own inputs (movement and jump
+ * keys, the attack key with a grabbed mouse), so every client path a person
+ * uses runs: input, prediction, movement packets, the server's movement
+ * check, the lattice hands. Measured per station:
+ * <ul>
+ * <li>server position corrections the client receives (a "moved wrongly"
+ *     rubber-band; must be zero),</li>
+ * <li>the client's and the server's position after the station (must agree),</li>
+ * <li>the station's own expectation (stepped up 1/2, stopped at the 2x wall,
+ *     on top after the jump, rising in 8x water, the block broke after
+ *     several ticks with a crack, the drop carries the block's scale).</li>
+ * </ul>
+ * One line "GULLIVER BLOCKS PLAYER SCENARIO PASS|FAIL", then the game quits.
+ */
+public final class LatticePlayerScenario {
+    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.playtest");
+    static final String TAG = "GULLIVER BLOCKS PLAYER SCENARIO";
+
+    /** Server position corrections received on the client thread (MixinClientPacketListenerPlaytest). */
+    public static int corrections;
+    /** While true the mouse counts as grabbed: vanilla continues an attack only then (MixinMouseHandlerPlaytest). */
+    public static boolean holdingAttack;
+
+    /** Ticks a station waits after its setup (chunks, lattice packets, the teleport) before driving. */
+    private static final int SETTLE = 40;
+    /** Ticks after the keys are let go before the station is judged. */
+    private static final int AFTER = 15;
+    /** Floor height: the player stands at y = FLOOR + 1. */
+    private static final int FLOOR = 99;
+
+    private static final List<String[]> CHECKS = new ArrayList<>();
+    private static final List<Station> STATIONS = new ArrayList<>();
+    private static int ticks, station = -1, stationTicks;
+    /** Corrections in the baseline stations (the client without marker shapes, as in play-test 1). */
+    private static int baselineCorrections;
+    private static int baselines;
+    private static boolean finished;
+
+    private LatticePlayerScenario() {}
+
+    // ------------------------------------------------------------------ the stations
+
+    /** Per-tick record of a walking station. */
+    private static final class Stats {
+        double minY = Double.POSITIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
+        int waterTicks, swimTicks;
+        double startY, endX, endY, endZ;
+        double diff;
+        int corrections;
+    }
+
+    private abstract static class Station {
+        final String name;
+
+        Station(String name) {
+            this.name = name;
+        }
+
+        /** On the server thread, at the station's first tick. */
+        abstract void setup(MinecraftServer server, ServerLevel world);
+
+        /** Client tick t after the settle (0-based); true when done. */
+        abstract boolean drive(Minecraft mc, LocalPlayer p, int t);
+
+        /** After the keys were let go and the player settled. */
+        abstract void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp);
+    }
+
+    /**
+     * A walk along +x from (x0, FLOOR + 1, z0 + 0.5): forward held for
+     * {@code walk} ticks, jump held in [jumpFrom, jumpTo).
+     */
+    private static final class Walk extends Station {
+        final double x0, y0, z0;
+        final int walk, jumpFrom, jumpTo;
+        final Consumer<LatticeWorld> build;
+        final Judge judge;
+        final Stats s = new Stats();
+        /** Run without the client's marker shapes (play-test 1 as it was): only counted, never judged. */
+        boolean baseline;
+        /** Forward held while walking (off: only jump, e.g. swimming straight up). */
+        boolean forward = true;
+
+        Walk still() {
+            forward = false;
+            return this;
+        }
+
+        interface Judge {
+            /** Null when the station did what it should, else what went wrong. */
+            @Nullable String check(Stats s);
+        }
+
+        Walk asBaseline() {
+            Walk b = new Walk(name + " (baseline)", x0, y0, z0, walk, jumpFrom, jumpTo, build, judge);
+            b.baseline = true;
+            return b;
+        }
+
+        Walk(String name, double x0, double y0, double z0, int walk, int jumpFrom, int jumpTo, Consumer<LatticeWorld> build, Judge judge) {
+            super(name);
+            this.x0 = x0;
+            this.y0 = y0;
+            this.z0 = z0;
+            this.walk = walk;
+            this.jumpFrom = jumpFrom;
+            this.jumpTo = jumpTo;
+            this.build = build;
+            this.judge = judge;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            build.accept(LatticeWorld.of(world));
+            command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %.4f %.4f -90 0", x0, y0, z0));
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            if (t == 0) s.startY = p.getY();
+            boolean go = t < walk;
+            mc.options.keyUp.setDown(go && forward);
+            mc.options.keyJump.setDown(go && t >= jumpFrom && t < jumpTo);
+            p.setYRot(-90.0F);
+            p.setXRot(0.0F);
+            s.minY = Math.min(s.minY, p.getY());
+            s.maxY = Math.max(s.maxY, p.getY());
+            s.maxX = Math.max(s.maxX, p.getX());
+            if (p.isInWater()) s.waterTicks++;
+            if (p.isSwimming()) s.swimTicks++;
+            return !go;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            s.endX = p.getX();
+            s.endY = p.getY();
+            s.endZ = p.getZ();
+            s.diff = sp == null ? Double.NaN : lag(sp.position());
+            s.corrections = corrections;
+            if (baseline) {
+                baselineCorrections += s.corrections;
+                GulliverBlocks.LOGGER.info("playtest baseline (no client marker shapes) {}: {} corrections, client-server {}, end y {}",
+                        name, s.corrections, s.diff, s.endY);
+                return;
+            }
+            String own = judge.check(s);
+            boolean ok = own == null && s.corrections == 0 && s.diff < 1.0E-4D;
+            String detail = String.format(java.util.Locale.ROOT,
+                    "%d corrections, client-server %.6f, end (%.4f, %.4f, %.4f), y %.4f..%.4f, max x %.4f, in water %d, swimming %d",
+                    s.corrections, s.diff, s.endX, s.endY, s.endZ, s.minY, s.maxY, s.maxX, s.waterTicks, s.swimTicks);
+            check(ok, name + ": " + (own == null ? "" : own + "; ") + detail);
+        }
+    }
+
+    /**
+     * Mining one lattice block in survival, the way a person does: look at it,
+     * press and hold the attack key. Checks the crosshair hit (lattice and
+     * cell), the outline's size, that breaking takes several ticks with the
+     * crack drawn on the client, and the drop's item and scale.
+     */
+    private static class Mine extends Station {
+        final Cell target;
+        final BlockState state;
+        final @Nullable Item tool;
+        final Item drop;
+        final double standX, standZ;
+        int stage = -1, brokeAt = -1, crackTicks;
+        /** A piece chipped off a coarser world block (9.2) rather than a whole lattice block. */
+        boolean chip;
+        String aim = "no aim check";
+        boolean aimOk;
+        double outline = Double.NaN;
+
+        Mine(String name, Cell target, BlockState state, @Nullable Item tool, Item drop, double standX, double standZ) {
+            super(name);
+            this.target = target;
+            this.state = state;
+            this.tool = tool;
+            this.drop = drop;
+            this.standX = standX;
+            this.standZ = standZ;
+        }
+
+        double size() {
+            return Math.scalb(1.0D, target.k());
+        }
+
+        Vec3 centre() {
+            double s = size();
+            return new Vec3((target.x() + 0.5D) * s, (target.y() + 0.5D) * s, (target.z() + 0.5D) * s);
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            LatticeWorld w = LatticeWorld.of(world);
+            Cell placeAt = chip ? target.ancestor(0) : target;
+            String err = w.place(placeAt.k(), placeAt.x(), placeAt.y(), placeAt.z(), state, true);
+            if (err != null) GulliverBlocks.LOGGER.info("playtest {}: place failed: {}", name, err);
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            if (tool != null) command(server, "item replace entity @p weapon.mainhand with " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(tool));
+            command(server, "kill @e[type=item]");
+            command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f", standX, FLOOR + 1, standZ));
+        }
+
+        Mine chip() {
+            chip = true;
+            return this;
+        }
+
+        private void look(LocalPlayer p) {
+            Vec3 eye = p.getEyePosition();
+            Vec3 d = centre().subtract(eye);
+            float yaw = (float) (Math.atan2(-d.x, d.z) * 180.0D / Math.PI);
+            float pitch = (float) (-Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * 180.0D / Math.PI);
+            p.setYRot(yaw);
+            p.setXRot(pitch);
+            p.yRotO = yaw;
+            p.xRotO = pitch;
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            look(p);
+            if (t == 2) {
+                // the crosshair (9.1) and the outline (14.5) before mining
+                if (chip && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b && !(b instanceof LatticeBlockHitResult)
+                        && b.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                    // chipping (9.2): vanilla's hit on the coarse world block, the action takes the body's piece of it
+                    Cell taken = LatticeTargeting.taken(LatticeTargeting.ofWorld(b));
+                    aimOk = taken.equals(target);
+                    aim = "hit world block " + b.getBlockPos() + ", takes " + taken + (aimOk ? "" : " (expected " + target + ")");
+                } else if (mc.hitResult instanceof LatticeBlockHitResult h) {
+                    aimOk = h.cell().equals(target);
+                    aim = "hit lattice " + h.lattice() + " cell " + h.cell() + (aimOk ? "" : " (expected " + target + ")");
+                } else {
+                    aim = "hit " + (mc.hitResult == null ? "none" : mc.hitResult.getType() + " " + mc.hitResult.getClass().getSimpleName()
+                            + (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b ? " at " + b.getBlockPos()
+                            + " " + mc.level.getBlockState(b.getBlockPos()) : ""));
+                }
+                LevelRenderState rs = new LevelRenderState();
+                if (LatticeTargeting.extractOutline(mc.gameRenderer.mainCamera(), rs) && rs.blockOutlineRenderState != null) {
+                    VoxelShape sh = rs.blockOutlineRenderState.shape();
+                    outline = sh.max(Direction.Axis.X) - sh.min(Direction.Axis.X);
+                } else if (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult) {
+                    outline = 1.0D; // vanilla's own outline: a world block
+                }
+            }
+            if (t == 3) {
+                KeyMapping.click(mc.options.keyAttack.getDefaultKey()); // the scripts write default key bindings
+                mc.options.keyAttack.setDown(true);
+                holdingAttack = true;
+            }
+            if (t > 3) {
+                LatticeTargeting.Where w = LatticeTargeting.where(target);
+                if (w != null && w.level() instanceof ClientLatticeLevel l) {
+                    int now = l.breakingAt(w.pos().asLong());
+                    if (now >= 0) crackTicks++;
+                    stage = Math.max(stage, now);
+                }
+                boolean gone = w == null || w.state().isAir();
+                if (chip) {
+                    // the piece exists only once chipped off: the world block is split then and the piece is air
+                    LatticeTargeting.Where world = LatticeTargeting.where(target.ancestor(0));
+                    gone = gone && world != null && world.state().getBlock() == gulliverblocks.init.GBBlocks.SPLIT;
+                }
+                if (brokeAt < 0 && gone) brokeAt = t - 3;
+            }
+            boolean done = t > 300 || (brokeAt >= 0 && t > brokeAt + 3 + 5);
+            if (done) {
+                mc.options.keyAttack.setDown(false);
+                holdingAttack = false;
+            }
+            return done;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            Vec3 c = centre();
+            double r = Math.max(1.5D, size() * 2.0D);
+            List<ItemEntity> drops = mc.level.getEntitiesOfClass(ItemEntity.class, new AABB(c.x - r, c.y - r, c.z - r, c.x + r, c.y + r, c.z + r));
+            String dropText = "no drop";
+            boolean dropOk = false;
+            for (ItemEntity e : drops) {
+                int k = ItemScale.of(e.getItem());
+                dropText = e.getItem().getItem() + " x" + e.getItem().getCount() + " scale " + k;
+                if (e.getItem().is(drop) && k == target.k()) {
+                    dropOk = true;
+                    break;
+                }
+            }
+            if (!dropOk) {
+                // picked up already (the player stands close)
+                for (net.minecraft.world.item.ItemStack st : p.getInventory().getNonEquipmentItems()) {
+                    if (st.is(drop) && ItemScale.of(st) == target.k()) {
+                        dropOk = true;
+                        dropText = "picked up " + st.getItem() + " x" + st.getCount() + " scale " + target.k();
+                        break;
+                    }
+                }
+            }
+            boolean outlineOk = Math.abs(outline - size()) < 1.0E-6D;
+            boolean ok = aimOk && outlineOk && brokeAt > 1 && stage >= 1 && dropOk && corrections == 0;
+            check(ok, String.format(java.util.Locale.ROOT, "%s: %s; outline %.4f wide (block %.4f); broke after %d ticks, crack up to stage %d"
+                            + " (%d ticks shown); %s; %d corrections",
+                    name, aim, outline, size(), brokeAt, stage, crackTicks, dropText, corrections));
+        }
+    }
+
+    private static void stations(boolean gulliver) {
+        STATIONS.clear();
+        // Size 1. Lane i runs along +x at z = 8i, x 0..24 on a stone floor at y = FLOOR.
+        STATIONS.add(new Walk("step onto a 1/2 slab", 0.5D, FLOOR + 1, 0.5D, 45, -1, -1, w -> {
+            floor(w, 0);
+            // the lower half of world cells x = 4, z = -1..1: 1/2 stone (lattice -1), the upper half air
+            fill(w, -1, 8, 2 * (FLOOR + 1), -2, 9, 2 * (FLOOR + 1), 3, Blocks.STONE.defaultBlockState());
+        }, s -> Math.abs(s.maxY - (FLOOR + 1.5D)) < 1.0E-6D && s.endX > 6.0D ? null
+                : "expected to step up to y " + (FLOOR + 1.5D) + " and walk on past x 6"));
+        STATIONS.add(new Walk("jump onto a block of 1/2 blocks", 0.5D, FLOOR + 1, 8.5D, 40, 25, 29, w -> {
+            floor(w, 8);
+            // world cells x = 4..8, z = 7..9 filled with 1/2 stone, one 1/2 cobblestone in each (mixed: the cells stay split)
+            fill(w, -1, 8, 2 * (FLOOR + 1), 14, 17, 2 * (FLOOR + 1) + 1, 19, Blocks.STONE.defaultBlockState());
+            for (int x = 9; x <= 17; x += 2)
+                for (int z = 14; z <= 19; z += 2) w.place(-1, x, 2 * (FLOOR + 1) + 1, z, Blocks.COBBLESTONE.defaultBlockState(), true);
+        }, s -> Math.abs(s.endY - (FLOOR + 2.0D)) < 1.0E-6D && s.endX > 4.0D ? null : "expected to jump up and end on top (y " + (FLOOR + 2.0D) + ")"));
+        STATIONS.add(new Walk("walk into a 2x wall", 0.5D, FLOOR + 1, 16.5D, 40, -1, -1, w -> {
+            floor(w, 16);
+            // a 2x stone (lattice 1) covering world x 4..5, y FLOOR+1..FLOOR+2, z 16..17
+            w.place(1, 2, (FLOOR + 1) / 2, 8, Blocks.STONE.defaultBlockState(), true);
+        }, s -> Math.abs(s.endX - 3.7D) < 1.0E-3D && Math.abs(s.endY - (FLOOR + 1)) < 1.0E-6D ? null
+                : "expected to stop at x 3.7 in front of the wall"));
+        STATIONS.add(new Walk("walk over 1/8 pebbles", 0.5D, FLOOR + 1, 24.5D, 45, -1, -1, w -> {
+            floor(w, 24);
+            // a row of 1/8 stone pebbles (lattice -3) across the lane at world x 4.25
+            for (int z = 24 * 8 - 8; z < 24 * 8 + 16; z += 3) w.place(-3, 34, 8 * (FLOOR + 1), z, Blocks.STONE.defaultBlockState(), true);
+        }, s -> Math.abs(s.maxY - (FLOOR + 1.125D)) < 1.0E-6D && s.endX > 6.0D ? null
+                : "expected to step over the 1/8 pebbles (y " + (FLOOR + 1.125D) + ") and walk on"));
+        STATIONS.add(new Walk("swim up in 8x water", 68.0D, 104.5D, 68.0D, 60, 0, 60, w -> {
+            // an 8x basin: 8x stone floor and walls (lattice 3) around one 8x water source at world 64..71, 104..111
+            for (int x = 7; x <= 9; x++)
+                for (int z = 7; z <= 9; z++) {
+                    w.place(3, x, 12, z, Blocks.STONE.defaultBlockState(), true);
+                    if (x != 8 || z != 8) w.place(3, x, 13, z, Blocks.STONE.defaultBlockState(), true);
+                }
+            w.place(3, 8, 13, 8, Blocks.WATER.defaultBlockState(), true);
+        }, s -> s.waterTicks > 50 && s.maxY > s.startY + 3.0D ? null : "expected to be in water and rise holding jump").still());
+        // The first three again without the client's marker shapes, first: the scenario must see play-test 1's bug.
+        List<Station> base = new ArrayList<>();
+        for (int i = 0; i < 3; i++) base.add(((Walk) STATIONS.get(i)).asBaseline());
+        baselines = base.size();
+        STATIONS.addAll(0, base);
+        // Mining in survival, by hand and with a pickaxe.
+        STATIONS.add(new Mine("mine a 1/2 dirt by hand", new Cell(-1, 2 * 6, 2 * (FLOOR + 1), 2 * 32), Blocks.DIRT.defaultBlockState(), null,
+                Items.DIRT, 4.5D, 32.25D) {
+            @Override
+            void setup(MinecraftServer server, ServerLevel world) {
+                floor(LatticeWorld.of(world), 32);
+                super.setup(server, world);
+            }
+        });
+        STATIONS.add(new Mine("mine a 2x stone with a pickaxe", new Cell(1, 4, (FLOOR + 1) / 2, 20), Blocks.STONE.defaultBlockState(),
+                Items.DIAMOND_PICKAXE, Items.COBBLESTONE, 6.0D, 41.0D) {
+            @Override
+            void setup(MinecraftServer server, ServerLevel world) {
+                floor(LatticeWorld.of(world), 40);
+                super.setup(server, world);
+            }
+        });
+        if (!gulliver) return;
+        // At 1/8 (Gulliver): a tiny's first hour, D241. Lanes z = 56.. along +x; one body block is 1/8.
+        STATIONS.add(new Command("become 1/8", "basesize 0.125 @p", 120));
+        STATIONS.add(new Walk("1/8: walk into a wall of 1/4 blocks", 3.5D, FLOOR + 1, 56.5D, 40, -1, -1, w -> {
+            floor(w, 56);
+            fill(w, -2, 16, 4 * (FLOOR + 1), 4 * 56 - 4, 16, 4 * (FLOOR + 1) + 1, 4 * 56 + 7, Blocks.STONE.defaultBlockState());
+        }, s -> Math.abs(s.endX - (4.0D - 0.0375D)) < 1.0E-3D ? null : "expected to stop at x " + (4.0D - 0.0375D)));
+        STATIONS.add(new Walk("1/8: jump onto a 1/8 block", 3.5D, FLOOR + 1, 64.5D, 50, 30, 34, w -> {
+            floor(w, 64);
+            fill(w, -3, 32, 8 * (FLOOR + 1), 8 * 64 - 8, 71, 8 * (FLOOR + 1), 8 * 64 + 15, Blocks.STONE.defaultBlockState());
+        }, s -> Math.abs(s.endY - (FLOOR + 1.125D)) < 1.0E-6D && s.endX > 4.0D ? null
+                : "expected to jump onto the 1/8 block (y " + (FLOOR + 1.125D) + ")"));
+        STATIONS.add(new Walk("1/8: swim up in a 1/8 pond", 4.5D, FLOOR + 1.13D, 72.5D, 60, 0, 60, w -> {
+            floor(w, 72);
+            // a 1/8 stone basin (lattice -3) on the floor: 8 x 4 x 8 cells, water 6 x 3 x 6 inside
+            int x0 = 32, z0 = 8 * 72, y0 = 8 * (FLOOR + 1);
+            fill(w, -3, x0, y0, z0, x0 + 7, y0, z0 + 7, Blocks.STONE.defaultBlockState());
+            for (int x = x0; x <= x0 + 7; x++)
+                for (int z = z0; z <= z0 + 7; z++)
+                    for (int y = y0 + 1; y <= y0 + 3; y++) {
+                        boolean wall = x == x0 || z == z0 || x == x0 + 7 || z == z0 + 7;
+                        w.place(-3, x, y, z, wall ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), true);
+                    }
+        }, s -> s.waterTicks > 40 && s.maxY > s.startY + 0.15D ? null : "expected to swim in the 1/8 pond and rise holding jump").still());
+        STATIONS.add(new Walk("1/8: swim up in normal water", 5.5D, FLOOR + 1.1D, 80.5D, 60, 0, 60, w -> {
+            floor(w, 80);
+            // normal water two blocks deep in a stone basin: an ocean to a tiny
+            for (int x = 3; x <= 7; x++)
+                for (int z = 78; z <= 82; z++)
+                    for (int y = FLOOR + 1; y <= FLOOR + 2; y++) {
+                        boolean wall = x == 3 || z == 78 || x == 7 || z == 82;
+                        w.place(0, x, y, z, wall ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), true);
+                    }
+        }, s -> s.waterTicks > 40 && s.maxY > s.startY + 0.5D ? null : "expected to swim in the water and rise holding jump").still());
+        STATIONS.add(new Mine("1/8: chip a normal dirt by hand", new Cell(-3, 48, 8 * (FLOOR + 1) + 1, 8 * 88 + 4),
+                Blocks.DIRT.defaultBlockState(), null, Items.DIRT, 5.75D, 88.5D) {
+            @Override
+            void setup(MinecraftServer server, ServerLevel world) {
+                floor(LatticeWorld.of(world), 88);
+                super.setup(server, world);
+            }
+        }.chip());
+    }
+
+    /** A server command, then a wait (e.g. Gulliver resizing the player). */
+    private static final class Command extends Station {
+        final String command;
+        final int wait;
+
+        Command(String name, String command, int wait) {
+            super(name);
+            this.command = command;
+            this.wait = wait;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            LatticePlayerScenario.command(server, command);
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            return t >= wait;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            GulliverBlocks.LOGGER.info("playtest {}: body size now {}", name, gulliverblocks.api.Bodies.size(p));
+        }
+    }
+
+    /** A stone floor (world blocks) at y FLOOR under lane z0 (z0 - 2 .. z0 + 2), x -2 .. 24. */
+    private static void floor(LatticeWorld w, int z0) {
+        for (int x = -2; x <= 24; x++)
+            for (int z = z0 - 2; z <= z0 + 2; z++) w.place(0, x, FLOOR, z, Blocks.STONE.defaultBlockState(), true);
+    }
+
+    private static void fill(LatticeWorld w, int k, int x0, int y0, int z0, int x1, int y1, int z1, BlockState s) {
+        for (int x = x0; x <= x1; x++)
+            for (int y = y0; y <= y1; y++)
+                for (int z = z0; z <= z1; z++) {
+                    String err = w.place(k, x, y, z, s, true);
+                    if (err != null) GulliverBlocks.LOGGER.info("playtest place {} at {},{},{},{}: {}", s, k, x, y, z, err);
+                }
+    }
+
+    // ------------------------------------------------------------------ the run
+
+    /** Called every client tick (ClientLattices.tick); does nothing unless enabled. */
+    public static void tick() {
+        if (!ENABLED || finished) return;
+        Minecraft mc = Minecraft.getInstance();
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (mc.level == null || mc.player == null || server == null) return;
+        ticks++;
+        // A screen pauses singleplayer: close any (Gulliver offers a starter size on the first join).
+        if (mc.gui.screen() != null) mc.gui.setScreen(null);
+        if (ticks == 40) {
+            boolean gulliver = server.getCommands().getDispatcher().getRoot().getChild("basesize") != null;
+            stations(gulliver);
+            server.execute(() -> {
+                for (String c : new String[]{"time set noon", "time pause", "weather clear", "gamerule doMobSpawning false",
+                        "gamerule doDaylightCycle false", "difficulty peaceful", "gamemode survival @p"}) command(server, c);
+            });
+            GulliverBlocks.LOGGER.info("playtest: {} stations{}", STATIONS.size(), gulliver ? " (Gulliver present)" : "");
+        }
+        if (ticks < 80) return;
+        LocalPlayer p = mc.player;
+        if (station < 0 || station >= STATIONS.size()) {
+            if (station < 0) next(server);
+            else finish(mc);
+            return;
+        }
+        Station s = STATIONS.get(station);
+        RECENT.addFirst(p.position());
+        while (RECENT.size() > 4) RECENT.removeLast();
+        int t = stationTicks++;
+        if (t == SETTLE - 1) corrections = 0;
+        if (t < SETTLE) return;
+        if (driveDone < 0) {
+            if (s.drive(mc, p, t - SETTLE)) driveDone = t;
+            return;
+        }
+        if (t < driveDone + AFTER) {
+            mc.options.keyUp.setDown(false);
+            mc.options.keyJump.setDown(false);
+            return;
+        }
+        ServerPlayer sp = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
+        try {
+            s.judge(mc, p, sp);
+        } catch (RuntimeException e) {
+            check(false, s.name + ": judging failed: " + e);
+        }
+        Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> keep(mc, s.name, image));
+        next(server);
+    }
+
+    private static int driveDone = -1;
+
+    /** The local player's positions of the last ticks, newest first (the server applies each a tick or so later). */
+    private static final java.util.ArrayDeque<Vec3> RECENT = new java.util.ArrayDeque<>();
+
+    /**
+     * How far the server's position is from the client's: the distance to the
+     * nearest of the client's last positions, since the server applies each
+     * move packet up to a couple of ticks after the client made the move.
+     */
+    private static double lag(Vec3 server) {
+        double best = Double.POSITIVE_INFINITY;
+        for (Vec3 v : RECENT) best = Math.min(best, v.distanceTo(server));
+        return best;
+    }
+
+    private static void next(MinecraftServer server) {
+        station++;
+        stationTicks = 0;
+        driveDone = -1;
+        if (station >= STATIONS.size()) return;
+        Station s = STATIONS.get(station);
+        GulliverBlocks.LOGGER.info("playtest station {}: {}", station, s.name);
+        if (s instanceof Walk w && w.baseline) {
+            gulliverblocks.seam.Seams.client = null;
+        } else if (gulliverblocks.seam.Seams.client == null) {
+            ClientSeams.init();
+            ClientSeams.changed();
+            check(baselineCorrections > 0, "the scenario sees play-test 1's bug: " + baselineCorrections + " corrections in "
+                    + baselines + " stations without the client's marker shapes");
+        }
+        server.execute(() -> {
+            try {
+                s.setup(server, server.overworld());
+            } catch (RuntimeException e) {
+                GulliverBlocks.LOGGER.error("playtest station {} setup failed", s.name, e);
+            }
+        });
+    }
+
+    private static void keep(Minecraft mc, String name, com.mojang.blaze3d.platform.NativeImage image) {
+        try (image) {
+            java.io.File dir = new java.io.File(mc.gameDirectory, "screenshots");
+            dir.mkdirs();
+            image.writeToFile(new java.io.File(dir, "playtest_" + name.replaceAll("[^a-z0-9]+", "_") + ".png"));
+        } catch (java.io.IOException e) {
+            GulliverBlocks.LOGGER.warn("playtest screenshot {} failed: {}", name, e.toString());
+        }
+    }
+
+    private static void check(boolean ok, String what) {
+        CHECKS.add(new String[]{ok ? "ok" : "FAIL", what});
+        GulliverBlocks.LOGGER.info("playtest check {} {}", ok ? "ok" : "FAIL", what);
+    }
+
+    private static void finish(Minecraft mc) {
+        finished = true;
+        int failed = 0;
+        for (String[] c : CHECKS) if (!c[0].equals("ok")) failed++;
+        GulliverBlocks.LOGGER.info("{} {} ({} checks, {} failed)", TAG, failed == 0 && !CHECKS.isEmpty() ? "PASS" : "FAIL", CHECKS.size(), failed);
+        mc.stop();
+    }
+
+    private static void command(MinecraftServer server, String command) {
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+    }
+}

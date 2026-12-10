@@ -402,6 +402,8 @@ public final class Hands {
         final LatticeBlockHitResult hit;
         float done;
         int stage = -1;
+        /** The cell the crack is shown on (the piece of a chip, D243), once shown. */
+        @Nullable Cell cracked;
 
         Mining(LatticeBlockHitResult hit, float done) {
             this.hit = hit;
@@ -477,14 +479,21 @@ public final class Hands {
     /** Ends the player's mining action, if any, and takes its crack overlay away. */
     public static void abortMining(ServerPlayer p) {
         Mining m = MINING.remove(p);
-        if (m != null && m.stage >= 0) crumble(p, m.hit, -1);
+        if (m != null && m.stage >= 0 && m.cracked != null) crumble(p, m.cracked, -1);
     }
 
     private static void show(ServerPlayer p, Mining m) {
         int stage = Math.min(9, (int) (m.done * 10.0F));
         if (stage == m.stage) return;
         m.stage = stage;
-        crumble(p, m.hit, stage);
+        // A chip cracks the piece it takes, not the whole coarser block (D243): the piece's cell in its own
+        // lattice level, where the client draws the coarse block's model at the piece's size.
+        Cell cell = m.hit.cell();
+        Target t = target(p, LatticeWorld.of(world(p)), cell, m.hit.getLocation(), m.hit.getDirection());
+        if (t.mode() == Mode.CHIP && LatticeWorld.of(world(p)).at(t.cell()) != null) cell = t.cell();
+        if (m.cracked != null && !m.cracked.equals(cell)) crumble(p, m.cracked, -1);
+        m.cracked = cell;
+        crumble(p, cell, stage);
     }
 
     /**
@@ -495,7 +504,11 @@ public final class Hands {
      * drives the action.
      */
     public static void crumble(ServerPlayer p, LatticeBlockHitResult hit, int stage) {
-        LatticeWorld.At at = LatticeWorld.of(world(p)).at(hit.cell());
+        crumble(p, hit.cell(), stage);
+    }
+
+    static void crumble(ServerPlayer p, Cell cell, int stage) {
+        LatticeWorld.At at = LatticeWorld.of(world(p)).at(cell);
         if (at != null) at.level().destroyBlockProgress(at.level() instanceof LatticeLevel ? p.getId() : ~p.getId(), at.pos(), stage);
     }
 

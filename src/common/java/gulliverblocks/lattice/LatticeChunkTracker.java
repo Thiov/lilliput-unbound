@@ -104,9 +104,15 @@ public final class LatticeChunkTracker {
     public static void onDestroyProgress(LatticeLevel l, int id, BlockPos pos, int progress) {
         long chunk = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
         GBPayload p = new LatticePayloads.BlockDestruction(keyOf(l), id, pos.asLong(), progress);
+        // A piece being chipped off a coarser block (D243) lies in a lattice chunk nobody may have been sent yet:
+        // players near the spot get its crack too (vanilla sends cracks within 32 blocks).
+        double s = Math.scalb(1.0D, l.lattice());
+        double wx = (l.toAbsX(pos.getX()) + 0.5D) * s, wy = (l.geometry().toAbsY(pos.getY()) + 0.5D) * s, wz = (l.toAbsZ(pos.getZ()) + 0.5D) * s;
         for (Map.Entry<ServerPlayer, Viewer> e : VIEWERS.entrySet()) {
             LongOpenHashSet sent = e.getValue().sent.get(l);
-            if (sent != null && sent.contains(chunk)) send(e.getKey(), p);
+            ServerPlayer viewer = e.getKey();
+            boolean near = viewer.level() == l.parent() && viewer.distanceToSqr(wx, wy, wz) < 32.0D * 32.0D;
+            if ((sent != null && sent.contains(chunk)) || near) send(viewer, p);
         }
     }
 
