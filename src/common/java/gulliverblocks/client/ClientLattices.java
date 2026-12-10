@@ -75,6 +75,30 @@ public final class ClientLattices {
         return maxLattice;
     }
 
+    /**
+     * The client level of lattice k and tile, made empty when no chunk of it has come yet (R5 frames, D251):
+     * a framed player needs a level to stand in also where nothing is built at its lattice. Null when the
+     * lattice doesn't fit one level in this dimension (paged lattices have no client levels).
+     */
+    static @Nullable ClientLatticeLevel getOrCreate(int k, int tileX, int tileZ) {
+        LatticeKey key = new LatticeKey(k, k < 0 ? tileX : 0, k < 0 ? tileZ : 0);
+        ClientLatticeLevel level = LEVELS.get(key);
+        if (level != null || k == 0) return level;
+        Minecraft mc = Minecraft.getInstance();
+        ClientPacketListener connection = mc.getConnection();
+        if (connection == null || !syncOwner() || owner == null) return null;
+        gulliverblocks.lattice.LatticeGeometry g = gulliverblocks.lattice.LatticeGeometry.compute(owner.dimensionType(), k);
+        if (g == null) return null;
+        int radius = gulliverblocks.network.LatticeTracking.radius(k, mc.options.getEffectiveRenderDistance());
+        level = ClientLatticeLevel.create(connection, owner, key, new LatticePayloads.Shape(g.minY(), g.height(), g.logicalHeight(), g.yOffset()), radius);
+        LEVELS.put(key, level);
+        minLattice = Math.min(minLattice, k);
+        maxLattice = Math.max(maxLattice, k);
+        if (mc.player != null) level.centreOn(mc.player.getX(), mc.player.getZ());
+        ClientSeams.changed();
+        return level;
+    }
+
     private static boolean syncOwner() {
         ClientLevel now = Minecraft.getInstance().level;
         if (now != owner) {
@@ -92,6 +116,8 @@ public final class ClientLattices {
     /** Once per client tick (MixinMinecraftLattice): storage centres, light, block-entity tickers, meshing. */
     public static void tick() {
         LatticeGoldenImages.tick();
+        ClientFrames.tick();
+        FramePredictionCheck.tick();
         LatticePlayerScenario.tick();
         if (!syncOwner() || LEVELS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
@@ -124,6 +150,7 @@ public final class ClientLattices {
             else if (payload instanceof LatticePayloads.LevelEvent p) onLevelEvent(p);
             else if (payload instanceof LatticePayloads.Light p) onLight(p);
             else if (payload instanceof LatticePayloads.Forget p) onForget(p);
+            else if (payload instanceof gulliverblocks.network.FrameHandshake.Rules p) ClientFrames.onRules(p);
         } catch (RuntimeException e) {
             GulliverBlocks.LOGGER.warn("Bad lattice packet {}: {}", payload.type().id(), e.toString());
         }

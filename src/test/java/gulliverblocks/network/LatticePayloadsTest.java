@@ -33,7 +33,7 @@ class LatticePayloadsTest {
 
     @Test
     void everyPacketIsInTheTableOnce() {
-        assertEquals(9, GBNetwork.CLIENTBOUND.size());
+        assertEquals(10, GBNetwork.CLIENTBOUND.size());
         assertEquals(GBNetwork.CLIENTBOUND.size(), GBNetwork.CLIENTBOUND.stream().map(GBNetwork.Spec::id).distinct().count());
     }
 

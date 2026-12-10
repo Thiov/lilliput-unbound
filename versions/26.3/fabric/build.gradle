@@ -33,6 +33,10 @@ loom {
             if (project.hasProperty('golden')) vmArg '-Dgulliver_blocks.golden=true'
             if (project.hasProperty('playtest')) vmArg '-Dgulliver_blocks.playtest=true'
             if (project.hasProperty('itemcheck')) vmArg '-Dgulliver_blocks.itemcheck=true'
+            // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)
+            if (project.hasProperty('framecheck')) vmArg '-Dgulliver_blocks.framecheck=true'
+            if (project.hasProperty('framecheckSizes')) vmArg "-Dgulliver_blocks.framecheck.sizes=${project.framecheckSizes}"
+            if (project.hasProperty('clientFrames')) vmArg "-Dgulliver_blocks.clientFrames=${project.clientFrames}"
         }
         server {
             programArgs '--nogui'
@@ -45,6 +49,7 @@ loom {
             if (project.hasProperty('playtest')) programArgs '--quickPlaySingleplayer', 'playtest'
             // Round 5 item check (scripts/itemcheck.sh, docs/status/R5-items.md).
             if (project.hasProperty('itemcheck')) programArgs '--quickPlaySingleplayer', 'itemcheck'
+            if (project.hasProperty('framecheck')) programArgs '--quickPlaySingleplayer', 'framecheck'
         }
     }
 }

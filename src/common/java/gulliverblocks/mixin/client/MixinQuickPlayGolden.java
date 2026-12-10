@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinQuickPlayGolden {
     @Inject(method = "joinSingleplayerWorld", at = @At("HEAD"), cancellable = true)
     private static void gb$createGoldenWorld(Minecraft minecraft, @Nullable String identifier, CallbackInfo ci) {
-        if ((LatticeGoldenImages.ENABLED || gulliverblocks.client.LatticePlayerScenario.ENABLED)
+        if ((LatticeGoldenImages.ENABLED || gulliverblocks.client.LatticePlayerScenario.ENABLED || gulliverblocks.client.FramePredictionCheck.ENABLED)
                 && LatticeGoldenImages.createWorld(minecraft, identifier)) ci.cancel();
     }
 }

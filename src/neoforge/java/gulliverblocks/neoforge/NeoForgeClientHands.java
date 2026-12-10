@@ -10,6 +10,19 @@ final class NeoForgeClientHands {
     private NeoForgeClientHands() {}
 
     static void init() {
+        // R5 frames: any serverbound packet
+        gulliverblocks.network.GBNetwork.toServer = new gulliverblocks.network.GBNetwork.ToServer() {
+            @Override
+            public boolean available(net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<?> type) {
+                ClientPacketListener c = Minecraft.getInstance().getConnection();
+                return c != null && c.hasChannel(type);
+            }
+
+            @Override
+            public void send(gulliverblocks.network.GBPayload payload) {
+                ClientPacketDistributor.sendToServer(payload);
+            }
+        };
         LatticeAction.setSender(new LatticeAction.Sender() {
             @Override
             public boolean available() {

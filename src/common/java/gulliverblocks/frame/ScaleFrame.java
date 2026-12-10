@@ -48,8 +48,39 @@ public final class ScaleFrame {
     /** Hysteresis of frame selection (DESIGN.md 7.2): log2(size) must pass the midpoint by this much. */
     public static final double HYSTERESIS = 0.05D;
 
-    /** The body whose frame is active (frames only open on the server thread, one body at a time). */
+    /** The body whose frame is active on the server thread (one body at a time). */
     private static @Nullable Entity current;
+    /** The body whose frame is active on the client thread: the local player, predicted (R5 frames, D250). */
+    private static @Nullable Entity currentClient;
+    /** The thread client frames open on (set by the first one); it reads {@link #currentClient}, every other thread {@link #current}. */
+    private static volatile @Nullable Thread clientThread;
+
+    /**
+     * What the client supplies (R5 frames, D250): frames for the local
+     * player over the client's lattice levels, with the server's rules.
+     * Null on a dedicated server and until the client entrypoint ran.
+     */
+    public interface ClientHook {
+        /** Whether this client body is framed at all: the local player, once the server said it frames players too (D252). */
+        boolean predicts(Entity e);
+
+        /** The server's enabled lattices (D253). */
+        int minLattice(Entity e);
+
+        int maxLattice(Entity e);
+
+        /** The client level a body at this absolute lattice position is framed in, or null (then it moves unframed). */
+        @Nullable Level frameLevel(Entity e, int k, double x, double y, double z);
+    }
+
+    public static volatile @Nullable ClientHook client;
+
+    /**
+     * Whether the client of this server player predicts frames (R5 frames,
+     * D252): a Gulliver-sized player is framed only then. Set by the
+     * handshake ({@code network/FrameHandshake}).
+     */
+    public static java.util.function.Predicate<Entity> playerPredicts = e -> false;
 
     private ScaleFrame() {}
 
@@ -58,7 +89,8 @@ public final class ScaleFrame {
         /** Lattice of the body's frame, 0 when it moves in the world. */
         int k;
         int depth;
-        @Nullable LatticeLevel level;
+        @Nullable Level level;
+        @Nullable FrameSpace space;
         @Nullable Level world;
         EntityInLevelCallback callback = EntityInLevelCallback.NULL;
         FramedCallback framed;
@@ -71,7 +103,7 @@ public final class ScaleFrame {
         Vec3 fPos = Vec3.ZERO, fOld = Vec3.ZERO, fOldTick = Vec3.ZERO;
         // the precision carry (D41): the world position written by the last exit and the frame position it came from
         @Nullable Level carryWorld;
-        @Nullable LatticeLevel carryLevel;
+        @Nullable Level carryLevel;
         Vec3 carryW = Vec3.ZERO, carryF = Vec3.ZERO;
         Optional<BlockPos> carrySupportW = Optional.empty(), carrySupportF = Optional.empty();
         final List<Runnable> deferred = new ArrayList<>(2);
@@ -97,8 +129,14 @@ public final class ScaleFrame {
             return carryF;
         }
 
+        /** The server lattice level of the frame (null for a client frame). */
         public @Nullable LatticeLevel frameLevel() {
-            return level;
+            return level instanceof LatticeLevel l ? l : null;
+        }
+
+        /** The frame's level on either side, as coordinates. */
+        public @Nullable FrameSpace space() {
+            return space;
         }
     }
 
@@ -116,25 +154,59 @@ public final class ScaleFrame {
         // matter (D110): a non-living body exported from lattice k, or an item entity of scale k, moves in lattice k
         if (!(e instanceof LivingEntity) && Bodies.testSize(e) == null) {
             int m = Matter.lattice(e);
-            if (m != 0) return clamp(e, m);
+            if (m != 0) return clamp(e, m, false);
         }
         double size = Bodies.size(e);
         int current = s == null ? 0 : s.k;
         if (size == 1.0D && current == 0) return 0;
         // Gulliver bodies move in frames only when Gulliver reads residual sizes there (D48)
         if (!GulliverFrames.installed() && Bodies.testSize(e) == null) return 0;
-        // Players resized by Gulliver stay unframed until the client predicts frames too: a server-only
-        // frame made the client and the server disagree about every step (play-test 2026-12-08, D240)
-        if (e instanceof net.minecraft.world.entity.player.Player && Bodies.testSize(e) == null) return 0;
+        boolean player = e instanceof net.minecraft.world.entity.player.Player;
+        if (e.level().isClientSide()) {
+            // the client frames nothing but the local player, and only with the server's word (R5 frames, D250, D252)
+            ClientHook h = client;
+            if (h == null || !h.predicts(e)) return 0;
+        } else if (player && Bodies.testSize(e) == null && !playerPredicts.test(e)) {
+            // A player resized by Gulliver is framed only when its client predicts the same frame: a server-only
+            // frame made the client and the server disagree about every step (play-test 2026-12-08, D240, D252)
+            return 0;
+        }
         double l = Math.log(size) / Math.log(2.0D);
-        if (Math.abs(l - current) <= 0.5D + HYSTERESIS) return current == 0 ? 0 : clamp(e, current);
-        return clamp(e, Bodies.latticeFor(size));
+        if (Math.abs(l - current) <= 0.5D + HYSTERESIS) return current == 0 ? 0 : clamp(e, current, player);
+        // the enabled lattices are the world's (the server's), not this side's own configuration (D253)
+        return clamp(e, (int) Math.round(l), player);
     }
 
-    private static int clamp(Entity e, int k) {
-        if (!(e.level() instanceof ServerLevel sl) || sl instanceof LatticeLevel) return 0;
-        LatticeWorld w = LatticeWorld.of(sl);
-        return Math.max(w.minLattice(), Math.min(w.maxLattice(), k));
+    private static int clamp(Entity e, int k, boolean player) {
+        Level level = e.level();
+        int min, max;
+        if (level instanceof ServerLevel sl) {
+            if (sl instanceof LatticeLevel) return 0;
+            LatticeWorld w = LatticeWorld.of(sl);
+            min = w.minLattice();
+            max = w.maxLattice();
+        } else {
+            ClientHook h = client;
+            if (h == null) return 0;
+            min = h.minLattice(e);
+            max = h.maxLattice(e);
+        }
+        if (player && Bodies.testSize(e) == null) min = playerMinLattice(level.dimensionType(), min);
+        return Math.max(min, Math.min(max, k));
+    }
+
+    /**
+     * The finest lattice a real player is framed in (R5 frames, D254): the
+     * finest enabled one that fits a single level in this dimension. The
+     * client holds no pages of a paged lattice (1/16 and finer in the
+     * Overworld), so a smaller player moves in that frame with the rest of
+     * its size left to Gulliver (the residual size). Pure, the same on
+     * both sides.
+     */
+    public static int playerMinLattice(net.minecraft.world.level.dimension.DimensionType type, int min) {
+        int k = Math.min(min, 0);
+        while (k < 0 && gulliverblocks.lattice.LatticeGeometry.compute(type, k) == null) k++;
+        return k;
     }
 
     /** The lattice whose units a body lives in: its active frame's, else the one its next frame would be in (0 = the world). */
@@ -156,9 +228,15 @@ public final class ScaleFrame {
         return e != null && e.level() == l ? e : null;
     }
 
-    /** The body whose frame is active right now, or null. */
+    /** The body framed in this client level right now (client thread), or null. */
+    public static @Nullable Entity framedInClient(Level l) {
+        Entity e = currentClient;
+        return e != null && e.level() == l ? e : null;
+    }
+
+    /** The body whose frame is active on this thread right now, or null. */
     public static @Nullable Entity framedBody() {
-        return current;
+        return Thread.currentThread() == clientThread ? currentClient : current;
     }
 
     /** The body's frame state (lattice of its last frame, exact frame position), or null if it never had one. */
@@ -194,11 +272,17 @@ public final class ScaleFrame {
             if (s != null) s.k = 0;
             return false;
         }
-        if (!(e.level() instanceof ServerLevel world) || world instanceof LatticeLevel || e.isRemoved()) return false;
+        Level world = e.level();
+        if (world instanceof FrameSpace || e.isRemoved()) return false;
         if (e instanceof LivingEntity le && le.isDeadOrDying()) return false;
-        LatticeWorld w = LatticeWorld.of(world);
         double inv = Math.scalb(1.0D, -k);
-        LatticeLevel level = frameLevel(w, k, e.getX() * inv, e.getY() * inv, e.getZ() * inv);
+        Level level;
+        if (world instanceof ServerLevel sl) {
+            level = frameLevel(LatticeWorld.of(sl), k, e.getX() * inv, e.getY() * inv, e.getZ() * inv);
+        } else {
+            ClientHook h = client;
+            level = h == null ? null : h.frameLevel(e, k, e.getX() * inv, e.getY() * inv, e.getZ() * inv);
+        }
         if (level == null) return false;
         return enterLevel(e, b, s, world, level, k);
     }
@@ -237,12 +321,14 @@ public final class ScaleFrame {
         return enterLevel(e, b, s, world, level, level.lattice());
     }
 
-    private static boolean enterLevel(Entity e, Body b, @Nullable State s, ServerLevel world, LatticeLevel level, int k) {
+    private static boolean enterLevel(Entity e, Body b, @Nullable State s, Level world, Level level, int k) {
         double inv = Math.scalb(1.0D, -k);
+        FrameSpace space = (FrameSpace) level;
         if (s == null) s = b.gb$frameOrCreate();
         s.k = k;
         s.depth = 1;
         s.level = level;
+        s.space = space;
         s.world = world;
         EntityFrameAccessor a = (EntityFrameAccessor) e;
 
@@ -256,9 +342,9 @@ public final class ScaleFrame {
 
         // 2. frame values straight into the fields
         boolean carry = s.carryWorld == world && s.carryLevel == level;
-        s.fPos = carry && s.carryW.equals(s.wPos) ? s.carryF : aliasToFrame(s, level, s.wPos);
-        s.fOld = carry && s.carryW.equals(s.wOld) ? s.carryF : aliasToFrame(s, level, s.wOld);
-        s.fOldTick = carry && s.carryW.equals(s.wOldTick) ? s.carryF : aliasToFrame(s, level, s.wOldTick);
+        s.fPos = carry && s.carryW.equals(s.wPos) ? s.carryF : aliasToFrame(s, space, s.wPos);
+        s.fOld = carry && s.carryW.equals(s.wOld) ? s.carryF : aliasToFrame(s, space, s.wOld);
+        s.fOldTick = carry && s.carryW.equals(s.wOldTick) ? s.carryF : aliasToFrame(s, space, s.wOldTick);
         a.gb$setPosition(s.fPos);
         BlockPos fb = BlockPos.containing(s.fPos);
         a.gb$setBlockPosition(fb);
@@ -279,7 +365,7 @@ public final class ScaleFrame {
         e.flyDist *= (float) inv;
         a.gb$setNextStep(a.gb$nextStep() * (float) inv);
         Vec3 known = a.gb$lastKnownPosition();
-        if (known != null) a.gb$setLastKnownPosition(carry && s.carryW.equals(known) ? s.carryF : toFrame(level, known));
+        if (known != null) a.gb$setLastKnownPosition(carry && s.carryW.equals(known) ? s.carryF : toFrame(space, known));
         a.gb$setLastKnownSpeed(a.gb$lastKnownSpeed().scale(inv));
         e.mainSupportingBlockPos = carry && s.carrySupportW.equals(s.wSupport) ? s.carrySupportF : Optional.empty();
         a.gb$setInBlockState(null);
@@ -290,7 +376,12 @@ public final class ScaleFrame {
         s.framed.delegate = s.callback;
         a.gb$setLevelCallback(s.framed);
         a.gb$setLevel(level);
-        current = e;
+        if (world.isClientSide()) {
+            clientThread = Thread.currentThread();
+            currentClient = e;
+        } else {
+            current = e;
+        }
         return true;
     }
 
@@ -299,7 +390,8 @@ public final class ScaleFrame {
         State s = ((Body) e).gb$frame();
         if (s == null || s.depth == 0) return;
         if (--s.depth > 0) return;
-        LatticeLevel level = s.level;
+        Level frameLevel = s.level;
+        FrameSpace level = s.space;
         Level world = s.world;
         EntityFrameAccessor a = (EntityFrameAccessor) e;
         double f = Math.scalb(1.0D, s.k);
@@ -313,6 +405,7 @@ public final class ScaleFrame {
         Vec3 wOldTick = fOldTick.equals(s.fOldTick) ? s.wOldTick : aliasToWorld(s, level, fOldTick);
         a.gb$setLevel(world);
         if (current == e) current = null;
+        if (currentClient == e) currentClient = null;
         // the section callback: back to the real one, unless the entity was removed meanwhile
         if (a.gb$levelCallback() == s.framed) a.gb$setLevelCallback(s.callback);
         s.framed.delegate = EntityInLevelCallback.NULL;
@@ -338,12 +431,12 @@ public final class ScaleFrame {
         if (known != null) a.gb$setLastKnownPosition(known.equals(fPos) ? wPos : toWorld(level, known));
         a.gb$setLastKnownSpeed(a.gb$lastKnownSpeed().scale(f));
         Optional<BlockPos> support = e.mainSupportingBlockPos;
-        Optional<BlockPos> supportW = support.equals(s.carrySupportF) && s.carryLevel == level ? s.carrySupportW
+        Optional<BlockPos> supportW = support.equals(s.carrySupportF) && s.carryLevel == frameLevel ? s.carrySupportW
                 : support.map(p -> BlockPos.containing(toWorld(level, Vec3.atCenterOf(p))));
         e.mainSupportingBlockPos = supportW;
         a.gb$setInBlockState(null);
         s.carryWorld = world;
-        s.carryLevel = level;
+        s.carryLevel = frameLevel;
         s.carryW = wPos;
         s.carryF = fPos;
         s.carrySupportW = supportW;
@@ -444,23 +537,23 @@ public final class ScaleFrame {
     /** The world point of a frame point of a framed body: exact for the entry position and aliases. */
     public static Vec3 worldOf(Entity e, Vec3 frame) {
         State s = activeFrame(e);
-        if (s == null || s.level == null) return frame;
-        return frame.equals(s.fPos) ? s.wPos : aliasToWorld(s, s.level, frame);
+        if (s == null || s.space == null) return frame;
+        return frame.equals(s.fPos) ? s.wPos : aliasToWorld(s, s.space, frame);
     }
 
     /** The frame point of a world point of a framed body: exact for the entry position and aliases. */
     public static Vec3 frameOf(Entity e, Vec3 world) {
         State s = activeFrame(e);
-        if (s == null || s.level == null) return world;
-        return world.equals(s.wPos) ? s.fPos : aliasToFrame(s, s.level, world);
+        if (s == null || s.space == null) return world;
+        return world.equals(s.wPos) ? s.fPos : aliasToFrame(s, s.space, world);
     }
 
-    private static Vec3 aliasToFrame(State s, LatticeLevel level, Vec3 w) {
+    private static Vec3 aliasToFrame(State s, FrameSpace level, Vec3 w) {
         for (int i = 0; i < s.aliases.size(); i += 2) if (s.aliases.get(i + 1).equals(w)) return s.aliases.get(i);
         return toFrame(level, w);
     }
 
-    private static Vec3 aliasToWorld(State s, LatticeLevel level, Vec3 f) {
+    private static Vec3 aliasToWorld(State s, FrameSpace level, Vec3 f) {
         for (int i = 0; i < s.aliases.size(); i += 2) if (s.aliases.get(i).equals(f)) return s.aliases.get(i + 1);
         return toWorld(level, f);
     }
@@ -482,7 +575,10 @@ public final class ScaleFrame {
     public static boolean deferFall(Entity e, double fallDistance, float multiplier, DamageSource source) {
         State s = activeFrame(e);
         if (s == null) return false;
-        double world = fallDistance * Math.scalb(1.0D, s.k);
+        // A player in a coarse frame is charged its frame distance (R5 frames, D258): at the world distance an 8x
+        // player died of its own jumps (1.25 frame blocks are 10 world blocks). Small players keep the world distance.
+        double world = s.k > 0 && e instanceof net.minecraft.world.entity.player.Player && Bodies.testSize(e) == null
+                ? fallDistance : fallDistance * Math.scalb(1.0D, s.k);
         s.deferred.add(() -> {
             if (e.isRemoved()) return;
             replayingFall = true;
@@ -511,8 +607,8 @@ public final class ScaleFrame {
     /** A framed body stands in a portal block of its frame's level: remembered for the portal step, which runs in the world. */
     public static void recordPortal(Entity e, BlockPos framePos) {
         State s = activeFrame(e);
-        if (s == null || s.level == null) return;
-        s.portalLevel = s.level;
+        if (s == null || !(s.level instanceof LatticeLevel ll)) return;
+        s.portalLevel = ll;
         s.portalPos = framePos.immutable();
     }
 
@@ -540,40 +636,38 @@ public final class ScaleFrame {
     // ------------------------------------------------------------------ coordinates
 
     /** World point to the level coordinates of a lattice level (absolute lattice = world x 2^-k, then the tile/page offsets). */
-    public static Vec3 toFrame(LatticeLevel l, Vec3 w) {
+    public static Vec3 toFrame(FrameSpace l, Vec3 w) {
         int k = l.lattice();
-        return new Vec3(Math.scalb(w.x, -k) - l.toAbsX(0), Math.scalb(w.y, -k) - l.geometry().yOffset(),
-                Math.scalb(w.z, -k) - l.toAbsZ(0));
+        return new Vec3(Math.scalb(w.x, -k) - l.originX(), Math.scalb(w.y, -k) - l.originY(), Math.scalb(w.z, -k) - l.originZ());
     }
 
-    public static Vec3 toWorld(LatticeLevel l, Vec3 f) {
+    public static Vec3 toWorld(FrameSpace l, Vec3 f) {
         int k = l.lattice();
-        return new Vec3(Math.scalb(f.x + l.toAbsX(0), k), Math.scalb(f.y + l.geometry().yOffset(), k),
-                Math.scalb(f.z + l.toAbsZ(0), k));
+        return new Vec3(Math.scalb(f.x + l.originX(), k), Math.scalb(f.y + l.originY(), k), Math.scalb(f.z + l.originZ(), k));
     }
 
-    public static double toWorldX(LatticeLevel l, double x) {
-        return Math.scalb(x + l.toAbsX(0), l.lattice());
+    public static double toWorldX(FrameSpace l, double x) {
+        return Math.scalb(x + l.originX(), l.lattice());
     }
 
-    public static double toWorldY(LatticeLevel l, double y) {
-        return Math.scalb(y + l.geometry().yOffset(), l.lattice());
+    public static double toWorldY(FrameSpace l, double y) {
+        return Math.scalb(y + l.originY(), l.lattice());
     }
 
-    public static double toWorldZ(LatticeLevel l, double z) {
-        return Math.scalb(z + l.toAbsZ(0), l.lattice());
+    public static double toWorldZ(FrameSpace l, double z) {
+        return Math.scalb(z + l.originZ(), l.lattice());
     }
 
-    public static double toFrameX(LatticeLevel l, double x) {
-        return Math.scalb(x, -l.lattice()) - l.toAbsX(0);
+    public static double toFrameX(FrameSpace l, double x) {
+        return Math.scalb(x, -l.lattice()) - l.originX();
     }
 
-    public static double toFrameY(LatticeLevel l, double y) {
-        return Math.scalb(y, -l.lattice()) - l.geometry().yOffset();
+    public static double toFrameY(FrameSpace l, double y) {
+        return Math.scalb(y, -l.lattice()) - l.originY();
     }
 
-    public static double toFrameZ(LatticeLevel l, double z) {
-        return Math.scalb(z, -l.lattice()) - l.toAbsZ(0);
+    public static double toFrameZ(FrameSpace l, double z) {
+        return Math.scalb(z, -l.lattice()) - l.originZ();
     }
 
     /**
