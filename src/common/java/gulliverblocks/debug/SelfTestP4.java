@@ -38,7 +38,7 @@ import java.util.UUID;
 /**
  * P4 self-test (area index 4): hands on a real (connectionless) player.
  * Break progress by the ratio law in the block's lattice, whole breaks,
- * sweeping and chipping with drops at the right scale through the exporter,
+ * sweeping (by a 4x body, D245) and chipping with drops at the right scale through the exporter,
  * placing a 1/8 block item in its own frame (stairs face the player's way),
  * using a 1/8 lever with the 12.2 window, reach in frame units and the
  * serverbound packet's codec.
@@ -51,6 +51,9 @@ public final class SelfTestP4 implements SelfTestPart {
     private static final Cell HALF = new Cell(-1, (OX + 6) << 1, OY << 1, (OZ + 2) << 1);
     private static final Cell SWEEP_A = new Cell(-3, ((OX + 8) << 3) + 1, OY << 3, ((OZ + 2) << 3) + 1);
     private static final Cell SWEEP_B = new Cell(-3, ((OX + 8) << 3) + 5, OY << 3, ((OZ + 2) << 3) + 5);
+    /** Two 1/8 stones alone in a 4x cell (world x OX+12..15, z OZ+4..7): a 4x body's sweep (D245). */
+    private static final Cell GIANT_A = new Cell(-3, ((OX + 13) << 3) + 1, OY << 3, ((OZ + 5) << 3) + 1);
+    private static final Cell GIANT_B = new Cell(-3, ((OX + 14) << 3) + 5, OY << 3, ((OZ + 6) << 3) + 5);
     private static final Cell LEVER = new Cell(-3, ((OX + 4) << 3) + 4, OY << 3, ((OZ + 6) << 3) + 4);
     private static final Cell PLACED = new Cell(-3, ((OX + 2) << 3) + 4, OY << 3, ((OZ + 4) << 3) + 4);
     private static final Cell STAIRS = new Cell(-3, ((OX + 6) << 3) + 4, OY << 3, ((OZ + 4) << 3) + 4);
@@ -108,6 +111,8 @@ public final class SelfTestP4 implements SelfTestPart {
             ok &= w.place(-1, HALF.x(), HALF.y(), HALF.z(), STONE, false) == null;
             ok &= w.place(-3, SWEEP_A.x(), SWEEP_A.y(), SWEEP_A.z(), STONE, false) == null;
             ok &= w.place(-3, SWEEP_B.x(), SWEEP_B.y(), SWEEP_B.z(), STONE, false) == null;
+            ok &= w.place(-3, GIANT_A.x(), GIANT_A.y(), GIANT_A.z(), STONE, false) == null;
+            ok &= w.place(-3, GIANT_B.x(), GIANT_B.y(), GIANT_B.z(), STONE, false) == null;
             ok &= w.place(-3, LEVER.x(), LEVER.y(), LEVER.z(), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR), false) == null;
             ok &= w.place(-3, CHEST.x(), CHEST.y(), CHEST.z(), Blocks.CHEST.defaultBlockState(), false) == null;
             ok &= w.place(-3, TABLE.x(), TABLE.y(), TABLE.z(), Blocks.CRAFTING_TABLE.defaultBlockState(), false) == null;
@@ -195,8 +200,12 @@ public final class SelfTestP4 implements SelfTestPart {
         float chip = Hands.progress(p, t);
         check(near(chip, pick), "the 1/8 piece comes off at vanilla speed (" + chip + " vs " + pick + ")");
         Bodies.setTestSize(p, null);
-        Hands.Target sweep = Hands.target(p, w, SWEEP_A, center(SWEEP_A, Direction.UP), Direction.UP);
-        check(sweep.mode() == Hands.Mode.SWEEP && sweep.cell().k() == 0, "a normal body mining 1/8 content sweeps its world cell (" + sweep + ")");
+        Hands.Target single = Hands.target(p, w, SWEEP_A, center(SWEEP_A, Direction.UP), Direction.UP);
+        check(single.mode() == Hands.Mode.WHOLE && single.cell().equals(SWEEP_A), "a normal body mines a 1/8 block on its own, D245 (" + single + ")");
+        Bodies.setTestSize(p, 4.0D);
+        Hands.Target sweep = Hands.target(p, w, GIANT_A, center(GIANT_A, Direction.UP), Direction.UP);
+        check(sweep.mode() == Hands.Mode.SWEEP && sweep.cell().equals(GIANT_A.ancestor(2)), "a 4x body mining 1/8 content sweeps its 4x cell (" + sweep + ")");
+        Bodies.setTestSize(p, null);
         check(Hands.target(p, w, HALF, center(HALF, Direction.UP), Direction.UP).mode() == Hands.Mode.WHOLE, "a 1/2 block is mined whole");
     }
 
@@ -219,9 +228,16 @@ public final class SelfTestP4 implements SelfTestPart {
         Bodies.setTestSize(p, null);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
         check(Hands.breakBlock(p, hit(HALF, Direction.UP)) && state(w, HALF).isAir(), "a normal player breaks a 1/2 stone whole (" + state(w, HALF) + ")");
-        check(Hands.breakBlock(p, hit(SWEEP_A, Direction.UP)) && state(w, SWEEP_A).isAir() && state(w, SWEEP_B).isAir(),
-                "a normal player's swing sweeps both 1/8 stones of the world cell");
+        check(Hands.breakBlock(p, hit(SWEEP_A, Direction.UP)) && state(w, SWEEP_A).isAir() && !state(w, SWEEP_B).isAir(),
+                "a normal player breaks one 1/8 stone, the other in the world cell stays (D245)");
+        check(Hands.breakBlock(p, hit(SWEEP_B, Direction.UP)) && state(w, SWEEP_B).isAir(), "and then the other");
+        Bodies.setTestSize(p, 4.0D);
+        // a pickaxe of the body's own scale (a normal one would wear 16x per use in a 4x hand, 10.2)
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemScale.with(new ItemStack(Items.DIAMOND_PICKAXE), 2));
+        check(Hands.breakBlock(p, hit(GIANT_A, Direction.UP)) && state(w, GIANT_A).isAir() && state(w, GIANT_B).isAir(),
+                "a 4x body's swing sweeps both 1/8 stones of its 4x cell");
         check(p.getMainHandItem().getDamageValue() <= 2, "a sweep wears the tool once (" + p.getMainHandItem().getDamageValue() + ")");
+        Bodies.setTestSize(p, null);
     }
 
     private void chipping(ServerLevel world, LatticeWorld w) {
@@ -331,9 +347,10 @@ public final class SelfTestP4 implements SelfTestPart {
         // Item entities aren't framed yet (non-living bodies, P3), so a 1/8 drop is pushed out of its
         // 1/8 hole and lands somewhere nearby: count the sweep's two and the chip's one together.
         int fine = 0;
-        for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(OX - 2, OY - 2, OZ - 4, OX + 16, OY + 4, OZ + 14)))
+        for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(OX - 2, OY - 2, OZ - 4, OX + 18, OY + 4, OZ + 14)))
             if (e.getItem().is(Items.COBBLESTONE) && ItemScale.of(e.getItem()) == -3) fine += e.getItem().getCount();
-        check(fine == 3, "the sweep and the chip dropped three 1/8 cobblestones in all (" + fine + (fine == 3 ? "" : ";" + where(world, CHIPPED)) + ")");
+        check(fine == 5, "two single breaks, the 4x sweep and the chip dropped five 1/8 cobblestones in all (" + fine
+                + (fine == 5 ? "" : ";" + where(world, CHIPPED)) + ")");
     }
 
     // ------------------------------------------------------------------ packet

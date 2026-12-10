@@ -53,3 +53,19 @@ for a cover the slice of the coarser owner's shape — the same rules as the ser
 `splitShape`/`coverShape`, but reading client block states instead of the octree (or send
 the octree's marker shapes with the chunk). Then a client run with a walking player at
 sizes 1, 1/8 and 8 that compares the client's and the server's positions every tick.
+
+## Round 5 (2026-12-10): fixed and verified
+
+Everything below is measured by the new player scenario (`scripts/playtest.sh`,
+`docs/status/R5-client.md`), which drives a real player in survival on both loaders,
+with and without Gulliver.
+
+| # | Cause found | State |
+|---|---|---|
+| 1 | Markers had no shapes on the client (D242). | **Fixed**: 0 server corrections walking onto 1/2 slabs, jumping onto 1/2 blocks, into a 2x wall, over 1/8 pebbles, at size 1 and 1/8 (baseline without the fix: 52–60 corrections). |
+| 2 | Size 1 on 1/8 blocks: the sweep rule took the whole world cell in one quick action (by design then); creative breaks at once by design; at 8x the ratio law makes 1/2 blocks very fast. NeoForge with Gulliver mined 8x/64x too slowly (D244). | **Fixed** (D245: a normal player mines 1/8 blocks one by one; D244). Measured: a 1/2 dirt by hand 8 ticks with crack stages, a 2x stone 12 ticks, a 1/8 log 8 ticks with the other 1/8 log of the cell left standing; a 1/8 player chips a 1/8 dirt piece in 16–17 ticks (vanilla's 15 + 1) with the crack on the piece (D243). |
+| 3 | No client item rendering by scale. | R5 items package (D260–D269). |
+| 4 | The whole-cell outline was the sweep's (D245); covers could also win the pick (D242). | **Fixed**: outlines measured 0.5 (1/2 block), 2.0 (2x block), 0.125 (1/8 chip piece and 1/8 log). |
+| 5 | Not built. | R5 items package. |
+| 6 | 8x water at size 1 and normal water at 1/8 swim (measured); a 1/8 pond at 1/8 does not (an unframed tiny sees only the world cells' aggregate water). | Client frame prediction, R5 frames package (D250–D259). |
+

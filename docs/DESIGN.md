@@ -169,6 +169,7 @@ P7 and most of P8.
 21. Testing: the Scale Equivalence Harness
 22. Roadmap
 23. Honest limits
+24. The start-tiny game (D241, round 5 design, built from round 6)
 Appendix A: Scale Frame method list. Appendix B: escalation table.
 Appendix C: item law numbers.
 
@@ -868,7 +869,8 @@ digs a ⅛ tunnel through normal stone and collects ⅛ cobblestone; the rest of
 stone stays where it is. Indivisible coarser blocks (a normal chest, a normal
 door) are mined whole, at the ratio law's speed, and drop at their own scale.
 
-**Sweeping.** A body mining content much finer than itself (k_block ≤ k_e − 3)
+**Sweeping.** A body mining content much finer than itself (k_block ≤ k_e − 5,
+finer than 1/16 of its size, D245; within that window blocks are mined one by one)
 breaks the whole lattice-k_e cell's subtree in one action, at the speed of the
 hardest piece × the ratio law, dropping everything (Gulliver's giant fist area
 applies on top). A giant swiping at a ⅛ village flattens a block-sized chunk of
@@ -1575,6 +1577,14 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D239 | (R4 Gulliver) `SelfTestGulliver` (index 13) runs only when Gulliver is loaded and adds no checks otherwise. | The default self-test stays 800 + 58. |
 | D240 | (play-test 1) Players resized by Gulliver are not framed (`ScaleFrame.select`) until the client predicts frames; mobs, non-living bodies and test-sized self-test players still are | the owner's first play-test with the ScaleFrame API: the server framed a 1/8 and an 8x player, the client didn't, so client and server disagreed about every step (jitter, getting stuck, "standing on air" in the server log, no swimming in scaled water). Unframed players move by Gulliver's full-size rules and collide through the scale-aware world queries on both sides, as before the API |
 | D241 | (owner, 2026-12-08) The survival goal is a **"start tiny" experience**: a player spawns as a 1/8 Lilliputian in a world of giants (grass a jungle, a zombie a boss, a puddle a lake), chips resources off giant blocks, crafts tools and armor that fit, smelts in a 1/8 furnace, builds a tiny base, farms and redstone, and progresses by growing (Gulliver) or by mastering tiny life. Every round from 5 on serves this goal: first the client must feel right at 1/8 (collision, targeting, mining, drops, held items, swimming), then the game parts (a tiny spawn, the first hour from punching giant wood to 1/8 tools, how growing fits in) | the owner confirmed this direction after play-test 1; the lattice model already runs every scale as real vanilla, so a tiny furnace, farm or machine just works, and chipping, same-scale crafting and the handling-ratio laws (Appendix C) are built on the server |
+| D242 | (R5 client) Markers present their shapes on the client too: `Seams.ShapeSource` (set by `client/ClientSeams`) computes a split cell's union of children and a cover's slice of its owner from the client's world and client lattice levels with the server's own geometry (`Seams.addChild`, `Seams.slice`); split shapes are cached per cell and dropped on every client lattice block change. The client pick ignores vanilla's hit on a marker (the content is picked in its own level) | play-test 1's jitter: `Seams.site` answered only for server levels, so every marker had an empty collision/outline/support shape on the client; the client walked into content the server collides with and was teleported back ("moved wrongly"). The player scenario reproduces it (52–60 corrections in three stations without the client shapes) and shows 0 with them, on both loaders. A cover would otherwise win the pick's tie against the big block it slices |
+| D243 | (R5 client) A chip cracks the piece it takes: the crack is sent for the piece's cell in its lattice level, the client draws a crack on an air or cover cell with its owner's model at the cell's size; lattice cracks also reach players within 32 blocks of the spot | a tiny chipping one 1/8 piece saw the whole giant block crack; the piece's lattice chunk is usually one the client was never sent |
+| D244 | (R5 client) With Gulliver installed, Lilliput's mining ratio law (9.2) replaces Gulliver's "speed × size": `MixinPlayerDestroySpeed` runs first on Fabric (priority 900, the first value set ends the method), and on NeoForge a BreakSpeed listener at `LOWEST` divides Gulliver's factor out before the law applies | for bare hands both are the same factor, so exactly one may apply; NeoForge applied both (a 1/8 player chipped 8× and mined world blocks 64× slower than vanilla: 123 ticks for a 1/8 dirt piece vs 16 on Fabric), Fabric applied whichever mixin ran first. The law also knows item and block scales |
+| D245 | (R5 client) Sweeping (9.2) starts below the handling window: a body sweeps blocks finer than 1/16 of its size (`k ≤ k_e − 5`, `Aim.SWEEP_GAP`); within the window blocks are mined one by one at the ratio law's speed | the owner's play-test reports 2 and 4 ("whole-block outline", "disappears instantly") were the old rule (`k ≤ k_e − 3`): a normal player mining one 1/8 block swept the whole world cell. Items are usable down to 1/16 of the body (10.2), and a builder at normal size needs single 1/8 blocks; giants still sweep (an 8× giant sweeps 1/4 and finer content, a 4× body 1/8) |
+| D246 | (R5 design) Starting tiny is Gulliver's starter picker (Tiny 1/8 by default); Lilliput adds no start screen and no kit; spawn is vanilla's (24.1) | the picker already exists and is the one place a player chooses a size; the first minutes should be vanilla's at 1/8 |
+| D247 | (R5 design) A body that takes a block whole, kills a mob or harvests from a mob whose scale is above its handling window (q > 4) gets the results at its own scale, count unchanged (24.2) | otherwise a tiny can't carry the seeds of grass it cut or the meat of a cow it killed (r = 8 can't be held); volume conversion (512 per step) would flood a tiny; the Press stays the way to convert matter |
+| D248 | (R5 design) Growing is Gulliver's; Lilliput's laws make each growth step a re-tooling (frames follow, tools keep working within the window, armor must be remade or pressed) (24.3) | the owner's "progress by growing", with nothing new to learn |
+| D249 | (R5 design) The start-tiny game is checked by a client scenario that plays the first hour at 1/8 against the same at size 1 (24.4) | play-test 1 showed that only a player-driven scenario finds what players find |
 
 ## 21. Testing: the Scale Equivalence Harness
 
@@ -1714,6 +1724,95 @@ and entities with custom movement are designed away: tiles (5.3, 5.4), light
 from the finer field (6.6), conserving non-renewable fluids (6.5), pistons
 across scales (12.5), boundary stamping (11.2) and scale-aware world queries
 (6.8).
+
+## 24. The start-tiny game (D241)
+
+The owner's goal for survival: a player starts as a 1/8 Lilliputian in a world of
+giants (a grass block is a cliff eight bodies high, a short grass plant a tree, a
+puddle a lake, a normal zombie a boss), chips resources off giant blocks, crafts tools
+and armor that fit, smelts in a 1/8 furnace, builds a tiny base, farms and redstone at
+1/8, and progresses by growing (Gulliver) or by mastering tiny life. Every rule below
+is judged by whether playing at 1/8 feels right and fun. Written 2026-12-10 (round 5),
+after the client was made right at 1/8 (D242–D245, frames in R5 frames); built from
+round 6 on.
+
+### 24.1 Starting tiny (D246)
+
+- **Gulliver's starter picker is the start** (Gulliver #32: the first join of a world
+  offers Tiny 1/8, Normal 1 and Giant 8 by default). Lilliput adds no screen of its
+  own. A tiny who picks 1/8 is in frame −3 from the first tick (D240 lifted by the
+  client frame prediction), so it walks, jumps and swims exactly like a normal player in
+  a world where normal blocks are 8× giants.
+- Spawn: vanilla's world spawn and spawn search. A grass block top is a safe enough
+  first stand for a tiny (falls off it are within Gulliver's tiny fall rules, 7.4). A
+  generated "tiny camp" is not part of the first build: the first minutes should be the
+  vanilla first minutes at 1/8, not a kit.
+- Without Gulliver there are no tiny players (16.3); the game parts below need Gulliver.
+
+### 24.2 The first hour is vanilla's first hour, by chipping (D247)
+
+The loop, each step already built in the core (9.2 chipping, 11.1 same-scale recipes,
+11.2 boundary stamping, D244 vanilla speed at the body's own scale):
+
+| Vanilla first hour | At 1/8 |
+|---|---|
+| punch a tree: 3 s per log | chip a giant log: 3 s per 1/8 log piece (one normal log holds 512) |
+| planks, sticks, crafting table (2×2 grid) | the same from 1/8 logs, a 1/8 crafting table placed in the tiny's own frame |
+| wooden pickaxe, then stone | a 1/8 wooden pickaxe chips giant stone into 1/8 cobblestone at vanilla speed |
+| furnace, coal, iron | 1/8 furnace from 1/8 cobblestone; 1/8 coal and raw iron chipped from giant ores; smelting in the 1/8 furnace is vanilla's (boundary stamping) |
+| shelter for the night | a 1/8 hut; giant mobs can't follow through tiny gaps (vanilla collision and path finding at their own size) |
+
+What the core does not cover yet and the first hour needs:
+
+1. **Harvests too big to carry.** Blocks a tiny takes whole (not divisible: short
+   grass, flowers, leaves, crops, sugar cane, berry bushes, mushrooms) drop items of the
+   block's own scale, and a normal item is out of a tiny's handling window (r = 8 > 4,
+   10.2): the tiny can't even pick up the seeds of the grass it cut. **Rule (D247):**
+   when a body takes a block whole whose scale is above its handling window
+   (q = block scale / body size > 4), the drops are stamped with the body's lattice
+   instead, count unchanged: a tiny carries away what fits its hands, not 512 seeds.
+   The same rule for loot of a mob the body killed (a tiny's kill of a normal cow gives
+   1/8 beef and leather, not normal ones) and for shearing, milking and other item
+   results of a tiny using an item on a giant mob. Bodies within the window keep the
+   block's scale (a normal player mining a 1/8 log gets a 1/8 log).
+2. **Interacting with giant mobs**: shearing a normal sheep, milking a normal cow,
+   breeding: the use window of 12.2 (1/8 ≤ q ≤ 8) is extended to mobs with the drops
+   rule above.
+3. **Food**: a tiny eats 1/8 food (from chipped melons and pumpkins, 1/8 wheat from
+   cut grass seeds grown on 1/8 farmland, 1/8 meat from D247). 10.3's "a tiny bites a
+   normal apple" needs holding a normal apple (r = 8): settle with the D247 rule as the
+   early path; portions stay for items within the window.
+
+### 24.3 Growing and tiny mastery (D248)
+
+- Growing is Gulliver's (its starter re-pick, commands, its size items). Lilliput's part
+  is that growing changes nothing by hand: the frame follows the size (7.2), held items
+  follow the laws (a 1/8 pickaxe in a 1/4 hand: r = 1/2, still a tool, half speed and
+  four times the wear), armor that no longer fits (outside 2^(±½)) must be made again at
+  the new scale or pressed up (the Gulliver Press, 11.4). So each growth step is a small
+  re-tooling, the progression the owner described.
+- Tiny mastery: a 1/8 village (P7 villagers work at 1/8 when a tiny builds one: beds,
+  bells, workstations, farmers, golems are verified), 1/8 redstone and farms at vanilla
+  timings. Natural tiny content in the world (generated 1/8 villages, caves, mobs in
+  normal terrain) is a later phase with its own design ("a world of tinies"); it is not
+  needed for the first hour.
+
+### 24.4 How it is checked (D249)
+
+A client scenario plays the first hour at 1/8 with a real player and vanilla's inputs
+(like `scripts/playtest.sh`): chip a giant log, craft planks and a crafting table in the
+2×2 grid, place it, craft a pickaxe at the 1/8 table, chip stone, craft and fill a 1/8
+furnace, smelt; cut grass for seeds, till and plant. Pass: every step works, takes
+vanilla's time within one tick per action, and nothing produced is out of the tiny's
+handling window. The same scenario at size 1 in a normal world is the reference.
+
+### 24.5 Build order (round 6)
+
+1. R5 frames merged and verified (a tiny moves exactly; the 1/8 pond swims).
+2. D247 (harvests, loot, shearing and milking at the body's scale) with self-test checks.
+3. The first-hour scenario (24.4); fix what it finds.
+4. Mob interactions at q up to 8 (24.2 item 2).
+5. Design "a world of tinies" (natural 1/8 content) as its own section before building.
 
 ## Appendix A — Scale Frame method list
 

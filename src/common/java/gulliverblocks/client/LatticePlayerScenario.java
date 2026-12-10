@@ -207,6 +207,8 @@ public final class LatticePlayerScenario {
         int stage = -1, brokeAt = -1, crackTicks;
         /** A piece chipped off a coarser world block (9.2) rather than a whole lattice block. */
         boolean chip;
+        /** A block beside the target in the same world cell that must stay (no sweep, D245). */
+        @Nullable Cell stays;
         String aim = "no aim check";
         boolean aimOk;
         double outline = Double.NaN;
@@ -235,12 +237,18 @@ public final class LatticePlayerScenario {
             LatticeWorld w = LatticeWorld.of(world);
             Cell placeAt = chip ? target.ancestor(0) : target;
             String err = w.place(placeAt.k(), placeAt.x(), placeAt.y(), placeAt.z(), state, true);
+            if (stays != null) w.place(stays.k(), stays.x(), stays.y(), stays.z(), state, true);
             if (err != null) GulliverBlocks.LOGGER.info("playtest {}: place failed: {}", name, err);
             command(server, "gamemode survival @p");
             command(server, "clear @p");
             if (tool != null) command(server, "item replace entity @p weapon.mainhand with " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(tool));
             command(server, "kill @e[type=item]");
             command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f", standX, FLOOR + 1, standZ));
+        }
+
+        Mine beside(Cell other) {
+            stays = other;
+            return this;
         }
 
         Mine chip() {
@@ -340,7 +348,13 @@ public final class LatticePlayerScenario {
                 }
             }
             boolean outlineOk = Math.abs(outline - size()) < 1.0E-6D;
-            boolean ok = aimOk && outlineOk && brokeAt > 1 && stage >= 1 && dropOk && corrections == 0;
+            boolean stayed = true;
+            if (stays != null) {
+                LatticeTargeting.Where sw = LatticeTargeting.where(stays);
+                stayed = sw != null && sw.state().is(state.getBlock());
+                dropText += stayed ? "; the other 1/8 block stayed" : "; the other 1/8 block is gone (swept)";
+            }
+            boolean ok = aimOk && outlineOk && brokeAt > 1 && stage >= 1 && dropOk && stayed && corrections == 0;
             check(ok, String.format(java.util.Locale.ROOT, "%s: %s; outline %.4f wide (block %.4f); broke after %d ticks, crack up to stage %d"
                             + " (%d ticks shown); %s; %d corrections",
                     name, aim, outline, size(), brokeAt, stage, crackTicks, dropText, corrections));
@@ -406,6 +420,15 @@ public final class LatticePlayerScenario {
                 super.setup(server, world);
             }
         });
+        // A normal player mines one 1/8 log of a world cell; the other stays (D245: no sweep within the handling window).
+        STATIONS.add(new Mine("mine one 1/8 log by hand", new Cell(-3, 8 * 6 + 1, 8 * (FLOOR + 1), 8 * 48 + 2), Blocks.OAK_LOG.defaultBlockState(),
+                null, Items.OAK_LOG, 4.5D, 48.3D) {
+            @Override
+            void setup(MinecraftServer server, ServerLevel world) {
+                floor(LatticeWorld.of(world), 48);
+                super.setup(server, world);
+            }
+        }.beside(new Cell(-3, 8 * 6 + 5, 8 * (FLOOR + 1), 8 * 48 + 5)));
         if (!gulliver) return;
         // At 1/8 (Gulliver): a tiny's first hour, D241. Lanes z = 56.. along +x; one body block is 1/8.
         STATIONS.add(new Command("become 1/8", "basesize 0.125 @p", 120));

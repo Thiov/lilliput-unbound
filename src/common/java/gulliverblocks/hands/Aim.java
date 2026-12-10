@@ -15,6 +15,8 @@ import java.util.List;
 public final class Aim {
     /** "No chisel in hand" for {@link #mode} and {@link #pieceLattice}. */
     public static final int NO_CUT = Integer.MAX_VALUE;
+    /** A body sweeps blocks this many lattices finer than itself and finer (D245: below 1/16 of its size). */
+    public static final int SWEEP_GAP = 5;
 
     private Aim() {}
 
@@ -29,7 +31,8 @@ public final class Aim {
      */
     public static Hands.Mode mode(int ke, int cut, int k, boolean divisible) {
         if (cut != NO_CUT) return k <= 0 && k > cut && divisible ? Hands.Mode.CHIP : Hands.Mode.WHOLE;
-        if (k <= ke - 3) return Hands.Mode.SWEEP;
+        // sweeping starts below the handling window (q < 1/16, D245): a normal body mines 1/8 blocks one by one
+        if (k <= ke - SWEEP_GAP) return Hands.Mode.SWEEP;
         if (k > ke && k <= 0 && divisible) return Hands.Mode.CHIP;
         return Hands.Mode.WHOLE;
     }

@@ -23,11 +23,15 @@ class AimTest {
         assertEquals(Hands.Mode.WHOLE, Aim.mode(0, NONE, 0, true));
         assertEquals(Hands.Mode.WHOLE, Aim.mode(0, NONE, -1, true));
         assertEquals(Hands.Mode.WHOLE, Aim.mode(0, NONE, -2, true));
-        assertEquals(Hands.Mode.SWEEP, Aim.mode(0, NONE, -3, true));
+        assertEquals(Hands.Mode.WHOLE, Aim.mode(0, NONE, -3, true)); // D245: 1/8 is inside a normal body's window
+        assertEquals(Hands.Mode.WHOLE, Aim.mode(0, NONE, -4, true));
+        assertEquals(Hands.Mode.SWEEP, Aim.mode(0, NONE, -5, true)); // 1/32: below 1/16 of the body
+        assertEquals(Hands.Mode.SWEEP, Aim.mode(2, NONE, -3, true)); // a 4x body sweeps 1/8
         assertEquals(Hands.Mode.CHIP, Aim.mode(-3, NONE, 0, true));
         assertEquals(Hands.Mode.WHOLE, Aim.mode(-3, NONE, 0, false)); // a normal chest
         assertEquals(Hands.Mode.WHOLE, Aim.mode(-3, NONE, 2, true)); // big blocks never split (D82)
-        assertEquals(Hands.Mode.SWEEP, Aim.mode(3, NONE, 0, true));
+        assertEquals(Hands.Mode.WHOLE, Aim.mode(3, NONE, 0, true)); // an 8x giant mines a normal block whole (q = 1/8)
+        assertEquals(Hands.Mode.SWEEP, Aim.mode(3, NONE, -2, true)); // and sweeps 1/4 content (q = 1/32)
         assertEquals(-3, Aim.pieceLattice(-3, NONE));
     }
 
