@@ -1,4 +1,4 @@
-# Next session: Lilliput Unbound (Gulliver Blocks 2) on 26.3, round 5 — on the Mac
+# Next session: Lilliput Unbound (Gulliver Blocks 2) on 26.3, round 6 — on the Mac
 
 Paste everything below the line as the first message of the next session.
 
@@ -13,7 +13,7 @@ Check usage before and after every larger step. The hard stop is 98 %. Parallel 
 ## Owner rules
 
 - Minecraft 26.3 only, Fabric + NeoForge; no ports until the owner says so.
-- Decide design questions yourself on objective grounds and record them in DESIGN.md section 20 (next free number **D242**). Don't ask the owner what you can decide.
+- Decide design questions yourself on objective grounds and record them in DESIGN.md section 20 (next free number **D270**). Don't ask the owner what you can decide.
 - Game windows (runClient, golden.sh) are allowed, one client at a time; close it when done.
 - Never enter, paste or store tokens or passwords. GitHub login only through `gh auth login --web` (account Thiov), approved by the owner in the browser. The active gh account on this Mac may be another one; push with a per-command credential helper that asks `gh auth token --user Thiov`, don't switch the active account (other sessions use it).
 - Commit and push straight to main, no PRs, and only when the checks are green. Identity in both repos: `git config user.name Thiov`, `git config user.email 50300622+Thiov@users.noreply.github.com`. Never the owner's real name, no Claude/AI attribution in commit messages.
@@ -22,29 +22,29 @@ Check usage before and after every larger step. The hard stop is 98 %. Parallel 
 
 ## Read first
 
-`docs/DESIGN.md` (Status table at the top, decisions log section 20 up to D241, roadmap section 22), `docs/status/*.md` (phase notes; round 4: `R4-range.md`, `R4-life.md`, `R4-client.md`, `R4-things.md`, `R4-compat.md`, `R4-gulliver.md`; `README.md` there has the reserved ranges; next free self-test part index **14**), `docs/PLAYTEST.md` (the owner's play-test guide). Golden pictures: `docs/status/golden/`.
+`docs/DESIGN.md` (Status table at the top, decisions log section 20 up to D265, roadmap section 22, **section 24: the start-tiny game**), `docs/status/*.md` (phase notes; round 5: `R5-client.md`, `R5-frames.md`, `R5-items.md`, `PLAYTEST-1.md`; round 4: `R4-*.md`; `README.md` there has the reserved ranges; next free self-test part index **17**), `docs/PLAYTEST.md` (the owner's play-test 2 guide). Golden pictures: `docs/status/golden/`, item pictures `docs/status/items/`.
 
-## Where things stand (2026-12-08 evening)
+## Where things stand (2026-12-10, round 5 done)
 
-- Round 4 is merged and pushed (six packages built by parallel Fable agents, integrated on the Mac): **R4 range** (16x/32x self-test `SelfTestRange`, frames in pages, the −5 falling-sand bug, the portal flake), **R4 life** (villager flake, despawn distances, farmers, trampling, cats; `SelfTestP7Rest2`), **R4 client** (coarse targeting against the sky, golden pictures for crumbling/transparency/OIT/animation/night), **R4 things** (`SelfTestP6Rest`: bundles, ammo, stations, shulker boxes; slot-boundary and grindstone-XP fixes), **R4 compat** (config options `maxSplitCellsPerChunk`, `latticeBandwidthKB`, `latticeRenderDistance`, level allow/deny lists; OPAC claims verified; Jade plugin; `-Pcompat=` dev runs), **R4 Gulliver** (Gulliver's `ScaleFrame` API pushed to Thiov/gulliver main eaad5fc; `SelfTestGulliver` proves Gulliver mobs bit-exact in frames). Integration fix: **Sodium** draws lattices (D229).
-- Decisions D180–D241 are in DESIGN.md section 20 (D240 player hotfix, D241 the owner goal); the Status table is updated for round 4.
-- Verification on main at the push: quickcheck OK on both loaders; server self-test **894 + 65 checks, zero failures, on Fabric and NeoForge**; `GB_SELFTEST_MIN_LATTICE=-5` 928 + 78; `GB_SELFTEST_MAX_LATTICE=5` 961 + 71; with the Gulliver jar 931 + 65 on both loaders; golden pictures pass on both loaders (Fabric also with Sodium, apart from the water shading check). Known flake left: one rare "P7 spawn count" extra body (seen once in 26 runs, check widened, R4 life).
-- The store text advertises 1/8×–8×, 16×/32× as experimental, no 1/32× (D188).
-- Play-test package for the owner: `minecraft-ports/_built-jars/lilliput-unbound/` (Lilliput jars for both loaders, Gulliver jars with the ScaleFrame API, `BUILD.txt`) and the guide `docs/PLAYTEST.md`.
-- No open branches or worktrees (the round-4 agent worktrees and the Gulliver `scaleframe-api` worktree were removed after merging).
+- **Round 5 item 1 (play-test 1 fix round) is done, merged and pushed** (main __HEAD__). Three packages: **R5 client** (integrator, D242–D249, `R5-client.md`): client marker shapes (the jitter's root cause: `Seams.site` was null on the client, so markers had no collision), chips crack the piece (D243), one mining-speed rule with Gulliver on both loaders (D244), sweeping only below the handling window (D245: a normal player mines 1/8 blocks one by one), what a body carries away (D247: a tiny's harvests and kills come out at 1/8), the start-tiny design (DESIGN section 24, D246–D249). **R5 frames** (Fable agent, D250–D259, `R5-frames.md`): client frame prediction for the local player through the server's own `ScaleFrame`, handshake, D240 lifted for predicting clients, fluids in the view (D257), 8x fall rule (D258). **R5 items** (agent, D260–D265, `R5-items.md`): items drawn at their scale (held, dropped, frames), Gulliver's held-item factor undone, inventory badge, report 3 was the missing scale.
+- **Client checks that drive a real player** (one client at a time, `scripts/client-lock.sh`): `scripts/playtest.sh <mc> <loader>` (+ `GB_GULLIVER_JAR`) — `client/LatticePlayerScenario`, walking/jumping/swimming/mining stations at size 1 and 1/8, counts server corrections, a baseline without D242 proves it sees play-test 1's bug; `scripts/framecheck.sh <mc> <loader> <gulliver.jar>` — frame prediction at sizes 1/8, 1/2, 1, 2, 8; `scripts/itemcheck.sh <mc> <loader>` — item drawing with pictures; `scripts/golden.sh` as before.
+- Verification on main at the push: __VERIFY__
+- Play-test package for the owner: `minecraft-ports/_built-jars/lilliput-unbound/` (`BUILD.txt`), guide `docs/PLAYTEST.md` (play-test 2: report 1 again at 1, 1/8, 8; single 1/8 blocks at size 1; the start-tiny first hour; swimming; items at scale).
+- Open from round 5 (details in the status notes): cover water surfaces present a full-height top slice (a tiny floats ~one body height above normal water's drawn surface; `Seams.sliceProps` needs the owner's above-neighbour); the first chip in a tile without a client level shows no crack; vehicles of framed players unpredicted; fog under fine water reads the world; ladder scene end differs between sizes (R5 frames); a normal player's 1/8 held item sits below the screen edge; `FramePredictionCheck` and `ItemCheck` not yet folded into the player scenario; tile seams and paged lattices for framed players not run on a client.
 
 ## The goal (owner, 2026-12-08, D241)
 
 **A "start tiny" survival experience**: the player spawns as a 1/8 Lilliputian in a world of giants (grass is a jungle, a normal zombie a boss, a puddle a lake), chips resources off giant blocks, crafts tools and armor that fit, smelts in a 1/8 furnace, builds a tiny base, farms and redstone, finds or founds a tiny village, and progresses by growing (Gulliver) or by mastering tiny life. Judge every change by whether it makes playing at 1/8 feel right and fun. Order: first make the client feel right at 1/8 (round 5 item 1), then design and build the game parts (a tiny spawn, the first hour from punching giant wood to the first 1/8 crafting table and tools, how growing with Gulliver fits in), written into DESIGN.md as a new section before building them.
 
-## Round 5, in order
+## Round 6, in order
 
-1. **Fix round from the owner's first play-test** (2026-12-08 evening): `docs/status/PLAYTEST-1.md` lists six reports with first diagnoses (jitter/stuck at scaled blocks, instant breaking, drops at normal size with a wrong-looking texture, whole-block outline, held items not scaled, no swimming in scaled water). D240 removed one cause of the jitter (Gulliver-resized players unframed), but the **root cause** is confirmed and not fixed yet: `Seams.site` returns null on the client, so `split`/`cover` markers have **no collision/outline/support shape on the client** — build client-side marker shapes from the client lattice levels first (details at the end of PLAYTEST-1.md). Start by reproducing each in a client run with a player scenario (the file says how), fix, then client-side frame prediction for players so D240 can be lifted. Then the rest of `docs/PLAYTEST.md`.
-2. **Client gaps:** 1/16 and 1/32 on the client (pages of one tile share a client key; `hands/Hands.java` uses the unpaged lookup), golden pictures at 16x/32x, Sodium on NeoForge (`GB_COMPAT=sodium scripts/golden.sh 26.3 neoforge`), Iris, Jade in a running client (`runClient -Pcompat=jade`), JourneyMap/Xaero smoke runs, the early lattice-3 chunk send, border light work on the server thread, inventory badge and bundle tooltip scale mark, pick block, mining particles.
-3. **Gulliver:** Gulliver-sized *players* in frames (server and client prediction), non-power-of-two residual sizes, `frame.gulliverFalling`; then the owner releases a Gulliver version with the ScaleFrame API (tokens are the owner's).
-4. **P7 rest 3:** raids, bees, zombie sieges, POIs across tile seams, baby/breeding beds and bells in lattice units (`docs/status/R4-life.md`).
-5. **P3/P5/P6 leftovers:** walking/swimming at 16x/32x and a body crossing a page seam, fishing hooks/fireworks/shulker bullets, end gateways, piston sliding, projectile scale, enchanting table mixed scales; JEI/REI/WTHIT plugins; EMI and Create when they have 26.3 releases.
-6. **Release prep:** store page (slug `lilliput-unbound` on Modrinth and CurseForge, companion of Gulliver Unbound), version number, changelog; the repository is private, so the store text's Source/Issues links only work once it is public.
+1. **Wait for the owner's play-test 2** findings if they come in (`docs/PLAYTEST.md`); fix those first, with a station in the player scenario for each before the fix.
+2. **The start-tiny game** (DESIGN section 24.5): the first-hour scenario at 1/8 against the same at size 1 (D249) and what it finds; mob interactions at q up to 8 (shearing, milking, breeding, 24.2 item 2); cover water surfaces (the open item above, it affects a tiny swimming in normal water); then design "a world of tinies" (natural 1/8 content) as its own section before building.
+3. **Client gaps** (round 5 item 2, still open): 1/16 and 1/32 on the client (pages share a client key; `hands/Hands.java` uses the unpaged lookup), golden pictures at 16x/32x, Sodium on NeoForge, Iris, Jade in a running client, JourneyMap/Xaero smoke runs, the early lattice-3 chunk send, border light work on the server thread, pick block, mining particles; fog in frames; vehicles of framed players.
+4. **Gulliver:** non-power-of-two residual sizes, `frame.gulliverFalling`; Gulliver should read the item scale itself (DESIGN 16.1) so Lilliput's reflection on Gulliver's held-item factor can go; then the owner releases a Gulliver version with the ScaleFrame API (tokens are the owner's).
+5. **P7 rest 3:** raids, bees, zombie sieges, POIs across tile seams, baby/breeding beds and bells in lattice units (`docs/status/R4-life.md`).
+6. **P3/P5/P6 leftovers:** walking/swimming at 16x/32x and a body crossing a page seam, fishing hooks/fireworks/shulker bullets, end gateways, piston sliding, projectile scale, enchanting table mixed scales; JEI/REI/WTHIT plugins; EMI and Create when they have 26.3 releases.
+7. **Release prep:** store page (slug `lilliput-unbound` on Modrinth and CurseForge, companion of Gulliver Unbound), version number, changelog; the repository is private, so the store text's Source/Issues links only work once it is public.
 
 ## Checks
 
@@ -58,6 +58,9 @@ GB_SELFTEST_MAX_LATTICE=5 scripts/selftest.sh 26.3 fabric                  # 16x
 GB_SELFTEST_GULLIVER_JAR=/abs/gulliver-26.3.jar scripts/selftest.sh 26.3 fabric   # Gulliver bodies in frames
 ORG_GRADLE_PROJECT_compat=opac scripts/selftest.sh 26.3 fabric             # claims (Open Parties and Claims)
 scripts/golden.sh 26.3 fabric [keep] # client golden images (opens a game window)
+GB_GULLIVER_JAR=/abs/gulliver.jar scripts/playtest.sh 26.3 fabric   # player scenario (size 1 and, with Gulliver, 1/8)
+scripts/framecheck.sh 26.3 fabric /abs/gulliver.jar                # frame prediction at 1/8 .. 8
+scripts/itemcheck.sh 26.3 fabric                                   # items drawn at their scale
 GB_COMPAT=sodium scripts/golden.sh 26.3 fabric                             # golden with compat mods on the run classpath
 ```
 
@@ -78,8 +81,12 @@ Never two self-tests in one checkout at once; never edit a shell script while it
 - A dimension change creates a new entity: an arriving body has its AI goals back and no test size (R4 range, D183).
 - With Gulliver loaded, Lilliput's test-size bodies have Gulliver size 1: `GulliverFrames.frameScale` answers `2^k · external / size` for them (D231). Gulliver HEAD-cancel mixins can hide Lilliput redirects (the pressure-plate case, fixed in Gulliver eaad5fc).
 - The agents' scratchpad directory is shared between parallel agents: don't rely on file names there.
+- `scripts/selftest.sh` closes every game JVM of its own checkout at the end: never run it in a checkout while a client check of that checkout may start; use a second worktree for server self-tests while client checks queue (`git worktree add --detach ../gb-verify main`). Client checks of all checkouts queue on `scripts/client-lock.sh` (no fairness: an agent looping client runs can starve the others).
+- The self-test script prints one verdict line per phase (place, verify): read both, or count `selftest FAIL` in `build/selftest/*.log`.
+- Gulliver opens its starter-size screen on a new world's first join, which pauses singleplayer: client checks close any screen.
+- Both mods hook `Player.getDestroySpeed`; the first RETURN hook that sets the value ends the method on Fabric (D244).
 - Windows: scripts need a port of the pgrep/ps JVM sweep (PowerShell Get-CimInstance Win32_Process), python3→python/py, and a JDK-25 JAVA_HOME check (machine-wide JAVA_HOME may be JDK 21); a Windows clone also needs .gitattributes with *.sh text eol=lf because Git for Windows checks out CRLF.
 
 ## Open branches
 
-None.
+None (the round-5 agent worktrees were removed after merging).

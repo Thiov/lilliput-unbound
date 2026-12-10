@@ -111,12 +111,18 @@ public final class Exporter implements EntityExport {
         out.snapTo(at.x, at.y, at.z, e.getYRot(), e.getXRot());
         out.setDeltaMovement(v);
         // Items inside a lattice carry no scale (D29): the stack leaving lattice k is stamped k (P6's Boundary.out at merge).
-        // ... or with the scale of the body it was made for, when it was too big for it (D247).
-        if (out instanceof ItemEntity item) item.setItem(gulliverblocks.item.Boundary.out(Carry.exportLattice(item, k), item.getItem()));
+        // ... or with the scale of the body it was made for, when it was too big for it (D247): then the item is
+        // matter of that lattice, and its home tag and size are that lattice's too.
+        int kb = k;
+        if (out instanceof ItemEntity item) {
+            kb = Carry.exportLattice(item, k);
+            if (kb != k) item.removeTag(Carry.TAG + kb);
+            item.setItem(gulliverblocks.item.Boundary.out(kb, item.getItem()));
+        }
         if (out instanceof PrimedTnt tnt) ((PrimedTntAccessor) tnt).gb$setPower((float) (((PrimedTntAccessor) tnt).gb$power() * s));
-        if (k != 0) {
-            out.addTag(HOME + k);
-            resize(out, sizeInside, k);
+        if (kb != 0) {
+            out.addTag(HOME + kb);
+            resize(out, sizeInside, kb);
         }
         return out;
     }

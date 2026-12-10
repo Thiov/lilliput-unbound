@@ -1,9 +1,10 @@
 # Lilliput Unbound — play-test guide (2.0.0-alpha, Minecraft 26.3)
 
-This is the owner's play-test after round 4 (2026-12-08). Everything below has passed the automated
-checks (build, mixin checker, server self-test on both loaders, golden images), but
-most of the client side has never been played by a person. Write down what you see;
-screenshots help.
+**Play-test 2** (after round 5, 2026-12-10). Play-test 1's reports are fixed and checked by a
+new automated *player* scenario that walks, jumps, swims and mines like a person
+(`docs/status/PLAYTEST-1.md` has each report and what it was). Everything below passed the
+automated checks on both loaders (build, mixin checker, server self-test, golden images, the
+player scenario, the item check, the frame check). Write down what you see; screenshots help.
 
 ## Install
 
@@ -58,20 +59,36 @@ Blocks 1.x content in it. Play once without any optional mod, then add them.
 
 ## Being small
 
-Lilliput moves small *bodies* (mobs, items, boats, falling sand) in the lattice's own
-frame, so a 1/8 body walks, swims and jumps exactly like a normal body in normal blocks.
-For bodies **shrunk by Gulliver Unbound** this needs Gulliver's new Scale Frame API
-(Gulliver main, 2026-12-08; not in 1.6.0): use the Gulliver jars from the play-test
-folder. Verified automatically: 1/8 and 2x Gulliver-sized **mobs** walk, fall, jump and
-swim exactly like normal mobs.
+Lilliput moves small *bodies* (mobs, items, boats, falling sand, and now **players**) in the
+lattice's own frame, so a 1/8 body walks, swims and jumps exactly like a normal body in normal
+blocks. For players resized by **Gulliver Unbound** this needs Gulliver's Scale Frame API: use the
+Gulliver jars from the play-test folder, on the client **and** the server (singleplayer: just the
+one instance). Client and server agree on it by a handshake; a client without this build of
+Lilliput is not framed (it moves by Gulliver's own rules, as in play-test 1).
 
-**Players** (after play-test 1, D240): a player shrunk or grown by Gulliver is *not*
-moved in the lattice's frame for now, because the client can't follow it yet (that made
-you jitter and get stuck). Re-test: at 1/8 and at 8x, walk into, onto and along scaled
-blocks, jump on them, swim in 1/8 and 8x water. It should no longer jitter; movement
-follows Gulliver's own rules.
+To **start tiny**: in a new world, Gulliver asks for your size on the first join; pick **Tiny (1/8)**.
+Or `/basesize 0.125` (operator). 1/8, 1/4, 1/2, 2, 4, 8 are exact; other sizes use the nearest of
+those and Gulliver's rules for the rest. Players are never framed finer than 1/8 in the Overworld.
 
 ## What to check
+
+### First: play-test 1 again, and the start-tiny hour (new in round 5)
+A. **Walking into and onto scaled blocks** at size 1, 1/8 and 8: no spazzing, flickering or getting
+   stuck (play-test 1 report 1; the scenario measures zero server corrections now).
+B. **At size 1, mine a single 1/8 block**: only that block goes (it used to take the whole block of
+   1/8 blocks at once), the outline is the 1/8 block, a short crack, the drop is a 1/8 item drawn
+   at 1/8. Same with a 1/2 and a 2x block (cracks grow over several ticks).
+C. **Start tiny** (Tiny 1/8 in Gulliver's start screen, survival): punch a tree trunk (each hit takes
+   a 1/8 log piece off the giant log in about 3 seconds, with the crack on the piece), make 1/8
+   planks, a 1/8 crafting table, a 1/8 wooden pickaxe, chip stone, a 1/8 furnace, coal and iron
+   from giant ores. Cut grass and flowers and kill a chicken: what drops is 1/8 and you can hold it.
+   Say where the first hour gets stuck or boring. (Design: DESIGN.md section 24.)
+D. **Swimming**: at 1/8 in a 1/8 pond and in normal water (an ocean to you), at size 1 in 8x water,
+   at 8x in normal water (ankle deep). Ladders at your own scale.
+E. **Items at their scale**: drops of 1/8, 1/2, 2x items lie at their size; held items look normal
+   when the item is your size (a 1/8 sword at 1/8) and tiny or huge otherwise; the inventory shows
+   a small scale badge (½ ¼ ⅛ 2 4 8; can be turned off in the settings).
+
 
 Tick off, note anything odd with the scale and what you did.
 
@@ -131,15 +148,16 @@ plain, crumbling, transparency, improved transparency, an opening chest and nigh
 
 ## Known limits (not bugs to report)
 
-- Since play-test 1 (D240): players shrunk by Gulliver are **not** moved in the lattice's frame
-  (the client can't follow it yet); they use Gulliver's own movement. Mobs still are.
-- Play-test 1 findings and their state: `docs/status/PLAYTEST-1.md`.
+- Water surfaces: in water of another scale you float a little higher than the drawn surface
+  (about one body height for a tiny in normal water, ~0.9 blocks for a normal player in 8x water).
+  Known, next round.
+- A normal player holding a 1/8 item sees it tiny and mostly below the screen edge (it is drawn at
+  its true size).
+- The very first piece you chip in a new region may show no crack.
+- Vehicles (boats, minecarts) ridden by a framed player are not predicted on the client yet; under
+  1/8 water the fog is still the world's.
 - With Sodium, scaled water is shaded a little differently from normal water.
 - Pick block on a scaled block does nothing; F3 shows the lattice position.
 - Slab and stair octants can't be chiselled (full cubes only).
+- 1/16 and 1/32 can't be drawn by the client yet; leave them off.
 - Create and EMI have no Minecraft 26.3 release; no compat for them yet.
-
-## Reporting
-
-For each problem: the number above, scale, loader, what you did, what you expected,
-what happened (screenshot or the `latest.log` if it crashed).
