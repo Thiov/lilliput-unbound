@@ -1901,10 +1901,11 @@ longer the wand is with you.
 
 The owner (play-test 4): "when tiny, you shouldn't be able to hold anything above size 1
 items/blocks, or it looks broken" and "paper should only work when it is bigger than you,
-like a 0.125 player holding size-1 paper as in normal Gulliver". So the handling window
-(10.2, 12.1) becomes: a body holds and uses items up to max(normal size, its own size) and
-down to 1/16 of its size. A tiny holds normal items as with Gulliver alone, never 2x/4x/8x
-items; a giant holds its own size and smaller. Gulliver's item rules that need a *bigger*
+like a 0.125 player holding size-1 paper as in normal Gulliver". So for bodies smaller than normal
+the handling window (10.2, 12.1) becomes: items up to normal size, and an item bigger than the
+body but no bigger than normal works as a normal item does with Gulliver alone (ratio 1: no
+damage/cooldown/wear bonus, eaten in vanilla's time); 2x/4x/8x items can't be held and aren't drawn
+in the hand. Normal and bigger bodies keep the window of 10.2. Built (HandlingLaw.effective). Gulliver's item rules that need a *bigger*
 item (the paper glider, lily-pad raft, grapple) take the item's scale: they work when the
 item is at least Gulliver's threshold bigger than the body (paper glides a 1/8 player when
 it is normal paper, not 1/8 paper); this needs Gulliver to read the item scale

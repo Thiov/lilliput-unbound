@@ -25,6 +25,27 @@ public final class HandlingLaw {
     }
 
     /** Can hold: r <= 4 (a crumb of r = 1/32 can still be held). */
+    /**
+     * The handling ratio the laws use for an item of size {@code itemSize} in a body of size {@code bodySize}
+     * (D301, owner, play-test 4: "when tiny, you shouldn't be able to hold anything above size 1"): a body
+     * smaller than normal can't hold items bigger than normal (infinite), and an item bigger than it but no
+     * bigger than normal works as a normal item does with Gulliver alone (ratio 1); smaller items keep their
+     * ratio. Normal and bigger bodies keep the plain ratio and the window of 10.2.
+     */
+    public static double effective(double itemSize, double bodySize) {
+        double body = Math.max(bodySize, 1e-6);
+        if (!le(1.0D, body) || body >= 1.0D) {
+            // the owner's rule is for small bodies; normal and bigger ones keep the window of 10.2
+            if (body >= 1.0D) return itemSize / body;
+        }
+        if (!le(itemSize, 1.0D)) return Double.POSITIVE_INFINITY;
+        return Math.min(1.0D, itemSize / body);
+    }
+
+    public static double effective(int itemLattice, double bodySize) {
+        return effective(Math.scalb(1.0D, itemLattice), bodySize);
+    }
+
     public static boolean canHold(double r) {
         return le(r, 4.0D);
     }

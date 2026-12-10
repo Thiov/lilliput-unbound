@@ -38,7 +38,7 @@ public final class ItemLaws {
         int k = ItemScale.of(stack);
         double size = Bodies.size(user);
         if (k == 0 && size == 1.0D) return 1.0D;
-        return HandlingLaw.ratio(k, size);
+        return HandlingLaw.effective(k, size);
     }
 
     public static boolean isScaled(LivingEntity user, ItemStack stack) {
@@ -123,8 +123,9 @@ public final class ItemLaws {
         int k = ItemScale.of(tool);
         if (k == 0 && body == 1.0D && blockLattice == 0) return 1.0D;
         boolean isTool = !tool.isEmpty() && (tool.getDestroySpeed(state) > 1.0F || tool.isCorrectToolForDrops(state))
-                && HandlingLaw.canUse(HandlingLaw.ratio(k, body));
-        double toolSize = isTool ? Math.scalb(1.0D, k) : body;
+                && HandlingLaw.canUse(HandlingLaw.effective(k, body));
+        // a tool bigger than the body works at the body's size: Gulliver's tiny penalty (D301)
+        double toolSize = isTool ? Math.min(Math.scalb(1.0D, k), body) : body;
         return HandlingLaw.mining(toolSize, Math.scalb(1.0D, blockLattice));
     }
 

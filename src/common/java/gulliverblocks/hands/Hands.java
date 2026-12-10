@@ -249,7 +249,7 @@ public final class Hands {
         ItemStack stack = p.getItemInHand(hand);
         if (!(stack.getItem() instanceof BlockItem) || !p.mayBuild()) return InteractionResult.PASS;
         int ki = ItemScale.of(stack);
-        if (!HandlingLaw.canUse(HandlingLaw.ratio(ki, Bodies.size(p)))) return InteractionResult.FAIL;
+        if (!HandlingLaw.canUse(HandlingLaw.effective(ki, Bodies.size(p)))) return InteractionResult.FAIL;
         LatticeWorld w = LatticeWorld.of(world(p));
         if (ki < w.minLattice() || ki > w.maxLattice()) return InteractionResult.FAIL;
         Cell clicked = containing(ki, inside(hit.getLocation(), hit.getDirection(), Math.min(ki, hit.lattice())));

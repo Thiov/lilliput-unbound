@@ -65,6 +65,8 @@ public final class ScaledItems {
         if (owner instanceof LivingEntity body) {
             // the Lattice Wand is always its holder's size (D284)
             double item = stack.getItem() instanceof gulliverblocks.item.WandItem ? Bodies.size(body) : ItemDrawLaw.size(k);
+            // an item the body can't hold (bigger than both normal and the body, D301) isn't drawn in its hand
+            if (!gulliverblocks.item.HandlingLaw.canHold(gulliverblocks.item.HandlingLaw.effective(item, Bodies.size(body)))) return 0.0F;
             float f = ItemDrawLaw.held(item, Bodies.size(body), context.firstPerson());
             if (context.firstPerson() && body == Minecraft.getInstance().player) f *= firstPersonUndo(body);
             return f;

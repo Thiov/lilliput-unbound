@@ -252,9 +252,9 @@ public final class SelfTestP6 implements SelfTestPart {
         ItemStack left = apple.finishUsingItem(world, p);
         check(p.getFoodData().getFoodLevel() == 4, "a 1/8 body's bite of a normal apple gives one apple's food at its scale (4, got "
                 + p.getFoodData().getFoodLevel() + ")");
-        check(left.getCount() == 1 && Math.abs(Portions.portion(left) - (1.0F - 1.0F / 512.0F)) < 1e-6,
-                "the apple stays, 511/512 whole (" + left.getCount() + " x " + Portions.portion(left) + ")");
-        check(ItemLaws.useDuration(p, apple, 32) == 128, "a tiny gnaws 4x longer");
+        // D301: a tiny eats a normal item as with Gulliver alone: the apple is eaten, in vanilla's time
+        check(left.getCount() == 0 || left.isEmpty(), "the apple is eaten as with Gulliver alone, D301 (" + left.getCount() + ")");
+        check(ItemLaws.useDuration(p, apple, 32) == 32, "a tiny eats it in vanilla's time (" + ItemLaws.useDuration(p, apple, 32) + ")");
         Bodies.setTestSize(p, null);
 
         p.getFoodData().setFoodLevel(0);
