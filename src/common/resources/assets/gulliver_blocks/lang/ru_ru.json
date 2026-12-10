@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "Нельзя использовать при вашем размере",
   "tooltip.gulliver_blocks.portion": "Осталось %s%%",
   "item.gulliver_blocks.lattice_wand": "Жезл решётки",
-  "item.gulliver_blocks.lattice_wand.shrink": "Использовать: уменьшает блок на шаг в сторону выбранного угла",
+  "item.gulliver_blocks.lattice_wand.shrink": "Использовать: привести блок к своему размеру (на шаг меньше, если он уже такой), в месте щелчка",
   "item.gulliver_blocks.lattice_wand.grow": "Красться + использовать: увеличивает блок на шаг",
   "item.gulliver_blocks.lattice_wand.grid": "Красться + использовать в воздухе: включает или выключает показ углов",
   "item.gulliver_blocks.lattice_wand.moved": "%s теперь в масштабе %s",

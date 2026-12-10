@@ -207,6 +207,8 @@ public final class LatticePlayerScenario {
         int stage = -1, brokeAt = -1, crackTicks;
         /** Lattice hit effects and break bursts before the attack (D272). */
         int hits0, bursts0;
+        /** Mined in creative: breaks at once, no drop, a break burst (D281). */
+        boolean creative;
         /** A block beside the target in the same world cell that must stay (no sweep, D245). */
         @Nullable Cell stays;
         /** A world block taken whole on vanilla's path, dropping at the body's lattice (D247); {@link #instant}: at once, no crack. */
@@ -242,7 +244,7 @@ public final class LatticePlayerScenario {
             String err = w.place(target.k(), target.x(), target.y(), target.z(), state, true);
             if (stays != null) w.place(stays.k(), stays.x(), stays.y(), stays.z(), state, true);
             if (err != null) GulliverBlocks.LOGGER.info("playtest {}: place failed: {}", name, err);
-            command(server, "gamemode survival @p");
+            command(server, creative ? "gamemode creative @p" : "gamemode survival @p");
             command(server, "clear @p");
             if (tool != null) command(server, "item replace entity @p weapon.mainhand with " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(tool));
             command(server, "kill @e[type=item]");
@@ -264,6 +266,11 @@ public final class LatticePlayerScenario {
             instantWorld = true;
             dropLattice = k;
             outlineWidth = width;
+            return this;
+        }
+
+        Mine creative() {
+            creative = true;
             return this;
         }
 
@@ -366,10 +373,11 @@ public final class LatticePlayerScenario {
                 stayed = sw != null && sw.state().is(state.getBlock());
                 dropText += stayed ? "; the other 1/8 block stayed" : "; the other 1/8 block is gone (swept)";
             }
-            boolean timeOk = instant ? brokeAt >= 0 && brokeAt <= 2 : brokeAt > 1 && stage >= 1;
+            boolean timeOk = instant ? brokeAt >= 0 && brokeAt <= 2 : creative ? brokeAt >= 0 && brokeAt <= 4 : brokeAt > 1 && stage >= 1;
+            if (creative) dropOk = true; // creative breaking drops nothing
             // a lattice block sounds and shows like vanilla while mined and when it breaks (D272); world blocks are vanilla's own
             int hits = ClientLatticeLevel.hitEffectsShown - hits0, bursts = ClientLatticeLevel.destroyEffectsShown - bursts0;
-            boolean effectsOk = target.k() == 0 || (hits >= 1 && bursts >= 1);
+            boolean effectsOk = target.k() == 0 || ((creative || hits >= 1) && bursts >= 1);
             dropText += "; " + hits + " hit effects, " + bursts + " break bursts";
             boolean ok = aimOk && outlineOk && timeOk && dropOk && stayed && effectsOk && corrections == 0;
             check(ok, String.format(java.util.Locale.ROOT, "%s: %s; outline %.4f wide (block %.4f); broke after %d ticks, crack up to stage %d"
@@ -446,6 +454,8 @@ public final class LatticePlayerScenario {
                 super.setup(server, world);
             }
         }.beside(new Cell(-3, 8 * 6 + 5, 8 * (FLOOR + 1), 8 * 48 + 5)));
+        // A 1/2 chest: its lid stays open while the menu is open and closes after (play-test 3, D280).
+        STATIONS.add(new ChestLid("a 1/2 chest's lid follows its menu", new Cell(-1, 2 * 6, 2 * (FLOOR + 1), 2 * 112), 4.5D, 112.25D));
         if (!gulliver) return;
         // At 1/8 (Gulliver): a tiny's first hour, D241. Lanes z = 56.. along +x; one body block is 1/8.
         STATIONS.add(new Command("become 1/8", "basesize 0.125 @p", 120));
@@ -482,6 +492,26 @@ public final class LatticePlayerScenario {
                         w.place(0, x, y, z, wall ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), true);
                     }
         }, s -> s.waterTicks > 40 && s.maxY > s.startY + 0.5D ? null : "expected to swim in the water and rise holding jump").still());
+        // Up close (play-test 3: a tiny right beside a tiny block couldn't break it, only from further away), D281.
+        STATIONS.add(new Mine("1/8: mine a 1/8 dirt up close", new Cell(-3, 48, 8 * (FLOOR + 1), 8 * 104 + 4), Blocks.DIRT.defaultBlockState(),
+                null, Items.DIRT, 6.3D, 104.56D) {
+            @Override
+            void setup(MinecraftServer server, ServerLevel world) {
+                floor(LatticeWorld.of(world), 104);
+                super.setup(server, world);
+            }
+        });
+        STATIONS.add(new Mine("1/8: break a 1/8 dirt up close in creative", new Cell(-3, 48, 8 * (FLOOR + 1), 8 * 106 + 4), Blocks.DIRT.defaultBlockState(),
+                null, Items.DIRT, 6.3D, 106.56D) {
+            @Override
+            void setup(MinecraftServer server, ServerLevel world) {
+                floor(LatticeWorld.of(world), 106);
+                super.setup(server, world);
+            }
+        }.creative());
+        // Placing a 1/8 block on a normal block where no 1/8 content is yet (play-test 3, D282).
+        STATIONS.add(new Place("1/8: place a 1/8 dirt on a normal block in a fresh area", new Vec3(6.06D, FLOOR + 1.0D, 120.56D),
+                new Cell(-3, 48, 8 * (FLOOR + 1), 964), 5.6D, 120.56D));
         STATIONS.add(new Mine("1/8: pick a normal poppy, get a 1/8 poppy", new Cell(0, 6, FLOOR + 1, 96), Blocks.POPPY.defaultBlockState(),
                 null, Items.POPPY, 6.15D, 96.5D) {
             @Override
@@ -500,6 +530,117 @@ public final class LatticePlayerScenario {
                 super.setup(server, world);
             }
         }.world(-3, 1.0D));
+    }
+
+    /**
+     * Placing a scaled block with the use key on the top of a world block (D282): the arm swings, the place
+     * sound plays on the placer's client, the block appears at its scale, and no normal-size block ever does.
+     */
+    private static final class Place extends Station {
+        final Vec3 aim;
+        final Cell expect;
+        final double standX, standZ;
+        int sounds0, swingTicks;
+        boolean normalSeen, placed;
+
+        Place(String name, Vec3 aim, Cell expect, double standX, double standZ) {
+            super(name);
+            this.aim = aim;
+            this.expect = expect;
+            this.standX = standX;
+            this.standZ = standZ;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            floor(LatticeWorld.of(world), (int) Math.floor(standZ));
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            command(server, "item replace entity @p weapon.mainhand with minecraft:dirt[gulliver_blocks:scale=" + expect.k() + "] 8");
+            command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f", standX, FLOOR + 1, standZ));
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            Vec3 d = aim.subtract(p.getEyePosition());
+            float yaw = (float) (Math.atan2(-d.x, d.z) * 180.0D / Math.PI), pitch = (float) (-Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * 180.0D / Math.PI);
+            p.setYRot(yaw);
+            p.setXRot(pitch);
+            p.yRotO = yaw;
+            p.xRotO = pitch;
+            if (t == 3) {
+                sounds0 = LatticeHandsClient.placeSounds;
+                KeyMapping.click(mc.options.keyUse.getDefaultKey());
+            }
+            if (t > 3 && p.isSwinging()) swingTicks++;
+            net.minecraft.core.BlockPos world = net.minecraft.core.BlockPos.containing(aim.x, aim.y + 0.01D, aim.z);
+            if (t > 3 && mc.level.getBlockState(world).is(Blocks.DIRT)) normalSeen = true;
+            LatticeTargeting.Where w = LatticeTargeting.where(expect);
+            if (w != null && w.state().is(Blocks.DIRT)) placed = true;
+            return t >= 50;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            int sounds = LatticeHandsClient.placeSounds - sounds0;
+            boolean ok = placed && !normalSeen && swingTicks > 0 && sounds == 1;
+            check(ok, String.format(java.util.Locale.ROOT, "%s: 1/8 dirt placed %s, a normal dirt seen %s, swung %d ticks, %d place sounds",
+                    name, placed, normalSeen, swingTicks, sounds));
+        }
+    }
+
+    /** Opening a lattice chest with the use key: the lid opens, stays open while the menu is, and closes after (D280). */
+    private static final class ChestLid extends Station {
+        final Cell chest;
+        final double standX, standZ;
+        float openAt30 = -1.0F, closedAt = -1.0F;
+        boolean menuOpen;
+
+        ChestLid(String name, Cell chest, double standX, double standZ) {
+            super(name);
+            this.chest = chest;
+            this.standX = standX;
+            this.standZ = standZ;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            floor(LatticeWorld.of(world), 112);
+            LatticeWorld.of(world).place(chest.k(), chest.x(), chest.y(), chest.z(), Blocks.CHEST.defaultBlockState(), true);
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f", standX, FLOOR + 1, standZ));
+        }
+
+        private float openness() {
+            LatticeTargeting.Where w = LatticeTargeting.where(chest);
+            return w != null && w.level().getBlockEntity(w.pos()) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c ? c.getOpenNess(1.0F) : -1.0F;
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            double s = Math.scalb(1.0D, chest.k());
+            Vec3 c = new Vec3((chest.x() + 0.5D) * s, (chest.y() + 0.5D) * s, (chest.z() + 0.5D) * s);
+            Vec3 d = c.subtract(p.getEyePosition());
+            float yaw = (float) (Math.atan2(-d.x, d.z) * 180.0D / Math.PI), pitch = (float) (-Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * 180.0D / Math.PI);
+            p.setYRot(yaw);
+            p.setXRot(pitch);
+            p.yRotO = yaw;
+            p.xRotO = pitch;
+            if (t == 3) KeyMapping.click(mc.options.keyUse.getDefaultKey());
+            if (t == 10) menuOpen = p.containerMenu != p.inventoryMenu;
+            if (t == 40) openAt30 = openness();
+            if (t == 41) p.closeContainer();
+            if (t == 70) closedAt = openness();
+            return t >= 70;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            boolean ok = menuOpen && openAt30 > 0.9F && closedAt >= 0.0F && closedAt < 0.1F;
+            check(ok, String.format(java.util.Locale.ROOT, "%s: menu open %s, lid %.2f open 37 ticks after opening, %.2f 29 ticks after closing",
+                    name, menuOpen, openAt30, closedAt));
+        }
     }
 
     /** A server command, then a wait (e.g. Gulliver resizing the player). */
@@ -553,8 +694,10 @@ public final class LatticePlayerScenario {
         MinecraftServer server = mc.getSingleplayerServer();
         if (mc.level == null || mc.player == null || server == null) return;
         ticks++;
-        // A screen pauses singleplayer: close any (Gulliver offers a starter size on the first join).
-        if (mc.gui.screen() != null) mc.gui.setScreen(null);
+        // A screen pauses singleplayer: close any (Gulliver offers a starter size on the first join), except a
+        // container screen a station opened itself (its menu doesn't pause).
+        if (mc.gui.screen() != null && !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>))
+            mc.gui.setScreen(null);
         if (ticks == 40) {
             boolean gulliver = server.getCommands().getDispatcher().getRoot().getChild("basesize") != null;
             stations(gulliver);

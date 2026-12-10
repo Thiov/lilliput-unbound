@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "Bu boyda kullanılamaz",
   "tooltip.gulliver_blocks.portion": "%%%s kaldı",
   "item.gulliver_blocks.lattice_wand": "Kafes Asası",
-  "item.gulliver_blocks.lattice_wand.shrink": "Kullan: bloğu tıklanan köşeye doğru bir kademe küçültür",
+  "item.gulliver_blocks.lattice_wand.shrink": "Kullan: bir bloğu kendi boyuna getir (zaten öyleyse bir adım küçült), tıklanan yere",
   "item.gulliver_blocks.lattice_wand.grow": "Eğil + kullan: bloğu bir kademe büyütür",
   "item.gulliver_blocks.lattice_wand.grid": "Havada eğil + kullan: köşe önizlemesini açar veya kapatır",
   "item.gulliver_blocks.lattice_wand.moved": "%s artık %s ölçeğinde",

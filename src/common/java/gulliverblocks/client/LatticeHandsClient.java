@@ -74,6 +74,9 @@ public final class LatticeHandsClient {
         if (mining != null && miningIn != mc.level) mining = null;
         if (hit == null) {
             release();
+            // A marker presents lattice content and is never mined itself (D281): no vanilla prediction on it
+            // (creative used to "break" it on the client, with the marker's particles).
+            if (mc.level != null && gulliverblocks.block.LatticeMarkerBlock.is(mc.level.getBlockState(pos))) return false;
             return null;
         }
         if (mc.gameMode == null || mc.gameMode.getPlayerMode() == GameType.SPECTATOR) return false;
@@ -139,9 +142,29 @@ public final class LatticeHandsClient {
         if (wand) return InteractionResult.SUCCESS;
         InteractionResult predicted = predict(player, hand, hit);
         if (predicted != null) return predicted;
-        if (stack.getItem() instanceof BlockItem && !player.getCooldowns().isOnCooldown(stack)) return InteractionResult.SUCCESS;
+        if (stack.getItem() instanceof BlockItem && !player.getCooldowns().isOnCooldown(stack)) {
+            placeSound(player, stack, hit.getLocation());
+            return InteractionResult.SUCCESS;
+        }
         return InteractionResult.PASS;
     }
+
+    /**
+     * The place sound of a block item the server places in a lattice (D282): the server plays it for everyone
+     * but the placer, whose client is expected to have predicted it, as vanilla's does. At the item's size
+     * relative to the player's (as lattice sounds, D272).
+     */
+    public static void placeSound(LocalPlayer player, ItemStack stack, Vec3 at) {
+        if (!(stack.getItem() instanceof BlockItem item) || Minecraft.getInstance().level == null) return;
+        net.minecraft.world.level.block.SoundType sound = item.getBlock().defaultBlockState().getSoundType();
+        double heard = gulliverblocks.api.ItemScale.size(stack) / Math.max(1.0E-3D, gulliverblocks.api.Bodies.size(player));
+        Minecraft.getInstance().level.playLocalSound(at.x, at.y, at.z, sound.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS,
+                (float) ((sound.getVolume() + 1.0F) / 2.0F * heard), (float) (sound.getPitch() * 0.8F / Math.sqrt(heard)), false);
+        placeSounds++;
+    }
+
+    /** Place sounds played (the player scenario checks them). */
+    public static int placeSounds;
 
     /** Vanilla's client-side block use, on the client lattice level; null when the block passes. */
     private static @Nullable InteractionResult predict(LocalPlayer player, InteractionHand hand, LatticeBlockHitResult hit) {

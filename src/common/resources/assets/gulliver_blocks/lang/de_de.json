@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "Bei deiner Größe nicht benutzbar",
   "tooltip.gulliver_blocks.portion": "%s%% übrig",
   "item.gulliver_blocks.lattice_wand": "Gitterstab",
-  "item.gulliver_blocks.lattice_wand.shrink": "Benutzen: Block um eine Stufe in die angeklickte Ecke verkleinern",
+  "item.gulliver_blocks.lattice_wand.shrink": "Benutzen: einen Block auf deine Größe bringen (eine Stufe kleiner, wenn er schon deine Größe hat), an die angeklickte Stelle",
   "item.gulliver_blocks.lattice_wand.grow": "Schleichen + Benutzen: Block um eine Stufe vergrößern",
   "item.gulliver_blocks.lattice_wand.grid": "Schleichen + Benutzen in der Luft: Eckenvorschau an oder aus",
   "item.gulliver_blocks.lattice_wand.moved": "%s ist jetzt %s",

@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "Inutilisable à votre taille",
   "tooltip.gulliver_blocks.portion": "Reste %s %%",
   "item.gulliver_blocks.lattice_wand": "Baguette du treillis",
-  "item.gulliver_blocks.lattice_wand.shrink": "Utiliser : réduit un bloc d'un cran vers le coin visé",
+  "item.gulliver_blocks.lattice_wand.shrink": "Utiliser : amener un bloc à ta taille (un cran plus petit s'il l'a déjà), à l'endroit cliqué",
   "item.gulliver_blocks.lattice_wand.grow": "S'accroupir + utiliser : agrandit un bloc d'un cran",
   "item.gulliver_blocks.lattice_wand.grid": "S'accroupir + utiliser dans le vide : active ou désactive l'aperçu des coins",
   "item.gulliver_blocks.lattice_wand.moved": "%s est maintenant à %s",

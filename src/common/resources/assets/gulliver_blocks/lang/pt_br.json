@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "Não pode ser usado no seu tamanho",
   "tooltip.gulliver_blocks.portion": "Resta %s%%",
   "item.gulliver_blocks.lattice_wand": "Varinha da malha",
-  "item.gulliver_blocks.lattice_wand.shrink": "Usar: encolhe um bloco em um passo na direção do canto clicado",
+  "item.gulliver_blocks.lattice_wand.shrink": "Usar: levar um bloco ao seu tamanho (um passo menor se já tiver), no ponto clicado",
   "item.gulliver_blocks.lattice_wand.grow": "Agachar + usar: aumenta um bloco em um passo",
   "item.gulliver_blocks.lattice_wand.grid": "Agachar + usar no ar: liga ou desliga a prévia dos cantos",
   "item.gulliver_blocks.lattice_wand.moved": "%s agora é %s",

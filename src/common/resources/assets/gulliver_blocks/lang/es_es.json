@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "No se puede usar con tu tamaño",
   "tooltip.gulliver_blocks.portion": "Queda un %s%%",
   "item.gulliver_blocks.lattice_wand": "Varita de retícula",
-  "item.gulliver_blocks.lattice_wand.shrink": "Usar: encoge un bloque un paso hacia la esquina pulsada",
+  "item.gulliver_blocks.lattice_wand.shrink": "Usar: llevar un bloque a tu tamaño (un paso más pequeño si ya lo tiene), en el punto pulsado",
   "item.gulliver_blocks.lattice_wand.grow": "Agacharse + usar: agranda un bloque un paso",
   "item.gulliver_blocks.lattice_wand.grid": "Agacharse + usar al aire: activa o desactiva la vista previa de esquinas",
   "item.gulliver_blocks.lattice_wand.moved": "%s ahora es %s",

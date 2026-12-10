@@ -58,6 +58,21 @@ public abstract class MixinMultiPlayerGameModeHands {
         if (Minecraft.getInstance().hitResult instanceof LatticeBlockHitResult) ci.cancel();
     }
 
+    /**
+     * A scaled item used on a block of the world isn't predicted with vanilla's normal-size result (D282): the
+     * server uses it in its own lattice (MixinServerPlayerGameModeItems). Vanilla's prediction placed a normal
+     * block for a moment, or refused one that would overlap a tiny player and showed nothing at all; the arm
+     * swings and a block item's place sound plays at its size instead.
+     */
+    @Redirect(method = "performUseItemOn", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/ItemStack;useOn(Lnet/minecraft/world/item/context/UseOnContext;)Lnet/minecraft/world/InteractionResult;"))
+    private InteractionResult gb$r5ScaledUseOn(ItemStack stack, net.minecraft.world.item.context.UseOnContext context) {
+        if (gulliverblocks.api.ItemScale.of(stack) == 0 || !(context.getPlayer() instanceof LocalPlayer p)) return stack.useOn(context);
+        if (!gulliverblocks.item.ItemLaws.mayUse(p, stack, context.getHand())) return InteractionResult.FAIL;
+        LatticeHandsClient.placeSound(p, stack, context.getClickLocation());
+        return InteractionResult.SUCCESS;
+    }
+
     @Redirect(method = "performUseItemOn", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/state/BlockState;useItemOn(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"))
     private InteractionResult gb$p4bOperate(BlockState state, ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit) {

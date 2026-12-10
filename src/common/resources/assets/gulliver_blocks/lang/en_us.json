@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "Can't be used at your size",
   "tooltip.gulliver_blocks.portion": "%s%% left",
   "item.gulliver_blocks.lattice_wand": "Lattice Wand",
-  "item.gulliver_blocks.lattice_wand.shrink": "Use: shrink a block one step into the clicked corner",
+  "item.gulliver_blocks.lattice_wand.shrink": "Use: bring a block to your size (one step smaller if it is your size), at the clicked spot",
   "item.gulliver_blocks.lattice_wand.grow": "Sneak + use: grow a block one step",
   "item.gulliver_blocks.lattice_wand.grid": "Sneak + use in the air: corner preview on or off",
   "item.gulliver_blocks.lattice_wand.moved": "%s is now %s",

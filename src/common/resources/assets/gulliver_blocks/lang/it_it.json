@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "Non utilizzabile alla tua taglia",
   "tooltip.gulliver_blocks.portion": "Rimane il %s%%",
   "item.gulliver_blocks.lattice_wand": "Bacchetta del reticolo",
-  "item.gulliver_blocks.lattice_wand.shrink": "Usa: rimpicciolisce un blocco di un passo verso l'angolo cliccato",
+  "item.gulliver_blocks.lattice_wand.shrink": "Usa: porta un blocco alla tua taglia (un passo più piccolo se ce l'ha già), nel punto cliccato",
   "item.gulliver_blocks.lattice_wand.grow": "Accovacciati + usa: ingrandisce un blocco di un passo",
   "item.gulliver_blocks.lattice_wand.grid": "Accovacciati + usa in aria: attiva o disattiva l'anteprima degli angoli",
   "item.gulliver_blocks.lattice_wand.moved": "%s ora è %s",

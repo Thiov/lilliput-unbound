@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "Не можна використати за вашого розміру",
   "tooltip.gulliver_blocks.portion": "Залишилося %s%%",
   "item.gulliver_blocks.lattice_wand": "Жезл ґратки",
-  "item.gulliver_blocks.lattice_wand.shrink": "Використати: зменшує блок на крок у бік вибраного кута",
+  "item.gulliver_blocks.lattice_wand.shrink": "Використати: привести блок до свого розміру (на крок менше, якщо він уже такий), у місці клацання",
   "item.gulliver_blocks.lattice_wand.grow": "Скрадатися + використати: збільшує блок на крок",
   "item.gulliver_blocks.lattice_wand.grid": "Скрадатися + використати в повітрі: вмикає або вимикає показ кутів",
   "item.gulliver_blocks.lattice_wand.moved": "%s тепер у масштабі %s",

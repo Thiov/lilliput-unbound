@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "Nie da się tego użyć przy twoim rozmiarze",
   "tooltip.gulliver_blocks.portion": "Zostało %s%%",
   "item.gulliver_blocks.lattice_wand": "Różdżka siatki",
-  "item.gulliver_blocks.lattice_wand.shrink": "Użyj: zmniejsza blok o jeden stopień w stronę klikniętego rogu",
+  "item.gulliver_blocks.lattice_wand.shrink": "Użyj: dopasuj blok do swojego rozmiaru (o stopień mniejszy, jeśli już go ma), w klikniętym miejscu",
   "item.gulliver_blocks.lattice_wand.grow": "Skradanie + użyj: powiększa blok o jeden stopień",
   "item.gulliver_blocks.lattice_wand.grid": "Skradanie + użyj w powietrzu: włącza lub wyłącza podgląd rogów",
   "item.gulliver_blocks.lattice_wand.moved": "%s ma teraz skalę %s",

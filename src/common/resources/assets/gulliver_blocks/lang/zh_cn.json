@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "以你现在的体型无法使用",
   "tooltip.gulliver_blocks.portion": "剩余 %s%%",
   "item.gulliver_blocks.lattice_wand": "晶格法杖",
-  "item.gulliver_blocks.lattice_wand.shrink": "使用：把方块朝点击的角缩小一级",
+  "item.gulliver_blocks.lattice_wand.shrink": "使用：把方块变成你的大小（已是你的大小则缩小一级），放在点击处",
   "item.gulliver_blocks.lattice_wand.grow": "潜行 + 使用：把方块放大一级",
   "item.gulliver_blocks.lattice_wand.grid": "对着空中潜行 + 使用：开关角落预览",
   "item.gulliver_blocks.lattice_wand.moved": "%s 现在是 %s",

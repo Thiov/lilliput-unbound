@@ -8,7 +8,7 @@
   "tooltip.gulliver_blocks.unusable": "지금 크기로는 사용할 수 없습니다",
   "tooltip.gulliver_blocks.portion": "%s%% 남음",
   "item.gulliver_blocks.lattice_wand": "격자 지팡이",
-  "item.gulliver_blocks.lattice_wand.shrink": "사용: 블록을 클릭한 모서리 쪽으로 한 단계 줄입니다",
+  "item.gulliver_blocks.lattice_wand.shrink": "사용: 블록을 내 크기로 (이미 같으면 한 단계 작게), 클릭한 자리에",
   "item.gulliver_blocks.lattice_wand.grow": "웅크리기 + 사용: 블록을 한 단계 키웁니다",
   "item.gulliver_blocks.lattice_wand.grid": "허공에서 웅크리기 + 사용: 모서리 미리 보기를 켜거나 끕니다",
   "item.gulliver_blocks.lattice_wand.moved": "%s이(가) 이제 %s입니다",

@@ -29,9 +29,12 @@ import java.util.List;
 
 /**
  * The Lattice Wand's work on the server (DESIGN.md 9.4): a placed block
- * moves one lattice step as an object. Shrinking puts it into the octant
- * of its cell at the clicked corner; growing puts it into the cell one
- * lattice coarser that holds it, which must be empty otherwise. State and
+ * moves to another lattice as an object. A plain use brings it to the
+ * user's own size (D283: a tiny's wand makes blocks tiny, a giant's makes
+ * them big), one step smaller when it already is that size; sneaking grows
+ * it one step. Shrinking puts it into the cell at the clicked point;
+ * growing puts it into the coarser cell that holds it, which must be empty
+ * otherwise. State and
  * block entity data (a chest's contents) go with it; nothing drops and
  * nothing is updated as if the block had been broken.
  */
@@ -50,14 +53,20 @@ public final class Wand {
         return !(state.getBlock() instanceof PistonHeadBlock) && !(state.getBlock() instanceof MovingPistonBlock);
     }
 
-    /** The cell a block of {@code from} moves to: its octant at the clicked corner, or the cell one lattice coarser around it. */
-    public static Cell destination(Cell from, boolean grow, Vec3 inside) {
-        return grow ? from.ancestor(from.k() + 1) : Aim.containing(from.k() - 1, inside.x, inside.y, inside.z);
+    /** The cell a block of {@code from} moves to in lattice {@code k}: the cell at the clicked point when finer, the coarser cell around it when coarser. */
+    public static Cell destination(Cell from, int k, Vec3 inside) {
+        return k > from.k() ? from.ancestor(k) : Aim.containing(k, inside.x, inside.y, inside.z);
+    }
+
+    /** The lattice a use moves a block of lattice {@code from} to (D283): the user's lattice, else one step smaller; sneaking one step bigger. */
+    public static int target(int from, int user, boolean grow) {
+        if (grow) return from + 1;
+        return user != from ? user : from - 1;
     }
 
     public static InteractionResult use(ServerPlayer p, LatticeWorld w, LatticeBlockHitResult hit, boolean grow) {
         Cell from = hit.cell();
-        int k = from.k() + (grow ? 1 : -1);
+        int k = target(from.k(), Hands.bodyLattice(p, w), grow);
         if (k < w.minLattice() || k > w.maxLattice()) return refuse(p, "limit", LatticeOctree.scaleName(from.k()));
         LatticeWorld.At at = w.at(from);
         if (at == null || !p.mayBuild()) return InteractionResult.FAIL;
@@ -66,7 +75,7 @@ public final class Wand {
         BlockState state = level.getBlockState(pos);
         if (!movable(p, state, level, pos)) return refuse(p, "cant", state.getBlock().getName());
         Vec3 inside = Hands.inside(hit.getLocation(), hit.getDirection(), from.k());
-        Cell to = destination(from, grow, inside);
+        Cell to = destination(from, k, inside);
 
         // the loader's events: the block leaves the world blocks it is in and arrives in those of its new cell
         ServerLevel world = w.level();
