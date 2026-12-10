@@ -43,6 +43,8 @@
   "config.gulliver_blocks.latticeBandwidthKB.tooltip": "每秒向每位玩家发送多少缩放方块的数据。超出后，最远的区块将等待。玩家已经看到的方块的变化从不会被延后。",
   "config.gulliver_blocks.latticeRenderDistance": "小方块视距：%s 区块",
   "config.gulliver_blocks.latticeRenderDistance.tooltip": "比普通方块小的方块绘制到多远。达到或超过游戏的渲染距离时不作任何限制。数值越低，在大型小比例建筑附近帧率越高。",
+  "config.gulliver_blocks.scaleBadges": "物品格比例标记",
+  "config.gulliver_blocks.scaleBadges.tooltip": "在物品格左下角用小标记显示物品的比例（½、¼、⅛、2、4、8）。关闭后，缩放物品在物品栏中看起来与普通物品相同。",
   "config.gulliver_blocks.note.restart": "最小和最大方块比例在重新打开世界后生效。",
   "config.gulliver_blocks.note.server": "你正在服务器上：以服务器自己的设置为准。这些设置用于你自己打开的世界。",
   "config.gulliver_blocks.reset": "恢复默认"

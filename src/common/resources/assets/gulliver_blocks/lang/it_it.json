@@ -43,6 +43,8 @@
   "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Quanti dati di blocchi in scala riceve ogni giocatore al secondo. Oltre questo limite i chunk più lontani aspettano. Le modifiche ai blocchi che un giocatore vede già non vengono mai trattenute.",
   "config.gulliver_blocks.latticeRenderDistance": "Distanza visiva dei blocchi piccoli: %s chunk",
   "config.gulliver_blocks.latticeRenderDistance.tooltip": "Fino a che distanza vengono disegnati i blocchi più piccoli del normale. Dalla distanza di rendering del gioco in su non limita nulla. Valori bassi migliorano i fotogrammi vicino a grandi costruzioni in piccola scala.",
+  "config.gulliver_blocks.scaleBadges": "Segni di scala negli slot",
+  "config.gulliver_blocks.scaleBadges.tooltip": "Un piccolo segno nell'angolo in basso a sinistra dello slot mostra la scala di un oggetto (½, ¼, ⅛, 2, 4, 8). Senza, gli oggetti in scala sembrano normali nell'inventario.",
   "config.gulliver_blocks.note.restart": "La scala minima e massima dei blocchi valgono alla riapertura del mondo.",
   "config.gulliver_blocks.note.server": "Sei su un server: valgono le sue impostazioni. Queste valgono per i mondi che apri tu.",
   "config.gulliver_blocks.reset": "Predefiniti"

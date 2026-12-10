@@ -43,6 +43,8 @@
   "config.gulliver_blocks.latticeBandwidthKB.tooltip": "スケールされたブロックのデータを各プレイヤーに毎秒どれだけ送るか。これを超えると、最も遠いチャンクが待機します。すでに見えているブロックの変化が保留されることはありません。",
   "config.gulliver_blocks.latticeRenderDistance": "小さなブロックの描画距離: %s チャンク",
   "config.gulliver_blocks.latticeRenderDistance.tooltip": "通常より小さいブロックをどこまで描画するか。ゲームの描画距離以上では何も制限しません。値を下げると、小さなスケールの大きな建築物の近くでフレームレートが上がります。",
+  "config.gulliver_blocks.scaleBadges": "スロットの縮尺マーク",
+  "config.gulliver_blocks.scaleBadges.tooltip": "スロットの左下の小さなマークでアイテムの縮尺（½、¼、⅛、2、4、8）を表示します。オフにすると、縮尺付きアイテムはインベントリで通常のアイテムと同じに見えます。",
   "config.gulliver_blocks.note.restart": "ブロックの最小・最大スケールは、ワールドを開き直すと反映される。",
   "config.gulliver_blocks.note.server": "サーバー参加中: サーバー自身の設定が使われる。この設定は自分で開くワールド用。",
   "config.gulliver_blocks.reset": "初期値に戻す"

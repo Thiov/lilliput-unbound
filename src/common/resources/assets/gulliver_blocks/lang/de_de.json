@@ -43,6 +43,8 @@
   "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Wie viele Daten skalierter Blöcke jeder Spieler pro Sekunde erhält. Darüber hinaus warten die entferntesten Chunks. Änderungen an Blöcken, die ein Spieler bereits sieht, werden nie zurückgehalten.",
   "config.gulliver_blocks.latticeRenderDistance": "Sichtweite kleiner Blöcke: %s Chunks",
   "config.gulliver_blocks.latticeRenderDistance.tooltip": "Wie weit Blöcke gezeichnet werden, die kleiner als normal sind. Ab der Sichtweite des Spiels begrenzt das nichts. Niedrigere Werte erhöhen die Bildrate bei großen Bauten in kleinem Maßstab.",
+  "config.gulliver_blocks.scaleBadges": "Maßstabsmarken in Slots",
+  "config.gulliver_blocks.scaleBadges.tooltip": "Eine kleine Marke unten links im Slot zeigt den Maßstab eines Gegenstands (½, ¼, ⅛, 2, 4, 8). Ohne sie sehen skalierte Gegenstände im Inventar aus wie normale.",
   "config.gulliver_blocks.note.restart": "Kleinster und größter Blockmaßstab gelten, sobald die Welt neu geöffnet wird.",
   "config.gulliver_blocks.note.server": "Du bist auf einem Server: Dort gelten dessen eigene Einstellungen. Diese hier gelten für Welten, die du selbst öffnest.",
   "config.gulliver_blocks.reset": "Standardwerte"

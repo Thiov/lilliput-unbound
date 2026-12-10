@@ -43,6 +43,8 @@
   "config.gulliver_blocks.latticeBandwidthKB.tooltip": "How much data of scaled blocks each player is sent per second. Beyond it the farthest chunks wait. Changes to blocks a player already sees are never held back.",
   "config.gulliver_blocks.latticeRenderDistance": "Small block view distance: %s chunks",
   "config.gulliver_blocks.latticeRenderDistance.tooltip": "How far blocks smaller than normal are drawn. At or above the game's render distance this limits nothing. Lower values raise the frame rate near large small-scale builds.",
+  "config.gulliver_blocks.scaleBadges": "Scale badges in slots",
+  "config.gulliver_blocks.scaleBadges.tooltip": "A small mark in the lower-left corner of a slot shows an item's scale (½, ¼, ⅛, 2, 4, 8). Without it, scaled items look like normal ones in inventories.",
   "config.gulliver_blocks.note.restart": "The smallest and largest block scale apply once the world is reopened.",
   "config.gulliver_blocks.note.server": "You are on a server: its own settings apply. These are for worlds you open yourself.",
   "config.gulliver_blocks.reset": "Defaults"

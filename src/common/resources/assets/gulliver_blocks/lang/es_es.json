@@ -43,6 +43,8 @@
   "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Cuántos datos de bloques a escala recibe cada jugador por segundo. Por encima de eso, los chunks más lejanos esperan. Los cambios en bloques que un jugador ya ve nunca se retienen.",
   "config.gulliver_blocks.latticeRenderDistance": "Distancia de visión de bloques pequeños: %s chunks",
   "config.gulliver_blocks.latticeRenderDistance.tooltip": "Hasta qué distancia se dibujan los bloques más pequeños de lo normal. A partir de la distancia de renderizado del juego no limita nada. Los valores bajos mejoran los fotogramas cerca de grandes construcciones a pequeña escala.",
+  "config.gulliver_blocks.scaleBadges": "Marcas de escala en las casillas",
+  "config.gulliver_blocks.scaleBadges.tooltip": "Una pequeña marca en la esquina inferior izquierda de la casilla muestra la escala de un objeto (½, ¼, ⅛, 2, 4, 8). Sin ella, los objetos a escala se ven como los normales en el inventario.",
   "config.gulliver_blocks.note.restart": "La escala mínima y la máxima de bloques se aplican al volver a abrir el mundo.",
   "config.gulliver_blocks.note.server": "Estás en un servidor: se aplican sus propios ajustes. Estos valen para los mundos que abras tú.",
   "config.gulliver_blocks.reset": "Por defecto"

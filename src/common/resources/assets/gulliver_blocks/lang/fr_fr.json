@@ -43,6 +43,8 @@
   "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Quantité de données de blocs à l'échelle envoyée à chaque joueur par seconde. Au-delà, les chunks les plus éloignés attendent. Les changements de blocs qu'un joueur voit déjà ne sont jamais retenus.",
   "config.gulliver_blocks.latticeRenderDistance": "Distance d'affichage des petits blocs : %s chunks",
   "config.gulliver_blocks.latticeRenderDistance.tooltip": "Jusqu'où les blocs plus petits que la normale sont dessinés. À partir de la distance de rendu du jeu, cela ne limite rien. Des valeurs basses améliorent la fluidité près des grandes constructions à petite échelle.",
+  "config.gulliver_blocks.scaleBadges": "Marques d'échelle dans les cases",
+  "config.gulliver_blocks.scaleBadges.tooltip": "Une petite marque en bas à gauche de la case indique l'échelle d'un objet (½, ¼, ⅛, 2, 4, 8). Sans elle, les objets à l'échelle ressemblent aux objets normaux dans l'inventaire.",
   "config.gulliver_blocks.note.restart": "La plus petite et la plus grande échelle de bloc s'appliquent à la réouverture du monde.",
   "config.gulliver_blocks.note.server": "Vous êtes sur un serveur : ses propres paramètres s'appliquent. Ceux-ci valent pour les mondes que vous ouvrez vous-même.",
   "config.gulliver_blocks.reset": "Par défaut"
