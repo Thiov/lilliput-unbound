@@ -1615,9 +1615,10 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D286 | (play-test 4) The climbable check (ladders, vines, scaffolding) looks through split markers at the body's feet down to its own lattice | unframed players (D270) stand in world cells; "scaled ladders don't work" |
 | D287 | (play-test 4) Client lattice levels run vanilla's random block animations around the camera; particles of lattice blocks are drawn at the lattice's scale | furnace crackle, flames, smoke, torch flames were missing on scaled blocks |
 | D288 | (play-test 4) Server lattice sounds are sent to each listener relative to its size (volume x r, pitch x r^-1/2, r = 2^k / listener size) | "scaled chests don't make the proper sound": a tiny heard its own-size blocks at 1/8 volume, high-pitched |
-| D300 | (owner, play-test 4) The Lattice Wand has four tiers with charges (25.1) | "charges and upgrades": cheap start (one dirt), progress with the survival tool tiers, never destroyed |
+| D300 | **(replaced by D303)** (owner, play-test 4) The Lattice Wand has four tiers with charges (25.1) | "charges and upgrades": cheap start (one dirt), progress with the survival tool tiers, never destroyed |
 | D301 | (owner, play-test 4) A body holds items up to max(normal, its own size); Gulliver's "bigger item" rules (paper glider) read the item's scale (25.2) | tinies holding normal items is Gulliver's game; 2x+ items in a tiny hand looked broken; paper glides when bigger than you |
 | D302 | (owner, play-test 4) The Gulliver Press gets its own model and stamping animation (25.3) | the owner asked for a proper look |
+| D303 | (owner, play-test 4) One Lattice Wand: a builder's wand (load blocks as volume, place them at the dial's size) and Gulliver resizing of yourself and mobs with charges that grow with the bond to its player (25.1); replaces the tiers (D300) and resizing placed blocks (D126, D283) | the owner's idea after the tier proposal: placing at any size from loaded material is the survival-friendly use, conserving volume like the Press; one wand that grows with you instead of crafted tiers |
 
 ## 21. Testing: the Scale Equivalence Harness
 
@@ -1854,25 +1855,35 @@ handling window. The same scenario at size 1 in a normal world is the reference.
 
 ## 25. The Lattice Wand, holding and the Press (owner, play-test 4; build in round 6)
 
-### 25.1 Wand tiers and charges (D300)
+### 25.1 One Lattice Wand: a builder's wand that grows with you (D303, replaces D300)
 
-| Wand | Recipe | Charges | Steps per use | Can do |
-|---|---|---|---|---|
-| Dirt Wand | 1 dirt (shapeless) | 16 | 1 | resize blocks; Shrink/Grow Me |
-| Iron Wand | Dirt Wand + 2 iron ingots | 64 | up to 2 | + resize animals, pocket press |
-| Diamond Wand | Iron Wand + 2 diamonds | 256 | up to 3 | + press whole stacks |
-| Netherite Wand | smithing: Diamond Wand + upgrade template + netherite ingot | 1024 | any within the enabled range | fireproof, recharges 1 charge per minute in the inventory |
+The owner (play-test 4): place blocks with the wand instead of resizing placed ones; one
+wand, no tiers; resizing yourself and mobs with charges that recharge, more and faster the
+longer the wand is with you.
 
-- Costs, one charge per size step: a block 1 per step; the pocket press 1 per 8 items;
-  an animal 2 per step; Shrink/Grow Me (the player's own size, through Gulliver) 4 per
-  step with a short cooldown.
-- Recharge in the crafting grid with the tier's material (dirt 8, iron 16, diamond 32,
-  netherite 128 charges each). An empty wand never breaks; the bar shows the charges.
-  Upgrading keeps the charges. Every wand is its holder's size (D284).
-- Uses: plain use on a block brings it to your size (D283) within the tier's steps;
-  sneak + use grows one step; sneak + use in the air: Shrink Me / Grow Me (Gulliver;
-  offered only with Gulliver installed); use with an item stack in the offhand: the
-  pocket press (volume conserved, 1 <-> 8); use on an animal: resize it (Gulliver).
+- **Size dial**: sneak + scroll picks a size, by default the holder's own, then steps up or
+  down within the enabled lattices; the action bar shows it ("Placing at 1/8 · 1,536 left").
+  Placing, Shrink/Grow Me and mob resizing all use it.
+- **Load**: in the inventory, a stack of blocks clicked onto the wand goes in (bundle-like),
+  one block type at a time, stored as **volume** in 1/8-block units (normal 512, 1/2 64,
+  2x 4,096, 8x 262,144); scaled stacks load by their own volume. Only simple one-cell blocks
+  without block entities (stone, planks, wool, glass, dirt...); containers, doors, beds stay items.
+- **Place**: use on a block face places one block of the loaded type at the dial's size at the
+  clicked spot, taking its volume (one normal block = 8 half or 512 tiny ones; 8 normal = one
+  2x). Not enough volume or room: nothing happens and the action bar says why.
+- **Unload**: use on the wand in the inventory takes the volume out as items at the holder's
+  size; a remainder stays. This is the pocket press.
+- Volume is conserved: nothing is created; a tiny breaking a giant block still carries only one
+  1/8 item away (D247), so giant terrain is no free supply.
+- **Living things, with charges**: sneak + use in the air moves the holder one step toward the
+  dial's size through Gulliver (4 charges per step); use on a mob resizes it one step toward the
+  dial (2 per step). Only with Gulliver installed.
+- **Bond**: the wand bonds to the first player who holds it. While in that player's inventory its
+  capacity grows from 4 charges by 1 per 10 minutes up to 64, and its recharge from 1 per 5
+  minutes to 1 per 30 seconds. In other hands it uses what it has but doesn't grow or recharge.
+  Death keeps the bond. An empty wand never breaks. It is always its holder's size (D284);
+  recipe one dirt.
+- Gone: resizing placed blocks as objects (D126, D283) and the tiers (D300).
 
 ### 25.2 What a tiny can hold; paper (D301)
 
