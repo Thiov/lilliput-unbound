@@ -21,9 +21,16 @@ commit named in that folder's `BUILD.txt`).
 - Minecraft 26.3, NeoForge 26.3.0.97 or newer
 - `gulliver_blocks-2.0.0-alpha.0+neoforge-26.3.jar`
 
+Play-test 5 fixes to try (docs/status/PLAYTEST-5.md): pick up a smaller mob or player (sneak +
+right-click with an empty hand); the full wand no longer bobs, breaks blocks normally and loses
+its bar when full; scroll the dial to 1/8 and sneak + use anywhere: you become 1/8 in one use (12
+charges); a tiny breaking normal dirt gets normal dirt; the wand's new 3D look (its core shows the
+loaded block's colour, it glows when full); paper glides a tiny only when the paper is bigger
+than the tiny (normal paper yes, 1/8 paper no). This needs the new Gulliver jar (157e76c).
+
 Optional on both:
 - **Gulliver Unbound with the Scale Frame API**: use the Gulliver jars in the same folder
-  (`gulliver-1.6.0+scaleframe-eaad5fc+<loader>-26.3.jar`), **not** Gulliver 1.6.0 from
+  (`gulliver-1.6.0+scaleframe-157e76c+<loader>-26.3.jar`: Scale Frame API plus the ItemScale API for paper), **not** Gulliver 1.6.0 from
   CurseForge/Modrinth (see "Being small").
 - **Sodium** 0.9.4 for 26.3: checked on Fabric this round (golden pictures match), not yet
   on NeoForge. Iris (shaders) was not checked; try it last.
