@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * Every "this changed, redraw it" call vanilla makes on a client level goes
  * to {@link LatticeRenderer} instead of the world's renderer.
  */
-public final class ClientLatticeLevel extends ClientLevel {
+public final class ClientLatticeLevel extends ClientLevel implements gulliverblocks.frame.FrameSpace {
     private final ClientLevel parent;
     private final LatticeKey key;
     private final LatticeGeometry geometry;
@@ -65,6 +65,138 @@ public final class ClientLatticeLevel extends ClientLevel {
 
     public LatticeKey key() {
         return key;
+    }
+
+    // ------------------------------------------------------------------ the local player's Scale Frame (R5 frames, D250)
+
+    @Override
+    public int lattice() {
+        return key.lattice();
+    }
+
+    @Override
+    public int originX() {
+        return (int) transform.ax();
+    }
+
+    @Override
+    public int originY() {
+        return geometry.yOffset();
+    }
+
+    @Override
+    public int originZ() {
+        return (int) transform.az();
+    }
+
+    /** The state stored here (what the lattice packets wrote), without the view; air where no chunk is. */
+    public BlockState storedState(BlockPos pos) {
+        return super.getBlockState(pos);
+    }
+
+    /**
+     * While the local player is framed here, vanilla code reads the view
+     * (DESIGN.md 5.2) like on the server: stored air is the slice of the
+     * coarser block covering the cell, or the aggregate of the finer
+     * content inside it ({@link ClientFrames#view}).
+     */
+    @Override
+    public BlockState getBlockState(BlockPos pos) {
+        if (gulliverblocks.frame.ScaleFrame.framedInClient(this) == null) return super.getBlockState(pos);
+        return ClientFrames.view(this, pos);
+    }
+
+    @Override
+    public net.minecraft.world.level.material.FluidState getFluidState(BlockPos pos) {
+        if (gulliverblocks.frame.ScaleFrame.framedInClient(this) == null) return super.getFluidState(pos);
+        return ClientFrames.view(this, pos).getFluidState();
+    }
+
+    /** Collisions of the framed player see the view everywhere, also where no lattice chunk is stored (D46). */
+    @Override
+    public net.minecraft.world.level.@Nullable BlockGetter getChunkForCollisions(int chunkX, int chunkZ) {
+        if (gulliverblocks.frame.ScaleFrame.framedInClient(this) == null) return super.getChunkForCollisions(chunkX, chunkZ);
+        return viewGetter;
+    }
+
+    private final net.minecraft.world.level.BlockGetter viewGetter = new net.minecraft.world.level.BlockGetter() {
+        @Override
+        public net.minecraft.world.level.block.entity.@Nullable BlockEntity getBlockEntity(BlockPos pos) {
+            return getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4) ? ClientLatticeLevel.this.getBlockEntity(pos) : null;
+        }
+
+        @Override
+        public BlockState getBlockState(BlockPos pos) {
+            return ClientLatticeLevel.this.getBlockState(pos);
+        }
+
+        @Override
+        public net.minecraft.world.level.material.FluidState getFluidState(BlockPos pos) {
+            return ClientLatticeLevel.this.getBlockState(pos).getFluidState();
+        }
+
+        @Override
+        public int getHeight() {
+            return ClientLatticeLevel.this.getHeight();
+        }
+
+        @Override
+        public int getMinY() {
+            return ClientLatticeLevel.this.getMinY();
+        }
+    };
+
+    // The Entity Window (7.3) of the client frame: entity queries made here see the world's entities,
+    // the framed player by its frame box; collision boxes come back in frame coordinates.
+
+    private net.minecraft.world.phys.AABB toWorld(net.minecraft.world.phys.AABB b) {
+        return new net.minecraft.world.phys.AABB(transform.toWorldX(b.minX), transform.toWorldY(b.minY), transform.toWorldZ(b.minZ),
+                transform.toWorldX(b.maxX), transform.toWorldY(b.maxY), transform.toWorldZ(b.maxZ));
+    }
+
+    private net.minecraft.world.phys.AABB toFrame(net.minecraft.world.phys.AABB b) {
+        return new net.minecraft.world.phys.AABB(transform.toLevelX(b.minX), transform.toLevelY(b.minY), transform.toLevelZ(b.minZ),
+                transform.toLevelX(b.maxX), transform.toLevelY(b.maxY), transform.toLevelZ(b.maxZ));
+    }
+
+    @Override
+    public java.util.List<Entity> getEntities(@Nullable Entity except, net.minecraft.world.phys.AABB bb,
+                                              java.util.function.Predicate<? super Entity> selector) {
+        Entity framed = gulliverblocks.frame.ScaleFrame.framedInClient(this);
+        if (framed == null) return super.getEntities(except, bb, selector);
+        java.util.List<Entity> out = parent.getEntities(except, toWorld(bb), e -> e != framed && selector.test(e));
+        if (framed != except && framed.getBoundingBox().intersects(bb) && selector.test(framed)) out.add(framed);
+        return out;
+    }
+
+    @Override
+    public <T extends Entity> void getEntities(net.minecraft.world.level.entity.EntityTypeTest<Entity, T> type, net.minecraft.world.phys.AABB bb,
+                                               java.util.function.Predicate<? super T> selector, java.util.List<? super T> output, int maxResults) {
+        Entity framed = gulliverblocks.frame.ScaleFrame.framedInClient(this);
+        if (framed == null) {
+            super.getEntities(type, bb, selector, output, maxResults);
+            return;
+        }
+        parent.getEntities(type, toWorld(bb), e -> e != framed && selector.test(e), output, maxResults);
+        if (output.size() >= maxResults) return;
+        T self = type.tryCast(framed);
+        if (self != null && framed.getBoundingBox().intersects(bb) && selector.test(self)) output.add(self);
+    }
+
+    @Override
+    public java.util.List<net.minecraft.world.phys.shapes.VoxelShape> getEntityCollisions(@Nullable Entity source, net.minecraft.world.phys.AABB area) {
+        Entity framed = gulliverblocks.frame.ScaleFrame.framedInClient(this);
+        if (framed == null) return super.getEntityCollisions(source, area);
+        if (area.getSize() < 1.0E-7) return java.util.List.of();
+        java.util.function.Predicate<Entity> canCollide = source == null ? net.minecraft.world.entity.EntitySelector.CAN_BE_COLLIDED_WITH
+                : net.minecraft.world.entity.EntitySelector.NO_SPECTATORS.and(source::canCollideWith);
+        java.util.List<Entity> found = getEntities(source, area.inflate(1.0E-7), canCollide);
+        if (found.isEmpty()) return java.util.List.of();
+        java.util.List<net.minecraft.world.phys.shapes.VoxelShape> shapes = new java.util.ArrayList<>(found.size());
+        for (Entity e : found) {
+            shapes.add(net.minecraft.world.phys.shapes.Shapes.create(e == framed ? e.getBoundingBox() : toFrame(e.getBoundingBox())));
+        }
+        return shapes;
     }
 
     public LatticeGeometry geometry() {

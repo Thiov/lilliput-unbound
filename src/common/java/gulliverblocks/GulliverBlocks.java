@@ -24,5 +24,6 @@ public final class GulliverBlocks {
         GBConfig.load();
         gulliverblocks.matter.Exporter.install();
         gulliverblocks.frame.GulliverFrames.install();
+        gulliverblocks.network.FrameHandshake.init(); // R5 frames: who predicts frames (D252)
     }
 }

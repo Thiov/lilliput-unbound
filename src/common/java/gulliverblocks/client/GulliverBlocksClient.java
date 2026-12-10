@@ -12,5 +12,6 @@ public final class GulliverBlocksClient {
         ClientLattices.init();
         ClientSeams.init(); // D242: marker shapes on the client
         LatticeTargeting.init(); // P4: targeting, outline, lattice actions
+        ClientFrames.init(); // R5 frames: the local player's Scale Frame, predicted (D250)
     }
 }

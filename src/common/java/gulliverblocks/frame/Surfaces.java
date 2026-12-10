@@ -21,9 +21,21 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class Surfaces {
     private Surfaces() {}
 
+    /** The client's answer for its own levels (R5 frames, D255): the real block behind a marker, or null. */
+    public interface ClientSource {
+        @org.jspecify.annotations.Nullable BlockState surface(Level level, BlockPos pos, BlockState marker);
+    }
+
+    public static volatile @org.jspecify.annotations.Nullable ClientSource client;
+
     /** The block whose surface properties a body feels at this position: the real one behind a marker. */
     public static BlockState surface(Level level, BlockPos pos, BlockState state) {
-        if (!LatticeMarkerBlock.is(state) || !(level instanceof ServerLevel sl)) return state;
+        if (!LatticeMarkerBlock.is(state)) return state;
+        if (!(level instanceof ServerLevel sl)) {
+            ClientSource c = level.isClientSide() ? client : null;
+            BlockState real = c == null ? null : c.surface(level, pos, state);
+            return real == null ? state : real;
+        }
         Cell cell;
         LatticeWorld w;
         if (sl instanceof LatticeLevel l) {

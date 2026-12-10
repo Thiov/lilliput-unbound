@@ -35,7 +35,7 @@ import java.util.concurrent.Executor;
  * tileX * 2^24 - 2^23, so its own cells are level x in [-2^23, 2^23) and the
  * 16-block bands (one chunk column) lie just outside on every side.
  */
-public final class LatticeLevel extends ServerLevel {
+public final class LatticeLevel extends ServerLevel implements gulliverblocks.frame.FrameSpace {
     public static final int TILE_BITS = 24;
     public static final int HALF = 1 << (TILE_BITS - 1);
     static final int HALF_CHUNKS = HALF >> 4;
@@ -124,6 +124,21 @@ public final class LatticeLevel extends ServerLevel {
     }
 
     // ------------------------------------------------------------------ coordinates
+
+    @Override
+    public int originX() {
+        return toAbsX(0);
+    }
+
+    @Override
+    public int originY() {
+        return geometry.yOffset();
+    }
+
+    @Override
+    public int originZ() {
+        return toAbsZ(0);
+    }
 
     public int toAbsX(int x) {
         return tiled ? (tileX << TILE_BITS) + x + HALF : x;

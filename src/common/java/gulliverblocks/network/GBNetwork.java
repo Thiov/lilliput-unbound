@@ -44,15 +44,37 @@ public final class GBNetwork {
             new Spec<>(LatticePayloads.BlockDestruction.ID, LatticePayloads.BlockDestruction.class, LatticePayloads.BlockDestruction::read),
             new Spec<>(LatticePayloads.LevelEvent.ID, LatticePayloads.LevelEvent.class, LatticePayloads.LevelEvent::read),
             new Spec<>(LatticePayloads.Light.ID, LatticePayloads.Light.class, LatticePayloads.Light::read),
-            new Spec<>(Forget.ID, Forget.class, Forget::read));
+            new Spec<>(Forget.ID, Forget.class, Forget::read),
+            new Spec<>(FrameHandshake.Rules.ID, FrameHandshake.Rules.class, FrameHandshake.Rules::read)); // R5 frames
 
     public static final List<Spec<?>> SERVERBOUND = List.of(
-            new Spec<>(gulliverblocks.hands.LatticeAction.ID, gulliverblocks.hands.LatticeAction.class, gulliverblocks.hands.LatticeAction::read)); // P4
+            new Spec<>(gulliverblocks.hands.LatticeAction.ID, gulliverblocks.hands.LatticeAction.class, gulliverblocks.hands.LatticeAction::read), // P4
+            new Spec<>(FrameHandshake.Hello.ID, FrameHandshake.Hello.class, FrameHandshake.Hello::read)); // R5 frames
 
     /** Serverbound packets, on the server thread (P4). */
     public static void handleServerbound(GBPayload payload, net.minecraft.server.level.ServerPlayer player) {
         if (payload instanceof gulliverblocks.hands.LatticeAction a) gulliverblocks.hands.LatticeAction.handle(a, player);
+        else if (payload instanceof FrameHandshake.Hello h) FrameHandshake.handle(h, player);
     }
+
+    /** How the client sends a serverbound packet; each loader's client entrypoint supplies one (R5 frames). */
+    public interface ToServer {
+        /** Whether the server we are connected to takes this packet. */
+        boolean available(CustomPacketPayload.Type<?> type);
+
+        void send(GBPayload payload);
+    }
+
+    public static volatile ToServer toServer = new ToServer() {
+        @Override
+        public boolean available(CustomPacketPayload.Type<?> type) {
+            return false;
+        }
+
+        @Override
+        public void send(GBPayload payload) {
+        }
+    };
 
     /** Installed by the client entrypoint; runs on the client thread. */
     private static Consumer<GBPayload> clientHandler = p -> {};

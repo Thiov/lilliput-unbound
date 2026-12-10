@@ -22,6 +22,18 @@ public final class FabricNetworking {
 
     public static void registerClient() {
         for (GBNetwork.Spec<?> spec : GBNetwork.CLIENTBOUND) registerClientReceiver(spec);
+        // R5 frames: any serverbound packet
+        GBNetwork.toServer = new GBNetwork.ToServer() {
+            @Override
+            public boolean available(net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<?> type) {
+                return ClientPlayNetworking.canSend(type);
+            }
+
+            @Override
+            public void send(GBPayload payload) {
+                ClientPlayNetworking.send(payload);
+            }
+        };
         // P4: lattice actions to the server
         gulliverblocks.hands.LatticeAction.setSender(new gulliverblocks.hands.LatticeAction.Sender() {
             @Override

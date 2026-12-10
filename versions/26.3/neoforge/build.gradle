@@ -36,6 +36,7 @@ neoForge {
             if (project.hasProperty('golden')) programArguments.addAll('--quickPlaySingleplayer', 'golden')
             // Round 5 player scenario (scripts/playtest.sh, docs/status/R5-client.md).
             if (project.hasProperty('playtest')) programArguments.addAll('--quickPlaySingleplayer', 'playtest')
+            if (project.hasProperty('framecheck')) programArguments.addAll('--quickPlaySingleplayer', 'framecheck')
         }
         server {
             server()
@@ -46,6 +47,10 @@ neoForge {
             if (project.hasProperty('selftestPhase')) systemProperty 'gulliver_blocks.selftest.phase', project.selftestPhase.toString()
             if (project.hasProperty('golden')) systemProperty 'gulliver_blocks.golden', 'true'
             if (project.hasProperty('playtest')) systemProperty 'gulliver_blocks.playtest', 'true'
+            // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)
+            if (project.hasProperty('framecheck')) systemProperty 'gulliver_blocks.framecheck', 'true'
+            if (project.hasProperty('framecheckSizes')) systemProperty 'gulliver_blocks.framecheck.sizes', project.framecheckSizes.toString()
+            if (project.hasProperty('clientFrames')) systemProperty 'gulliver_blocks.clientFrames', project.clientFrames.toString()
             logLevel = org.slf4j.event.Level.INFO
         }
     }
