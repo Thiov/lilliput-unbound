@@ -149,8 +149,8 @@ D243, D244) merged in.
   jump), the wall stops the player at 7.700 (wall at 8, half a body 0.3),
   the bumps lift it 0.500, the basin's end wall stops the swimmer at
   15.700: the same trajectory as the size-1 control, bit for bit in the
-  printed digits. (The ladder differs in the last walk on top of the wall,
-  11.987 vs 11.627, by lattice parity of where the ladder ends.)
+  printed digits. (The ladder scene ends at 11.987 for 1/8, 1/2 and 8 and at
+  11.627 for 1 and 2, after the walk on top of the wall; not looked into.)
 - **The integrator's player scenario** (`GB_GULLIVER_JAR=... scripts/playtest.sh
   26.3 fabric`, on this branch): PASS, every station 0 corrections,
   including "1/8: swim up in a 1/8 pond" (y 100.125..100.521, 49 ticks in
@@ -174,7 +174,7 @@ movement packets do go through the real packet path in singleplayer).
   draws a source without the same fluid above at 8/9. A 1/8 player in
   normal water therefore floats up to 1/9 world block (0.9 of its height)
   above the drawn surface (the player scenario's "swim up in normal water"
-  ends at y 101.27 over water drawn to 100.89). Not fixed here: the exact
+  ends at y 101.27 in a pool whose top block is y 100). Not fixed here: the exact
   rule needs the owner's above-neighbour (surface 1.0 when it holds the
   same fluid, else 8/9 or amount/9; the slice containing the surface
   presents flowing water of amount round((surface - bottom) * 2^gap * 9)),
