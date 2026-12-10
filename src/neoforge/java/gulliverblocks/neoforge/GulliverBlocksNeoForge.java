@@ -26,6 +26,13 @@ public final class GulliverBlocksNeoForge {
         modBus.addListener(GulliverBlocksNeoForge::onRegister);
         modBus.addListener(NeoForgeNetworking::register);
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> GBCommands.register(e.getDispatcher(), e.getBuildContext()));
+        // The ratio law (9.2, MixinPlayerDestroySpeed) replaces Gulliver's "speed x size" (D244): Gulliver applies its factor
+        // through this event inside getDestroySpeed, so it is undone here, last, before the law is applied at the return.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                (net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed e) -> {
+                    double size = gulliverblocks.api.Bodies.external(e.getEntity());
+                    if (size != 1.0D && size > 0.0D) e.setNewSpeed((float) (e.getNewSpeed() / size));
+                });
         if (FMLEnvironment.getDist().isClient()) {
             gulliverblocks.client.GulliverBlocksClient.init();
             NeoForgeClientHands.init(); // P4: lattice actions to the server
