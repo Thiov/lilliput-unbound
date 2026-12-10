@@ -139,4 +139,14 @@ class AimTest {
             assertEquals(t.toWorldZ(z), Math.scalb((double) c.z(), k), 0.0);
         }
     }
+
+    @Test
+    void theWandBringsBlocksToTheUsersSize() {
+        // D283: a plain use moves a block to the user's lattice, one step smaller when it already is; sneaking grows one step
+        assertEquals(-3, gulliverblocks.hands.Wand.target(0, -3, false)); // a tiny makes a normal block tiny
+        assertEquals(-1, gulliverblocks.hands.Wand.target(0, 0, false)); // a normal player shrinks a normal block one step
+        assertEquals(0, gulliverblocks.hands.Wand.target(-3, 0, false)); // and brings a 1/8 block to normal size
+        assertEquals(3, gulliverblocks.hands.Wand.target(0, 3, false)); // a giant makes it big
+        assertEquals(-2, gulliverblocks.hands.Wand.target(-3, -3, true)); // sneaking: one step bigger
+    }
 }

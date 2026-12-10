@@ -66,6 +66,8 @@ final class SelfTestP4Rest {
     private static final BlockPos CHIP_B = new BlockPos(OX + 12, OY, OZ + 8);
     private static final Cell HALF_PIECE = new Cell(-1, (CHIP_B.getX() << 1) + 1, (CHIP_B.getY() << 1) + 1, (CHIP_B.getZ() << 1) + 1);
     private static final Cell HALF_BESIDE = new Cell(-1, HALF_PIECE.x() - 1, HALF_PIECE.y(), HALF_PIECE.z());
+    /** A normal stone a 1/8 body's wand makes 1/8 (D283). */
+    private static final BlockPos WAND_STONE = new BlockPos(OX + 14, OY, OZ + 10);
     private static final Cell BED_FOOT = fine(OX + 2, OZ + 10, 2, 0, 4);
     private static final Cell BED_HEAD = new Cell(-3, BED_FOOT.x() + 1, BED_FOOT.y(), BED_FOOT.z());
     private static final BlockPos CHEST = new BlockPos(OX + 6, OY, OZ + 10);
@@ -132,6 +134,7 @@ final class SelfTestP4Rest {
             world.setBlock(WORLD_DOOR, door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
             world.setBlock(WORLD_DOOR.above(), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
             world.setBlock(CHEST, Blocks.CHEST.defaultBlockState(), Block.UPDATE_CLIENTS);
+            world.setBlock(WAND_STONE, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
             if (world.getBlockEntity(CHEST) instanceof Container box) box.setItem(0, new ItemStack(Items.DIAMOND, 3));
         } else if (tick == 1) {
             BlockState door = Blocks.OAK_DOOR.defaultBlockState();
@@ -321,8 +324,16 @@ final class SelfTestP4Rest {
                 "rest: the wand doesn't grow a 1/8 stone into a 1/4 cell that holds another block (" + r + ")");
         p.setShiftKeyDown(false);
         if (w.minLattice() == -3) {
+            Bodies.setTestSize(p, 0.125D);
             r = Hands.use(p, InteractionHand.MAIN_HAND, hit(PAIR_A, Direction.UP));
-            check(!r.consumesAction() && state(w, PAIR_A).is(Blocks.STONE), "rest: the wand doesn't shrink below the finest lattice (" + r + ")");
+            check(!r.consumesAction() && state(w, PAIR_A).is(Blocks.STONE), "rest: a 1/8 body's wand doesn't shrink a 1/8 stone below the finest lattice (" + r + ")");
+            // D283: a plain use brings a block to the user's size, at the clicked spot
+            Cell stone = worldCell(WAND_STONE);
+            r = Hands.use(p, InteractionHand.MAIN_HAND, hit(stone, Direction.UP));
+            Cell tiny = new Cell(-3, (WAND_STONE.getX() << 3) + 4, (WAND_STONE.getY() << 3) + 7, (WAND_STONE.getZ() << 3) + 4);
+            check(r.consumesAction() && state(w, tiny).is(Blocks.STONE) && LatticeMarkerBlock.is(world.getBlockState(WAND_STONE)),
+                    "rest: a 1/8 body's wand makes a normal stone one 1/8 stone at the clicked spot, D283 (" + r + ", " + state(w, tiny) + ")");
+            Bodies.setTestSize(p, null);
         }
         r = Hands.use(p, InteractionHand.MAIN_HAND, hit(BED_FOOT, Direction.UP));
         check(!r.consumesAction() && state(w, BED_FOOT).getBlock() instanceof AbstractBedBlock, "rest: the wand leaves two-part blocks (a bed) alone (" + r + ")");
