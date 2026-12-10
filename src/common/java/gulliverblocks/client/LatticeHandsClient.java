@@ -53,6 +53,9 @@ public final class LatticeHandsClient {
 
     private LatticeHandsClient() {}
 
+    /** START_MINING packets sent (the player scenario counts restarts of one held mining action). */
+    public static int startsSent;
+
     private static boolean available() {
         return LatticeAction.sender().available();
     }
@@ -99,6 +102,7 @@ public final class LatticeHandsClient {
         mining = hit;
         miningIn = mc.level;
         miningTicks = 0;
+        startsSent++;
         send(LatticeAction.START_MINING, hit, InteractionHand.MAIN_HAND);
         if (!mc.gameMode.getPlayerMode().isCreative()) hitEffects(hit);
         if (mc.gameMode.getPlayerMode().isCreative()) delay = DELAY;

@@ -218,6 +218,27 @@ public final class LatticePlayerScenario {
         String aim = "no aim check";
         boolean aimOk;
         double outline = Double.NaN;
+        /** Moving while mining (play-test 4): 1 = strafing left and right, aim kept on the block's centre; 2 = a fixed aim and small steps. */
+        int strafe;
+        /** Ticks per leg of the strafing. */
+        int leg = 8;
+        int starts0, starts = -1, offTarget;
+        String firstOff = "";
+        /** The drop as the client sees it (play-test 4): ticks after the break, offset from the block's centre, velocity, rise. */
+        int dropSeen = -1;
+        @Nullable Vec3 dropOff, dropVel;
+        double dropY0, dropPeak;
+        final StringBuilder dropTrace = new StringBuilder();
+
+        Mine strafing(int mode) {
+            strafe = mode;
+            return this;
+        }
+
+        Mine legs(int ticks) {
+            leg = ticks;
+            return this;
+        }
 
         Mine(String name, Cell target, BlockState state, @Nullable Item tool, Item drop, double standX, double standZ) {
             super(name);
@@ -292,7 +313,23 @@ public final class LatticePlayerScenario {
 
         @Override
         boolean drive(Minecraft mc, LocalPlayer p, int t) {
-            look(p);
+            if (strafe != 2 || t <= 3) look(p);
+            if (strafe != 0 && t > 3 && brokeAt < 0) {
+                boolean left = strafe == 1 ? ((t + leg / 2) / leg) % 2 == 0 : ((t + 1) / 2) % 2 == 0;
+                mc.options.keyLeft.setDown(left);
+                mc.options.keyRight.setDown(!left);
+                // towards the block too: strafing around a point alone spirals away from it, out of reach
+                if (strafe == 1) mc.options.keyUp.setDown(true);
+                LatticeTargeting.Where there = LatticeTargeting.where(target);
+                if (there != null && !there.state().isAir() && !(mc.hitResult instanceof LatticeBlockHitResult h && h.cell().equals(target))) {
+                    if (offTarget++ == 0) firstOff = String.format(java.util.Locale.ROOT, "tick %d, eye %.3f from the block's centre, reach %.3f, %s", t - 3,
+                            p.getEyePosition().distanceTo(centre()), p.blockInteractionRange(), describe(mc));
+                }
+            } else if (strafe != 0) {
+                mc.options.keyLeft.setDown(false);
+                mc.options.keyRight.setDown(false);
+                mc.options.keyUp.setDown(false);
+            }
             if (t == 2) {
                 // the crosshair (9.1) and the outline (14.5) before mining
                 if (instantWorld && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b && !(b instanceof LatticeBlockHitResult)) {
@@ -319,6 +356,7 @@ public final class LatticePlayerScenario {
             if (t == 3) {
                 hits0 = ClientLatticeLevel.hitEffectsShown;
                 bursts0 = ClientLatticeLevel.destroyEffectsShown;
+                starts0 = LatticeHandsClient.startsSent;
                 KeyMapping.click(mc.options.keyAttack.getDefaultKey()); // the scripts write default key bindings
                 mc.options.keyAttack.setDown(true);
                 holdingAttack = true;
@@ -331,9 +369,29 @@ public final class LatticePlayerScenario {
                 if (now >= 0) crackTicks++;
                 stage = Math.max(stage, now);
                 boolean gone = w == null || w.state().isAir();
-                if (brokeAt < 0 && gone) brokeAt = t - 3;
+                if (brokeAt < 0 && gone) {
+                    brokeAt = t - 3;
+                    starts = LatticeHandsClient.startsSent - starts0;
+                }
+                if (brokeAt >= 0 && !creative) {
+                    Vec3 c = centre();
+                    double r = Math.max(1.5D, size() * 2.0D);
+                    for (ItemEntity e : mc.level.getEntitiesOfClass(ItemEntity.class, new AABB(c.x - r, c.y - r, c.z - r, c.x + r, c.y + r, c.z + r))) {
+                        if (!e.getItem().is(drop)) continue;
+                        if (dropSeen < 0) {
+                            dropSeen = t - 3 - brokeAt;
+                            dropOff = e.position().subtract(c);
+                            dropVel = e.getDeltaMovement();
+                            dropY0 = dropPeak = e.getY();
+                        }
+                        dropPeak = Math.max(dropPeak, e.getY());
+                        if (dropTrace.length() < 400) dropTrace.append(String.format(java.util.Locale.ROOT, " %d:%.3f/%.3f%s", e.tickCount,
+                                (e.getY() - c.y) / Math.scalb(1.0D, wantDrop()), e.getDeltaMovement().y / Math.scalb(1.0D, wantDrop()), e.onGround() ? "g" : ""));
+                        break;
+                    }
+                }
             }
-            boolean done = t > 300 || (brokeAt >= 0 && t > brokeAt + 3 + 5);
+            boolean done = t > 300 || (brokeAt >= 0 && t > brokeAt + 3 + 12);
             if (done) {
                 mc.options.keyAttack.setDown(false);
                 holdingAttack = false;
@@ -379,7 +437,17 @@ public final class LatticePlayerScenario {
             int hits = ClientLatticeLevel.hitEffectsShown - hits0, bursts = ClientLatticeLevel.destroyEffectsShown - bursts0;
             boolean effectsOk = target.k() == 0 || ((creative || hits >= 1) && bursts >= 1);
             dropText += "; " + hits + " hit effects, " + bursts + " break bursts";
-            boolean ok = aimOk && outlineOk && timeOk && dropOk && stayed && effectsOk && corrections == 0;
+            // the drop in units of its own scale (vanilla: seen with the break, within 0.25 of the centre, popping up at 0.2 per tick)
+            double u = Math.scalb(1.0D, wantDrop());
+            if (dropSeen >= 0 && dropOff != null && dropVel != null) dropText += String.format(java.util.Locale.ROOT,
+                    "; drop seen %d ticks after the break at (%.2f, %.2f, %.2f) from the centre, velocity (%.3f, %.3f, %.3f), rose %.3f (all in the drop's blocks)",
+                    dropSeen, dropOff.x / u, dropOff.y / u, dropOff.z / u, dropVel.x / u, dropVel.y / u, dropVel.z / u, (dropPeak - dropY0) / u);
+            // a drop shows with the break and hops like vanilla's (D292, D293): vanilla is 1 tick and 0.224 blocks
+            boolean dropFeelOk = creative || dropSeen < 0 || (dropSeen <= 3 && (dropPeak - dropY0) / u > 0.15D);
+            if (dropTrace.length() > 0) GulliverBlocks.LOGGER.info("playtest {}: drop age:height/speed{}", name, dropTrace);
+            boolean strafeOk = strafe == 0 || (starts == 1 && offTarget == 0);
+            if (strafe != 0) dropText += "; moving: " + starts + " mining starts, off the block " + offTarget + " ticks" + (offTarget > 0 ? " (first: " + firstOff + ")" : "");
+            boolean ok = aimOk && outlineOk && timeOk && dropOk && dropFeelOk && stayed && effectsOk && strafeOk && corrections == 0;
             check(ok, String.format(java.util.Locale.ROOT, "%s: %s; outline %.4f wide (block %.4f); broke after %d ticks, crack up to stage %d"
                             + " (%d ticks shown); %s; %d corrections",
                     name, aim, outline, size(), brokeAt, stage, crackTicks, dropText, corrections));
@@ -456,7 +524,35 @@ public final class LatticePlayerScenario {
         }.beside(new Cell(-3, 8 * 6 + 5, 8 * (FLOOR + 1), 8 * 48 + 5)));
         // A 1/2 chest: its lid stays open while the menu is open and closes after (play-test 3, D280).
         STATIONS.add(new ChestLid("a 1/2 chest's lid follows its menu", new Cell(-1, 2 * 6, 2 * (FLOOR + 1), 2 * 112), 4.5D, 112.25D));
-        if (!gulliver) return;
+        // Play-test 4 (R5 hands timing, D290-D299).
+        STATIONS.add(new Place("place a 1/2 dirt on a normal block in a fresh area", new Vec3(6.25D, FLOOR + 1.0D, 128.25D),
+                new Cell(-1, 12, 2 * (FLOOR + 1), 256), 4.5D, 128.25D));
+        STATIONS.add(new UseClose("open a 1/2 chest from up close", new Cell(-1, 12, 2 * (FLOOR + 1), 2 * 136), 136, null));
+        STATIONS.add(new UseClose("open a 1/2 chest from up close holding a 1/2 dirt", new Cell(-1, 12, 2 * (FLOOR + 1), 2 * 138), 138,
+                "minecraft:dirt[gulliver_blocks:scale=-1] 8"));
+        for (int mode = 1; mode <= 2; mode++) {
+            int lane = 136 + 8 * mode;
+            STATIONS.add(new Mine(mode == 1 ? "mine a 1/2 log while strafing" : "mine a 1/2 log while stepping about with a fixed aim",
+                    new Cell(-1, 2 * 6, 2 * (FLOOR + 1), 2 * lane), Blocks.OAK_LOG.defaultBlockState(), null, Items.OAK_LOG, 4.5D, lane + 0.25D) {
+                @Override
+                void setup(MinecraftServer server, ServerLevel world) {
+                    floor(LatticeWorld.of(world), lane);
+                    super.setup(server, world);
+                }
+            }.strafing(mode));
+        }
+        STATIONS.add(new Mine("mine a normal dirt by hand (vanilla, the reference for drops)", new Cell(0, 6, FLOOR + 1, 160), Blocks.DIRT.defaultBlockState(),
+                null, Items.DIRT, 4.5D, 160.5D) {
+            @Override
+            void setup(MinecraftServer server, ServerLevel world) {
+                floor(LatticeWorld.of(world), 160);
+                super.setup(server, world);
+            }
+        }.world(0, 1.0D));
+        if (!gulliver) {
+            only();
+            return;
+        }
         // At 1/8 (Gulliver): a tiny's first hour, D241. Lanes z = 56.. along +x; one body block is 1/8.
         STATIONS.add(new Command("become 1/8", "basesize 0.125 @p", 120));
         STATIONS.add(new Walk("1/8: walk into a wall of 1/4 blocks", 3.5D, FLOOR + 1, 56.5D, 40, -1, -1, w -> {
@@ -530,6 +626,18 @@ public final class LatticePlayerScenario {
                 super.setup(server, world);
             }
         }.world(-3, 1.0D));
+        // Play-test 4 at 1/8.
+        STATIONS.add(new UseClose("1/8: open a 1/8 chest from up close", new Cell(-3, 8 * 6 + 4, 8 * (FLOOR + 1), 8 * 168 + 4), 168, null));
+        STATIONS.add(new UseClose("1/8: open a 1/8 chest from up close holding a 1/8 dirt", new Cell(-3, 8 * 6 + 4, 8 * (FLOOR + 1), 8 * 170 + 4), 170,
+                "minecraft:dirt[gulliver_blocks:scale=-3] 8"));
+        STATIONS.add(new Mine("1/8: mine a 1/8 log while strafing", new Cell(-3, 8 * 6 + 4, 8 * (FLOOR + 1), 8 * 176 + 4), Blocks.OAK_LOG.defaultBlockState(),
+                null, Items.OAK_LOG, 6.25D, 176.5625D) {
+            @Override
+            void setup(MinecraftServer server, ServerLevel world) {
+                floor(LatticeWorld.of(world), 176);
+                super.setup(server, world);
+            }
+        }.strafing(1).legs(4));
         // Climbing a scaled ladder (play-test 4, D286): at 1/2 (Gulliver's own tiny wall climbing starts below 0.3).
         STATIONS.add(new Command("become 1/2", "basesize 0.5 @p", 80));
         STATIONS.add(new Walk("1/2: climb a 1/2 ladder", 4.6D, FLOOR + 1, 136.5D, 60, -1, -1, w -> {
@@ -538,6 +646,20 @@ public final class LatticePlayerScenario {
             fill(w, -1, 10, 2 * (FLOOR + 1), 270, 10, 2 * (FLOOR + 1) + 7, 275, Blocks.STONE.defaultBlockState());
             fill(w, -1, 9, 2 * (FLOOR + 1), 271, 9, 2 * (FLOOR + 1) + 7, 274, ladder);
         }, s -> s.maxY > FLOOR + 2.5D ? null : "expected to climb the 1/2 ladder above y " + (FLOOR + 2.5D)));
+        only();
+    }
+
+    /** GB_PLAYTEST_ONLY=a,b keeps only the stations whose name contains a or b (and the size command), for a quick look at one thing. */
+    private static void only() {
+        String only = System.getenv("GB_PLAYTEST_ONLY");
+        if (only == null || only.isBlank()) return;
+        String[] parts = only.split(",");
+        STATIONS.removeIf(s -> {
+            if (s instanceof Command) return false;
+            if (s instanceof Walk w && w.baseline) return false;
+            for (String part : parts) if (s.name.contains(part.trim())) return false;
+            return true;
+        });
     }
 
     /**
@@ -550,6 +672,9 @@ public final class LatticePlayerScenario {
         final double standX, standZ;
         int sounds0, swingTicks;
         boolean normalSeen, placed;
+        /** Ticks from each click until the client shows the block (play-test 4: the first one in a fresh area came late). */
+        int placedAt = -1, placed2At = -1;
+        static final int SECOND = 25;
 
         Place(String name, Vec3 aim, Cell expect, double standX, double standZ) {
             super(name);
@@ -584,16 +709,27 @@ public final class LatticePlayerScenario {
             net.minecraft.core.BlockPos world = net.minecraft.core.BlockPos.containing(aim.x, aim.y + 0.01D, aim.z);
             if (t > 3 && mc.level.getBlockState(world).is(Blocks.DIRT)) normalSeen = true;
             LatticeTargeting.Where w = LatticeTargeting.where(expect);
-            if (w != null && w.state().is(Blocks.DIRT)) placed = true;
+            if (w != null && w.state().is(Blocks.DIRT)) {
+                placed = true;
+                if (placedAt < 0) placedAt = t - 3;
+            }
+            // a second one on top of the first: the area isn't fresh any more
+            if (t == SECOND) KeyMapping.click(mc.options.keyUse.getDefaultKey());
+            for (Cell c : new Cell[]{new Cell(expect.k(), expect.x(), expect.y() + 1, expect.z()), new Cell(expect.k(), expect.x() - 1, expect.y(), expect.z())}) {
+                LatticeTargeting.Where w2 = LatticeTargeting.where(c);
+                if (t > SECOND && placed2At < 0 && w2 != null && w2.state().is(Blocks.DIRT)) placed2At = t - SECOND;
+            }
             return t >= 50;
         }
 
         @Override
         void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
             int sounds = LatticeHandsClient.placeSounds - sounds0;
-            boolean ok = placed && !normalSeen && swingTicks > 0 && sounds == 1;
-            check(ok, String.format(java.util.Locale.ROOT, "%s: 1/8 dirt placed %s, a normal dirt seen %s, swung %d ticks, %d place sounds",
-                    name, placed, normalSeen, swingTicks, sounds));
+            // the first block of a fresh area shows as soon as any other (D290)
+            boolean ok = placed && !normalSeen && swingTicks > 0 && sounds == 2 && placed2At >= 0 && placedAt <= placed2At + 1;
+            check(ok, String.format(java.util.Locale.ROOT, "%s: scaled dirt placed %s, a normal dirt seen %s, swung %d ticks, %d place sounds;"
+                            + " the first showed %d ticks after its click, a second one %d ticks after its click",
+                    name, placed, normalSeen, swingTicks, sounds, placedAt, placed2At));
         }
     }
 
@@ -648,6 +784,97 @@ public final class LatticePlayerScenario {
             boolean ok = menuOpen && openAt30 > 0.9F && closedAt >= 0.0F && closedAt < 0.1F;
             check(ok, String.format(java.util.Locale.ROOT, "%s: menu open %s, lid %.2f open 37 ticks after opening, %.2f 29 ticks after closing",
                     name, menuOpen, openAt30, closedAt));
+        }
+    }
+
+    static String describe(Minecraft mc) {
+        net.minecraft.world.phys.HitResult h = mc.hitResult;
+        if (h == null) return "no hit";
+        if (h instanceof LatticeBlockHitResult l) return "lattice " + l.cell() + " face " + l.getDirection();
+        if (h instanceof net.minecraft.world.phys.BlockHitResult b)
+            return h.getType() + " world " + b.getBlockPos() + " " + (mc.level == null ? "" : mc.level.getBlockState(b.getBlockPos()).getBlock());
+        return h.getType() + " " + h.getClass().getSimpleName();
+    }
+
+    /**
+     * Right-clicking a lattice chest from up close (play-test 4: "really close it's difficult to open, you have
+     * to click multiple times"): from each of several places right beside, diagonal to and on top of the chest
+     * one click of the use key must open its menu.
+     */
+    private static final class UseClose extends Station {
+        final Cell chest;
+        final @Nullable String held;
+        final int lane;
+        static final int SPOTS = 7, EACH = 30;
+        final StringBuilder log = new StringBuilder();
+        int opened;
+
+        UseClose(String name, Cell chest, int lane, @Nullable String held) {
+            super(name);
+            this.chest = chest;
+            this.lane = lane;
+            this.held = held;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            floor(LatticeWorld.of(world), lane);
+            LatticeWorld.of(world).place(chest.k(), chest.x(), chest.y(), chest.z(), Blocks.CHEST.defaultBlockState(), true);
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            if (held != null) command(server, "item replace entity @p weapon.mainhand with " + held);
+            double s = Math.scalb(1.0D, chest.k());
+            command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f", chest.x() * s - 1.0D, FLOOR + 1, (chest.z() + 0.5D) * s));
+        }
+
+        /** Where to stand (x, y, z) and what to look at (x, y, z) for spot i; b = the chest's size, hw = half the body's width. */
+        private double[] spot(int i, double hw) {
+            double b = Math.scalb(1.0D, chest.k());
+            double x0 = chest.x() * b, y0 = chest.y() * b, z0 = chest.z() * b, cx = x0 + b / 2, cy = y0 + b / 2, cz = z0 + b / 2;
+            double gap = 0.02D * b, in = b / 16.0D; // the chest's shape is a sixteenth in from its cell
+            return switch (i) {
+                case 0 -> new double[]{x0 + in - hw - gap, y0, cz, cx, cy, cz};                       // touching its west side, looking at the centre
+                case 1 -> new double[]{x0 + in - hw - gap, y0, cz, cx, y0 + b * 0.874D, cz};          // the same, looking down on the lid
+                case 2 -> new double[]{x0 + in - hw - gap, y0, z0 + in - hw - gap, cx, cy, cz};       // touching its corner
+                case 3 -> new double[]{cx, y0 + b, cz, cx, y0 + b * 0.5D, cz};                        // standing on it, looking straight down
+                case 4 -> new double[]{x0 - hw - b, y0, cz, cx, cy, cz};                              // one of its blocks away
+                case 5 -> new double[]{x0 + in - hw - gap, y0, z0 + b * 0.2D, x0 + in, y0 + b * 0.3D, cz}; // touching, looking at its side face low
+                default -> new double[]{x0 - hw - 3.0D * b, y0, cz, cx, cy, cz};                      // three of its blocks away
+            };
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            int i = t / EACH, u = t % EACH;
+            if (i >= SPOTS) return true;
+            double[] at = spot(i, p.getBbWidth() / 2.0D);
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (u == 0 && server != null) server.execute(() -> command(server, String.format(java.util.Locale.ROOT, "tp @p %.5f %.5f %.5f", at[0], at[1], at[2])));
+            if (u >= 10 && u <= 14) {
+                Vec3 d = new Vec3(at[3], at[4], at[5]).subtract(p.getEyePosition());
+                float yaw = (float) (Math.atan2(-d.x, d.z) * 180.0D / Math.PI), pitch = (float) (-Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * 180.0D / Math.PI);
+                p.setYRot(yaw);
+                p.setXRot(pitch);
+                p.yRotO = yaw;
+                p.xRotO = pitch;
+            }
+            if (u == 13) {
+                log.append(String.format(java.util.Locale.ROOT, " [%d: eye %.3f from the hit, %s", i,
+                        mc.hitResult == null ? Double.NaN : mc.hitResult.getLocation().distanceTo(p.getEyePosition()), describe(mc)));
+                KeyMapping.click(mc.options.keyUse.getDefaultKey());
+            }
+            if (u == 22) {
+                boolean open = p.containerMenu != p.inventoryMenu;
+                if (open) opened++;
+                log.append(open ? ", opened]" : ", NOT opened]");
+                p.closeContainer();
+            }
+            return false;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            check(opened == SPOTS, name + ": one click opened it from " + opened + " of " + SPOTS + " places;" + log);
         }
     }
 
