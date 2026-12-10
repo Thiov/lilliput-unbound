@@ -575,7 +575,10 @@ public final class ScaleFrame {
     public static boolean deferFall(Entity e, double fallDistance, float multiplier, DamageSource source) {
         State s = activeFrame(e);
         if (s == null) return false;
-        double world = fallDistance * Math.scalb(1.0D, s.k);
+        // A player in a coarse frame is charged its frame distance (R5 frames, D258): at the world distance an 8x
+        // player died of its own jumps (1.25 frame blocks are 10 world blocks). Small players keep the world distance.
+        double world = s.k > 0 && e instanceof net.minecraft.world.entity.player.Player && Bodies.testSize(e) == null
+                ? fallDistance : fallDistance * Math.scalb(1.0D, s.k);
         s.deferred.add(() -> {
             if (e.isRemoved()) return;
             replayingFall = true;

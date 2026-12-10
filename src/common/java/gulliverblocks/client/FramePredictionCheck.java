@@ -63,6 +63,7 @@ public final class FramePredictionCheck {
     private static volatile int serverLattice, samples;
     private static volatile boolean built;
     private static int differences;
+    private static int tickCount0;
     private static volatile String buildError;
     private static Vec3 start = Vec3.ZERO;
     private static double maxY;
@@ -171,6 +172,7 @@ public final class FramePredictionCheck {
                 samples = 0;
                 maxY = p.getY();
                 waterTicks = framedTicks = 0;
+                tickCount0 = p.tickCount;
                 start = p.position();
                 next(Stage.RUN);
             }
@@ -266,8 +268,8 @@ public final class FramePredictionCheck {
         boolean ok = corrections == 0 && maxDiff < 1.0E-9D && samples > RUN_TICKS / 2 && why == null;
         report(String.format(java.util.Locale.ROOT,
                 "corrections %d, max client/server difference %.3e blocks (%d samples), frame client %d server %d, framed %d ticks, "
-                        + "end x %.3f, top %.3f, in water %d ticks (own units)%s",
-                corrections, maxDiff, samples, clientLattice, serverLattice, framedTicks, x, top, waterTicks, why == null ? "" : " -- " + why), ok);
+                        + "player ticks %d, health %.1f, end x %.3f, top %.3f, in water %d ticks (own units)%s",
+                corrections, maxDiff, samples, clientLattice, serverLattice, framedTicks, p.tickCount - tickCount0, p.getHealth(), x, top, waterTicks, why == null ? "" : " -- " + why), ok);
     }
 
     private static void report(String what, boolean ok) {
