@@ -43,6 +43,8 @@
   "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Her oyuncuya saniyede ne kadar ölçekli blok verisi gönderileceği. Bunun üzerinde en uzak chunk'lar bekler. Oyuncunun zaten gördüğü bloklardaki değişiklikler asla bekletilmez.",
   "config.gulliver_blocks.latticeRenderDistance": "Küçük blok görüş mesafesi: %s chunk",
   "config.gulliver_blocks.latticeRenderDistance.tooltip": "Normalden küçük blokların ne kadar uzağa kadar çizileceği. Oyunun görüş mesafesinde veya üzerinde hiçbir şeyi sınırlamaz. Düşük değerler, küçük ölçekli büyük yapıların yakınında kare hızını artırır.",
+  "config.gulliver_blocks.scaleBadges": "Yuvalarda ölçek işaretleri",
+  "config.gulliver_blocks.scaleBadges.tooltip": "Yuvanın sol alt köşesindeki küçük bir işaret eşyanın ölçeğini gösterir (½, ¼, ⅛, 2, 4, 8). Kapalıyken ölçekli eşyalar envanterde normal eşyalar gibi görünür.",
   "config.gulliver_blocks.note.restart": "En küçük ve en büyük blok ölçeği, dünya yeniden açıldığında geçerli olur.",
   "config.gulliver_blocks.note.server": "Bir sunucudasın: sunucunun kendi ayarları geçerlidir. Bunlar kendi açtığın dünyalar içindir.",
   "config.gulliver_blocks.reset": "Varsayılanlar"

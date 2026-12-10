@@ -43,6 +43,8 @@
   "config.gulliver_blocks.latticeBandwidthKB.tooltip": "배율이 적용된 블록의 데이터를 각 플레이어에게 초당 얼마나 보낼지 정합니다. 이를 넘으면 가장 먼 청크가 기다립니다. 플레이어가 이미 보고 있는 블록의 변화는 미뤄지지 않습니다.",
   "config.gulliver_blocks.latticeRenderDistance": "작은 블록 시야 거리: %s 청크",
   "config.gulliver_blocks.latticeRenderDistance.tooltip": "일반보다 작은 블록을 어디까지 그릴지 정합니다. 게임의 렌더 거리 이상이면 아무것도 제한하지 않습니다. 값을 낮추면 작은 배율의 큰 건축물 근처에서 프레임이 올라갑니다.",
+  "config.gulliver_blocks.scaleBadges": "슬롯의 축척 표시",
+  "config.gulliver_blocks.scaleBadges.tooltip": "슬롯 왼쪽 아래의 작은 표시가 아이템의 축척(½, ¼, ⅛, 2, 4, 8)을 보여 줍니다. 끄면 축척 아이템이 인벤토리에서 일반 아이템과 똑같이 보입니다.",
   "config.gulliver_blocks.note.restart": "가장 작은 블록 배율과 가장 큰 블록 배율은 세계를 다시 열면 적용됩니다.",
   "config.gulliver_blocks.note.server": "서버에 접속 중입니다. 서버 자체 설정이 적용됩니다. 이 설정은 직접 여는 세계에 쓰입니다.",
   "config.gulliver_blocks.reset": "기본값"

@@ -51,6 +51,8 @@ public final class GBConfig {
      * the game's own render distance this limits nothing.
      */
     public int latticeRenderDistance = 32;
+    /** Client: the scale badge in the lower-left corner of item slots (DESIGN.md 10.1; round 5, D262). */
+    public boolean scaleBadges = true;
     /**
      * Mods that never see lattice levels when they ask the server for all its levels (DESIGN.md 17): mod ids,
      * or class name prefixes (anything with a dot, e.g. "xaero."). See compat/LevelLists.
@@ -101,7 +103,8 @@ public final class GBConfig {
             new Option("latticeSpawning", 0, 1, 1, 1, true, false, c -> c.latticeSpawning ? 1 : 0, (c, v) -> c.latticeSpawning = v != 0),
             new Option("maxSplitCellsPerChunk", 256, 98304, 256, 4096, false, false, c -> c.maxSplitCellsPerChunk, (c, v) -> c.maxSplitCellsPerChunk = v),
             new Option("latticeBandwidthKB", 16, 4096, 16, 256, false, false, c -> c.latticeBandwidthKB, (c, v) -> c.latticeBandwidthKB = v),
-            new Option("latticeRenderDistance", 2, 32, 1, 32, false, false, c -> c.latticeRenderDistance, (c, v) -> c.latticeRenderDistance = v));
+            new Option("latticeRenderDistance", 2, 32, 1, 32, false, false, c -> c.latticeRenderDistance, (c, v) -> c.latticeRenderDistance = v),
+            new Option("scaleBadges", 0, 1, 1, 1, true, false, c -> c.scaleBadges ? 1 : 0, (c, v) -> c.scaleBadges = v != 0));
 
     /** The fields that are lists of names: only in the file, not on the settings screen. */
     public static final List<String> LISTS = List.of("latticeLevelsDeny", "latticeLevelsAllow");

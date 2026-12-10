@@ -43,6 +43,8 @@
   "config.gulliver_blocks.latticeBandwidthKB.tooltip": "Ile danych przeskalowanych bloków każdy gracz otrzymuje na sekundę. Powyżej tego najdalsze chunki czekają. Zmiany bloków, które gracz już widzi, nigdy nie są wstrzymywane.",
   "config.gulliver_blocks.latticeRenderDistance": "Zasięg widzenia małych bloków: %s chunków",
   "config.gulliver_blocks.latticeRenderDistance.tooltip": "Jak daleko rysowane są bloki mniejsze niż zwykłe. Od zasięgu renderowania gry wzwyż niczego to nie ogranicza. Niższe wartości podnoszą liczbę klatek przy dużych budowlach w małej skali.",
+  "config.gulliver_blocks.scaleBadges": "Oznaczenia skali w slotach",
+  "config.gulliver_blocks.scaleBadges.tooltip": "Mały znak w lewym dolnym rogu slotu pokazuje skalę przedmiotu (½, ¼, ⅛, 2, 4, 8). Bez niego przedmioty w skali wyglądają w ekwipunku jak zwykłe.",
   "config.gulliver_blocks.note.restart": "Najmniejsza i największa skala bloków zaczną obowiązywać po ponownym otwarciu świata.",
   "config.gulliver_blocks.note.server": "Jesteś na serwerze: obowiązują jego własne ustawienia. Te dotyczą światów, które otwierasz samodzielnie.",
   "config.gulliver_blocks.reset": "Domyślne"
