@@ -895,8 +895,8 @@ is within its **handling window** (12.1).
 
 ### 9.4 The Lattice Wand (the Chisel was removed, D271)
 
-- **Lattice Wand** (creative; also a survival end-game item): shrink or grow a
-  placed block by one lattice step *as an object* (a normal chest becomes a ½
+- **Lattice Wand** (creative; also a survival end-game item): bring a placed block
+  to the user's own size (D283), or shrink or grow it by one lattice step, *as an object* (a normal chest becomes a ½
   chest at the clicked corner, keeping its contents), join a split cell, show
   the lattice grid overlay (client toggle).
 
@@ -1599,6 +1599,10 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D271 | (owner, play-test 2) No carving: the Chisel items and chipping are removed. A body takes every block within or above its handling window whole (ratio-law speed) and carries a 1/8 item away when the drop is too big (D247); content finer than 1/16 of it is swept (D245) | the owner: "as soon as you break a normal size block as tiny, it turns that block into a bunch of tiny versions of that block. seems a bit weird ... take chisels and stuff out of this mod" |
 | D272 | (play-test 2) Lattice blocks sound and show like vanilla when mined and broken: the hit sound and a crack particle every 4 ticks of held mining (client, like vanilla's `continueDestroyBlock`), the break burst at the block's size (`ClientLatticeLevel.addDestroyBlockEffect`); lattice sounds are as loud and high as the block's size relative to the listener's (Gulliver) size | the owner: no sound when mining and breaking, no particles. Lilliput intercepts vanilla's client mining for lattice blocks, so vanilla's effects never ran; the break sound came at block-scale volume (1/8 for a 1/8 block); break particles were never built |
 | D273 | (play-test 2) A scaled bucket or lily pad isn't predicted on the client: the server uses it in its own lattice (matter/ItemUse), the client sends the packet and swings | the owner: scaled water appeared normal-sized for a split second (vanilla's client prediction placed a normal water block) |
+| D280 | (play-test 3) A lattice container's openers are looked for in the world around its world position (`ContainerOpenersCounter.getEntitiesWithContainerOpen`) | vanilla's 5-tick recheck searched the lattice level, which never holds players: a scaled chest's lid closed while its menu was open and stayed open after (owner) |
+| D281 | (play-test 3) The client never attacks a marker (no vanilla mining or creative prediction on a split or cover block) | the owner saw a "redstone" breaking effect at close range: a marker broken on the client |
+| D282 | (play-test 3) A scaled item used on a block of the world isn't predicted with vanilla's normal-size result; the client swings and plays a block item's place sound at its size; lattice placements play the place sound on the placer's client too | vanilla's prediction refused a normal-size block overlapping a tiny player (no swing, no sound) or flashed a normal block; the server excludes the placer from the place sound (owner: "the first scaled block in an area has no placing animation or sound") |
+| D283 | (owner, play-test 3) The Lattice Wand brings a block to the user's own size with a plain use (one step smaller when it already is), sneak + use grows one step | "the lattice wand should automatically adjust to your player size" |
 
 ## 21. Testing: the Scale Equivalence Harness
 

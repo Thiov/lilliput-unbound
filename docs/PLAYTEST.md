@@ -40,8 +40,9 @@ Blocks 1.x content in it. Play once without any optional mod, then add them.
 
 - **Creative tab "Lilliput Unbound"**: the Gulliver Press, the Lattice Wand, then every item
   at every enabled scale (1/8 … 8 by default). (The Chisels were removed after play-test 2.)
-- **Lattice Wand**: use = shrink the block one step into the clicked corner,
-  sneak + use = grow, sneak + use in the air = corner preview on/off.
+- **Lattice Wand**: use = bring the block to your own size at the clicked spot (one step
+  smaller if it already is your size), sneak + use = grow one step, sneak + use in the air =
+  preview on/off.
 - **Gulliver Press** (powered): presses one item on top per second, 1 → 8 one scale
   smaller, or 8 → 1 one scale bigger; use toggles the mode.
 - **Command** (op): `/gulliver_blocks place <scale> <x y z> <block>` where scale is
