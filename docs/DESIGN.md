@@ -285,9 +285,9 @@ that are themselves blocks of the same material:
 Everything else (torches, fences, doors, chests, modded machines) is
 **indivisible**: it can exist at any scale, but a single one can't be cut.
 
-Splitting a divisible block is the **chisel** (section 9.4): you carve a normal
-stone into eighths and take the ones you don't want away. Tinies mining normal
-terrain do this automatically, at their own scale (section 9.2).
+Splitting a divisible block happens only where finer content is placed into a
+coarser cell (section 4). Players don't carve normal blocks: the Chisel and
+chipping were removed (owner, play-test 2, D271).
 
 **Supported depth.** Lattices −3 to +5 (⅛ to 32×) are full citizens. Lattices −4
 and −5 (1/16, 1/32) use paged storage (5.3) and ship after the core. The default
@@ -861,15 +861,14 @@ vanilla), multiplied by the scale ratio law:
 
 where `s_tool` is the held tool's item scale when it is a tool for that block,
 else the body's size. Matching tool and block: vanilla. A normal player mining a
-⅛ block: 8× faster. A ⅛ player mining a normal block: see "chipping".
+⅛ block: 8× faster. A ⅛ player mining a normal block takes it whole at ⅛ of
+vanilla's speed and carries a ⅛ item away (D247, D271).
 
-**Chipping.** When a body of lattice k_e mines a *divisible* block of a coarser
-lattice and k_e is enabled, the block is split down to lattice k_e around the
-targeted point and the body mines the one lattice-k_e piece it is looking at —
-at vanilla speed, with vanilla drops for that piece at that scale. A ⅛ player
-digs a ⅛ tunnel through normal stone and collects ⅛ cobblestone; the rest of the
-stone stays where it is. Indivisible coarser blocks (a normal chest, a normal
-door) are mined whole, at the ratio law's speed, and drop at their own scale.
+**No carving (D271, owner).** Earlier rounds had *chipping* (a tiny mining a
+divisible coarser block split it and took its own piece) and the Chisel; the
+owner's play-test 2 found a normal block turning into a heap of tiny blocks
+weird, so both are gone: every block a body mines within or above its handling
+window is taken whole.
 
 **Sweeping.** A body mining content much finer than itself (k_block ≤ k_e − 5,
 finer than 1/16 of its size, D245; within that window blocks are mined one by one)
@@ -894,15 +893,8 @@ scale. The ownership rules of section 4 run first (splitting air as needed).
 Placing a normal block item works as today. A body can place items whose scale
 is within its **handling window** (12.1).
 
-### 9.4 The Chisel and the Lattice Wand
+### 9.4 The Lattice Wand (the Chisel was removed, D271)
 
-- **Chisel** (survival tool, four tiers by material: flint, iron, diamond,
-  netherite; each has a finest lattice it can cut: ½, ¼, ⅛, 1/32): right-click a
-  divisible block to split it at the clicked octant's depth (one split per
-  click, finer with sneak: the clicked octant itself is split). Left-click
-  removes the targeted piece (it drops at its scale, Silk Touch respected).
-  Carving a normal stone into a ⅛ statue is: split, split, split, then knock
-  pieces out — exactly "a chisel for tiny building".
 - **Lattice Wand** (creative; also a survival end-game item): shrink or grow a
   placed block by one lattice step *as an object* (a normal chest becomes a ½
   chest at the clicked corner, keeping its contents), join a split cell, show
@@ -1066,9 +1058,9 @@ that scale.
 
 Scaled materials come from where physics says they come from:
 
-1. **Mining at your own scale** (chipping, 9.2): a ⅛ player mining normal
-   terrain gets ⅛ materials; a giant mining 8× stone gets 8× cobblestone.
-2. **The Chisel** (9.4) splits any divisible block you own into smaller ones.
+1. **Mining**: a ⅛ player breaking normal terrain carries ⅛ materials away (D247,
+   D271); a giant mining 8× stone gets 8× cobblestone.
+2. (The Chisel was removed, D271.)
 3. **Scaled mobs drop scaled loot**: a ⅛ cow drops ⅛ beef and ⅛ leather (with
    Gulliver Blocks present, Gulliver's loot scaling changes from "more or fewer
    items" to "items of the mob's lattice", which is the same amount of matter).
@@ -1077,7 +1069,7 @@ Scaled materials come from where physics says they come from:
    volume — 1 item ↔ 8 items one step smaller, for any item (tools keep their
    relative durability; enchantments are kept; stacks above 64 output over
    several slots). It takes 1 second per item and redstone power. It's the
-   bridge for everything that can't be chipped or chiselled (ingots, string,
+   bridge for everything mining doesn't give (ingots, string,
    ender pearls, modded parts).
 5. **Creative**: the Gulliver Blocks tab lists every block and item at every
    enabled scale, generated from the registries.
@@ -1096,7 +1088,7 @@ Let `q = block scale / body size`.
 | Action | Allowed when | Notes |
 |---|---|---|
 | Collide, stand, swim, climb | always | it's geometry |
-| Break | always | ratio law; chipping and sweeping (9.2) |
+| Break | always | ratio law; whole, or a sweep of much finer content (9.2, D245, D271) |
 | Use (doors, levers, buttons, beds) | 1/8 ≤ q ≤ 8 | a giant can't press a ⅛ button with a finger; a ⅛ can't swing a normal door (it's 64× its height... but see "push") |
 | Open a container or GUI | 1/8 ≤ q ≤ 8 | |
 | Push (doors, trapdoors, fence gates) | q ≤ 2, or with redstone at any q | a tiny can't open a normal door by hand but can wire a ⅛ button to it through a port |
@@ -1368,7 +1360,7 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D7 | Redstone crosses scales; fluids cross by splitting air; pistons push across scales (12.5, amended 2026-10-31 by the owner, see D30) | redstone is signal, not matter; fluids are matter and must find room |
 | D8 | Item stats by handling ratio r, matching = vanilla | one law, physically motivated, never touches the r = 1 case |
 | D9 | Same-scale recipe rule by input wrapping | works for every recipe type and most mod machines with no per-recipe data |
-| D10 | Volume-conserving Gulliver Press; chipping for survival | no bootstrap dead-ends (a tiny can always obtain tiny materials), no free matter |
+| D10 | Volume-conserving Gulliver Press; chipping for survival (chipping removed, D271) | no bootstrap dead-ends (a tiny can always obtain tiny materials), no free matter |
 | D11 | Lattices −3..+5 core; −4/−5 with pages (5.3) on 26.3 when needed (amended 2026-10-31, D27) | dimension height limit; pages share the seam-band machinery of tiles |
 | D12 | Fine light reaches coarse queries from the finer field itself, no rounding (6.6; amended 2026-10-31 by the owner, see D32) | light falloff is per block of its own lattice, and every scale must see the same light |
 | D13 | Own lattice mesher, not Sodium's | lattice meshes need a transform and composed light; owning the mesher keeps it renderer-independent |
@@ -1473,8 +1465,8 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D121 | (P4 rest) The order of a right click on a lattice block is: loader use event, Lattice Wand, the block's use (12.2 permitting, not when sneaking with items), then placing a held block item. Placing has no second event at a world position: the use event covers it | vanilla's order with the wand first (a wand click on a chest must not open it); Fabric has no place event at all and NeoForge's `EntityPlaceEvent` is fired by vanilla's `ItemStack.useOn` in the level it runs in |
 | D122 | (P4 rest) Push rule: doors, trapdoors and fence gates need q <= 2 and have no lower limit; they don't need the use window. Beds need the body's lattice. The rules also hold for blocks of the world, on vanilla's use path, by passing the block | 12.2's table and its own example ("a 1/8 can't swing a normal door", q = 8, inside the use window); pushing needs no finesse, so a giant may; a refused block must not swallow the click (the item in hand is still used) |
 | D123 | (P4 rest) Held-down mining is driven by the server: the client reports what it holds the button on (`START_MINING`) and when it lets go (`ABORT_MINING`); the server accumulates vanilla's per-tick progress, shows the crack and breaks at 1. `STOP_MINING` stays for clients that predict (0.7 rule) | the client can't evaluate chipping, sweeping and the ratio law without the octree and the frame; a client that only names its target can't mine faster than allowed and needs no prediction to be correct. Cost: the break arrives one round trip later |
-| D124 | (P4 rest) A chisel makes the body act at the chisel's cut lattice: a divisible block coarser than the cut loses one piece of the cut size, everything else is taken whole, nothing is swept. Speed is the ratio law as it stands (a normal chisel on a 1/8 piece: 8x) | 9.4 "the tiny building tool": precision whatever the body's size; no new speed rule |
-| D125 | (P4 rest) The cut size lives on the chisel stack and right click steps it; a block is never left "split but whole" | 9.4's "split, split, split, then knock pieces out" contradicts section 4: a split with eight equal children is joinable and coalescing joins it at the end of the tick (the verifier reports it as an error). Splitting as part of the removal is D18. Same result for the player: choose the size, knock pieces out |
+| D124 | **(removed with chipping and the Chisel, D271)** (P4 rest) A chisel makes the body act at the chisel's cut lattice: a divisible block coarser than the cut loses one piece of the cut size, everything else is taken whole, nothing is swept. Speed is the ratio law as it stands (a normal chisel on a 1/8 piece: 8x) | 9.4 "the tiny building tool": precision whatever the body's size; no new speed rule |
+| D125 | **(removed with chipping and the Chisel, D271)** (P4 rest) The cut size lives on the chisel stack and right click steps it; a block is never left "split but whole" | 9.4's "split, split, split, then knock pieces out" contradicts section 4: a split with eight equal children is joinable and coalescing joins it at the end of the tick (the verifier reports it as an error). Splitting as part of the removal is D18. Same result for the player: choose the size, knock pieces out |
 | D126 | (P4 rest) The wand moves a block one lattice step as an object (state and block entity data, silently); "join a split cell" is growing; two-part blocks are refused. The overlay switch shows the octant a shrink would use, not a full grid | the block must arrive as it was (no drops, no "broken" side effects); joining equal pieces is automatic (coalescing), so the only join left to do by hand is an object growing; a block and its other half can't change scale separately. A full grid needs own line drawing, which nobody can look at yet |
 | D127 | (P4 rest) A respawn point in a lattice is vanilla's `RespawnConfig` with the lattice level's dimension key and the level position; it is mapped to the world when the transition is computed. The lattice a body sleeps in is remembered per body in memory, not saved | 9.5 "(dimension, k, pos)" is exactly the lattice level's key plus a position, and vanilla already saves, validates and consumes it; a sleeper after a restart wakes up (vanilla's check fails), which is harmless |
 | D128 | (P4 rest) The client replaces `Minecraft.hitResult` only for hits on lattice blocks; hits on the world stay vanilla's and are turned into lattice actions per click, only when the action differs from vanilla's (chip, sweep, chisel, wand). The outline goes through vanilla's `BlockOutlineRenderState` with a world-unit shape | a normal player in a world without scaled content keeps every vanilla code path and prediction; the outline is drawn by vanilla's own code (R2 by construction) and needs no renderer of ours |
@@ -1580,7 +1572,7 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D240 | (play-test 1) Players resized by Gulliver are not framed (`ScaleFrame.select`) until the client predicts frames; mobs, non-living bodies and test-sized self-test players still are | the owner's first play-test with the ScaleFrame API: the server framed a 1/8 and an 8x player, the client didn't, so client and server disagreed about every step (jitter, getting stuck, "standing on air" in the server log, no swimming in scaled water). Unframed players move by Gulliver's full-size rules and collide through the scale-aware world queries on both sides, as before the API |
 | D241 | (owner, 2026-12-08) The survival goal is a **"start tiny" experience**: a player spawns as a 1/8 Lilliputian in a world of giants (grass a jungle, a zombie a boss, a puddle a lake), chips resources off giant blocks, crafts tools and armor that fit, smelts in a 1/8 furnace, builds a tiny base, farms and redstone, and progresses by growing (Gulliver) or by mastering tiny life. Every round from 5 on serves this goal: first the client must feel right at 1/8 (collision, targeting, mining, drops, held items, swimming), then the game parts (a tiny spawn, the first hour from punching giant wood to 1/8 tools, how growing fits in) | the owner confirmed this direction after play-test 1; the lattice model already runs every scale as real vanilla, so a tiny furnace, farm or machine just works, and chipping, same-scale crafting and the handling-ratio laws (Appendix C) are built on the server |
 | D242 | (R5 client) Markers present their shapes on the client too: `Seams.ShapeSource` (set by `client/ClientSeams`) computes a split cell's union of children and a cover's slice of its owner from the client's world and client lattice levels with the server's own geometry (`Seams.addChild`, `Seams.slice`); split shapes are cached per cell and dropped on every client lattice block change. The client pick ignores vanilla's hit on a marker (the content is picked in its own level) | play-test 1's jitter: `Seams.site` answered only for server levels, so every marker had an empty collision/outline/support shape on the client; the client walked into content the server collides with and was teleported back ("moved wrongly"). The player scenario reproduces it (52–60 corrections in three stations without the client shapes) and shows 0 with them, on both loaders. A cover would otherwise win the pick's tie against the big block it slices |
-| D243 | (R5 client) A chip cracks the piece it takes: the crack is sent for the piece's cell in its lattice level, the client draws a crack on an air or cover cell with its owner's model at the cell's size; lattice cracks also reach players within 32 blocks of the spot | a tiny chipping one 1/8 piece saw the whole giant block crack; the piece's lattice chunk is usually one the client was never sent |
+| D243 | **(removed with chipping and the Chisel, D271)** (R5 client) A chip cracks the piece it takes: the crack is sent for the piece's cell in its lattice level, the client draws a crack on an air or cover cell with its owner's model at the cell's size; lattice cracks also reach players within 32 blocks of the spot | a tiny chipping one 1/8 piece saw the whole giant block crack; the piece's lattice chunk is usually one the client was never sent |
 | D244 | (R5 client) With Gulliver installed, Lilliput's mining ratio law (9.2) replaces Gulliver's "speed × size": `MixinPlayerDestroySpeed` runs first on Fabric (priority 900, the first value set ends the method), and on NeoForge a BreakSpeed listener at `LOWEST` divides Gulliver's factor out before the law applies | for bare hands both are the same factor, so exactly one may apply; NeoForge applied both (a 1/8 player chipped 8× and mined world blocks 64× slower than vanilla: 123 ticks for a 1/8 dirt piece vs 16 on Fabric), Fabric applied whichever mixin ran first. The law also knows item and block scales |
 | D245 | (R5 client) Sweeping (9.2) starts below the handling window: a body sweeps blocks finer than 1/16 of its size (`k ≤ k_e − 5`, `Aim.SWEEP_GAP`); within the window blocks are mined one by one at the ratio law's speed | the owner's play-test reports 2 and 4 ("whole-block outline", "disappears instantly") were the old rule (`k ≤ k_e − 3`): a normal player mining one 1/8 block swept the whole world cell. Items are usable down to 1/16 of the body (10.2), and a builder at normal size needs single 1/8 blocks; giants still sweep (an 8× giant sweeps 1/4 and finer content, a 4× body 1/8) |
 | D246 | (R5 design) Starting tiny is Gulliver's starter picker (Tiny 1/8 by default); Lilliput adds no start screen and no kit; spawn is vanilla's (24.1) | the picker already exists and is the one place a player chooses a size; the first minutes should be vanilla's at 1/8 |
@@ -1603,6 +1595,10 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D263 | (R5 items) A scaled bundle's tooltip shows its contents stamped with the bundle's scale (display copy, selected item kept) | contents carry no scale (D29); the player must see what scale they are |
 | D264 | (R5 items) Play-test 1 report 3 is the missing scale, not a texture fault; no item, model or light change | the reproduction drops the right stamped item with its own model in full light; the only difference from the expected look was its size (D260 fixes it) |
 | D265 | (R5 items) `scripts/itemcheck.sh` / `-Pitemcheck` / `client/ItemCheck`: an unattended client check of item drawing with pass/fail numbers and pictures, Gulliver on the classpath by default | the golden harness photographs blocks only; held and dropped items need a player, a hotbar and a resized body, and the numbers (applied scales, picture heights, an identical hand) make it decide by itself |
+| D270 | (owner, play-test 2) Players resized by Gulliver move by Gulliver's own movement rules by default (tiny and giant speed, jumps, falls, climbing, gliding); config `framePlayers` (off) gives the exact frame of R5 frames (vanilla physics at the player's scale). Mobs and things stay framed. Collision with scaled blocks is exact either way (D242) | the owner played R5 frames and found movement "really weird": inside a frame Gulliver's rules see a residual size of 1, so the tiny/giant movement character Gulliver is played for was gone (and a framed tiny falls with 1/8 gravity). Unframed, the player scenario measured zero corrections too (D242). Cost: a tiny in a 1/8 pond is in the world cells' aggregate water, not swimming in it exactly |
+| D271 | (owner, play-test 2) No carving: the Chisel items and chipping are removed. A body takes every block within or above its handling window whole (ratio-law speed) and carries a 1/8 item away when the drop is too big (D247); content finer than 1/16 of it is swept (D245) | the owner: "as soon as you break a normal size block as tiny, it turns that block into a bunch of tiny versions of that block. seems a bit weird ... take chisels and stuff out of this mod" |
+| D272 | (play-test 2) Lattice blocks sound and show like vanilla when mined and broken: the hit sound and a crack particle every 4 ticks of held mining (client, like vanilla's `continueDestroyBlock`), the break burst at the block's size (`ClientLatticeLevel.addDestroyBlockEffect`); lattice sounds are as loud and high as the block's size relative to the listener's (Gulliver) size | the owner: no sound when mining and breaking, no particles. Lilliput intercepts vanilla's client mining for lattice blocks, so vanilla's effects never ran; the break sound came at block-scale volume (1/8 for a 1/8 block); break particles were never built |
+| D273 | (play-test 2) A scaled bucket or lily pad isn't predicted on the client: the server uses it in its own lattice (matter/ItemUse), the client sends the packet and swings | the owner: scaled water appeared normal-sized for a split second (vanilla's client prediction placed a normal water block) |
 
 ## 21. Testing: the Scale Equivalence Harness
 
@@ -1767,17 +1763,22 @@ round 6 on.
   vanilla first minutes at 1/8, not a kit.
 - Without Gulliver there are no tiny players (16.3); the game parts below need Gulliver.
 
-### 24.2 The first hour is vanilla's first hour, by chipping (D247)
+### 24.2 The first hour is vanilla's first hour, at 1/8 (D247, D271)
 
-The loop, each step already built in the core (9.2 chipping, 11.1 same-scale recipes,
-11.2 boundary stamping, D244 vanilla speed at the body's own scale):
+The loop (11.1 same-scale recipes, 11.2 boundary stamping, D247 carrying, D271 no
+carving: a tiny breaks a giant block whole, at 1/8 of vanilla's speed by the ratio law,
+and carries one 1/8 item away):
 
 | Vanilla first hour | At 1/8 |
 |---|---|
-| punch a tree: 3 s per log | chip a giant log: 3 s per 1/8 log piece (one normal log holds 512) |
-| planks, sticks, crafting table (2×2 grid) | the same from 1/8 logs, a 1/8 crafting table placed in the tiny's own frame |
-| wooden pickaxe, then stone | a 1/8 wooden pickaxe chips giant stone into 1/8 cobblestone at vanilla speed |
-| furnace, coal, iron | 1/8 furnace from 1/8 cobblestone; 1/8 coal and raw iron chipped from giant ores; smelting in the 1/8 furnace is vanilla's (boundary stamping) |
+| punch a tree: 3 s per log | break a giant log: about 24 s, one 1/8 log |
+| planks, sticks, crafting table (2×2 grid) | the same from 1/8 logs, a 1/8 crafting table |
+| wooden pickaxe, then stone | a 1/8 wooden pickaxe breaks giant stone (slowly) into one 1/8 cobblestone |
+| furnace, coal, iron | 1/8 furnace from 1/8 cobblestone; 1/8 coal and raw iron from giant ores; smelting in the 1/8 furnace is vanilla's (boundary stamping) |
+
+Open for round 6 (owner's call after play-test 2): whether breaking a giant block whole
+at 1/8 of the speed for one 1/8 item is fun, or whether giant blocks should be tougher
+(unbreakable by hand) or give more; the first-hour scenario (24.4) measures it.
 | shelter for the night | a 1/8 hut; giant mobs can't follow through tiny gaps (vanilla collision and path finding at their own size) |
 
 What the core does not cover yet and the first hour needs:
@@ -1818,8 +1819,8 @@ What the core does not cover yet and the first hour needs:
 ### 24.4 How it is checked (D249)
 
 A client scenario plays the first hour at 1/8 with a real player and vanilla's inputs
-(like `scripts/playtest.sh`): chip a giant log, craft planks and a crafting table in the
-2×2 grid, place it, craft a pickaxe at the 1/8 table, chip stone, craft and fill a 1/8
+(like `scripts/playtest.sh`): break a giant log, craft planks and a crafting table in the
+2×2 grid, place it, craft a pickaxe at the 1/8 table, break stone, craft and fill a 1/8
 furnace, smelt; cut grass for seeds, till and plant. Pass: every step works, takes
 vanilla's time within one tick per action, and nothing produced is out of the tiny's
 handling window. The same scenario at size 1 in a normal world is the reference.

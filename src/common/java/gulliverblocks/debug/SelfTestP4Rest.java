@@ -272,7 +272,16 @@ final class SelfTestP4Rest {
             done = Hands.tickMining(p);
             ticks++;
         }
-        int expected = first == null || first <= 0.0F ? -1 : (int) Math.ceil(1.0D / first - 1.0E-4D);
+        // the server adds the same float progress each tick until it reaches 1 (float sums can land just under it)
+        int expected = -1;
+        if (first != null && first > 0.0F) {
+            float sum = 0.0F;
+            expected = 0;
+            while (sum < 1.0F && expected < 1000) {
+                sum += first;
+                expected++;
+            }
+        }
         check(done != null && done >= 1.0F && ticks == expected && Hands.miningProgress(p) == null && state(w, HALF_PIECE).isAir()
                         && state(w, HALF_BESIDE).is(Blocks.OAK_PLANKS) && axe.getDamageValue() == 1,
                 "rest: the server advances held-down mining and breaks the 1/2 block after " + expected + " ticks, the other stays ("

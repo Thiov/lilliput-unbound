@@ -16,9 +16,8 @@ Build at every scale. Any block, fluid or item, from vanilla or any mod, can exi
 
 ## How to get scaled things
 
-- **Mine at your own size**: as a tiny, mining normal terrain gives tiny materials.
-- **Chisel** (flint, iron, diamond, netherite; each cuts finer, down to 1/8): left-click to knock out a piece, right-click to pick the cut size.
-- **Gulliver Press**: turns any item stack into the next size up or down at the same volume (1 item ↔ 8 smaller ones), for everything that can't be chiselled.
+- **Mine at your own size**: as a tiny, what you break in the normal world comes away at your size.
+- **Gulliver Press**: turns any item stack into the next size up or down at the same volume (1 item ↔ 8 smaller ones).
 - **Lattice Wand**: shrinks a placed block by one step into the clicked corner, or grows it with sneak + right-click, keeping its contents.
 - **Scaled mobs drop scaled loot**: a ⅛ cow drops ⅛ beef.
 - **Creative**: the Lilliput Unbound tab lists every block and item at every enabled size.

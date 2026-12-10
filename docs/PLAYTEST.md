@@ -38,11 +38,8 @@ Blocks 1.x content in it. Play once without any optional mod, then add them.
 
 ## Getting scaled blocks
 
-- **Creative tab "Lilliput Unbound"**: the Gulliver Press, the four Chisels, the Lattice
-  Wand, then every item at every enabled scale (1/8 … 8 by default).
-- **Chisel** (flint 1/2, iron 1/4, diamond 1/8, netherite 1/32 finest cut; by default nothing is finer
-  than 1/8): left-click
-  knocks a piece out of a block, right-click changes the cut size.
+- **Creative tab "Lilliput Unbound"**: the Gulliver Press, the Lattice Wand, then every item
+  at every enabled scale (1/8 … 8 by default). (The Chisels were removed after play-test 2.)
 - **Lattice Wand**: use = shrink the block one step into the clicked corner,
   sneak + use = grow, sneak + use in the air = corner preview on/off.
 - **Gulliver Press** (powered): presses one item on top per second, 1 → 8 one scale
@@ -59,12 +56,12 @@ Blocks 1.x content in it. Play once without any optional mod, then add them.
 
 ## Being small
 
-Lilliput moves small *bodies* (mobs, items, boats, falling sand, and now **players**) in the
-lattice's own frame, so a 1/8 body walks, swims and jumps exactly like a normal body in normal
-blocks. For players resized by **Gulliver Unbound** this needs Gulliver's Scale Frame API: use the
-Gulliver jars from the play-test folder, on the client **and** the server (singleplayer: just the
-one instance). Client and server agree on it by a handshake; a client without this build of
-Lilliput is not framed (it moves by Gulliver's own rules, as in play-test 1).
+Lilliput moves small *bodies* (mobs, items, boats, falling sand) in the lattice's own frame, so a
+1/8 mob walks, swims and jumps exactly like a normal mob in normal blocks. **Players** resized by
+**Gulliver Unbound** keep Gulliver's own movement (tiny and giant speed, jumps, falls, climbing:
+after play-test 2, D270); their collision with scaled blocks is exact. The settings have
+"Exact movement at scale (players)" (off) for the frame movement of play-test 2. Use the Gulliver
+jars from the play-test folder.
 
 To **start tiny**: in a new world, Gulliver asks for your size on the first join; pick **Tiny (1/8)**.
 Or `/basesize 0.125` (operator). 1/8, 1/4, 1/2, 2, 4, 8 are exact; other sizes use the nearest of
@@ -78,13 +75,17 @@ A. **Walking into and onto scaled blocks** at size 1, 1/8 and 8: no spazzing, fl
 B. **At size 1, mine a single 1/8 block**: only that block goes (it used to take the whole block of
    1/8 blocks at once), the outline is the 1/8 block, a short crack, the drop is a 1/8 item drawn
    at 1/8. Same with a 1/2 and a 2x block (cracks grow over several ticks).
-C. **Start tiny** (Tiny 1/8 in Gulliver's start screen, survival): punch a tree trunk (each hit takes
-   a 1/8 log piece off the giant log in about 3 seconds, with the crack on the piece), make 1/8
-   planks, a 1/8 crafting table, a 1/8 wooden pickaxe, chip stone, a 1/8 furnace, coal and iron
-   from giant ores. Cut grass and flowers and kill a chicken: what drops is 1/8 and you can hold it.
-   Say where the first hour gets stuck or boring. (Design: DESIGN.md section 24.)
-D. **Swimming**: at 1/8 in a 1/8 pond and in normal water (an ocean to you), at size 1 in 8x water,
-   at 8x in normal water (ankle deep). Ladders at your own scale.
+C. **Start tiny** (Tiny 1/8 in Gulliver's start screen, survival): break a giant tree trunk (it
+   goes whole, slowly, and you get one 1/8 log; nothing is carved any more), make 1/8 planks, a
+   1/8 crafting table, a 1/8 wooden pickaxe, break stone, a 1/8 furnace, coal and iron from giant
+   ores. Cut grass and flowers and kill a chicken: what drops is 1/8 and you can hold it. Say
+   whether breaking giant blocks feels right (too slow? too little?). (Design: DESIGN.md section 24.)
+D. **Swimming** with Gulliver's movement: at 1/8 in normal water (an ocean to you), at size 1 in 8x
+   water, at 8x in normal water (ankle deep). In a 1/8 pond a tiny only wades unless "Exact
+   movement at scale" is on.
+F. **Sounds and particles**: mining and breaking scaled blocks clicks, cracks and bursts like normal
+   blocks (quieter and higher for small blocks, deep for big ones; at 1/8 your own-size blocks sound
+   normal). Placing scaled water with a bucket shows only the scaled water.
 E. **Items at their scale**: drops of 1/8, 1/2, 2x items lie at their size; held items look normal
    when the item is your size (a 1/8 sword at 1/8) and tiny or huge otherwise; the inventory shows
    a small scale badge (½ ¼ ⅛ 2 4 8; can be turned off in the settings).
@@ -118,8 +119,7 @@ plain, crumbling, transparency, improved transparency, an opening chest and nigh
    after a short pause; letting go stops it. Creative: one block per click.
 10. Right click: levers, doors, chests of other scales (door swings at once); placing a
     scaled block against a lattice block; eating while looking at a lattice block.
-11. Chisel: the outline is the piece; right click changes the cut size (action bar);
-    pieces drop at their scale. The five item icons look right.
+11. (Chisels removed.)
 12. Wand: shrink into the clicked corner, sneak to grow, corner preview.
 13. With Gulliver: sleeping in a 1/8 bed as a 1/8 player (falling asleep, lying
     position, waking, respawning there) — see "Being small".
@@ -153,11 +153,9 @@ plain, crumbling, transparency, improved transparency, an opening chest and nigh
   Known, next round.
 - A normal player holding a 1/8 item sees it tiny and mostly below the screen edge (it is drawn at
   its true size).
-- The very first piece you chip in a new region may show no crack.
 - Vehicles (boats, minecarts) ridden by a framed player are not predicted on the client yet; under
   1/8 water the fog is still the world's.
 - With Sodium, scaled water is shaded a little differently from normal water.
 - Pick block on a scaled block does nothing; F3 shows the lattice position.
-- Slab and stair octants can't be chiselled (full cubes only).
 - 1/16 and 1/32 can't be drawn by the client yet; leave them off.
 - Create and EMI have no Minecraft 26.3 release; no compat for them yet.
