@@ -649,6 +649,9 @@ public final class LatticePlayerScenario {
             }
         }.strafing(1).legs(4));
         // Climbing a scaled ladder (play-test 4, D286): at 1/2 (Gulliver's own tiny wall climbing starts below 0.3).
+        // Paper (D301): a normal sheet is a glider for a tiny, a sheet of its own size isn't.
+        STATIONS.add(new Paper("1/8: glide holding normal paper", 184, 0, true));
+        STATIONS.add(new Paper("1/8: no glide holding 1/8 paper", 192, -3, false));
         STATIONS.add(new Command("become 1/2", "basesize 0.5 @p", 80));
         STATIONS.add(new Walk("1/2: climb a 1/2 ladder", 4.6D, FLOOR + 1, 136.5D, 60, -1, -1, w -> {
             floor(w, 136);
@@ -992,6 +995,54 @@ public final class LatticePlayerScenario {
 
         private static @Nullable MinecraftServer server(Minecraft mc) {
             return mc.getSingleplayerServer();
+        }
+    }
+
+    /**
+     * Paper glides only while it is bigger than its holder (D301, owner, play-test 4): a 1/8 player falling with
+     * a normal sheet glides (Gulliver's own rule), with a 1/8 sheet it doesn't.
+     */
+    private static final class Paper extends Station {
+        final int lane, k;
+        final boolean wantGlide;
+        boolean glided;
+        double fell;
+
+        Paper(String name, int lane, int k, boolean wantGlide) {
+            super(name);
+            this.lane = lane;
+            this.k = k;
+            this.wantGlide = wantGlide;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            floor(LatticeWorld.of(world), lane);
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            command(server, "item replace entity @p weapon.mainhand with minecraft:paper" + (k == 0 ? "" : "[gulliver_blocks:scale=" + k + "]"));
+            command(server, String.format(java.util.Locale.ROOT, "tp @p 4.5 %d %.1f", FLOOR + 9, lane + 0.5D));
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            if (t == 5) fell = p.getY();
+            if (t >= 10 && t <= 25) {
+                try {
+                    Object g = Class.forName("gulliver.api.IResizeableLiving").getMethod("isGliding").invoke(p);
+                    if (Boolean.TRUE.equals(g)) glided = true;
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    // not Gulliver: never glides
+                }
+            }
+            if (t == 25) fell -= p.getY();
+            return t >= 40;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            check(glided == wantGlide, name + ": " + (glided ? "glided" : "did not glide") + ", fell " + String.format(java.util.Locale.ROOT, "%.2f", fell)
+                    + " blocks in 20 ticks, holding " + p.getMainHandItem().getItem() + " scale " + gulliverblocks.api.ItemScale.of(p.getMainHandItem()));
         }
     }
 

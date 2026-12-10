@@ -44,6 +44,31 @@ public final class GulliverFrames {
         } catch (ReflectiveOperationException | LinkageError e) {
             GulliverBlocks.LOGGER.info("Gulliver Blocks: Gulliver has no ScaleFrame API (needs 1.4); its movement rules see full sizes");
         }
+        installItemScale();
+    }
+
+    /**
+     * Gulliver's item sizes (D301): each stack's scale, so that paper glides only while it is bigger than its
+     * holder (a 1/8 sheet in a 1/8 hand is no glider). Older Gulliver has no such API: every item is normal there.
+     */
+    private static void installItemScale() {
+        try {
+            Class<?> api = Class.forName("gulliver.api.ItemScale");
+            Class<?> provider = Class.forName("gulliver.api.ItemScale$Provider");
+            Method set = api.getMethod("setProvider", provider);
+            Object p = Proxy.newProxyInstance(provider.getClassLoader(), new Class<?>[]{provider}, (proxy, m, args) -> {
+                if (m.getName().equals("size") && args != null && args.length == 1 && args[0] instanceof net.minecraft.world.item.ItemStack s)
+                    return Math.scalb(1.0F, gulliverblocks.api.ItemScale.of(s));
+                if (m.getName().equals("hashCode")) return System.identityHashCode(proxy);
+                if (m.getName().equals("equals")) return proxy == args[0];
+                if (m.getName().equals("toString")) return "GulliverBlocksItemScale";
+                return null;
+            });
+            set.invoke(null, p);
+            GulliverBlocks.LOGGER.info("Gulliver Blocks: item scales installed into Gulliver");
+        } catch (ReflectiveOperationException | LinkageError e) {
+            GulliverBlocks.LOGGER.info("Gulliver Blocks: Gulliver has no ItemScale API; paper glides at any scale");
+        }
     }
 
     /**

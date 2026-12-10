@@ -259,6 +259,26 @@ public final class ItemCheck {
             checkHeld(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, 1.0F, "first person, size 1, normal block");
             shot(mc, "held_normal");
         });
+        // The Lattice Wand's 3D look (D304): full (glowing, clear crystal) in the main hand, loaded with dirt and
+        // recharging in the offhand; then with the hud, for the hotbar icon. Screenshots only, for a look.
+        step(2, () -> server(server, p -> {
+            ItemStack full = new ItemStack(gulliverblocks.init.GBItems.LATTICE_WAND);
+            ItemStack loaded = new ItemStack(gulliverblocks.init.GBItems.LATTICE_WAND);
+            loaded.set(gulliverblocks.init.GBComponents.WAND, gulliverblocks.item.WandState.EMPTY
+                    .withVolume("minecraft:dirt", 20L * gulliverblocks.item.WandState.units(0)).withCharges(5.0F));
+            gulliverblocks.item.WandItem.look(full);
+            gulliverblocks.item.WandItem.look(loaded);
+            hands(p, full, loaded);
+            p.getInventory().setItem(1, loaded.copy());
+        }));
+        step(30, ItemCheck::clearProbes);
+        step(5, () -> shot(mc, "wand_held"));
+        step(2, () -> mc.gui.hud.toggle());
+        step(10, () -> shot(mc, "wand_hud"));
+        step(2, () -> {
+            mc.gui.hud.toggle();
+            server(server, p -> p.getInventory().setItem(1, ItemStack.EMPTY));
+        });
         step(2, () -> {
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             server(server, p -> {
