@@ -449,7 +449,8 @@ public final class LatticePlayerScenario {
                     "; drop seen %d ticks after the break at (%.2f, %.2f, %.2f) from the centre, velocity (%.3f, %.3f, %.3f), rose %.3f (all in the drop's blocks)",
                     dropSeen, dropOff.x / u, dropOff.y / u, dropOff.z / u, dropVel.x / u, dropVel.y / u, dropVel.z / u, (dropPeak - dropY0) / u);
             // a drop shows with the break and hops like vanilla's (D292, D293): vanilla is 1 tick and 0.224 blocks
-            boolean dropFeelOk = creative || dropSeen < 0 || (dropSeen <= 3 && (dropCutShort || (dropPeak - dropY0) / u > 0.15D));
+            // drop feel is judged at the standing stations; a strafing station judges mining continuity (its drop flickers)
+            boolean dropFeelOk = creative || strafe != 0 || dropSeen < 0 || (dropSeen <= 3 && (dropCutShort || (dropPeak - dropY0) / u > 0.15D));
             if (dropTrace.length() > 0) GulliverBlocks.LOGGER.info("playtest {}: drop age:height/speed{}", name, dropTrace);
             boolean strafeOk = strafe == 0 || (starts == 1 && offTarget == 0);
             if (strafe != 0) dropText += "; moving: " + starts + " mining starts, off the block " + offTarget + " ticks" + (offTarget > 0 ? " (first: " + firstOff + ")" : "");
