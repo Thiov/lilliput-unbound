@@ -1624,6 +1624,10 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D302 | (owner, play-test 4) The Gulliver Press gets its own model and stamping animation (25.3) | the owner asked for a proper look |
 | D303 | (owner, play-test 4) One Lattice Wand: a builder's wand (load blocks as volume, place them at the dial's size) and Gulliver resizing of yourself and mobs with charges that grow with the bond to its player (25.1); replaces the tiers (D300) and resizing placed blocks (D126, D283) | the owner's idea after the tier proposal: placing at any size from loaded material is the survival-friendly use, conserving volume like the Press; one wand that grows with you instead of crafted tiers |
 | D304 | (owner, play-test 4) The wand's own look: nested-cube lattice tip showing the loaded block and the dial, measuring-rod shaft, bond band (25.1) | the owner asked for a better look; it shows what the wand holds and does |
+| D305 | (owner, play-test 5) A creature Gulliver carries, or a body carrying one, isn't framed | Gulliver finds carrier and carried in the body's own level; inside a frame that is the lattice level and the carry broke on the next tick; Gulliver places the carried creature every tick, so it needs no frame |
+| D306 | (owner, play-test 5) The wand: its own data changes never re-equip it or reset breaking (loader item hooks); the charge bar shows only while recharging; sneak + use resizes the holder straight to the dial's size wherever it looks, 4 charges per step (2 for a mob), as far as the charges reach, from Gulliver's destination size | the per-second bond update bobbed the hand and made blocks unbreakable with the wand; the owner expected one use to reach the dial |
+| D307 | (owner, play-test 5) Carried drops (D247) follow D301: a body smaller than normal keeps items up to normal and gets bigger ones as normal ones; normal and bigger bodies keep 10.2 | "a tiny breaking a normal dirt got a 1/8 dirt, wtf": with Gulliver alone it is a normal dirt |
+| D308 | (owner, play-test 4/5) Paper glides only while it is bigger than its holder: Gulliver reads each stack's size through `gulliver.api.ItemScale` (Gulliver 157e76c), which Lilliput Unbound provides | the owner's rule; Gulliver alone is unchanged (every item size 1) |
 
 ## 21. Testing: the Scale Equivalence Harness
 
@@ -1896,6 +1900,12 @@ longer the wand is with you.
   with fine measuring-rod ticks (Gulliver measured by the Lilliputians); a thin glowing band spirals
   up it as the bond grows, shimmering while charges refill. Placing pulses the cubes once; resizing
   yourself or a mob sends a soft swirl of tiny cubes.
+  Built (play-test 5): the 3D model without the animations: two nested wire lattices at the tip
+  (the outer along the shaft, the inner on its corner), a core in the loaded block's map colour
+  (a clear crystal when empty), dim while recharging and bright and glowing when full (custom
+  model data: flag 0 full, colour 0 core), pale shaft with measuring ticks, bond band, brass
+  collar. Not built: turning cubes, the dial's glowing cube, the placing pulse and resize swirl
+  (they need a special item renderer).
 
 ### 25.2 What a tiny can hold; paper (D301)
 
@@ -1910,7 +1920,8 @@ item (the paper glider, lily-pad raft, grapple) take the item's scale: they work
 item is at least Gulliver's threshold bigger than the body (paper glides a 1/8 player when
 it is normal paper, not 1/8 paper); this needs Gulliver to read the item scale
 (`gulliver.api.ItemScale`, 16.1). A tool bigger than the body mines and fights with
-Gulliver's tiny penalty, as with Gulliver alone.
+Gulliver's tiny penalty, as with Gulliver alone. Built for paper (D308, Gulliver 157e76c): it glides while
+its scale is bigger than its holder's size; the raft and grapple keep Gulliver's own rules.
 
 ### 25.3 The Gulliver Press, its own look (D302)
 
