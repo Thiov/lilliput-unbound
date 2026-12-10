@@ -1007,6 +1007,8 @@ public final class LatticePlayerScenario {
         final boolean wantGlide;
         boolean glided;
         double fell;
+        int airborne;
+        String where = "";
 
         Paper(String name, int lane, int k, boolean wantGlide) {
             super(name);
@@ -1021,12 +1023,17 @@ public final class LatticePlayerScenario {
             command(server, "gamemode survival @p");
             command(server, "clear @p");
             command(server, "item replace entity @p weapon.mainhand with minecraft:paper" + (k == 0 ? "" : "[gulliver_blocks:scale=" + k + "]"));
-            command(server, String.format(java.util.Locale.ROOT, "tp @p 4.5 %d %.1f", FLOOR + 9, lane + 0.5D));
         }
 
         @Override
         boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            // the drop starts now (a teleport in setup came long before tick 0: a body without a glider had landed)
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (t == 0 && server != null)
+                server.execute(() -> command(server, String.format(java.util.Locale.ROOT, "tp @p 4.5 %d %.1f", FLOOR + 30, lane + 0.5D)));
             if (t == 5) fell = p.getY();
+            if (t == 10) where = String.format(java.util.Locale.ROOT, "at y %.2f", p.getY());
+            if (t >= 10 && t <= 25 && !p.onGround()) airborne++;
             if (t >= 10 && t <= 25) {
                 try {
                     Object g = Class.forName("gulliver.api.IResizeableLiving").getMethod("isGliding").invoke(p);
@@ -1041,7 +1048,8 @@ public final class LatticePlayerScenario {
 
         @Override
         void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
-            check(glided == wantGlide, name + ": " + (glided ? "glided" : "did not glide") + ", fell " + String.format(java.util.Locale.ROOT, "%.2f", fell)
+            // in the air the whole time (a glide test on the ground proves nothing)
+            check(glided == wantGlide && airborne == 16, name + ": " + (glided ? "glided" : "did not glide") + " " + where + ", airborne " + airborne + "/16 ticks, fell " + String.format(java.util.Locale.ROOT, "%.2f", fell)
                     + " blocks in 20 ticks, holding " + p.getMainHandItem().getItem() + " scale " + gulliverblocks.api.ItemScale.of(p.getMainHandItem()));
         }
     }
