@@ -92,6 +92,7 @@ public final class ClientLattices {
     /** Once per client tick (MixinMinecraftLattice): storage centres, light, block-entity tickers, meshing. */
     public static void tick() {
         LatticeGoldenImages.tick();
+        LatticePlayerScenario.tick();
         if (!syncOwner() || LEVELS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = mc.gameRenderer.mainCamera().position();
