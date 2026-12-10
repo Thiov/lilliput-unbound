@@ -38,7 +38,7 @@ rm -rf "$RUN/saves/framecheck"
     echo "guiScale:2"
 } > "$RUN/options.txt"
 mkdir -p "$RUN/config"
-printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/gulliver_blocks.json"
+printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096,\n  "framePlayers": true\n}\n' > "$RUN/config/gulliver_blocks.json"
 
 out="$LOG_DIR/$MC-$LOADER${OFF:+-off}.log"
 . scripts/client-lock.sh

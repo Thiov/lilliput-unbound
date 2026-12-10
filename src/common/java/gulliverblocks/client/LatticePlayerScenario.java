@@ -205,12 +205,10 @@ public final class LatticePlayerScenario {
         final Item drop;
         final double standX, standZ;
         int stage = -1, brokeAt = -1, crackTicks;
-        /** A piece chipped off a coarser world block (9.2) rather than a whole lattice block. */
-        boolean chip;
         /** A block beside the target in the same world cell that must stay (no sweep, D245). */
         @Nullable Cell stays;
-        /** A world block taken whole on vanilla's path, breaking at once (no crack), dropping at the body's lattice (D247). */
-        boolean instantWorld;
+        /** A world block taken whole on vanilla's path, dropping at the body's lattice (D247); {@link #instant}: at once, no crack. */
+        boolean instantWorld, instant;
         int dropLattice = Integer.MIN_VALUE;
         double outlineWidth = Double.NaN;
         String aim = "no aim check";
@@ -239,8 +237,7 @@ public final class LatticePlayerScenario {
         @Override
         void setup(MinecraftServer server, ServerLevel world) {
             LatticeWorld w = LatticeWorld.of(world);
-            Cell placeAt = chip ? target.ancestor(0) : target;
-            String err = w.place(placeAt.k(), placeAt.x(), placeAt.y(), placeAt.z(), state, true);
+            String err = w.place(target.k(), target.x(), target.y(), target.z(), state, true);
             if (stays != null) w.place(stays.k(), stays.x(), stays.y(), stays.z(), state, true);
             if (err != null) GulliverBlocks.LOGGER.info("playtest {}: place failed: {}", name, err);
             command(server, "gamemode survival @p");
@@ -256,6 +253,12 @@ public final class LatticePlayerScenario {
 
         /** A world block a body takes whole on vanilla's path (instant), dropping at lattice {@code k}, outlined {@code width} wide. */
         Mine instantWorld(int k, double width) {
+            instant = true;
+            return world(k, width);
+        }
+
+        /** A world block a body takes whole on vanilla's path (with vanilla's crack), dropping at lattice {@code k}. */
+        Mine world(int k, double width) {
             instantWorld = true;
             dropLattice = k;
             outlineWidth = width;
@@ -264,11 +267,6 @@ public final class LatticePlayerScenario {
 
         Mine beside(Cell other) {
             stays = other;
-            return this;
-        }
-
-        Mine chip() {
-            chip = true;
             return this;
         }
 
@@ -288,13 +286,7 @@ public final class LatticePlayerScenario {
             look(p);
             if (t == 2) {
                 // the crosshair (9.1) and the outline (14.5) before mining
-                if (chip && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b && !(b instanceof LatticeBlockHitResult)
-                        && b.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
-                    // chipping (9.2): vanilla's hit on the coarse world block, the action takes the body's piece of it
-                    Cell taken = LatticeTargeting.taken(LatticeTargeting.ofWorld(b));
-                    aimOk = taken.equals(target);
-                    aim = "hit world block " + b.getBlockPos() + ", takes " + taken + (aimOk ? "" : " (expected " + target + ")");
-                } else if (instantWorld && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b && !(b instanceof LatticeBlockHitResult)) {
+                if (instantWorld && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b && !(b instanceof LatticeBlockHitResult)) {
                     aimOk = b.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && b.getBlockPos().equals(new net.minecraft.core.BlockPos(target.x(), target.y(), target.z()));
                     aim = "hit world block " + b.getBlockPos() + " " + mc.level.getBlockState(b.getBlockPos());
                 } else if (mc.hitResult instanceof LatticeBlockHitResult h) {
@@ -322,17 +314,12 @@ public final class LatticePlayerScenario {
             }
             if (t > 3) {
                 LatticeTargeting.Where w = LatticeTargeting.where(target);
-                if (w != null && w.level() instanceof ClientLatticeLevel l) {
-                    int now = l.breakingAt(w.pos().asLong());
-                    if (now >= 0) crackTicks++;
-                    stage = Math.max(stage, now);
-                }
+                int now = -1;
+                if (w != null && w.level() instanceof ClientLatticeLevel l) now = l.breakingAt(w.pos().asLong());
+                else if (instantWorld && mc.gameMode != null) now = mc.gameMode.getDestroyStage(); // vanilla's own crack on a world block
+                if (now >= 0) crackTicks++;
+                stage = Math.max(stage, now);
                 boolean gone = w == null || w.state().isAir();
-                if (chip) {
-                    // the piece exists only once chipped off: the world block is split then and the piece is air
-                    LatticeTargeting.Where world = LatticeTargeting.where(target.ancestor(0));
-                    gone = gone && world != null && world.state().getBlock() == gulliverblocks.init.GBBlocks.SPLIT;
-                }
                 if (brokeAt < 0 && gone) brokeAt = t - 3;
             }
             boolean done = t > 300 || (brokeAt >= 0 && t > brokeAt + 3 + 5);
@@ -375,7 +362,7 @@ public final class LatticePlayerScenario {
                 stayed = sw != null && sw.state().is(state.getBlock());
                 dropText += stayed ? "; the other 1/8 block stayed" : "; the other 1/8 block is gone (swept)";
             }
-            boolean timeOk = instantWorld ? brokeAt >= 0 && brokeAt <= 2 : brokeAt > 1 && stage >= 1;
+            boolean timeOk = instant ? brokeAt >= 0 && brokeAt <= 2 : brokeAt > 1 && stage >= 1;
             boolean ok = aimOk && outlineOk && timeOk && dropOk && stayed && corrections == 0;
             check(ok, String.format(java.util.Locale.ROOT, "%s: %s; outline %.4f wide (block %.4f); broke after %d ticks, crack up to stage %d"
                             + " (%d ticks shown); %s; %d corrections",
@@ -474,7 +461,9 @@ public final class LatticePlayerScenario {
                         boolean wall = x == x0 || z == z0 || x == x0 + 7 || z == z0 + 7;
                         w.place(-3, x, y, z, wall ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), true);
                     }
-        }, s -> s.waterTicks > 40 && s.maxY > s.startY + 0.15D ? null : "expected to swim in the 1/8 pond and rise holding jump").still());
+        }, s -> s.waterTicks > 40 && (!gulliverblocks.GBConfig.INSTANCE.framePlayers || s.maxY > s.startY + 0.15D) ? null
+                // framed (framePlayers): vanilla swimming at 1/8; else Gulliver's rules in the world cells' aggregate water (D270)
+                : "expected to swim in the 1/8 pond" + (gulliverblocks.GBConfig.INSTANCE.framePlayers ? " and rise holding jump" : "")).still());
         STATIONS.add(new Walk("1/8: swim up in normal water", 5.5D, FLOOR + 1.1D, 80.5D, 60, 0, 60, w -> {
             floor(w, 80);
             // normal water two blocks deep in a stone basin: an ocean to a tiny
@@ -494,14 +483,15 @@ public final class LatticePlayerScenario {
                 super.setup(server, world);
             }
         }.instantWorld(-3, 0.375D));
-        STATIONS.add(new Mine("1/8: chip a normal dirt by hand", new Cell(-3, 48, 8 * (FLOOR + 1) + 1, 8 * 88 + 4),
-                Blocks.DIRT.defaultBlockState(), null, Items.DIRT, 5.75D, 88.5D) {
+        // No carving (D271): a tiny breaks a normal dirt whole, at the ratio law's eighth of vanilla's speed, and carries a 1/8 dirt away (D247).
+        STATIONS.add(new Mine("1/8: break a normal dirt by hand, get a 1/8 dirt", new Cell(0, 6, FLOOR + 1, 88), Blocks.DIRT.defaultBlockState(),
+                null, Items.DIRT, 5.75D, 88.5D) {
             @Override
             void setup(MinecraftServer server, ServerLevel world) {
                 floor(LatticeWorld.of(world), 88);
                 super.setup(server, world);
             }
-        }.chip());
+        }.world(-3, 1.0D));
     }
 
     /** A server command, then a wait (e.g. Gulliver resizing the player). */

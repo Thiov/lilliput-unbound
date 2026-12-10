@@ -27,6 +27,7 @@ class GBConfigTest {
         assertEquals(256, c.latticeBandwidthKB);
         assertEquals(32, c.latticeRenderDistance);
         assertTrue(c.scaleBadges);
+        assertFalse(c.framePlayers);
         assertTrue(c.latticeLevelsDeny.isEmpty() && c.latticeLevelsAllow.isEmpty());
         for (GBConfig.Option o : GBConfig.OPTIONS) {
             assertEquals(o.fallback(), o.get().applyAsInt(c), o.key() + " default");

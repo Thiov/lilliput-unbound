@@ -76,6 +76,12 @@ public final class FrameHandshake {
     /** Server thread: the client's Hello. */
     static void handle(Hello hello, ServerPlayer player) {
         if (player.connection == null) return;
+        // Players keep Gulliver's own movement unless the server frames them (config framePlayers, D270): no Rules, so
+        // the client never predicts, and the server never frames a player it doesn't count as predicting.
+        if (!gulliverblocks.GBConfig.INSTANCE.framePlayers) {
+            PREDICTING.remove(player.connection);
+            return;
+        }
         if (hello.version() == VERSION) PREDICTING.add(player.connection);
         else PREDICTING.remove(player.connection);
         LatticeWorld w = LatticeWorld.of(player.level());

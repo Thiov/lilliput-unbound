@@ -8,12 +8,10 @@ import gulliverblocks.hands.Hands;
 import gulliverblocks.hands.LatticeAction;
 import gulliverblocks.hands.LatticeBlockHitResult;
 import gulliverblocks.init.GBItems;
-import gulliverblocks.item.ChiselItem;
 import gulliverblocks.lattice.LatticeLevel;
 import gulliverblocks.lattice.LatticeLevels;
 import gulliverblocks.lattice.LatticeWorld;
 import gulliverblocks.lattice.octree.LatticeOctree.Cell;
-import gulliverblocks.lattice.octree.LatticeOctree.Kind;
 import gulliverblocks.mixin.LivingEntityBedAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,9 +45,9 @@ import net.minecraft.world.phys.Vec3;
  * the loader's break, attack and use events as real listeners see them
  * ({@link EventProbe}), the 12.2 push rule on lattice doors and on world
  * doors through vanilla's own path, beds and respawn points in a lattice,
- * the Chisel (cut sizes, chipping at the cut, held-down mining driven by
- * the server through the action packet) and the Lattice Wand (shrink and
- * grow with contents, refusals).
+ * held-down mining driven by the server through the action packet, and
+ * the Lattice Wand (shrink and grow with contents, refusals). The Chisel
+ * was removed (D271).
  */
 final class SelfTestP4Rest {
     private static final int OX = SelfTestPart.origin(4), OY = 104, OZ = SelfTestPart.origin(4);
@@ -64,9 +62,10 @@ final class SelfTestP4Rest {
     private static final Cell DOOR = fine(OX + 6, OZ + 8, 4, 0, 4);
     private static final Cell DOOR_TOP = new Cell(-3, DOOR.x(), DOOR.y() + 1, DOOR.z());
     private static final BlockPos WORLD_DOOR = new BlockPos(OX + 8, OY, OZ + 8);
-    private static final BlockPos CHIP_A = new BlockPos(OX + 10, OY, OZ + 8);
+    /** A world cell holding two 1/2 oak planks: held-down mining takes one (D123). */
     private static final BlockPos CHIP_B = new BlockPos(OX + 12, OY, OZ + 8);
-    private static final BlockPos SILK = new BlockPos(OX + 12, OY, OZ + 10);
+    private static final Cell HALF_PIECE = new Cell(-1, (CHIP_B.getX() << 1) + 1, (CHIP_B.getY() << 1) + 1, (CHIP_B.getZ() << 1) + 1);
+    private static final Cell HALF_BESIDE = new Cell(-1, HALF_PIECE.x() - 1, HALF_PIECE.y(), HALF_PIECE.z());
     private static final Cell BED_FOOT = fine(OX + 2, OZ + 10, 2, 0, 4);
     private static final Cell BED_HEAD = new Cell(-3, BED_FOOT.x() + 1, BED_FOOT.y(), BED_FOOT.z());
     private static final BlockPos CHEST = new BlockPos(OX + 6, OY, OZ + 10);
@@ -74,8 +73,6 @@ final class SelfTestP4Rest {
     private static final Cell PAIR_A = fine(OX + 10, OZ + 10, 2, 0, 2);
     private static final Cell PAIR_B = new Cell(-3, PAIR_A.x() + 1, PAIR_A.y(), PAIR_A.z());
     /** P4's own fixtures, still standing when this runs. */
-    private static final Cell OLD_EIGHTH = new Cell(-3, ((OX + 4) << 3) + 3, OY << 3, ((OZ + 2) << 3) + 3);
-    private static final Cell OLD_CHEST = new Cell(-3, ((OX + 1) << 3) + 4, OY << 3, ((OZ + 1) << 3) + 4);
 
     private SelfTestP4Rest() {}
 
@@ -131,9 +128,6 @@ final class SelfTestP4Rest {
 
     static void place(ServerPlayer p, ServerLevel world, LatticeWorld w, int tick) {
         if (tick == 0) {
-            world.setBlock(CHIP_A, PLANKS, Block.UPDATE_CLIENTS);
-            world.setBlock(CHIP_B, PLANKS, Block.UPDATE_CLIENTS);
-            world.setBlock(SILK, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
             BlockState door = Blocks.OAK_DOOR.defaultBlockState();
             world.setBlock(WORLD_DOOR, door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
             world.setBlock(WORLD_DOOR.above(), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
@@ -150,13 +144,13 @@ final class SelfTestP4Rest {
             ok &= w.place(-3, BED_HEAD.x(), BED_HEAD.y(), BED_HEAD.z(), bed.setValue(AbstractBedBlock.PART, BedPart.HEAD), false) == null;
             ok &= w.place(-3, PAIR_A.x(), PAIR_A.y(), PAIR_A.z(), Blocks.STONE.defaultBlockState(), false) == null;
             ok &= w.place(-3, PAIR_B.x(), PAIR_B.y(), PAIR_B.z(), Blocks.STONE.defaultBlockState(), false) == null;
-            check(ok, "rest: place the 1/8 planks, lever, door, bed and stones");
+            ok &= w.place(-1, HALF_PIECE.x(), HALF_PIECE.y(), HALF_PIECE.z(), PLANKS, false) == null;
+            ok &= w.place(-1, HALF_BESIDE.x(), HALF_BESIDE.y(), HALF_BESIDE.z(), PLANKS, false) == null;
+            check(ok, "rest: place the 1/8 planks, lever, door, bed, stones and 1/2 planks");
         } else if (tick == 8) {
             events(p, world, w);
         } else if (tick == 9) {
             pushRule(p, world, w);
-        } else if (tick == 10) {
-            chisel(p, world, w);
         } else if (tick == 11) {
             mining(p, world, w);
         } else if (tick == 12) {
@@ -165,8 +159,7 @@ final class SelfTestP4Rest {
             beds(p, world, w);
         } else if (tick == 31) {
             int fine = dropped(world, Items.OAK_PLANKS, -3), half = dropped(world, Items.OAK_PLANKS, -1);
-            check(fine == 2 && half == 1, "rest: the hand and the chisel dropped two 1/8 oak planks and one 1/2 oak planks (" + fine + ", " + half + ")");
-            check(dropped(world, Items.STONE, -3) == 1, "rest: the Silk Touch chisel's piece dropped as one 1/8 stone (" + dropped(world, Items.STONE, -3) + ")");
+            check(fine == 1 && half == 1, "rest: the hand dropped one 1/8 oak planks and held-down mining one 1/2 oak planks (" + fine + ", " + half + ")");
             check(dropped(world, Items.DIAMOND, 0) == 0 && dropped(world, Items.CHEST, 0) == 0, "rest: the wand dropped nothing while moving the chest");
         }
     }
@@ -260,76 +253,18 @@ final class SelfTestP4Rest {
         Bodies.setTestSize(p, null);
     }
 
-    // ------------------------------------------------------------------ the Chisel (9.4, D124, D125)
-
-    private static void chisel(ServerPlayer p, ServerLevel world, LatticeWorld w) {
-        Bodies.setTestSize(p, null);
-        p.setShiftKeyDown(false);
-        int min = w.minLattice();
-        ItemStack diamond = new ItemStack(GBItems.DIAMOND_CHISEL);
-        check(ChiselItem.cut(new ItemStack(GBItems.FLINT_CHISEL), min) == -1 && ChiselItem.cut(new ItemStack(GBItems.IRON_CHISEL), min) == -2
-                        && ChiselItem.cut(diamond, min) == -3 && ChiselItem.cut(new ItemStack(GBItems.NETHERITE_CHISEL), min) == Math.max(-5, min)
-                        && ChiselItem.cut(new ItemStack(Items.DIAMOND_PICKAXE), min) == gulliverblocks.hands.Aim.NO_CUT,
-                "rest: chisel tiers cut 1/2, 1/4, 1/8 and the finest enabled lattice; a pickaxe is no chisel");
-        p.setItemInHand(InteractionHand.MAIN_HAND, diamond);
-
-        Cell block = worldCell(CHIP_A);
-        Hands.Target t = Hands.target(p, w, block, center(block, Direction.UP), Direction.UP);
-        check(t.mode() == Hands.Mode.CHIP && t.cell().k() == -3, "rest: a normal body with a diamond chisel cuts a 1/8 piece out of normal planks (" + t + ")");
-        boolean broke = Hands.breakBlock(p, hit(block, Direction.UP));
-        Cell piece = new Cell(-3, (CHIP_A.getX() << 3) + 4, (CHIP_A.getY() << 3) + 7, (CHIP_A.getZ() << 3) + 4);
-        Cell beside = new Cell(-3, piece.x() + 1, piece.y(), piece.z());
-        Kind kind = w.classify(0, block.x(), block.y(), block.z()).kind();
-        check(broke && kind == Kind.SPLIT && state(w, piece).isAir() && state(w, beside).is(Blocks.OAK_PLANKS) && diamond.getDamageValue() == 1,
-                "rest: the chisel knocks the one 1/8 piece out, the rest stays, the chisel wears once (" + kind + ", " + state(w, piece) + ", "
-                        + diamond.getDamageValue() + ")");
-
-        Hands.Target fineBlock = Hands.target(p, w, OLD_EIGHTH, center(OLD_EIGHTH, Direction.UP), Direction.UP);
-        Hands.Target chest = Hands.target(p, w, OLD_CHEST, center(OLD_CHEST, Direction.UP), Direction.UP);
-        check(fineBlock.mode() == Hands.Mode.WHOLE && fineBlock.cell().equals(OLD_EIGHTH) && chest.mode() == Hands.Mode.WHOLE,
-                "rest: a chisel never sweeps: a 1/8 stone and a 1/8 chest are taken whole (" + fineBlock + ", " + chest + ")");
-
-        InteractionResult r = diamond.use(world, p, InteractionHand.MAIN_HAND);
-        int finer = ChiselItem.cut(diamond, min);
-        p.setShiftKeyDown(true);
-        diamond.use(world, p, InteractionHand.MAIN_HAND);
-        int coarser = ChiselItem.cut(diamond, min);
-        p.setShiftKeyDown(false);
-        check(r.consumesAction() && finer == -1 && coarser == -3, "rest: using the chisel steps its cut size (1/8 -> 1/2, with sneak back to 1/8; " + finer
-                + ", " + coarser + ")");
-
-        // Silk Touch: the piece drops as what it is (1/8 stone, not 1/8 cobblestone); checked with the drops at tick 31
-        ItemStack silk = new ItemStack(GBItems.DIAMOND_CHISEL);
-        silk.enchant(world.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
-        p.setItemInHand(InteractionHand.MAIN_HAND, silk);
-        check(Hands.breakBlock(p, hit(worldCell(SILK), Direction.UP)), "rest: a Silk Touch chisel cuts a 1/8 piece out of normal stone");
-        p.setItemInHand(InteractionHand.MAIN_HAND, diamond);
-
-        // the data that comes with the items: recipes and the enchanting tags (Silk Touch on a chisel)
-        StringBuilder missing = new StringBuilder();
-        for (String id : new String[]{"flint_chisel", "iron_chisel", "diamond_chisel", "netherite_chisel_smithing", "lattice_wand"}) {
-            if (world.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
-                    gulliverblocks.GulliverBlocks.id(id))).isEmpty()) missing.append(' ').append(id);
-        }
-        check(missing.isEmpty() && diamond.is(net.minecraft.tags.ItemTags.MINING_LOOT_ENCHANTABLE) && diamond.is(net.minecraft.tags.ItemTags.MINING_ENCHANTABLE)
-                        && diamond.is(net.minecraft.tags.ItemTags.DURABILITY_ENCHANTABLE) && diamond.isEnchantable(),
-                "rest: the chisel and wand recipes are loaded and a chisel takes mining enchantments (missing:" + missing + ")");
-    }
-
     /** Held-down mining through the action packet, advanced by the server (D123). */
     private static void mining(ServerPlayer p, ServerLevel world, LatticeWorld w) {
         Bodies.setTestSize(p, null);
         p.setShiftKeyDown(false);
-        ItemStack flint = new ItemStack(GBItems.FLINT_CHISEL);
-        p.setItemInHand(InteractionHand.MAIN_HAND, flint);
+        ItemStack axe = new ItemStack(Items.WOODEN_AXE);
+        p.setItemInHand(InteractionHand.MAIN_HAND, axe);
         p.setPos(CHIP_B.getX() + 0.5D, OY, CHIP_B.getZ() - 1.0D);
-        Cell block = worldCell(CHIP_B);
         float whole = PLANKS.getDestroyProgress(p, world, CHIP_B);
-        LatticeBlockHitResult h = hit(block, Direction.UP);
+        LatticeBlockHitResult h = hit(HALF_PIECE, Direction.UP);
         LatticeAction.handle(LatticeAction.of(LatticeAction.START_MINING, h, InteractionHand.MAIN_HAND), p);
         Float first = Hands.miningProgress(p);
-        check(first != null && near(first, 2.0D * whole), "rest: a 1/2 piece comes off a normal block twice as fast as the block (ratio law; " + first
+        check(first != null && near(first, 2.0D * whole), "rest: a 1/2 block comes off twice as fast as a normal block (ratio law; " + first
                 + " vs " + whole + ")");
         int ticks = 1;
         Float done = first;
@@ -338,17 +273,15 @@ final class SelfTestP4Rest {
             ticks++;
         }
         int expected = first == null || first <= 0.0F ? -1 : (int) Math.ceil(1.0D / first - 1.0E-4D);
-        Cell piece = new Cell(-1, (CHIP_B.getX() << 1) + 1, (CHIP_B.getY() << 1) + 1, (CHIP_B.getZ() << 1) + 1);
-        Cell beside = new Cell(-1, piece.x() - 1, piece.y(), piece.z());
-        check(done != null && done >= 1.0F && ticks == expected && Hands.miningProgress(p) == null && state(w, piece).isAir()
-                        && state(w, beside).is(Blocks.OAK_PLANKS) && flint.getDamageValue() == 1,
-                "rest: the server advances held-down mining and breaks the 1/2 piece after " + expected + " ticks (" + ticks + ", " + done + ", "
-                        + state(w, piece) + ")");
+        check(done != null && done >= 1.0F && ticks == expected && Hands.miningProgress(p) == null && state(w, HALF_PIECE).isAir()
+                        && state(w, HALF_BESIDE).is(Blocks.OAK_PLANKS) && axe.getDamageValue() == 1,
+                "rest: the server advances held-down mining and breaks the 1/2 block after " + expected + " ticks, the other stays ("
+                        + ticks + ", " + done + ", " + state(w, HALF_PIECE) + ")");
 
-        LatticeAction.handle(LatticeAction.of(LatticeAction.START_MINING, hit(beside, Direction.UP), InteractionHand.MAIN_HAND), p);
+        LatticeAction.handle(LatticeAction.of(LatticeAction.START_MINING, hit(HALF_BESIDE, Direction.UP), InteractionHand.MAIN_HAND), p);
         boolean started = Hands.miningProgress(p) != null;
-        LatticeAction.handle(LatticeAction.of(LatticeAction.ABORT_MINING, hit(beside, Direction.UP), InteractionHand.MAIN_HAND), p);
-        check(started && Hands.miningProgress(p) == null && state(w, beside).is(Blocks.OAK_PLANKS), "rest: an abort packet ends mining, the piece stays");
+        LatticeAction.handle(LatticeAction.of(LatticeAction.ABORT_MINING, hit(HALF_BESIDE, Direction.UP), InteractionHand.MAIN_HAND), p);
+        check(started && Hands.miningProgress(p) == null && state(w, HALF_BESIDE).is(Blocks.OAK_PLANKS), "rest: an abort packet ends mining, the block stays");
         p.setPos(OX + 0.5D, OY, OZ + 0.5D);
     }
 

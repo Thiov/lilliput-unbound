@@ -16,7 +16,7 @@ import java.util.Set;
  * block (DESIGN.md 4, "Divisible blocks"): air, fluid sources, and full
  * cubes without a block entity whose properties don't describe an
  * orientation or a part. Everything else exists at any scale but can't be
- * split. Slab and stair octants (block families) come with the chisel (P4).
+ * split. Slab and stair octants (block families) are not divisible.
  */
 public final class Divisibility {
     private static final Set<String> SHAPED = Set.of("facing", "rotation", "half", "type", "part", "shape", "face",

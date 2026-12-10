@@ -38,7 +38,7 @@ import java.util.UUID;
 /**
  * P4 self-test (area index 4): hands on a real (connectionless) player.
  * Break progress by the ratio law in the block's lattice, whole breaks,
- * sweeping (by a 4x body, D245) and chipping with drops at the right scale through the exporter,
+ * sweeping (by a 4x body, D245), a tiny taking a normal block whole (D271) with drops at the right scale,
  * placing a 1/8 block item in its own frame (stairs face the player's way),
  * using a 1/8 lever with the 12.2 window, reach in frame units and the
  * serverbound packet's codec.
@@ -192,13 +192,13 @@ public final class SelfTestP4 implements SelfTestPart {
         }
         check(seen[0], "a framed action runs with the player in the 1/8 level");
 
-        // chipping progress: a 1/8 body with a 1/8 pickaxe on normal stone mines its 1/8 piece at vanilla speed
+        // a 1/8 body with a 1/8 pickaxe takes normal stone whole (no carving, D271), at the ratio law's 1/8 of vanilla
         Bodies.setTestSize(p, 0.125D);
-        Hands.Target t = Hands.target(p, w, new Cell(0, CHIPPED.getX(), CHIPPED.getY(), CHIPPED.getZ()),
-                center(new Cell(0, CHIPPED.getX(), CHIPPED.getY(), CHIPPED.getZ()), Direction.UP), Direction.UP);
-        check(t.mode() == Hands.Mode.CHIP && t.cell().k() == -3, "a 1/8 body mining normal stone chips a 1/8 piece (" + t + ")");
-        float chip = Hands.progress(p, t);
-        check(near(chip, pick), "the 1/8 piece comes off at vanilla speed (" + chip + " vs " + pick + ")");
+        Cell giant = new Cell(0, CHIPPED.getX(), CHIPPED.getY(), CHIPPED.getZ());
+        Hands.Target t = Hands.target(p, w, giant, center(giant, Direction.UP), Direction.UP);
+        check(t.mode() == Hands.Mode.WHOLE && t.cell().equals(giant), "a 1/8 body mining normal stone takes it whole, D271 (" + t + ")");
+        float big = Hands.progress(p, t);
+        check(near(big, pick / 8.0F), "at an eighth of vanilla's speed (" + big + " vs " + pick + " / 8)");
         Bodies.setTestSize(p, null);
         Hands.Target single = Hands.target(p, w, SWEEP_A, center(SWEEP_A, Direction.UP), Direction.UP);
         check(single.mode() == Hands.Mode.WHOLE && single.cell().equals(SWEEP_A), "a normal body mines a 1/8 block on its own, D245 (" + single + ")");
@@ -246,12 +246,8 @@ public final class SelfTestP4 implements SelfTestPart {
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemScale.with(new ItemStack(Items.DIAMOND_PICKAXE), -3));
         Cell block = new Cell(0, CHIPPED.getX(), CHIPPED.getY(), CHIPPED.getZ());
         boolean broke = Hands.breakBlock(p, hit(block, Direction.UP));
-        Cell piece = new Cell(-3, (CHIPPED.getX() << 3) + 4, (CHIPPED.getY() << 3) + 7, (CHIPPED.getZ() << 3) + 4);
-        Cell beside = new Cell(-3, piece.x() + 1, piece.y(), piece.z());
-        Kind kind = w.classify(0, block.x(), block.y(), block.z()).kind();
-        check(broke && kind == Kind.SPLIT && state(w, piece).isAir() && state(w, beside).is(Blocks.STONE),
-                "a 1/8 body chips one 1/8 piece out of normal stone, the rest stays (" + kind + ", " + state(w, piece) + ", " + state(w, beside) + ")");
-        check(world.getBlockState(CHIPPED.above()).isAir(), "chipping leaves the world above untouched");
+        check(broke && world.getBlockState(CHIPPED).isAir() && w.classify(0, block.x(), block.y(), block.z()).kind() == Kind.REAL,
+                "a 1/8 body breaks the normal stone whole, nothing is carved out of it (D271; " + world.getBlockState(CHIPPED) + ")");
         Bodies.setTestSize(p, null);
     }
 
@@ -344,12 +340,12 @@ public final class SelfTestP4 implements SelfTestPart {
         BlockPos halfAt = new BlockPos(OX + 6, OY, OZ + 2);
         int half = scaledNear(world, halfAt, Items.COBBLESTONE, -1, 1.5D);
         check(half == 1, "the 1/2 stone dropped one 1/2 cobblestone in the world (" + half + (half == 1 ? "" : ";" + where(world, halfAt)) + ")");
-        // Item entities aren't framed yet (non-living bodies, P3), so a 1/8 drop is pushed out of its
-        // 1/8 hole and lands somewhere nearby: count the sweep's two and the chip's one together.
+        // Count the 1/8 cobblestones together: two single breaks, the 4x sweep's two and the one the 1/8 body
+        // carries away from the normal stone it broke (D247, D271).
         int fine = 0;
         for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(OX - 2, OY - 2, OZ - 4, OX + 18, OY + 4, OZ + 14)))
             if (e.getItem().is(Items.COBBLESTONE) && ItemScale.of(e.getItem()) == -3) fine += e.getItem().getCount();
-        check(fine == 5, "two single breaks, the 4x sweep and the chip dropped five 1/8 cobblestones in all (" + fine
+        check(fine == 5, "two single breaks, the 4x sweep and the tiny's normal stone dropped five 1/8 cobblestones in all (" + fine
                 + (fine == 5 ? "" : ";" + where(world, CHIPPED)) + ")");
     }
 

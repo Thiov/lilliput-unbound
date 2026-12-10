@@ -81,32 +81,6 @@ class LangTest {
     }
 
     @Test
-    void theTermsStayTheSameWithinALanguage() throws Exception {
-        for (String language : LANGUAGES) {
-            Map<String, String> lang = load(language);
-            // The four chisels share their noun, at the start or the end of the name.
-            List<String> names = new ArrayList<>();
-            for (String tier : List.of("flint", "iron", "diamond", "netherite")) names.add(lang.get("item.gulliver_blocks." + tier + "_chisel"));
-            int prefix = Integer.MAX_VALUE, suffix = Integer.MAX_VALUE;
-            for (String name : names) {
-                prefix = Math.min(prefix, common(names.get(0), name, false));
-                suffix = Math.min(suffix, common(names.get(0), name, true));
-            }
-            assertTrue(Math.max(prefix, suffix) >= 1, language + ": the chisels share no word: " + names);
-        }
-    }
-
-    /** Length of the common prefix (or suffix) of two names, ignoring case. */
-    private static int common(String a, String b, boolean fromEnd) {
-        a = a.toLowerCase(java.util.Locale.ROOT);
-        b = b.toLowerCase(java.util.Locale.ROOT);
-        int n = 0;
-        while (n < a.length() && n < b.length()
-                && (fromEnd ? a.charAt(a.length() - 1 - n) == b.charAt(b.length() - 1 - n) : a.charAt(n) == b.charAt(n))) n++;
-        return n;
-    }
-
-    @Test
     void everySettingHasItsTexts() throws Exception {
         Map<String, String> english = load("en_us");
         for (GBConfig.Option option : GBConfig.OPTIONS) {

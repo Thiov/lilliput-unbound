@@ -3,11 +3,9 @@ package gulliverblocks.hands;
 import gulliverblocks.api.Bodies;
 import gulliverblocks.api.ItemScale;
 import gulliverblocks.frame.ScaleFrame;
-import gulliverblocks.item.ChiselItem;
 import gulliverblocks.item.HandlingLaw;
 import gulliverblocks.item.WandItem;
 import gulliverblocks.item.ItemLaws;
-import gulliverblocks.lattice.Divisibility;
 import gulliverblocks.lattice.LatticeLevel;
 import gulliverblocks.lattice.LatticeWorld;
 import gulliverblocks.lattice.octree.LatticeOctree.Cell;
@@ -52,10 +50,8 @@ public final class Hands {
 
     /** What one mining action takes (9.2). */
     public enum Mode {
-        /** the hit block, whole (matching, finer, indivisible or big blocks) */
+        /** the hit block, whole (any block within the body's handling window, and every coarser block, D271) */
         WHOLE,
-        /** the body's lattice piece of a divisible coarser block, after splitting it down */
-        CHIP,
         /** the whole body-lattice cell's subtree of much finer content */
         SWEEP
     }
@@ -100,24 +96,10 @@ public final class Hands {
 
     // ------------------------------------------------------------------ breaking (9.2)
 
-    /**
-     * What mining {@code cell} at {@code hit} (world point on its face)
-     * takes. A chisel in the main hand makes the body act at the chisel's
-     * cut lattice (9.4, D124).
-     */
+    /** What mining {@code cell} takes (9.2): the block whole, or the body's cell when the block is far finer (D245, D271). */
     public static Target target(ServerPlayer p, LatticeWorld w, Cell cell, Vec3 hit, Direction face) {
         int ke = bodyLattice(p, w);
-        int cut = ChiselItem.cut(p.getMainHandItem(), w.minLattice());
-        boolean divisible = false;
-        if (cell.k() <= 0) {
-            LatticeWorld.At at = w.at(cell);
-            divisible = at != null && !at.state().isAir() && Divisibility.divisible(at.state());
-        }
-        return switch (Aim.mode(ke, cut, cell.k(), divisible)) {
-            case SWEEP -> new Target(Mode.SWEEP, cell.ancestor(ke));
-            case CHIP -> new Target(Mode.CHIP, containing(Aim.pieceLattice(ke, cut), inside(hit, face, cell.k())));
-            default -> new Target(Mode.WHOLE, cell);
-        };
+        return Aim.mode(ke, cell.k()) == Mode.SWEEP ? new Target(Mode.SWEEP, cell.ancestor(ke)) : new Target(Mode.WHOLE, cell);
     }
 
     /** A point just inside the hit block of lattice k, behind its face. */
@@ -165,27 +147,10 @@ public final class Hands {
 
     /** Progress per tick of a whole mining action (the hardest piece of a sweep). */
     public static float progress(ServerPlayer p, Target t) {
-        if (t.mode() != Mode.SWEEP) {
-            if (t.mode() == Mode.CHIP) {
-                // the piece is the coarser block's own state at the body's lattice
-                LatticeWorld w = LatticeWorld.of(world(p));
-                Info<BlockState> info = w.classify(t.cell().k(), t.cell().x(), t.cell().y(), t.cell().z());
-                if (info.kind() == Kind.COVERED) return chipProgress(p, w, t.cell(), info);
-            }
-            return progress(p, t.cell());
-        }
+        if (t.mode() != Mode.SWEEP) return progress(p, t.cell());
         float min = Float.MAX_VALUE;
         for (Cell c : pieces(LatticeWorld.of(world(p)), t.cell())) min = Math.min(min, progress(p, c));
         return min == Float.MAX_VALUE ? 0.0F : min;
-    }
-
-    /** Progress of a chip before it is split off: vanilla for the coarser block's state, at the body's lattice. */
-    private static float chipProgress(ServerPlayer p, LatticeWorld w, Cell piece, Info<BlockState> info) {
-        LatticeWorld.At owner = w.at(info.owner());
-        if (owner == null) return 0.0F;
-        BlockState state = info.state();
-        float raw = framed(p, owner.level(), () -> state.getDestroyProgress(p, owner.level(), owner.pos()), 0.0F);
-        return (float) (raw / ItemLaws.miningFactor(p, state, 0) * ItemLaws.miningFactor(p, state, piece.k()));
     }
 
     /** The real non-air blocks inside a cell's subtree (a sweep's pieces). */
@@ -205,8 +170,8 @@ public final class Hands {
     }
 
     /**
-     * Breaks what mining {@code hit} takes (9.2): the block whole, the chip,
-     * or the sweep. Drops come from vanilla in the block's lattice and are
+     * Breaks what mining {@code hit} takes (9.2): the block whole or the
+     * sweep. Drops come from vanilla in the block's lattice and are
      * exported at its scale (P5). The loader's break events are fired first,
      * for the world blocks the action touches (D120); a cancelled event
      * leaves everything as it was. True when anything was broken.
@@ -226,7 +191,6 @@ public final class Hands {
         gulliverblocks.matter.Carry.begin(p); // drops too big for the body come out at its scale (D247)
         try {
         switch (t.mode()) {
-            case CHIP -> broke = chip(w, hit.cell(), t.cell()) && destroy(p, w, t.cell(), true);
             case SWEEP -> {
                 broke = false;
                 boolean wear = true;
@@ -244,19 +208,6 @@ public final class Hands {
         }
         if (broke) events.afterBreak(p, world, touched.get(0), state, be);
         return broke;
-    }
-
-    /** Splits a divisible block (lattice &lt;= 0) down to {@code piece}'s lattice around it (D18: splitting is part of the removal). */
-    static boolean chip(LatticeWorld w, Cell block, Cell piece) {
-        if (block.k() > 0 || piece.k() >= block.k()) return false;
-        for (int j = block.k(); j > piece.k(); j--) {
-            Cell a = piece.ancestor(j);
-            Info<BlockState> info = w.classify(a.k(), a.x(), a.y(), a.z());
-            if (info.kind() == Kind.SPLIT) continue;
-            if (info.kind() != Kind.REAL || info.state().isAir() || !Divisibility.divisible(info.state())) return false;
-            w.octree().split(a, info.state());
-        }
-        return true;
     }
 
     /** Vanilla's {@code ServerPlayerGameMode.destroyBlock} in the cell's lattice with the player framed. */
@@ -407,7 +358,7 @@ public final class Hands {
         final LatticeBlockHitResult hit;
         float done;
         int stage = -1;
-        /** The cell the crack is shown on (the piece of a chip, D243), once shown. */
+        /** The cell the crack is shown on, once shown. */
         @Nullable Cell cracked;
 
         Mining(LatticeBlockHitResult hit, float done) {
@@ -491,11 +442,7 @@ public final class Hands {
         int stage = Math.min(9, (int) (m.done * 10.0F));
         if (stage == m.stage) return;
         m.stage = stage;
-        // A chip cracks the piece it takes, not the whole coarser block (D243): the piece's cell in its own
-        // lattice level, where the client draws the coarse block's model at the piece's size.
         Cell cell = m.hit.cell();
-        Target t = target(p, LatticeWorld.of(world(p)), cell, m.hit.getLocation(), m.hit.getDirection());
-        if (t.mode() == Mode.CHIP && LatticeWorld.of(world(p)).at(t.cell()) != null) cell = t.cell();
         if (m.cracked != null && !m.cracked.equals(cell)) crumble(p, m.cracked, -1);
         m.cracked = cell;
         crumble(p, cell, stage);

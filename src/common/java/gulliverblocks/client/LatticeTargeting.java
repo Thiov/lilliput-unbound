@@ -5,9 +5,7 @@ import gulliverblocks.api.Bodies;
 import gulliverblocks.hands.Aim;
 import gulliverblocks.hands.Hands;
 import gulliverblocks.hands.LatticeBlockHitResult;
-import gulliverblocks.item.ChiselItem;
 import gulliverblocks.item.WandItem;
-import gulliverblocks.lattice.Divisibility;
 import gulliverblocks.lattice.octree.LatticeOctree.Cell;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -37,9 +35,8 @@ import org.jspecify.annotations.Nullable;
  *
  * The outline is the hit block's own shape in its lattice, handed to
  * vanilla's outline drawing as a shape in world units ({@link Outlines}),
- * so it is vanilla's outline at size. When the action would take a piece
- * (chipping, a chisel) or a whole cell (sweeping), the outline is that
- * piece or cell.
+ * so it is vanilla's outline at size. When the action would take a whole
+ * cell (sweeping), the outline is that cell.
  *
  * Nothing here was run in a client (owner rule); see docs/status/P4.md.
  */
@@ -148,7 +145,7 @@ public final class LatticeTargeting {
     /**
      * The current hit as a lattice hit when the action on it is not
      * vanilla's: a block of a lattice level, or a block of the world that
-     * this body would chip or sweep (or cut with a chisel). Null: vanilla.
+     * this body would sweep. Null: vanilla.
      */
     public static @Nullable LatticeBlockHitResult actionTarget(@Nullable HitResult hit, BlockPos pos) {
         if (hit instanceof LatticeBlockHitResult h) return h.getBlockPos().equals(pos) ? h : null;
@@ -167,24 +164,14 @@ public final class LatticeTargeting {
     public static Hands.Mode mode(LatticeBlockHitResult h) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return Hands.Mode.WHOLE;
-        Where w = where(h.cell());
-        boolean divisible = false;
-        if (h.lattice() <= 0 && w != null) {
-            BlockState s = w.state();
-            divisible = !s.isAir() && Divisibility.divisible(s);
-        }
-        return Aim.mode(bodyLattice(mc.player), cut(mc.player), h.lattice(), divisible);
+        return Aim.mode(bodyLattice(mc.player), h.lattice());
     }
 
     static int bodyLattice(LocalPlayer p) {
         return Bodies.latticeFor(Bodies.size(p));
     }
 
-    static int cut(LocalPlayer p) {
-        return ChiselItem.cut(p.getMainHandItem(), GBConfig.INSTANCE.minLattice);
-    }
-
-    /** The cell an action on the hit takes: the piece of a chip, the cell of a sweep, else the hit block. */
+    /** The cell an action on the hit takes: the cell of a sweep, else the hit block. */
     public static Cell taken(LatticeBlockHitResult h) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return h.cell();
@@ -192,11 +179,7 @@ public final class LatticeTargeting {
         double n = Aim.nudge(h.lattice());
         double x = l.x - h.getDirection().getStepX() * n, y = l.y - h.getDirection().getStepY() * n, z = l.z - h.getDirection().getStepZ() * n;
         if (corner && h.lattice() - 1 >= GBConfig.INSTANCE.minLattice && holdsWand(mc.player)) return Aim.containing(h.lattice() - 1, x, y, z);
-        return switch (mode(h)) {
-            case CHIP -> Aim.containing(Aim.pieceLattice(bodyLattice(mc.player), cut(mc.player)), x, y, z);
-            case SWEEP -> h.cell().ancestor(bodyLattice(mc.player));
-            default -> h.cell();
-        };
+        return mode(h) == Hands.Mode.SWEEP ? h.cell().ancestor(bodyLattice(mc.player)) : h.cell();
     }
 
     static boolean holdsWand(LocalPlayer p) {
@@ -207,7 +190,7 @@ public final class LatticeTargeting {
 
     /**
      * LevelExtractor.extractBlockOutline: sets the outline of a lattice hit
-     * (or of the piece or cell an action on a world block would take) and
+     * (or of the cell an action on a world block would take) and
      * returns true; false leaves the outline to vanilla.
      */
     public static boolean extractOutline(Camera camera, LevelRenderState out) {

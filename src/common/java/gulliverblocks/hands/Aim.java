@@ -8,13 +8,10 @@ import java.util.List;
 /**
  * The decisions of hands that are pure arithmetic (DESIGN.md 9, 12.2),
  * shared by the server ({@link Hands}) and the client's targeting, and
- * unit-tested: what a mining action takes, which piece a chisel cuts, who
- * may operate what, which world blocks an action touches, which of several
+ * unit-tested: what a mining action takes, who may operate what, which world blocks an action touches, which of several
  * ray hits wins.
  */
 public final class Aim {
-    /** "No chisel in hand" for {@link #mode} and {@link #pieceLattice}. */
-    public static final int NO_CUT = Integer.MAX_VALUE;
     /** A body sweeps blocks this many lattices finer than itself and finer (D245: below 1/16 of its size). */
     public static final int SWEEP_GAP = 5;
 
@@ -24,22 +21,12 @@ public final class Aim {
 
     /**
      * What mining a real block of lattice {@code k} takes for a body of
-     * lattice {@code ke}. With a chisel cutting at lattice {@code cut} the
-     * body acts at the chisel's lattice instead: a divisible coarser block
-     * loses the one piece of that lattice, everything else is taken whole;
-     * a chisel never sweeps (D124).
+     * lattice {@code ke}: the block whole, or, for content finer than 1/16 of
+     * the body, the body's whole cell (a sweep, D245). Nothing is carved out of
+     * a coarser block: a tiny mining a normal block takes it whole (D271).
      */
-    public static Hands.Mode mode(int ke, int cut, int k, boolean divisible) {
-        if (cut != NO_CUT) return k <= 0 && k > cut && divisible ? Hands.Mode.CHIP : Hands.Mode.WHOLE;
-        // sweeping starts below the handling window (q < 1/16, D245): a normal body mines 1/8 blocks one by one
-        if (k <= ke - SWEEP_GAP) return Hands.Mode.SWEEP;
-        if (k > ke && k <= 0 && divisible) return Hands.Mode.CHIP;
-        return Hands.Mode.WHOLE;
-    }
-
-    /** The lattice of the piece a chip takes. */
-    public static int pieceLattice(int ke, int cut) {
-        return cut != NO_CUT ? cut : ke;
+    public static Hands.Mode mode(int ke, int k) {
+        return k <= ke - SWEEP_GAP ? Hands.Mode.SWEEP : Hands.Mode.WHOLE;
     }
 
     /** The lattice-k cell containing a world point. */
@@ -51,21 +38,6 @@ public final class Aim {
     /** How far behind a hit face of a lattice-k block "just inside" is. */
     public static double nudge(int k) {
         return Math.scalb(1.0D / 1024.0D, k);
-    }
-
-    // ------------------------------------------------------------------ the chisel's cut (9.4)
-
-    /**
-     * The next cut lattice of a chisel: one step finer, or coarser when
-     * {@code coarser}; past the finest it starts again at 1/2 and past 1/2
-     * at the finest. {@code finest} is the tier's limit clamped to the
-     * enabled lattices (at most -1).
-     */
-    public static int nextCut(int current, int finest, boolean coarser) {
-        if (finest > -1) return -1;
-        int c = Math.max(finest, Math.min(-1, current));
-        if (coarser) return c == -1 ? finest : c + 1;
-        return c == finest ? -1 : c - 1;
     }
 
     // ------------------------------------------------------------------ who may operate what (12.2)

@@ -1,9 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "gulliver_blocks:flint_chisel",
-    "gulliver_blocks:iron_chisel",
-    "gulliver_blocks:diamond_chisel",
-    "gulliver_blocks:netherite_chisel"
-  ]
-}

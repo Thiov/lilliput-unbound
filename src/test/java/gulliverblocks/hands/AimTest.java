@@ -13,61 +13,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The arithmetic of hands (DESIGN.md 9, 12.2): modes, chisel cuts, the push rule, event positions, targeting, outlines. */
+/** The arithmetic of hands (DESIGN.md 9, 12.2): modes, the push rule, event positions, targeting, outlines. */
 class AimTest {
-    private static final int NONE = Aim.NO_CUT;
-
     @Test
     void miningModesOfThePlainBody() {
-        // 9.2: matching and slightly finer blocks whole, divisible coarser blocks chipped, much finer content swept
-        assertEquals(Hands.Mode.WHOLE, Aim.mode(0, NONE, 0, true));
-        assertEquals(Hands.Mode.WHOLE, Aim.mode(0, NONE, -1, true));
-        assertEquals(Hands.Mode.WHOLE, Aim.mode(0, NONE, -2, true));
-        assertEquals(Hands.Mode.WHOLE, Aim.mode(0, NONE, -3, true)); // D245: 1/8 is inside a normal body's window
-        assertEquals(Hands.Mode.WHOLE, Aim.mode(0, NONE, -4, true));
-        assertEquals(Hands.Mode.SWEEP, Aim.mode(0, NONE, -5, true)); // 1/32: below 1/16 of the body
-        assertEquals(Hands.Mode.SWEEP, Aim.mode(2, NONE, -3, true)); // a 4x body sweeps 1/8
-        assertEquals(Hands.Mode.CHIP, Aim.mode(-3, NONE, 0, true));
-        assertEquals(Hands.Mode.WHOLE, Aim.mode(-3, NONE, 0, false)); // a normal chest
-        assertEquals(Hands.Mode.WHOLE, Aim.mode(-3, NONE, 2, true)); // big blocks never split (D82)
-        assertEquals(Hands.Mode.WHOLE, Aim.mode(3, NONE, 0, true)); // an 8x giant mines a normal block whole (q = 1/8)
-        assertEquals(Hands.Mode.SWEEP, Aim.mode(3, NONE, -2, true)); // and sweeps 1/4 content (q = 1/32)
-        assertEquals(-3, Aim.pieceLattice(-3, NONE));
-    }
-
-    @Test
-    void aChiselActsAtItsCut() {
-        for (int ke = -3; ke <= 3; ke++) {
-            assertEquals(Hands.Mode.CHIP, Aim.mode(ke, -3, 0, true), "body " + ke);
-            assertEquals(Hands.Mode.CHIP, Aim.mode(ke, -3, -2, true));
-            assertEquals(Hands.Mode.WHOLE, Aim.mode(ke, -3, -3, true)); // already that fine
-            assertEquals(Hands.Mode.WHOLE, Aim.mode(ke, -1, -3, true)); // never sweeps
-            assertEquals(Hands.Mode.WHOLE, Aim.mode(ke, -3, 0, false)); // indivisible
-            assertEquals(Hands.Mode.WHOLE, Aim.mode(ke, -3, 1, true)); // big block
-            assertEquals(-3, Aim.pieceLattice(ke, -3));
-        }
-    }
-
-    @Test
-    void chiselCutCycles() {
-        // diamond (finest 1/8): 1/2 -> 1/4 -> 1/8 -> 1/2, and back with sneak
-        assertEquals(-2, Aim.nextCut(-1, -3, false));
-        assertEquals(-3, Aim.nextCut(-2, -3, false));
-        assertEquals(-1, Aim.nextCut(-3, -3, false));
-        assertEquals(-3, Aim.nextCut(-1, -3, true));
-        assertEquals(-2, Aim.nextCut(-3, -3, true));
-        // flint only cuts 1/2
-        assertEquals(-1, Aim.nextCut(-1, -1, false));
-        assertEquals(-1, Aim.nextCut(-1, -1, true));
-        // a stored cut beyond the tier is clamped first
-        assertEquals(-1, Aim.nextCut(-5, -3, false));
-        for (int finest = -5; finest <= -1; finest++) {
-            int c = -1;
-            for (int i = 0; i < 20; i++) {
-                c = Aim.nextCut(c, finest, i % 3 == 0);
-                assertTrue(c <= -1 && c >= finest);
-            }
-        }
+        // 9.2: every block within the handling window and every coarser block whole (no carving, D271), content
+        // finer than 1/16 of the body swept (D245)
+        assertEquals(Hands.Mode.WHOLE, Aim.mode(0, 0));
+        assertEquals(Hands.Mode.WHOLE, Aim.mode(0, -1));
+        assertEquals(Hands.Mode.WHOLE, Aim.mode(0, -3)); // D245: 1/8 is inside a normal body's window
+        assertEquals(Hands.Mode.WHOLE, Aim.mode(0, -4));
+        assertEquals(Hands.Mode.SWEEP, Aim.mode(0, -5)); // 1/32: below 1/16 of the body
+        assertEquals(Hands.Mode.SWEEP, Aim.mode(2, -3)); // a 4x body sweeps 1/8
+        assertEquals(Hands.Mode.WHOLE, Aim.mode(-3, 0)); // D271: a tiny takes a normal block whole
+        assertEquals(Hands.Mode.WHOLE, Aim.mode(-3, 2));
+        assertEquals(Hands.Mode.WHOLE, Aim.mode(3, 0)); // an 8x giant mines a normal block whole (q = 1/8)
+        assertEquals(Hands.Mode.SWEEP, Aim.mode(3, -2)); // and sweeps 1/4 content (q = 1/32)
     }
 
     @Test

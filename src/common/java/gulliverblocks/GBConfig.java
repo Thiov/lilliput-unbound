@@ -54,6 +54,12 @@ public final class GBConfig {
     /** Client: the scale badge in the lower-left corner of item slots (DESIGN.md 10.1; round 5, D262). */
     public boolean scaleBadges = true;
     /**
+     * Server: players resized by Gulliver move in their lattice's frame (vanilla physics at their scale, R5 frames)
+     * instead of by Gulliver's own movement rules. Off by default (owner, play-test 2, D270): Gulliver's tiny and
+     * giant movement is part of the game; collision with scaled blocks is exact either way (D242).
+     */
+    public boolean framePlayers = false;
+    /**
      * Mods that never see lattice levels when they ask the server for all its levels (DESIGN.md 17): mod ids,
      * or class name prefixes (anything with a dot, e.g. "xaero."). See compat/LevelLists.
      */
@@ -104,7 +110,8 @@ public final class GBConfig {
             new Option("maxSplitCellsPerChunk", 256, 98304, 256, 4096, false, false, c -> c.maxSplitCellsPerChunk, (c, v) -> c.maxSplitCellsPerChunk = v),
             new Option("latticeBandwidthKB", 16, 4096, 16, 256, false, false, c -> c.latticeBandwidthKB, (c, v) -> c.latticeBandwidthKB = v),
             new Option("latticeRenderDistance", 2, 32, 1, 32, false, false, c -> c.latticeRenderDistance, (c, v) -> c.latticeRenderDistance = v),
-            new Option("scaleBadges", 0, 1, 1, 1, true, false, c -> c.scaleBadges ? 1 : 0, (c, v) -> c.scaleBadges = v != 0));
+            new Option("scaleBadges", 0, 1, 1, 1, true, false, c -> c.scaleBadges ? 1 : 0, (c, v) -> c.scaleBadges = v != 0),
+            new Option("framePlayers", 0, 1, 1, 0, true, true, c -> c.framePlayers ? 1 : 0, (c, v) -> c.framePlayers = v != 0));
 
     /** The fields that are lists of names: only in the file, not on the settings screen. */
     public static final List<String> LISTS = List.of("latticeLevelsDeny", "latticeLevelsAllow");
