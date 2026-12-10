@@ -209,6 +209,10 @@ public final class LatticePlayerScenario {
         boolean chip;
         /** A block beside the target in the same world cell that must stay (no sweep, D245). */
         @Nullable Cell stays;
+        /** A world block taken whole on vanilla's path, breaking at once (no crack), dropping at the body's lattice (D247). */
+        boolean instantWorld;
+        int dropLattice = Integer.MIN_VALUE;
+        double outlineWidth = Double.NaN;
         String aim = "no aim check";
         boolean aimOk;
         double outline = Double.NaN;
@@ -246,6 +250,18 @@ public final class LatticePlayerScenario {
             command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f", standX, FLOOR + 1, standZ));
         }
 
+        int wantDrop() {
+            return dropLattice == Integer.MIN_VALUE ? target.k() : dropLattice;
+        }
+
+        /** A world block a body takes whole on vanilla's path (instant), dropping at lattice {@code k}, outlined {@code width} wide. */
+        Mine instantWorld(int k, double width) {
+            instantWorld = true;
+            dropLattice = k;
+            outlineWidth = width;
+            return this;
+        }
+
         Mine beside(Cell other) {
             stays = other;
             return this;
@@ -278,6 +294,9 @@ public final class LatticePlayerScenario {
                     Cell taken = LatticeTargeting.taken(LatticeTargeting.ofWorld(b));
                     aimOk = taken.equals(target);
                     aim = "hit world block " + b.getBlockPos() + ", takes " + taken + (aimOk ? "" : " (expected " + target + ")");
+                } else if (instantWorld && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b && !(b instanceof LatticeBlockHitResult)) {
+                    aimOk = b.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && b.getBlockPos().equals(new net.minecraft.core.BlockPos(target.x(), target.y(), target.z()));
+                    aim = "hit world block " + b.getBlockPos() + " " + mc.level.getBlockState(b.getBlockPos());
                 } else if (mc.hitResult instanceof LatticeBlockHitResult h) {
                     aimOk = h.cell().equals(target);
                     aim = "hit lattice " + h.lattice() + " cell " + h.cell() + (aimOk ? "" : " (expected " + target + ")");
@@ -290,8 +309,10 @@ public final class LatticePlayerScenario {
                 if (LatticeTargeting.extractOutline(mc.gameRenderer.mainCamera(), rs) && rs.blockOutlineRenderState != null) {
                     VoxelShape sh = rs.blockOutlineRenderState.shape();
                     outline = sh.max(Direction.Axis.X) - sh.min(Direction.Axis.X);
-                } else if (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult) {
-                    outline = 1.0D; // vanilla's own outline: a world block
+                } else if (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b) {
+                    // vanilla's own outline: the world block's shape
+                    VoxelShape sh = mc.level.getBlockState(b.getBlockPos()).getShape(mc.level, b.getBlockPos());
+                    outline = sh.isEmpty() ? 0.0D : sh.max(Direction.Axis.X) - sh.min(Direction.Axis.X);
                 }
             }
             if (t == 3) {
@@ -332,7 +353,7 @@ public final class LatticePlayerScenario {
             for (ItemEntity e : drops) {
                 int k = ItemScale.of(e.getItem());
                 dropText = e.getItem().getItem() + " x" + e.getItem().getCount() + " scale " + k;
-                if (e.getItem().is(drop) && k == target.k()) {
+                if (e.getItem().is(drop) && k == wantDrop()) {
                     dropOk = true;
                     break;
                 }
@@ -340,21 +361,22 @@ public final class LatticePlayerScenario {
             if (!dropOk) {
                 // picked up already (the player stands close)
                 for (net.minecraft.world.item.ItemStack st : p.getInventory().getNonEquipmentItems()) {
-                    if (st.is(drop) && ItemScale.of(st) == target.k()) {
+                    if (st.is(drop) && ItemScale.of(st) == wantDrop()) {
                         dropOk = true;
-                        dropText = "picked up " + st.getItem() + " x" + st.getCount() + " scale " + target.k();
+                        dropText = "picked up " + st.getItem() + " x" + st.getCount() + " scale " + wantDrop();
                         break;
                     }
                 }
             }
-            boolean outlineOk = Math.abs(outline - size()) < 1.0E-6D;
+            boolean outlineOk = Double.isNaN(outlineWidth) ? Math.abs(outline - size()) < 1.0E-6D : Math.abs(outline - outlineWidth) < 1.0E-3D;
             boolean stayed = true;
             if (stays != null) {
                 LatticeTargeting.Where sw = LatticeTargeting.where(stays);
                 stayed = sw != null && sw.state().is(state.getBlock());
                 dropText += stayed ? "; the other 1/8 block stayed" : "; the other 1/8 block is gone (swept)";
             }
-            boolean ok = aimOk && outlineOk && brokeAt > 1 && stage >= 1 && dropOk && stayed && corrections == 0;
+            boolean timeOk = instantWorld ? brokeAt >= 0 && brokeAt <= 2 : brokeAt > 1 && stage >= 1;
+            boolean ok = aimOk && outlineOk && timeOk && dropOk && stayed && corrections == 0;
             check(ok, String.format(java.util.Locale.ROOT, "%s: %s; outline %.4f wide (block %.4f); broke after %d ticks, crack up to stage %d"
                             + " (%d ticks shown); %s; %d corrections",
                     name, aim, outline, size(), brokeAt, stage, crackTicks, dropText, corrections));
@@ -463,6 +485,15 @@ public final class LatticePlayerScenario {
                         w.place(0, x, y, z, wall ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), true);
                     }
         }, s -> s.waterTicks > 40 && s.maxY > s.startY + 0.5D ? null : "expected to swim in the water and rise holding jump").still());
+        STATIONS.add(new Mine("1/8: pick a normal poppy, get a 1/8 poppy", new Cell(0, 6, FLOOR + 1, 96), Blocks.POPPY.defaultBlockState(),
+                null, Items.POPPY, 6.15D, 96.5D) {
+            @Override
+            void setup(MinecraftServer server, ServerLevel world) {
+                floor(LatticeWorld.of(world), 96);
+                LatticeWorld.of(world).place(0, 6, FLOOR, 96, Blocks.GRASS_BLOCK.defaultBlockState(), true);
+                super.setup(server, world);
+            }
+        }.instantWorld(-3, 0.375D));
         STATIONS.add(new Mine("1/8: chip a normal dirt by hand", new Cell(-3, 48, 8 * (FLOOR + 1) + 1, 8 * 88 + 4),
                 Blocks.DIRT.defaultBlockState(), null, Items.DIRT, 5.75D, 88.5D) {
             @Override

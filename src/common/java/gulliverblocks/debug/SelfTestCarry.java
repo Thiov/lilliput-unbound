@@ -80,8 +80,8 @@ public final class SelfTestCarry implements SelfTestPart {
             normal = player(server, world, "gb_r5_normal");
             // the window arithmetic (q = item scale / body size > 4)
             check(Carry.carriedLattice(0, 0.125D) == -3 && Carry.carriedLattice(1, 0.125D) == -3 && Carry.carriedLattice(-3, 1.0D) == -3
-                    && Carry.carriedLattice(0, 0.25D) == 0 && Carry.carriedLattice(0, 1.0D) == 0 && Carry.carriedLattice(3, 1.0D) == 3,
-                    "an item more than 4 times the body's size is carried at the body's lattice, others keep theirs");
+                    && Carry.carriedLattice(0, 0.25D) == 0 && Carry.carriedLattice(0, 1.0D) == 0 && Carry.carriedLattice(3, 1.0D) == 0,
+                    "an item more than 4 times the body's size (a normal item for a 1/8 body, an 8x item for a normal one) is carried at the body's lattice, others keep theirs");
         } else if (tick == 1) {
             check(w.place(BIG_DIRT.k(), BIG_DIRT.x(), BIG_DIRT.y(), BIG_DIRT.z(), Blocks.DIRT.defaultBlockState(), false) == null,
                     "place the 2x dirt");
