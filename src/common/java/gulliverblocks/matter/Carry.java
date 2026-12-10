@@ -75,7 +75,11 @@ public final class Carry {
         ItemStack stack = item.getItem();
         int k = ItemScale.of(stack);
         int to = carriedLattice(k, size);
-        if (to != k) item.setItem(ItemScale.with(stack, to));
+        if (to == k) return;
+        item.setItem(ItemScale.with(stack, to));
+        // Vanilla popped it with a normal item's speed: a 1/8 item moves in its frame (D110), where that speed
+        // would be 8x too fast, so it is scaled with the item (as an item exported from a lattice, 8.1).
+        item.setDeltaMovement(item.getDeltaMovement().scale(Math.scalb(1.0D, to - k)));
     }
 
     /** The lattice an exported item made for a body is stamped with (its carry tag), or {@code k}. */
