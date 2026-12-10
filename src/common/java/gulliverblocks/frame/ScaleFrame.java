@@ -187,6 +187,11 @@ public final class ScaleFrame {
         if (size == 1.0D && current == 0) return 0;
         // Gulliver bodies move in frames only when Gulliver reads residual sizes there (D48)
         if (!GulliverFrames.installed() && Bodies.testSize(e) == null) return 0;
+        // A creature Gulliver carries, or a body carrying one, isn't framed (owner, play-test 5: picking up smaller
+        // mobs did nothing). Gulliver checks a carried creature from its own tick by finding its carrier in the
+        // creature's level, and the carrier finds what it carries in its own: inside a frame that is the lattice
+        // level, so the carry was dropped on the next tick. Gulliver places the creature every tick anyway.
+        if (Bodies.testSize(e) == null && Bodies.inCarry(e)) return 0;
         boolean player = e instanceof net.minecraft.world.entity.player.Player;
         if (e.level().isClientSide()) {
             // the client frames nothing but the local player, and only with the server's word (R5 frames, D250, D252)

@@ -340,13 +340,16 @@ public final class SelfTestP4 implements SelfTestPart {
         BlockPos halfAt = new BlockPos(OX + 6, OY, OZ + 2);
         int half = scaledNear(world, halfAt, Items.COBBLESTONE, -1, 1.5D);
         check(half == 1, "the 1/2 stone dropped one 1/2 cobblestone in the world (" + half + (half == 1 ? "" : ";" + where(world, halfAt)) + ")");
-        // Count the 1/8 cobblestones together: two single breaks, the 4x sweep's two and the one the 1/8 body
-        // carries away from the normal stone it broke (D247, D271).
-        int fine = 0;
-        for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(OX - 2, OY - 2, OZ - 4, OX + 18, OY + 4, OZ + 14)))
-            if (e.getItem().is(Items.COBBLESTONE) && ItemScale.of(e.getItem()) == -3) fine += e.getItem().getCount();
-        check(fine == 5, "two single breaks, the 4x sweep and the tiny's normal stone dropped five 1/8 cobblestones in all (" + fine
-                + (fine == 5 ? "" : ";" + where(world, CHIPPED)) + ")");
+        // Count the 1/8 cobblestones together: two single breaks and the 4x sweep's two. The 1/8 body's normal stone
+        // drops a normal cobblestone, as with Gulliver alone (D301; it was carried at 1/8 under D247).
+        int fine = 0, normal = 0;
+        for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(OX - 2, OY - 2, OZ - 4, OX + 18, OY + 4, OZ + 14))) {
+            if (!e.getItem().is(Items.COBBLESTONE)) continue;
+            if (ItemScale.of(e.getItem()) == -3) fine += e.getItem().getCount();
+            if (ItemScale.of(e.getItem()) == 0 && e.blockPosition().closerThan(CHIPPED, 2.5D)) normal += e.getItem().getCount();
+        }
+        check(fine == 4 && normal == 1, "two single breaks and the 4x sweep dropped four 1/8 cobblestones, the tiny's normal stone one normal"
+                + " cobblestone (" + fine + ", " + normal + (fine == 4 && normal == 1 ? "" : ";" + where(world, CHIPPED)) + ")");
     }
 
     // ------------------------------------------------------------------ packet

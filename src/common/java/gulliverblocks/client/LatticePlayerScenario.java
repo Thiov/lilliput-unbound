@@ -896,6 +896,7 @@ public final class LatticePlayerScenario {
         final int lane;
         final boolean onLattice;
         String log = "";
+        volatile String serverWhy = "";
         boolean hitEntity;
 
         PickUp(String name, int lane, boolean onLattice) {
@@ -926,6 +927,7 @@ public final class LatticePlayerScenario {
             if (mc.level == null) return null;
             AABB box = new AABB(3.0D, FLOOR, lane - 2.0D, 6.0D, FLOOR + 3.0D, lane + 2.0D);
             java.util.List<net.minecraft.world.entity.animal.chicken.Chicken> l = mc.level.getEntitiesOfClass(net.minecraft.world.entity.animal.chicken.Chicken.class, box);
+            l.removeIf(e -> !e.isAlive()); // the last station's chicken may still be dying
             return l.isEmpty() ? null : l.get(0);
         }
 
@@ -946,6 +948,24 @@ public final class LatticePlayerScenario {
                 log = String.format(java.util.Locale.ROOT, "chicken %s size %.3f, hit %s", c == null ? "missing" : "there",
                         c == null ? Double.NaN : gulliverblocks.api.Bodies.size(c), describe(mc));
                 KeyMapping.click(mc.options.keyUse.getDefaultKey());
+                MinecraftServer server = mc.getSingleplayerServer();
+                if (server != null && c != null) {
+                    java.util.UUID id = c.getUUID();
+                    server.execute(() -> {
+                        ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
+                        net.minecraft.world.entity.Entity sc = ((ServerLevel) sp.level()).getEntity(id);
+                        String why;
+                        try {
+                            Class<?> h = Class.forName("gulliver.common.ShoulderHelper");
+                            why = "server: sneaking " + sp.isShiftKeyDown() + ", hand empty " + sp.getMainHandItem().isEmpty()
+                                    + ", canCarry " + h.getMethod("canCarry", net.minecraft.world.entity.LivingEntity.class, net.minecraft.world.entity.Entity.class).invoke(null, sp, sc)
+                                    + ", sizes " + gulliverblocks.api.Bodies.size(sp) + "/" + (sc == null ? "?" : gulliverblocks.api.Bodies.size(sc) + " width " + sc.getBbWidth());
+                        } catch (ReflectiveOperationException | RuntimeException e) {
+                            why = "server: " + e;
+                        }
+                        serverWhy = why;
+                    });
+                }
             }
             if (t == 70) mc.options.keyShift.setDown(false);
             return t >= 80;
@@ -954,10 +974,24 @@ public final class LatticePlayerScenario {
         @Override
         void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
             var c = chicken(mc);
-            boolean carried = c != null && (c.isPassenger() || c.getVehicle() != null);
-            check(carried, name + ": the chicken is picked up (" + log + (hitEntity ? "" : "; the crosshair was not on it") + ")");
+            // Gulliver holds a picked-up mob in its own hand slot (not by riding): the player's hand entity
+            Object hand = null;
+            try {
+                hand = Class.forName("gulliver.access.IGulliverShoulderInternal").getMethod("gulliver$getHandEntity").invoke(sp == null ? p : sp);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                log += "; no Gulliver hand slot (" + e + ")";
+            }
+            // the hand holds this station's chicken (looked up on the server: the client may still list an older one)
+            net.minecraft.world.entity.Entity held = sp != null && hand instanceof java.util.UUID u ? ((ServerLevel) sp.level()).getEntity(u) : null;
+            boolean carried = held != null && held.entityTags().contains("gbpick") && held.isAlive();
+            check(carried, name + ": the chicken is picked up (" + log + ", hand " + hand + "; " + serverWhy + (hitEntity ? "" : "; the crosshair was not on it") + ")");
+            if (carried && server(mc) != null) server(mc).execute(() -> command(server(mc), "execute as @p run shoulderentity drop"));
             MinecraftServer server = mc.getSingleplayerServer();
             if (server != null) server.execute(() -> command(server, "kill @e[tag=gbpick]"));
+        }
+
+        private static @Nullable MinecraftServer server(Minecraft mc) {
+            return mc.getSingleplayerServer();
         }
     }
 

@@ -105,6 +105,31 @@ public final class Bodies {
         return size(e);
     }
 
+    private static @org.jspecify.annotations.Nullable Method holding, anyCarry;
+    private static boolean lookedCarry;
+
+    /** Whether Gulliver carries this body (in a hand or on a shoulder) or it carries something; false without Gulliver. */
+    public static boolean inCarry(Entity e) {
+        if (!lookedCarry) {
+            lookedCarry = true;
+            try {
+                Class<?> c = Class.forName("gulliver.access.IGulliverShoulderInternal");
+                holding = c.getMethod("gulliver$getHoldingEntity");
+                anyCarry = c.getMethod("gulliver$hasAnyCarry");
+            } catch (ReflectiveOperationException | LinkageError ex) {
+                holding = null;
+                anyCarry = null;
+            }
+        }
+        Method h = holding, a = anyCarry;
+        if (h == null || a == null || !h.getDeclaringClass().isInstance(e)) return false;
+        try {
+            return h.invoke(e) != null || Boolean.TRUE.equals(a.invoke(e));
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            return false;
+        }
+    }
+
     /** One Gulliver size step (halve or double), animated by Gulliver; false without Gulliver. */
     public static boolean resizeStep(Entity e, boolean bigger) {
         Method m = step(bigger);

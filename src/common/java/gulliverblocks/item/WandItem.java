@@ -11,6 +11,8 @@ import gulliverblocks.lattice.octree.LatticeOctree;
 import gulliverblocks.lattice.octree.LatticeOctree.Cell;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -91,6 +93,7 @@ public final class WandItem extends Item {
             out.setCount(n);
             carried.set(ItemScale.with(out, k));
             self.set(GBComponents.WAND, s.withVolume(s.block(), s.volume() - n * units));
+            look(self);
             return true;
         }
         if (!loadable(other)) return false;
@@ -99,6 +102,7 @@ public final class WandItem extends Item {
         long add = other.getCount() * WandState.units(ItemScale.of(other));
         self.set(GBComponents.WAND, s.withVolume(id, s.volume() + add));
         other.setCount(0);
+        look(self);
         return true;
     }
 
@@ -134,6 +138,27 @@ public final class WandItem extends Item {
         if (!(owner instanceof Player p) || level.getGameTime() % 20L != 0L) return;
         WandState s = state(stack), t = s.carried(p.getUUID(), 20L);
         if (!t.equals(s)) stack.set(GBComponents.WAND, t);
+        look(stack);
+    }
+
+    /** The crystal's colour when the wand is empty. */
+    public static final int CRYSTAL = 0xCFF6FF;
+
+    /**
+     * What the 3D model shows (D304, items/lattice_wand.json): flag 0, full (the lattice, bond band and core
+     * glow), colour 0, the core: the loaded block's own colour, a clear crystal when empty.
+     */
+    public static void look(ItemStack stack) {
+        WandState s = state(stack);
+        boolean full = s.charges() >= WandState.capacity(s.bond()) - 1e-4F;
+        int color = CRYSTAL;
+        if (!s.block().isEmpty()) {
+            Block block = BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse(s.block()));
+            int c = block.defaultMapColor().col;
+            if (c != 0) color = c;
+        }
+        CustomModelData want = new CustomModelData(java.util.List.of(), java.util.List.of(full), java.util.List.of(), java.util.List.of(color));
+        if (!want.equals(stack.get(DataComponents.CUSTOM_MODEL_DATA))) stack.set(DataComponents.CUSTOM_MODEL_DATA, want);
     }
 
     // The bond and charges change the stack every second (inventoryTick). That is the same wand: no re-equip

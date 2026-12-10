@@ -1,6 +1,29 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "gulliver_blocks:item/lattice_wand"
+    "type": "minecraft:condition",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "gulliver_blocks:item/lattice_wand_full",
+      "tints": [
+        {
+          "type": "minecraft:custom_model_data",
+          "index": 0,
+          "default": 13629183
+        }
+      ]
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "gulliver_blocks:item/lattice_wand",
+      "tints": [
+        {
+          "type": "minecraft:custom_model_data",
+          "index": 0,
+          "default": 13629183
+        }
+      ]
+    }
   }
 }
