@@ -10,3 +10,10 @@ dist/
 .DS_Store
 .claude/
 logs/
+
+# local check outputs
+/st-*.out
+/pt-*.out
+/ic-*.out
+/st-*-logs*/
+/st-done*
