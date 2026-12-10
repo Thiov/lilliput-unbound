@@ -40,9 +40,14 @@ Blocks 1.x content in it. Play once without any optional mod, then add them.
 
 - **Creative tab "Lilliput Unbound"**: the Gulliver Press, the Lattice Wand, then every item
   at every enabled scale (1/8 … 8 by default). (The Chisels were removed after play-test 2.)
-- **Lattice Wand**: use = bring the block to your own size at the clicked spot (one step
-  smaller if it already is your size), sneak + use = grow one step, sneak + use in the air =
-  preview on/off.
+- **Lattice Wand** (recipe: one dirt): a builder's wand. In your inventory, click a stack of simple
+  blocks onto it to load them (one block type; it stores the amount as volume), right-click it
+  with an empty cursor to take blocks out at your size. Sneak + scroll picks the size it places
+  at (starts at your own size). Use on a block: place one at that size (a 2x block takes 8 normal
+  blocks' worth, one normal block gives 8 halves or 512 tiny ones). Sneak + use in the air: resize
+  yourself one step toward that size; use on an animal: resize it (both through Gulliver, for
+  charges). The wand bonds to you and grows: 16 charges at first, up to 256; recharges 1 every
+  10 s at first, up to 1 per second.
 - **Gulliver Press** (powered): presses one item on top per second, 1 → 8 one scale
   smaller, or 8 → 1 one scale bigger; use toggles the mode.
 - **Command** (op): `/gulliver_blocks place <scale> <x y z> <block>` where scale is
