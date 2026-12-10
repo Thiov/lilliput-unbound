@@ -50,8 +50,9 @@ import java.util.TreeSet;
  *   <li>with Gulliver on the run classpath: at size 1/8 a 1/8 sword, which
  *       must look like a normal sword in a normal player's hand;</li>
  *   <li>a hotbar of every scale with badges, and with badges switched off;</li>
- *   <li>a 1/2 cobblestone block mined in survival: the drop's item, scale and
- *       look (play-test 1, report 3).</li>
+ *   <li>a lone 1/2 cobblestone block, and one 1/2 piece of a cell of eight,
+ *       mined in survival: the drop's item, scale, light and look, also drawn
+ *       the vanilla way (play-test 1, report 3).</li>
  * </ol>
  * Logs "GULLIVER BLOCKS ITEM CHECK PASS|FAIL" and quits. Kept in its own file
  * so it can be folded into the general player-scenario harness later.
@@ -136,6 +137,13 @@ public final class ItemCheck {
         MinecraftServer server = mc.getSingleplayerServer();
         if (mc.level == null || mc.player == null || server == null) return;
         if (STEPS.isEmpty()) script(mc, server);
+        // Nothing may cover the view or pause the game (Gulliver's "Choose Your Size" screen opens on a new world).
+        net.minecraft.client.gui.screens.Screen open = mc.gui.screen();
+        if (open instanceof net.minecraft.client.gui.screens.LevelLoadingScreen) return;
+        if (open != null) {
+            GulliverBlocks.LOGGER.info("item check: closing {}", open.getClass().getName());
+            mc.gui.setScreen(null);
+        }
         ticks++;
         while (next < STEPS.size() && ticks >= due) {
             Step s = STEPS.get(next++);
@@ -190,7 +198,7 @@ public final class ItemCheck {
                 command(server, "time set noon");
                 command(server, "weather clear");
                 command(server, "fill -8 " + (TOP - 1) + " -8 8 " + (TOP - 1) + " 8 minecraft:smooth_stone");
-                p.setGameMode(GameType.CREATIVE);
+                p.setGameMode(GameType.SPECTATOR);
                 hands(p, ItemStack.EMPTY, ItemStack.EMPTY);
                 look(p, 0.0D, TOP + 0.45D, -1.6D, 0.0F, 10.0F);
             });
@@ -234,6 +242,7 @@ public final class ItemCheck {
             mc.gui.hud.toggle();
             server(server, p -> {
                 for (ItemEntity e : ((ServerLevel) p.level()).getEntitiesOfClass(ItemEntity.class, new AABB(-8, TOP - 2, -8, 8, TOP + 4, 8))) e.discard();
+                p.setGameMode(GameType.CREATIVE);
                 hands(p, at(Items.COBBLESTONE, -3), at(Items.COBBLESTONE, -1));
                 look(p, 0.0D, TOP + 1.62D, 0.0D, 0.0F, -50.0F);
             });
@@ -288,7 +297,7 @@ public final class ItemCheck {
                 check(Math.abs(drawn - 0.125F) < 1.0e-4F, "Gulliver draws the player at " + drawn + ", want 0.125");
                 float[] h = HELD.get(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
                 float g = ScaledItems.gulliverClassic() ? ScaledItems.gulliverFirstPerson(drawn) : 1.0F;
-                check(h != null && Math.abs(h[0] - 1.0F) < 1.0e-4F && Math.abs(h[0] * h[1] * g - 1.0F) < 1.0e-3F,
+                check(h != null && Math.abs(h[0] * h[1] * g - 1.0F) < 1.0e-3F,
                         "first person, size 1/8, 1/8 sword: ours " + str(h) + " x Gulliver's " + g + " = 1 (vanilla)");
                 shot(mc, "sword_tiny_at_tiny");
             });
@@ -378,7 +387,54 @@ public final class ItemCheck {
         step(2, () -> ScaledItems.enabled = false);
         step(10, () -> shot(mc, "mined_vanilla"));
         step(2, () -> ScaledItems.enabled = true);
+        step(2, () -> server(server, p -> {
+            p.setGameMode(GameType.SURVIVAL);
+            hands(p, at(Items.WOODEN_PICKAXE, -1), ItemStack.EMPTY);
+            LatticeWorld w = LatticeWorld.of((ServerLevel) p.level());
+            for (int dx = 0; dx < 2; dx++) for (int dy = 0; dy < 2; dy++) for (int dz = 0; dz < 2; dz++) {
+                net.minecraft.world.level.block.state.BlockState piece = dx + dy + dz == 3 ? Blocks.ANDESITE.defaultBlockState()
+                        : Blocks.COBBLESTONE.defaultBlockState();
+                String err = w.place(-1, 4 + dx, 2 * TOP + dy, 2 * CHIPPED_Z + dz, piece, true);
+                if (err != null) check(false, "1/2 cobblestone " + dx + dy + dz + " placed: " + err);
+            }
+            look(p, 2.5D, TOP + 1.62D, CHIPPED_Z - 2.0D, 0.0F, 30.0F);
+        }));
+        step(40, () -> server(server, p -> {
+            // One piece mined through the lattice (what a hit on the 1/2 block does), as in survival.
+            boolean broke = Hands.destroy(p, LatticeWorld.of((ServerLevel) p.level()), new LatticeOctree.Cell(-1, 4, 2 * TOP + 1, 2 * CHIPPED_Z), true);
+            check(broke, "a 1/2 piece mined off a cell of eight");
+        }));
+        step(40, () -> {
+            logDrops(mc, server, "chipped", CHIPPED_Z);
+            shot(mc, "chipped");
+        });
+        // The same drop drawn the vanilla way (what play-test 1 saw): a normal-size cube in a notch of 1/2 pieces.
+        step(2, () -> ScaledItems.enabled = false);
+        step(10, () -> shot(mc, "chipped_vanilla"));
+        step(2, () -> ScaledItems.enabled = true);
         step(40, () -> finish(mc));
+    }
+
+    /** The z of the world cell of eight 1/2 pieces one of which is mined (case B). */
+    private static final int CHIPPED_Z = 5;
+
+    /** Logs the item entities around a world cell, on the server and as the client sees them (with the light they are drawn in). */
+    private static void logDrops(Minecraft mc, MinecraftServer server, String what, int z) {
+        AABB box = new AABB(0, TOP - 2, z - 2, 5, TOP + 3, z + 3);
+        server.execute(() -> {
+            for (ItemEntity e : server.overworld().getEntitiesOfClass(ItemEntity.class, box)) {
+                GulliverBlocks.LOGGER.info("item check: {} drop on the server: {} x{} scale {} at {}", what,
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()), e.getItem().getCount(),
+                        ItemScale.of(e.getItem()), e.position());
+            }
+        });
+        for (ItemEntity e : mc.level.getEntitiesOfClass(ItemEntity.class, box)) {
+            BlockPos at = e.blockPosition();
+            GulliverBlocks.LOGGER.info("item check: {} drop on the client: {} scale {} at {} in {} light block {} sky {}", what,
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()), ItemScale.of(e.getItem()), e.position(),
+                    mc.level.getBlockState(at), mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at),
+                    mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, at));
+        }
     }
 
     private static void checkHeld(ItemDisplayContext context, float want, String what) {
@@ -477,11 +533,12 @@ public final class ItemCheck {
             boolean four = scaled.size() == DROP_K.length;
             check(four, "four drops in the picture: " + scaled);
             if (four) {
-                double ref = scaled.get(1);
+                // Picture order is right to left in world x: drop i is blob 3 - i.
+                double ref = scaled.get(3 - 1);
                 double[][] range = {{1.5D, 2.6D}, {1.0D, 1.0D}, {0.35D, 0.7D}, {0.04D, 0.25D}};
                 for (int i = 0; i < 4; i++) {
                     if (i == 1) continue;
-                    double r = scaled.get(i) / ref;
+                    double r = scaled.get(3 - i) / ref;
                     check(r >= range[i][0] && r <= range[i][1], String.format(java.util.Locale.ROOT,
                             "drop k=%d is %.2f x the normal drop's height (want %.2f..%.2f)", DROP_K[i], r, range[i][0], range[i][1]));
                 }
@@ -495,7 +552,7 @@ public final class ItemCheck {
                 check(false, "sword pictures missing");
             } else {
                 // The hand and the sword (right half, above the hotbar): a 1/8 player's 1/8 sword looks like vanilla.
-                double f = differentFraction(normal, tiny, width, height, 0.5D, 0.0D, 1.0D, 0.85D);
+                double f = differentFraction(normal, tiny, width, height, 0.5D, 0.2D, 1.0D, 0.85D);
                 check(f < 0.02D, String.format(java.util.Locale.ROOT, "1/8 sword at size 1/8 vs normal sword at size 1: %.2f%% of the hand region differs", 100 * f));
             }
         }

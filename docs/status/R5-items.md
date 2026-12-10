@@ -83,7 +83,33 @@ with the bundle's scale (keeping the selected item,
 
 ### 5. Play-test 1, report 3: the "wrong-looking texture" (D264)
 
-WRONG_TEXTURE_FINDING
+Reproduced in the item check on both loaders (steps "mined" and
+"chipped"): a lone 1/2 cobblestone and one 1/2 piece of a world cell of
+eight, mined in survival through the lattice (`Hands.destroy`, what a hit on
+the 1/2 block does) with a 1/2 wooden pickaxe.
+
+**Not a texture, model or light fault.** Each drops exactly one item, and it
+is the right one: `minecraft:cobblestone` with `gulliver_blocks:scale=-1`,
+exported into the world, the component synced to the client, item model
+`minecraft:cobblestone`, drawn with sky light 15 (also when it lies inside
+the split cell, whose marker has opacity 0 once a piece is gone). Drawn the
+vanilla way (`ScaledItems.enabled = false`, pictures `*_vanilla`) it is a
+normal drop: a quarter-block cube, half the edge of the 1/2 block it came
+from, sitting in a notch of 1/2 pieces whose texture is half as dense (16
+texels per 1/2 block against 16 per 1/4 block): a different-looking, finer
+stone. That size mismatch is what report 3 describes; drawn at 1/2 now, the
+drop relates to the 1/2 pieces exactly as a vanilla drop to vanilla blocks
+(`docs/status/items/itemcheck_chipped.png` against
+`itemcheck_chipped_vanilla.png`). If play-test 2 still shows something off,
+the checklist item stays (a picture of it would settle it).
+
+Seen on the way (not this package's, for P4 / report 4): a split cell's
+world marker broken directly (`ServerPlayerGameMode.destroyBlock`, i.e.
+creative, where markers break instantly although they have strength -1)
+removes the whole cell with all its pieces and drops nothing for them, and
+the client's break particles of a marker use its particle texture
+`minecraft:item/barrier`. In survival the marker can't be mined (strength
+-1), so this needs targeting to miss the lattice in creative.
 
 ## How verified
 
@@ -91,11 +117,40 @@ WRONG_TEXTURE_FINDING
   `ItemDrawLawTest`, static mixin checker): OK.
 - `scripts/selftest.sh 26.3 fabric` / `neoforge`: PASS, 894 + 65 checks,
   0 failures each (no server code changed; client mixins don't load there).
-- `scripts/golden.sh 26.3 fabric` / `neoforge`: GOLDEN_RESULT
+- `scripts/golden.sh 26.3 fabric` / `neoforge`: PASS on both loaders (65 client checks each, unchanged).
 - New client check `scripts/itemcheck.sh 26.3 <loader>` (gradle
   `-Pitemcheck`, `-Dgulliver_blocks.itemcheck=true`; code in
   `client/ItemCheck.java` and two `R5`-suffixed mixins, kept apart so it can
-  be folded into the player-scenario harness): ITEMCHECK_RESULT
+  be folded into the player-scenario harness). It runs with Gulliver
+  1.6.0+scaleframe on the classpath (`GB_GULLIVER_JAR`, default: the
+  loader's jar in `_built-jars/lilliput-unbound`; `none` skips the
+  size-1/8 steps), closes Gulliver's "Choose Your Size" screen, and asserts:
+  PASS on both loaders, 32 checks each:
+  - drops of k = 1, 0, -1, -3 are drawn at 2, 1, 0.5, 0.125 with shadows
+    0.3, 0.15, 0.075, 0.01875; in the picture their heights are
+    175 : 76 : 40 : 10 px (2.30, 0.53, 0.13 x the normal one), and drawn the
+    vanilla way all four are alike (76, 75, 80, 77 px);
+  - size 1, first person: 1/8 block in the main hand at 0.125, 1/2 block in
+    the offhand at 0.5, a normal block and a normal sword at 1; third person
+    1/8 block at 0.125, normal sword at 1;
+  - size 1/8 (Gulliver `/basesize 0.125`, drawn size 0.125), 1/8 sword: first
+    person ours 0.3536 x Gulliver's 2.8284 = 1; third person model 0.125 x
+    Gulliver's 2.8284 x ours 0.3536 = 0.125 (the sword's own size); the
+    first-person picture's hand region differs from the size-1 player's
+    normal sword in 0.00 % of its pixels;
+  - badges drawn for every non-zero scale of the hotbar (-4..4), none with
+    `scaleBadges` off; a 1/8 bundle's tooltip shows its contents at 1/8;
+  - the mined drops (item 5) are 1/2 cobblestone on server and client and
+    drawn at 0.5.
+
+  Pictures (Fabric run, NeoForge looks the same) in `docs/status/items/`:
+  `itemcheck_drops.png` (2x, 1, 1/2, 1/8 from right to left) and
+  `_drops_vanilla`, `_held_tiny` (size 1: 1/8 block right, 1/2 block left),
+  `_third` (1/8 block in the right hand, normal sword in the left),
+  `_sword_normal` / `_sword_tiny_at_tiny` (identical hands), `_third_tiny`,
+  `_hotbar` (badges ⅛ ¼ ½ · 2 4 8 1/16 16), `_chipped` / `_chipped_vanilla`.
+  Every run writes the full set to
+  `versions/26.3/<loader>/run/screenshots/itemcheck_*.png`.
 
 ## Decisions
 
@@ -105,7 +160,8 @@ WRONG_TEXTURE_FINDING
 | D261 | Gulliver's classic held-item factor is divided back out (first person at fill time, third person per arm from the render state), read by reflection | held items must be at their true size (10.1), Gulliver's factor assumes normal items and would double-scale; Gulliver has no item-scale hook yet (16.1's `gulliver.api.ItemScale` isn't built), and Gulliver Blocks must not change Gulliver's config |
 | D262 | Badge: lower-left, count row, aqua for finer / gold for coarser, full-size glyph for ½ ¼ ⅛ 2 4 8, half size for 1/16 1/32 16 32; client switch `scaleBadges` (default on) | colour separates "8" (badge) from "8" (count) and ⅛ from 8; the experimental marks are 2–4 glyphs and would collide with a count at full size |
 | D263 | A scaled bundle's tooltip shows its contents stamped with the bundle's scale (display copy, selected item kept) | contents carry no scale (D29); the player must see what scale they are |
-| D264 | WRONG_TEXTURE_DECISION | |
+| D264 | Play-test 1 report 3 is the missing scale, not a texture fault; no item, model or light change | the reproduction drops the right stamped item with its own model in full light; the only difference from the expected look was its size (D260 fixes it) |
+| D265 | `scripts/itemcheck.sh` / `-Pitemcheck` / `client/ItemCheck`: an unattended client check of item drawing with pass/fail numbers and pictures, Gulliver on the classpath by default | the golden harness photographs blocks only; held and dropped items need a player, a hotbar and a resized body, and the numbers (applied scales, picture heights, an identical hand) make it decide by itself |
 
 ## Open
 
@@ -117,4 +173,27 @@ WRONG_TEXTURE_FINDING
   warning and items double-scale again (itemcheck's size-1/8 steps catch it).
 - During Gulliver's half-second resize animation the held item follows the
   logical size, not the drawn one (a short mismatch, then exact).
+- First person, a much smaller item sits where the centre of vanilla's item
+  would be, at the lower edge of the screen (`itemcheck_held_tiny.png`: a
+  normal player's 1/8 block is mostly below the edge). That is the rule
+  ("relative to vanilla's hand transform"), but a player may barely see it;
+  drawing the bare arm under small items or lifting them into view would be
+  a design change (owner's call).
 - First-person maps (not an `ItemStackRenderState`) are not scaled.
+
+## Files
+
+New: `client/ItemDrawLaw` (pure arithmetic), `client/ScaledItems`,
+`client/ItemCheck`, mixins `mixin/client/*R5` (`MixinItemModelResolverR5`,
+`MixinItemStackRenderStateR5`, `MixinItemEntityRendererR5`,
+`MixinItemEntityRenderStateR5`, `MixinEntityRendererShadowR5`,
+`MixinItemInHandLayerR5`, `MixinGuiGraphicsExtractorR5`,
+`MixinBundleItemTooltipR5`, `BundleContentsInvokerR5`,
+`MixinQuickPlayItemCheckR5`, `MixinMinecraftItemCheckR5`; all client-only,
+registered by the generated mixin config), `scripts/itemcheck.sh`,
+`src/test/.../client/ItemDrawLawTest`, `docs/status/items/*.png`.
+
+Shared files changed (small): `GBConfig` (field + option `scaleBadges`),
+`GBConfigTest` (its default), the 15 lang files (two keys each),
+`versions/26.3/{fabric,neoforge}/build.gradle` (`-Pitemcheck`, two lines
+each).
