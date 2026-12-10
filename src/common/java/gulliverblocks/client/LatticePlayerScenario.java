@@ -227,7 +227,9 @@ public final class LatticePlayerScenario {
         /** The drop as the client sees it (play-test 4): ticks after the break, offset from the block's centre, velocity, rise. */
         int dropSeen = -1;
         @Nullable Vec3 dropOff, dropVel;
-        double dropY0, dropPeak;
+        double dropY0, dropPeak, dropLastVy;
+        /** The drop vanished (picked up) while still rising: its rise can't be judged. */
+        boolean dropCutShort;
         final StringBuilder dropTrace = new StringBuilder();
 
         Mine strafing(int mode) {
@@ -376,6 +378,7 @@ public final class LatticePlayerScenario {
                 if (brokeAt >= 0 && !creative) {
                     Vec3 c = centre();
                     double r = Math.max(1.5D, size() * 2.0D);
+                    boolean found = false;
                     for (ItemEntity e : mc.level.getEntitiesOfClass(ItemEntity.class, new AABB(c.x - r, c.y - r, c.z - r, c.x + r, c.y + r, c.z + r))) {
                         if (!e.getItem().is(drop)) continue;
                         if (dropSeen < 0) {
@@ -385,10 +388,13 @@ public final class LatticePlayerScenario {
                             dropY0 = dropPeak = e.getY();
                         }
                         dropPeak = Math.max(dropPeak, e.getY());
+                        dropLastVy = e.getDeltaMovement().y;
+                        found = true;
                         if (dropTrace.length() < 400) dropTrace.append(String.format(java.util.Locale.ROOT, " %d:%.3f/%.3f%s", e.tickCount,
                                 (e.getY() - c.y) / Math.scalb(1.0D, wantDrop()), e.getDeltaMovement().y / Math.scalb(1.0D, wantDrop()), e.onGround() ? "g" : ""));
                         break;
                     }
+                    if (!found && dropSeen >= 0 && dropLastVy > 0.0D) dropCutShort = true;
                 }
             }
             boolean done = t > 300 || (brokeAt >= 0 && t > brokeAt + 3 + 12);
@@ -443,7 +449,7 @@ public final class LatticePlayerScenario {
                     "; drop seen %d ticks after the break at (%.2f, %.2f, %.2f) from the centre, velocity (%.3f, %.3f, %.3f), rose %.3f (all in the drop's blocks)",
                     dropSeen, dropOff.x / u, dropOff.y / u, dropOff.z / u, dropVel.x / u, dropVel.y / u, dropVel.z / u, (dropPeak - dropY0) / u);
             // a drop shows with the break and hops like vanilla's (D292, D293): vanilla is 1 tick and 0.224 blocks
-            boolean dropFeelOk = creative || dropSeen < 0 || (dropSeen <= 3 && (dropPeak - dropY0) / u > 0.15D);
+            boolean dropFeelOk = creative || dropSeen < 0 || (dropSeen <= 3 && (dropCutShort || (dropPeak - dropY0) / u > 0.15D));
             if (dropTrace.length() > 0) GulliverBlocks.LOGGER.info("playtest {}: drop age:height/speed{}", name, dropTrace);
             boolean strafeOk = strafe == 0 || (starts == 1 && offTarget == 0);
             if (strafe != 0) dropText += "; moving: " + starts + " mining starts, off the block " + offTarget + " ticks" + (offTarget > 0 ? " (first: " + firstOff + ")" : "");
