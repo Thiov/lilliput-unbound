@@ -21,11 +21,19 @@ class FrameHandshakeTest {
         assertEquals(new FrameHandshake.Hello(FrameHandshake.VERSION), FrameHandshake.Hello.read(buf));
         for (int min = -5; min <= 0; min++) {
             for (int max = 0; max <= 5; max++) {
-                FrameHandshake.Rules r = new FrameHandshake.Rules(300, min, max);
-                r.write(buf);
-                assertEquals(r, FrameHandshake.Rules.read(buf));
+                for (int mode : new int[]{FrameHandshake.MODE_FULL, FrameHandshake.MODE_FLUID}) {
+                    FrameHandshake.Rules r = new FrameHandshake.Rules(300, min, max, mode);
+                    r.write(buf);
+                    assertEquals(r, FrameHandshake.Rules.read(buf));
+                    assertEquals(0, buf.readableBytes());
+                }
             }
         }
+        // Rules as version 1 wrote them (no mode) still read: the version says they aren't ours
+        buf.writeVarInt(1);
+        buf.writeByte(-3);
+        buf.writeByte(3);
+        assertEquals(new FrameHandshake.Rules(1, -3, 3, FrameHandshake.MODE_FULL), FrameHandshake.Rules.read(buf));
         assertEquals(0, buf.readableBytes());
     }
 

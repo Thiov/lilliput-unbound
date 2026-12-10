@@ -50,6 +50,8 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
     private static @Nullable Object greeted;
     /** Whether the server frames this player by our rules, and its enabled lattices. */
     private static boolean ready;
+    /** Whether the server frames this player's fluid update only, by our rules (R5 fluid frames, D274, D277). */
+    private static boolean fluid;
     private static int minLattice, maxLattice;
     /** Views of coarse cells, valid for one client tick. */
     private static final Map<Cell, BlockState> COARSE = new HashMap<>();
@@ -120,20 +122,24 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
         if (connection == null) {
             greeted = null;
             ready = false;
+            fluid = false;
             return;
         }
         if (connection == greeted || mc.player == null || !ENABLED) return;
         if (!GBNetwork.toServer.available(FrameHandshake.Hello.ID)) return;
         greeted = connection;
         ready = false;
+        fluid = false;
         GBNetwork.toServer.send(new FrameHandshake.Hello(FrameHandshake.VERSION));
     }
 
     static void onRules(FrameHandshake.Rules rules) {
-        ready = ENABLED && rules.version() == FrameHandshake.VERSION;
+        boolean same = ENABLED && rules.version() == FrameHandshake.VERSION;
+        ready = same && rules.mode() == FrameHandshake.MODE_FULL;
+        fluid = same && rules.mode() == FrameHandshake.MODE_FLUID;
         minLattice = rules.minLattice();
         maxLattice = rules.maxLattice();
-        if (!ready) GulliverBlocks.LOGGER.info("Gulliver Blocks: the server frames players by other rules (version {}), no frame prediction",
+        if (!same) GulliverBlocks.LOGGER.info("Gulliver Blocks: the server frames players by other rules (version {}), no frame prediction",
                 rules.version());
     }
 
@@ -142,6 +148,16 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
     @Override
     public boolean predicts(Entity e) {
         return ready && e == Minecraft.getInstance().player;
+    }
+
+    @Override
+    public boolean fluidOnly(Entity e) {
+        return fluid && e == Minecraft.getInstance().player;
+    }
+
+    /** Whether the local player's fluid update is framed on this connection (D274). */
+    public static boolean fluidReady() {
+        return fluid;
     }
 
     @Override
