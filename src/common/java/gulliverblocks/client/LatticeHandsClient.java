@@ -42,6 +42,14 @@ public final class LatticeHandsClient {
     private static @Nullable LatticeBlockHitResult mining;
     private static @Nullable ClientLevel miningIn;
     private static int delay;
+    /** Ticks of the current held mining: vanilla's hit sound and crack particle every fourth (D272). */
+    private static int miningTicks;
+
+    /** The hit effects of the block being mined, in its client level (vanilla's {@code addBreakingBlockEffects}). */
+    private static void hitEffects(LatticeBlockHitResult hit) {
+        LatticeTargeting.Where w = LatticeTargeting.where(hit.cell());
+        if (w != null && w.level() instanceof ClientLatticeLevel l) l.addBreakingBlockEffects(w.pos(), hit.getDirection(), true);
+    }
 
     private LatticeHandsClient() {}
 
@@ -70,7 +78,10 @@ public final class LatticeHandsClient {
         }
         if (mc.gameMode == null || mc.gameMode.getPlayerMode() == GameType.SPECTATOR) return false;
         if (start) delay = 0;
-        if (mining != null && mining.cell().equals(hit.cell())) return true;
+        if (mining != null && mining.cell().equals(hit.cell())) {
+            if (!mc.gameMode.getPlayerMode().isCreative() && ++miningTicks % 4 == 0) hitEffects(mining);
+            return true;
+        }
         if (delay > 0) {
             delay--;
             return true;
@@ -84,7 +95,9 @@ public final class LatticeHandsClient {
         }
         mining = hit;
         miningIn = mc.level;
+        miningTicks = 0;
         send(LatticeAction.START_MINING, hit, InteractionHand.MAIN_HAND);
+        if (!mc.gameMode.getPlayerMode().isCreative()) hitEffects(hit);
         if (mc.gameMode.getPlayerMode().isCreative()) delay = DELAY;
         return true;
     }

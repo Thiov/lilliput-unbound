@@ -205,6 +205,8 @@ public final class LatticePlayerScenario {
         final Item drop;
         final double standX, standZ;
         int stage = -1, brokeAt = -1, crackTicks;
+        /** Lattice hit effects and break bursts before the attack (D272). */
+        int hits0, bursts0;
         /** A block beside the target in the same world cell that must stay (no sweep, D245). */
         @Nullable Cell stays;
         /** A world block taken whole on vanilla's path, dropping at the body's lattice (D247); {@link #instant}: at once, no crack. */
@@ -308,6 +310,8 @@ public final class LatticePlayerScenario {
                 }
             }
             if (t == 3) {
+                hits0 = ClientLatticeLevel.hitEffectsShown;
+                bursts0 = ClientLatticeLevel.destroyEffectsShown;
                 KeyMapping.click(mc.options.keyAttack.getDefaultKey()); // the scripts write default key bindings
                 mc.options.keyAttack.setDown(true);
                 holdingAttack = true;
@@ -363,7 +367,11 @@ public final class LatticePlayerScenario {
                 dropText += stayed ? "; the other 1/8 block stayed" : "; the other 1/8 block is gone (swept)";
             }
             boolean timeOk = instant ? brokeAt >= 0 && brokeAt <= 2 : brokeAt > 1 && stage >= 1;
-            boolean ok = aimOk && outlineOk && timeOk && dropOk && stayed && corrections == 0;
+            // a lattice block sounds and shows like vanilla while mined and when it breaks (D272); world blocks are vanilla's own
+            int hits = ClientLatticeLevel.hitEffectsShown - hits0, bursts = ClientLatticeLevel.destroyEffectsShown - bursts0;
+            boolean effectsOk = target.k() == 0 || (hits >= 1 && bursts >= 1);
+            dropText += "; " + hits + " hit effects, " + bursts + " break bursts";
+            boolean ok = aimOk && outlineOk && timeOk && dropOk && stayed && effectsOk && corrections == 0;
             check(ok, String.format(java.util.Locale.ROOT, "%s: %s; outline %.4f wide (block %.4f); broke after %d ticks, crack up to stage %d"
                             + " (%d ticks shown); %s; %d corrections",
                     name, aim, outline, size(), brokeAt, stage, crackTicks, dropText, corrections));

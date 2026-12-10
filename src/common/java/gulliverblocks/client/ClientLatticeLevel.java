@@ -254,12 +254,23 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
 
     // ------------------------------------------------------------------ sounds and particles play in the world (6.7)
 
+    /**
+     * How big this lattice's blocks are to the listener (D272): the block size over the local player's own
+     * (Gulliver) size. A 1/8 player hears 1/8 blocks as a normal player hears normal ones; normal blocks sound
+     * deep and loud to it, and 1/8 blocks quiet and high to a normal player.
+     */
+    private double heard() {
+        net.minecraft.client.player.LocalPlayer p = Minecraft.getInstance().player;
+        double body = p == null ? 1.0D : gulliverblocks.api.Bodies.size(p);
+        return transform.scale() / Math.max(1.0E-3D, body);
+    }
+
     private float volume(float v) {
-        return (float) (v * transform.scale());
+        return (float) (v * heard());
     }
 
     private float pitch(float p) {
-        return (float) (p / Math.sqrt(transform.scale()));
+        return (float) (p / Math.sqrt(heard()));
     }
 
     @Override
@@ -303,10 +314,75 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
                 xd * s, yd * s, zd * s);
     }
 
+    /**
+     * The burst of a broken block (vanilla's {@code ClientLevel.addDestroyBlockEffect}), drawn in the world at the
+     * block's size: the same particles per block, each scaled with the lattice (6.7, D272).
+     */
+    /** Effects drawn so far (the player scenario checks that mining a lattice block shows and sounds like vanilla). */
+    public static int hitEffectsShown, destroyEffectsShown;
+
     @Override
     public void addDestroyBlockEffect(BlockPos pos, BlockState state) {
-        // Block-break particles need particle size scaling (6.7, ScaledParticleOption), not built yet; a
-        // full-size burst at the mapped spot would be wrong, so none is shown.
+        if (state.isAir()) return;
+        destroyEffectsShown++;
+        net.minecraft.world.phys.shapes.VoxelShape shape = state.getShape(this, pos);
+        float s = (float) transform.scale();
+        net.minecraft.client.particle.ParticleEngine engine = Minecraft.getInstance().particleEngine;
+        shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> {
+            double wx = Math.min(1.0D, x2 - x1), wy = Math.min(1.0D, y2 - y1), wz = Math.min(1.0D, z2 - z1);
+            int cx = Math.max(2, net.minecraft.util.Mth.ceil(wx / 0.25D));
+            int cy = Math.max(2, net.minecraft.util.Mth.ceil(wy / 0.25D));
+            int cz = Math.max(2, net.minecraft.util.Mth.ceil(wz / 0.25D));
+            for (int xx = 0; xx < cx; xx++)
+                for (int yy = 0; yy < cy; yy++)
+                    for (int zz = 0; zz < cz; zz++) {
+                        double rx = (xx + 0.5D) / cx, ry = (yy + 0.5D) / cy, rz = (zz + 0.5D) / cz;
+                        burst(engine, state, pos.getX() + rx * wx + x1, pos.getY() + ry * wy + y1, pos.getZ() + rz * wz + z1,
+                                rx - 0.5D, ry - 0.5D, rz - 0.5D, s, s);
+                    }
+        });
+    }
+
+    /**
+     * The hit effects while a lattice block is being mined (vanilla's {@code addBreakingBlockEffects}, every four
+     * ticks of held mining, LatticeHandsClient): the block's hit sound and a crack particle, at its size (D272).
+     */
+    @Override
+    public void addBreakingBlockEffects(BlockPos pos, net.minecraft.core.Direction direction, boolean playSound) {
+        BlockState state = getBlockState(pos);
+        if (state.isAir() || gulliverblocks.block.LatticeMarkerBlock.is(state)) return;
+        hitEffectsShown++;
+        if (playSound) {
+            net.minecraft.world.level.block.SoundType sound = state.getSoundType();
+            playLocalSound(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, sound.getHitSound(), SoundSource.BLOCKS,
+                    (sound.getVolume() + 1.0F) / 8.0F, sound.getPitch() * 0.5F, false);
+        }
+        if (state.getRenderShape() == net.minecraft.world.level.block.RenderShape.INVISIBLE) return;
+        net.minecraft.world.phys.shapes.VoxelShape shape = state.getShape(this, pos);
+        if (shape.isEmpty()) return;
+        net.minecraft.world.phys.AABB b = shape.bounds();
+        net.minecraft.util.RandomSource r = getRandom();
+        double x = pos.getX() + r.nextDouble() * (b.maxX - b.minX - 0.2D) + 0.1D + b.minX;
+        double y = pos.getY() + r.nextDouble() * (b.maxY - b.minY - 0.2D) + 0.1D + b.minY;
+        double z = pos.getZ() + r.nextDouble() * (b.maxZ - b.minZ - 0.2D) + 0.1D + b.minZ;
+        switch (direction) {
+            case DOWN -> y = pos.getY() + b.minY - 0.1D;
+            case UP -> y = pos.getY() + b.maxY + 0.1D;
+            case NORTH -> z = pos.getZ() + b.minZ - 0.1D;
+            case SOUTH -> z = pos.getZ() + b.maxZ + 0.1D;
+            case WEST -> x = pos.getX() + b.minX - 0.1D;
+            case EAST -> x = pos.getX() + b.maxX + 0.1D;
+        }
+        float s = (float) transform.scale();
+        burst(Minecraft.getInstance().particleEngine, state, x, y, z, 0.0D, 0.0D, 0.0D, 0.2F * s, 0.6F * s);
+    }
+
+    /** One terrain particle at a level position, in the world: speed and size scaled with the lattice. */
+    private void burst(net.minecraft.client.particle.ParticleEngine engine, BlockState state, double x, double y, double z,
+                       double xa, double ya, double za, float power, float size) {
+        double wx = transform.toWorldX(x), wy = transform.toWorldY(y), wz = transform.toWorldZ(z);
+        engine.add(new net.minecraft.client.particle.TerrainParticle(parent, wx, wy, wz, xa, ya, za, state, BlockPos.containing(wx, wy, wz))
+                .setPower(power).scale(size));
     }
 
     /** Breaking progress of one lattice block (14.5), drawn by {@link LatticeRenderer} with the lattice pose. */
