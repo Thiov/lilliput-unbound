@@ -286,32 +286,68 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
                 pitch(pitch), seed);
     }
 
+    /**
+     * The size particles of lattice blocks are made at (D287): set around the world's particle call, read when the
+     * particle engine creates the particle (MixinParticleEngineScaleR5). Client thread only.
+     */
+    public static float particleScale = 1.0F;
+
     @Override
     public void addParticle(ParticleOptions particle, double x, double y, double z, double xd, double yd, double zd) {
         double s = transform.scale();
-        parent.addParticle(particle, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd * s, yd * s, zd * s);
+        particleScale = (float) s;
+        try {
+            parent.addParticle(particle, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd * s, yd * s, zd * s);
+        } finally {
+            particleScale = 1.0F;
+        }
     }
 
     @Override
     public void addParticle(ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z,
                             double xd, double yd, double zd) {
         double s = transform.scale();
-        parent.addParticle(particle, overrideLimiter, alwaysShow, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z),
-                xd * s, yd * s, zd * s);
+        particleScale = (float) s;
+        try {
+            parent.addParticle(particle, overrideLimiter, alwaysShow, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z),
+                    xd * s, yd * s, zd * s);
+        } finally {
+            particleScale = 1.0F;
+        }
     }
 
     @Override
     public void addAlwaysVisibleParticle(ParticleOptions particle, double x, double y, double z, double xd, double yd, double zd) {
         double s = transform.scale();
-        parent.addAlwaysVisibleParticle(particle, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd * s, yd * s, zd * s);
+        particleScale = (float) s;
+        try {
+            parent.addAlwaysVisibleParticle(particle, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd * s, yd * s, zd * s);
+        } finally {
+            particleScale = 1.0F;
+        }
     }
 
     @Override
     public void addAlwaysVisibleParticle(ParticleOptions particle, boolean overrideLimiter, double x, double y, double z,
                                          double xd, double yd, double zd) {
         double s = transform.scale();
-        parent.addAlwaysVisibleParticle(particle, overrideLimiter, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z),
-                xd * s, yd * s, zd * s);
+        particleScale = (float) s;
+        try {
+            parent.addAlwaysVisibleParticle(particle, overrideLimiter, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z),
+                    xd * s, yd * s, zd * s);
+        } finally {
+            particleScale = 1.0F;
+        }
+    }
+
+    /**
+     * Vanilla's random block animations (D287: furnace crackle and flames, torch and candle flames, campfire smoke,
+     * dripping, portal swirl...) for the lattice blocks around the camera: the client level of the world does this
+     * only for its own blocks. Sounds and particles go to the world at the lattice's scale (overrides above).
+     */
+    void animateAround(double worldX, double worldY, double worldZ) {
+        animateTick(net.minecraft.util.Mth.floor(transform.toLevelX(worldX)), net.minecraft.util.Mth.floor(transform.toLevelY(worldY)),
+                net.minecraft.util.Mth.floor(transform.toLevelZ(worldZ)));
     }
 
     /**

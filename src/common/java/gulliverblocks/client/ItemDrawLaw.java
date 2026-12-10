@@ -7,8 +7,8 @@ package gulliverblocks.client;
  * <ul>
  *   <li>A dropped item (and anything not held by a body: item frames,
  *       display entities, thrown items) is drawn at its own size 2^k.</li>
- *   <li>A held item is drawn at {@code item size / body size} relative to
- *       vanilla's hand transform, which already carries the body's size in
+ *   <li>A held item is drawn at {@code sqrt(item size / body size)} (Gulliver's
+ *       classic law on the handling ratio, D285) relative to vanilla's hand transform, which already carries the body's size in
  *       third person (Gulliver scales the model) and is body-independent in
  *       first person (the hand is drawn in screen space). Either way the
  *       item ends up at its true size in the world: a 1/8 player's 1/8
@@ -28,10 +28,17 @@ public final class ItemDrawLaw {
         return Math.scalb(1.0D, k);
     }
 
-    /** What a held item is scaled by relative to vanilla's hand transform: item size / body size. */
-    public static float held(double itemSize, double bodySize) {
+    /**
+     * What a held item is scaled by relative to vanilla's hand transform (D285, owner, play-test 4: held items
+     * should look as they do with Gulliver alone): Gulliver's classic square-root law applied to the handling
+     * ratio r = item size / body size, i.e. sqrt(r), in first person within Gulliver's limits 0.35..2.83. A
+     * normal item in a body of size b is exactly Gulliver's look (sqrt(1/b)); an item of the body's own size
+     * looks normal; Gulliver's own factor is divided out where it applied one (D261).
+     */
+    public static float held(double itemSize, double bodySize, boolean firstPerson) {
         if (!(bodySize > 0.0D) || !(itemSize > 0.0D)) return 1.0F;
-        return (float) (itemSize / bodySize);
+        float f = (float) Math.sqrt(itemSize / bodySize);
+        return firstPerson ? Math.max(0.35F, Math.min(2.83F, f)) : f;
     }
 
     /** Gulliver's classic first-person factor for a body of this drawn size (gulliver.client.VisualSize.heldItemScale). */

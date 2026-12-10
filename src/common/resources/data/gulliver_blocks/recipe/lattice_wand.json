@@ -1,15 +1,8 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_shapeless",
   "category": "equipment",
-  "key": {
-    "N": "minecraft:nether_star",
-    "A": "minecraft:amethyst_shard",
-    "R": "minecraft:breeze_rod"
-  },
-  "pattern": [
-    " AN",
-    " RA",
-    "R  "
+  "ingredients": [
+    "minecraft:dirt"
   ],
   "result": {
     "id": "gulliver_blocks:lattice_wand"

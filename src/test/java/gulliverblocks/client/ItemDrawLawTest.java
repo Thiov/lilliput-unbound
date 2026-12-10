@@ -11,19 +11,17 @@ class ItemDrawLawTest {
     private static final float EPS = 1.0e-6F;
 
     @Test
-    void heldIsItemSizeOverBodySize() {
-        // A 1/8 player's 1/8 sword: exactly vanilla.
-        assertEquals(1.0F, ItemDrawLaw.held(ItemDrawLaw.size(-3), 0.125D), EPS);
-        // A normal player's 1/8 block: a tiny block in a normal hand.
-        assertEquals(0.125F, ItemDrawLaw.held(ItemDrawLaw.size(-3), 1.0D), EPS);
-        // A 1/8 player's normal item: 8x in its hand (r = 8, which the laws don't let it hold).
-        assertEquals(8.0F, ItemDrawLaw.held(ItemDrawLaw.size(0), 0.125D), EPS);
-        // Continuous Gulliver sizes: a size-0.3 body with a 1/4 item.
-        assertEquals(0.25F / 0.3F, ItemDrawLaw.held(0.25D, 0.3D), EPS);
-        // Normal items in normal hands are untouched; nonsense sizes never scale.
-        assertEquals(1.0F, ItemDrawLaw.held(1.0D, 1.0D), 0.0F);
-        assertEquals(1.0F, ItemDrawLaw.held(0.125D, 0.0D), 0.0F);
-        assertEquals(1.0F, ItemDrawLaw.held(0.125D, Double.NaN), 0.0F);
+    void heldIsGulliversSquareRootLawOnTheRatio() {
+        // D285: sqrt(item size / body size); first person within Gulliver's 0.35..2.83
+        assertEquals(1.0F, ItemDrawLaw.held(ItemDrawLaw.size(-3), 0.125D, true), EPS); // a 1/8 sword in a 1/8 hand: vanilla
+        assertEquals(0.353553F, ItemDrawLaw.held(ItemDrawLaw.size(-3), 1.0D, true), 1.0e-5F); // a 1/8 block in a normal hand
+        assertEquals(2.828427F, ItemDrawLaw.held(1.0D, 0.125D, true), 1.0e-5F); // a normal item at 1/8: Gulliver's own look
+        assertEquals(2.83F, ItemDrawLaw.held(1.0D, 1.0D / 32.0D, true), EPS); // first-person limit
+        assertEquals(5.656854F, ItemDrawLaw.held(1.0D, 1.0D / 32.0D, false), 1.0e-5F); // no limit in third person
+        assertEquals((float) Math.sqrt(0.25D / 0.3D), ItemDrawLaw.held(0.25D, 0.3D, false), EPS);
+        assertEquals(1.0F, ItemDrawLaw.held(1.0D, 1.0D, true), 0.0F);
+        assertEquals(1.0F, ItemDrawLaw.held(0.125D, 0.0D, true), 0.0F);
+        assertEquals(1.0F, ItemDrawLaw.held(0.125D, Double.NaN, false), 0.0F);
     }
 
     @Test
@@ -43,16 +41,16 @@ class ItemDrawLawTest {
     }
 
     @Test
-    void undoingGulliverLeavesTheTrueSize() {
+    void normalItemsLookAsWithGulliverAlone() {
         for (float size : new float[] {1.0F / 32.0F, 0.125F, 0.3F, 0.5F, 2.0F, 8.0F, 32.0F}) {
-            // First person: our factor x Gulliver's = item size / body size, whatever the clamp.
+            // First person: our factor x Gulliver's undo x Gulliver's own = Gulliver's classic factor.
             float g1 = ItemDrawLaw.gulliverFirstPerson(size);
-            float ours = ItemDrawLaw.held(size, size) * ItemDrawLaw.undo(true, size, g1);
-            assertEquals(1.0F, ours * g1, 1.0e-5F, "first person at size " + size);
-            // Third person: inside the model scaled by size, the item's world size is the item's own.
+            float ours = ItemDrawLaw.held(1.0D, size, true) * ItemDrawLaw.undo(true, size, g1);
+            assertEquals(g1, ours * g1, 1.0e-5F, "first person at size " + size);
+            // Third person likewise.
             float g3 = ItemDrawLaw.gulliverThirdPerson(size);
-            float tiny = ItemDrawLaw.held(0.125D, size) * ItemDrawLaw.undo(true, size, g3);
-            assertEquals(0.125F, size * g3 * tiny, 1.0e-5F, "third person at size " + size);
+            float third = ItemDrawLaw.held(1.0D, size, false) * ItemDrawLaw.undo(true, size, g3);
+            assertEquals(g3, third * g3, 1.0e-5F, "third person at size " + size);
         }
         // Gulliver draws nothing extra at size 1 or in its "proportional" mode: nothing to undo.
         assertEquals(1.0F, ItemDrawLaw.undo(true, 1.0F, 1.0F), 0.0F);

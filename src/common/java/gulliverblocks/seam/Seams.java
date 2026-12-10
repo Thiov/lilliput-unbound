@@ -71,6 +71,42 @@ public final class Seams {
     /** Set by the client entry point; a dedicated server never has one. */
     public static volatile @Nullable ShapeSource client;
 
+    /** The client's stored state of an absolute cell (ClientSeams), or null where it has none. */
+    public interface StateSource {
+        @Nullable BlockState state(Cell cell);
+    }
+
+    public static volatile @Nullable StateSource clientStates;
+
+    /**
+     * The real block at a world point, looked for down to lattice {@code finest} (D286): through split
+     * markers into the finer lattices, as far as the body's own lattice. The world's block where nothing
+     * finer is (or the lattice isn't known on this side).
+     */
+    public static BlockState fineStateAt(Level level, double x, double y, double z, int finest) {
+        BlockPos p = BlockPos.containing(x, y, z);
+        BlockState state = level.getBlockState(p);
+        if (finest >= 0 || !(state.getBlock() instanceof LatticeMarkerBlock m) || !m.isSplit()) return state;
+        LatticeWorld w = level instanceof ServerLevel s && !(s instanceof LatticeLevel) ? LatticeWorld.of(s) : null;
+        StateSource c = clientStates;
+        for (int k = -1; k >= finest; k--) {
+            double inv = Math.scalb(1.0D, -k);
+            Cell cell = new Cell(k, (int) Math.floor(x * inv), (int) Math.floor(y * inv), (int) Math.floor(z * inv));
+            BlockState at;
+            if (w != null) {
+                if (k < w.minLattice()) return state;
+                LatticeWorld.At a = w.at(cell);
+                at = a == null ? null : a.state();
+            } else {
+                at = c == null ? null : c.state(cell);
+            }
+            if (at == null) return state;
+            state = at;
+            if (!(state.getBlock() instanceof LatticeMarkerBlock mk) || !mk.isSplit()) return state;
+        }
+        return state;
+    }
+
     /** Where a marker stands: its lattice world and absolute cell. Null where that can't be known (client, region views). */
     public record Site(LatticeWorld world, Cell cell) {
     }

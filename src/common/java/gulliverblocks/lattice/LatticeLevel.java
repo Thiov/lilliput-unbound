@@ -329,13 +329,24 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
 
     // ------------------------------------------------------------------ sounds (DESIGN.md 6.7)
 
-    /** Sounds play in the world at the mapped position: volume x 2^k, pitch x 2^(-k/2). */
+    /**
+     * Sounds play in the world at the mapped position, for each listener as big as the block is to it (D288):
+     * volume x r, pitch x r^(-1/2) with r = 2^k / listener size. A 1/8 player hears 1/8 blocks as a normal
+     * player hears normal ones (they used to come at 1/8 volume and twice the pitch: "missing").
+     */
     @Override
     public void playSeededSound(@Nullable Entity except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
                                 net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {
         double s = scale();
         double wx = (x + (toAbsX(0) - 0)) * s, wy = (y + geometry.yOffset()) * s, wz = (z + (toAbsZ(0) - 0)) * s;
-        parent.playSeededSound(except, wx, wy, wz, sound, source, (float) (volume * s), (float) (pitch / Math.sqrt(s)), seed);
+        for (net.minecraft.server.level.ServerPlayer p : parent.players()) {
+            if (p == except || p.connection == null) continue;
+            double r = s / Math.max(1.0E-3D, gulliverblocks.api.Bodies.size(p));
+            float v = (float) (volume * r), pt = (float) (pitch / Math.sqrt(r));
+            double range = sound.value().getRange(v);
+            if (p.distanceToSqr(wx, wy, wz) >= range * range) continue;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(sound, source, wx, wy, wz, v, pt, seed));
+        }
     }
 
     /** Band cells are copies: their block entity is the owner tile's. */

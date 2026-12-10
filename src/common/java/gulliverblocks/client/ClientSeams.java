@@ -39,6 +39,10 @@ public final class ClientSeams implements Seams.ShapeSource {
 
     public static void init() {
         Seams.client = new ClientSeams();
+        Seams.clientStates = cell -> {
+            LatticeTargeting.Where w = LatticeTargeting.where(cell);
+            return w == null ? null : w.state();
+        };
     }
 
     /** Blocks of a client lattice level changed (or levels came or went): split shapes are stale. */

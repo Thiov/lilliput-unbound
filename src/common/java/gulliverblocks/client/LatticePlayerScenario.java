@@ -530,6 +530,14 @@ public final class LatticePlayerScenario {
                 super.setup(server, world);
             }
         }.world(-3, 1.0D));
+        // Climbing a scaled ladder (play-test 4, D286): at 1/2 (Gulliver's own tiny wall climbing starts below 0.3).
+        STATIONS.add(new Command("become 1/2", "basesize 0.5 @p", 80));
+        STATIONS.add(new Walk("1/2: climb a 1/2 ladder", 4.6D, FLOOR + 1, 136.5D, 60, -1, -1, w -> {
+            floor(w, 136);
+            BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.WEST);
+            fill(w, -1, 10, 2 * (FLOOR + 1), 270, 10, 2 * (FLOOR + 1) + 7, 275, Blocks.STONE.defaultBlockState());
+            fill(w, -1, 9, 2 * (FLOOR + 1), 271, 9, 2 * (FLOOR + 1) + 7, 274, ladder);
+        }, s -> s.maxY > FLOOR + 2.5D ? null : "expected to climb the 1/2 ladder above y " + (FLOOR + 2.5D)));
     }
 
     /**

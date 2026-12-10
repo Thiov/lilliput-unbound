@@ -131,6 +131,11 @@ public final class ClientLattices {
                 } catch (RuntimeException e) {
                     GulliverBlocks.LOGGER.warn("Block entity ticking failed in lattice {}: {}", l.key(), e.toString());
                 }
+                try {
+                    l.animateAround(cam.x, cam.y, cam.z);
+                } catch (RuntimeException e) {
+                    GulliverBlocks.LOGGER.warn("Block animations failed in lattice {}: {}", l.key(), e.toString());
+                }
             }
         }
         LatticeRenderer.compileDirty(cam);

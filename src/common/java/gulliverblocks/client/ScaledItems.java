@@ -63,7 +63,9 @@ public final class ScaledItems {
         if (!enabled || context == ItemDisplayContext.GUI || owner instanceof ItemEntity || stack.isEmpty()) return 1.0F;
         int k = ItemScale.of(stack);
         if (owner instanceof LivingEntity body) {
-            float f = ItemDrawLaw.held(ItemDrawLaw.size(k), Bodies.size(body));
+            // the Lattice Wand is always its holder's size (D284)
+            double item = stack.getItem() instanceof gulliverblocks.item.WandItem ? Bodies.size(body) : ItemDrawLaw.size(k);
+            float f = ItemDrawLaw.held(item, Bodies.size(body), context.firstPerson());
             if (context.firstPerson() && body == Minecraft.getInstance().player) f *= firstPersonUndo(body);
             return f;
         }

@@ -249,8 +249,8 @@ public final class ItemCheck {
         });
         step(40, ItemCheck::clearProbes);
         step(5, () -> {
-            checkHeld(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, 0.125F, "first person, size 1, 1/8 block in the main hand");
-            checkHeld(ItemDisplayContext.FIRST_PERSON_LEFT_HAND, 0.5F, "first person, size 1, 1/2 block in the offhand");
+            checkHeld(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, (float) Math.sqrt(0.125D), "first person, size 1, 1/8 block in the main hand (D285: sqrt of 1/8)");
+            checkHeld(ItemDisplayContext.FIRST_PERSON_LEFT_HAND, (float) Math.sqrt(0.5D), "first person, size 1, 1/2 block in the offhand (sqrt of 1/2)");
             shot(mc, "held_tiny");
         });
         step(2, () -> server(server, p -> hands(p, new ItemStack(Items.COBBLESTONE), ItemStack.EMPTY)));
@@ -268,7 +268,7 @@ public final class ItemCheck {
         });
         step(30, ItemCheck::clearProbes);
         step(5, () -> {
-            checkHeld(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, 0.125F, "third person, size 1, 1/8 block");
+            checkHeld(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, (float) Math.sqrt(0.125D), "third person, size 1, 1/8 block (sqrt of 1/8)");
             checkHeld(ItemDisplayContext.THIRD_PERSON_LEFT_HAND, 1.0F, "third person, size 1, normal sword in the offhand");
             shot(mc, "third");
         });

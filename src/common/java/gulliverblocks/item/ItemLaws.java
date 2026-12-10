@@ -33,6 +33,8 @@ public final class ItemLaws {
     /** r = item scale / user size; exactly 1 for a normal item in a normal body. */
     public static double ratio(LivingEntity user, ItemStack stack) {
         if (user == null || stack.isEmpty()) return 1.0D;
+        // The Lattice Wand fits whoever holds it (owner, play-test 4, D284): always the holder's size.
+        if (stack.getItem() instanceof WandItem) return 1.0D;
         int k = ItemScale.of(stack);
         double size = Bodies.size(user);
         if (k == 0 && size == 1.0D) return 1.0D;
