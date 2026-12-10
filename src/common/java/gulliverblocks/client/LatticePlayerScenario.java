@@ -479,9 +479,9 @@ public final class LatticePlayerScenario {
                         boolean wall = x == x0 || z == z0 || x == x0 + 7 || z == z0 + 7;
                         w.place(-3, x, y, z, wall ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), true);
                     }
-        }, s -> s.waterTicks > 40 && (!gulliverblocks.GBConfig.INSTANCE.framePlayers || s.maxY > s.startY + 0.15D) ? null
-                // framed (framePlayers): vanilla swimming at 1/8; else Gulliver's rules in the world cells' aggregate water (D270)
-                : "expected to swim in the 1/8 pond" + (gulliverblocks.GBConfig.INSTANCE.framePlayers ? " and rise holding jump" : "")).still());
+        }, s -> s.waterTicks > 40 && s.maxY >= FLOOR + 1.45D ? null
+                // framed or not, the tiny reads the pond's own 1/8 water (framePlayers; else the fluid frame, D274) and rises to its surface
+                : "expected to swim in the 1/8 pond and rise to its surface (y " + (FLOOR + 1.45D) + ") holding jump").still());
         STATIONS.add(new Walk("1/8: swim up in normal water", 5.5D, FLOOR + 1.1D, 80.5D, 60, 0, 60, w -> {
             floor(w, 80);
             // normal water two blocks deep in a stone basin: an ocean to a tiny

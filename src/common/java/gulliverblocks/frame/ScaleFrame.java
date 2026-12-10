@@ -71,6 +71,11 @@ public final class ScaleFrame {
 
         /** The client level a body at this absolute lattice position is framed in, or null (then it moves unframed). */
         @Nullable Level frameLevel(Entity e, int k, double x, double y, double z);
+
+        /** Whether this client body is framed for its fluid update only (R5 fluid frames, D274): the local player, when the server said so. */
+        default boolean fluidOnly(Entity e) {
+            return false;
+        }
     }
 
     public static volatile @Nullable ClientHook client;
@@ -82,6 +87,14 @@ public final class ScaleFrame {
      */
     public static java.util.function.Predicate<Entity> playerPredicts = e -> false;
 
+    /**
+     * The server bodies that keep their own movement in the world and are
+     * framed for their fluid update only (R5 fluid frames, D274): the
+     * Gulliver-sized players whose client does the same. Set by the
+     * handshake ({@code network/FrameHandshake}).
+     */
+    public static java.util.function.Predicate<Entity> fluidOnly = e -> false;
+
     private ScaleFrame() {}
 
     /** Per-body frame state, kept on the entity (MixinEntityFrame). */
@@ -89,6 +102,14 @@ public final class ScaleFrame {
         /** Lattice of the body's frame, 0 when it moves in the world. */
         int k;
         int depth;
+        /** Whether the active frame is a fluid frame (R5 fluid frames, D274), and the lattice of the body's last one (hysteresis). */
+        boolean fluid;
+        int fluidK;
+        // what a fluid frame puts back as it was
+        net.minecraft.world.phys.AABB wBb;
+        EntityDimensions wDims;
+        float wEye;
+        Vec3 wDelta = Vec3.ZERO, fDelta = Vec3.ZERO;
         @Nullable Level level;
         @Nullable FrameSpace space;
         @Nullable Level world;
@@ -122,6 +143,11 @@ public final class ScaleFrame {
 
         public boolean active() {
             return depth > 0;
+        }
+
+        /** The lattice the body's last fluid update ran in (R5 fluid frames, D274); 0 = it read the fluids of the level it moves in. */
+        public int fluidLattice() {
+            return fluidK;
         }
 
         /** The body's frame position at the end of its last frame (exact; the world position is rounded for fine tiles). */
@@ -166,6 +192,9 @@ public final class ScaleFrame {
             // the client frames nothing but the local player, and only with the server's word (R5 frames, D250, D252)
             ClientHook h = client;
             if (h == null || !h.predicts(e)) return 0;
+        } else if (Bodies.testSize(e) == null && fluidOnly.test(e)) {
+            // keeps its own movement in the world; only its fluid update is framed (R5 fluid frames, D274)
+            return 0;
         } else if (player && Bodies.testSize(e) == null && !playerPredicts.test(e)) {
             // A player resized by Gulliver is framed only when its client predicts the same frame: a server-only
             // frame made the client and the server disagree about every step (play-test 2026-12-08, D240, D252)
@@ -390,6 +419,11 @@ public final class ScaleFrame {
         State s = ((Body) e).gb$frame();
         if (s == null || s.depth == 0) return;
         if (--s.depth > 0) return;
+        if (s.fluid) {
+            s.depth = 1;
+            exitFluid(e);
+            return;
+        }
         Level frameLevel = s.level;
         FrameSpace level = s.space;
         Level world = s.world;
@@ -450,10 +484,142 @@ public final class ScaleFrame {
         }
     }
 
+    // ------------------------------------------------------------------ fluid frames (R5 fluid frames, D274-D279)
+
+    /**
+     * The lattice a body's fluid update runs in while the body itself moves
+     * in the world by its own (Gulliver's) rules: the frame lattice of its
+     * size, for small bodies only (D275), 0 for everyone else.
+     */
+    static int selectFluid(Entity e, @Nullable State s) {
+        if (e.level().isClientSide()) {
+            ClientHook h = client;
+            if (h == null || !h.fluidOnly(e)) return 0;
+        } else if (!fluidOnly.test(e)) {
+            return 0;
+        }
+        if (Bodies.testSize(e) != null) return 0;
+        double size = Bodies.size(e);
+        int current = s == null ? 0 : s.fluidK;
+        if (size >= 1.0D && current == 0) return 0;
+        double l = Math.log(size) / Math.log(2.0D);
+        int k = Math.abs(l - current) <= 0.5D + HYSTERESIS ? current : (int) Math.round(l);
+        // a big body reads the world's fluids, which are exact for it: coarser fluid is presented to the world in exact slices (D275)
+        if (k >= 0) return 0;
+        return Math.min(0, clamp(e, k, true));
+    }
+
+    /**
+     * Enters the body's fluid frame (R5 fluid frames, D274): for the fluid
+     * update only ({@code Entity.updateFluidInteraction}: the scan for fluid
+     * heights and eyes in fluid, the in-water flag, the splash, the current's
+     * push) a small body that otherwise moves in the world is a body of its
+     * frame size in the lattice level of its size, where the fine fluid is
+     * exact and normal water is an ocean. Lighter than {@link #enter}:
+     * nothing but the fields the update reads is converted, and
+     * {@link #exitFluid} puts the world values back as they were (the body
+     * doesn't move in there); only what the update changes comes back
+     * converted: the push on the velocity, the reset fall distance, and the
+     * measured heights (MixinEntityFluidFrame). True when framed now.
+     */
+    public static boolean enterFluid(Entity e) {
+        Body b = (Body) e;
+        State s = b.gb$frame();
+        if (s != null && s.depth > 0) return false; // a framed body's fluids are its frame's already
+        int k = selectFluid(e, s);
+        Level world = e.level();
+        Level level = null;
+        if (k != 0 && !(world instanceof FrameSpace) && !e.isRemoved()) {
+            double inv = Math.scalb(1.0D, -k);
+            if (world instanceof ServerLevel sl) {
+                level = frameLevel(LatticeWorld.of(sl), k, e.getX() * inv, e.getY() * inv, e.getZ() * inv);
+            } else {
+                ClientHook h = client;
+                level = h == null ? null : h.frameLevel(e, k, e.getX() * inv, e.getY() * inv, e.getZ() * inv);
+            }
+        }
+        if (level == null) {
+            if (s != null) s.fluidK = 0;
+            return false;
+        }
+        if (s == null) s = b.gb$frameOrCreate();
+        double inv = Math.scalb(1.0D, -k);
+        FrameSpace space = (FrameSpace) level;
+        EntityFrameAccessor a = (EntityFrameAccessor) e;
+        s.k = k;
+        s.fluidK = k;
+        s.fluid = true;
+        s.depth = 1;
+        s.level = level;
+        s.space = space;
+        s.world = world;
+        s.wPos = e.position();
+        s.wBlock = e.blockPosition();
+        s.wChunk = e.chunkPosition();
+        s.wBb = e.getBoundingBox();
+        s.wDims = a.gb$dimensions();
+        s.wEye = a.gb$eyeHeight();
+        s.wDelta = a.gb$deltaMovement();
+        s.fPos = toFrame(space, s.wPos);
+        s.fDelta = s.wDelta.scale(inv);
+        a.gb$setPosition(s.fPos);
+        BlockPos fb = BlockPos.containing(s.fPos);
+        a.gb$setBlockPosition(fb);
+        a.gb$setChunkPosition(ChunkPos.containing(fb));
+        a.gb$setDeltaMovement(s.fDelta);
+        a.gb$setDimensions(scale(s.wDims, (float) inv));
+        a.gb$setEyeHeight(s.wEye * (float) inv);
+        // the body's own box, whatever gave it its shape, in frame coordinates
+        Vec3 min = toFrame(space, new Vec3(s.wBb.minX, s.wBb.minY, s.wBb.minZ)), max = toFrame(space, new Vec3(s.wBb.maxX, s.wBb.maxY, s.wBb.maxZ));
+        a.gb$setBb(new net.minecraft.world.phys.AABB(min, max));
+        e.fallDistance *= inv;
+        a.gb$setInBlockState(null);
+        a.gb$setLevel(level);
+        if (world.isClientSide()) {
+            clientThread = Thread.currentThread();
+            currentClient = e;
+        } else {
+            current = e;
+        }
+        return true;
+    }
+
+    /** Leaves the fluid frame entered by {@link #enterFluid}; returns its lattice (0 when the body wasn't in one). */
+    public static int exitFluid(Entity e) {
+        State s = ((Body) e).gb$frame();
+        if (s == null || !s.fluid || s.depth == 0) return 0;
+        if (--s.depth > 0) return 0;
+        int k = s.k;
+        double f = Math.scalb(1.0D, k);
+        EntityFrameAccessor a = (EntityFrameAccessor) e;
+        a.gb$setLevel(s.world);
+        if (current == e) current = null;
+        if (currentClient == e) currentClient = null;
+        a.gb$setDimensions(s.wDims);
+        a.gb$setEyeHeight(s.wEye);
+        a.gb$setPosition(s.wPos);
+        a.gb$setBlockPosition(s.wBlock);
+        a.gb$setChunkPosition(s.wChunk);
+        a.gb$setBb(s.wBb);
+        Vec3 delta = a.gb$deltaMovement();
+        a.gb$setDeltaMovement(delta.equals(s.fDelta) ? s.wDelta : delta.scale(f));
+        e.fallDistance *= f;
+        a.gb$setInBlockState(null);
+        s.fluid = false;
+        s.k = 0;
+        if (!s.deferred.isEmpty()) {
+            List<Runnable> run = new ArrayList<>(s.deferred);
+            s.deferred.clear();
+            for (Runnable r : run) r.run();
+        }
+        return k;
+    }
+
     /** Runs {@code outside} with the body back in world units (AI, entity pushing); the frame resumes afterwards. */
     public static void outside(Entity e, Runnable outside) {
         State s = ((Body) e).gb$frame();
-        if (s == null || s.depth == 0) {
+        if (s == null || s.depth == 0 || s.fluid) {
+            // (nothing inside a fluid frame steps outside; if something ever does, it runs in the frame)
             outside.run();
             return;
         }
