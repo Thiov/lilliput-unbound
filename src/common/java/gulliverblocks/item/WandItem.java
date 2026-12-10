@@ -1,44 +1,105 @@
 package gulliverblocks.item;
 
+import gulliverblocks.api.Bodies;
+import gulliverblocks.api.ItemScale;
 import gulliverblocks.hands.LatticeBlockHitResult;
 import gulliverblocks.hands.Wand;
+import gulliverblocks.init.GBComponents;
 import gulliverblocks.lattice.LatticeLevel;
 import gulliverblocks.lattice.LatticeWorld;
+import gulliverblocks.lattice.octree.LatticeOctree;
 import gulliverblocks.lattice.octree.LatticeOctree.Cell;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
 
 /**
- * The Lattice Wand (DESIGN.md 9.4): right click shrinks a placed block by
- * one lattice step as an object, into the clicked corner, keeping its
- * block entity's contents; sneak + right click grows it by one step (which
- * is also how a block split by hand is joined again). Sneak + right click
- * at nothing switches the lattice grid overlay (client).
- *
- * Clicks on lattice blocks arrive through the lattice action packet
- * ({@code Hands.use}); {@link #useOn} covers blocks of the world reached by
- * vanilla's own packet.
+ * The Lattice Wand (DESIGN.md 25.1, D303): a builder's wand. In the inventory a stack of simple blocks
+ * clicked onto it goes in as volume (one block type at a time); right-clicking it with an empty cursor
+ * takes the volume out as items at the holder's size. Use on a block places one block of the loaded
+ * type at the size dial's size (sneak + scroll turns the dial; unset, it is the holder's own size).
+ * Sneak + use in the air moves the holder one Gulliver step toward the dial, use on a mob the mob,
+ * for charges. The wand bonds to its first holder and grows with the time carried. Always the
+ * holder's size (D284).
  */
 public final class WandItem extends Item {
-    /** Client hook: switches the grid overlay (set by the client's targeting). */
+    /** Client hook kept for the targeting's init (the old grid overlay switch, no longer used). */
     public static Runnable gridSwitch = () -> {};
 
     public WandItem(Properties properties) {
         super(properties);
+    }
+
+    public static WandState state(ItemStack stack) {
+        WandState s = stack.get(GBComponents.WAND);
+        return s == null ? WandState.EMPTY : s;
+    }
+
+    /** A block the wand carries: a simple one-cell block of a block item, without a block entity. */
+    public static boolean loadable(ItemStack stack) {
+        if (!(stack.getItem() instanceof BlockItem item)) return false;
+        Block block = item.getBlock();
+        BlockState state = block.defaultBlockState();
+        return !state.isAir() && !(block instanceof EntityBlock) && !state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
+                && !state.hasProperty(BlockStateProperties.BED_PART) && !(item instanceof net.minecraft.world.item.PlaceOnWaterBlockItem);
+    }
+
+    private static int holderLattice(Player p) {
+        return Math.max(gulliverblocks.GBConfig.INSTANCE.minLattice, Math.min(gulliverblocks.GBConfig.INSTANCE.maxLattice,
+                Bodies.latticeFor(Bodies.size(p))));
+    }
+
+    @Override
+    public boolean overrideOtherStackedOnMe(ItemStack self, ItemStack other, Slot slot, ClickAction action, Player player, SlotAccess carried) {
+        if (!slot.allowModification(player)) return false;
+        WandState s = state(self);
+        if (other.isEmpty()) {
+            // right-click with an empty cursor: the volume comes out as items at the holder's size
+            if (action != ClickAction.SECONDARY || s.block().isEmpty()) return false;
+            int k = holderLattice(player);
+            long units = WandState.units(k);
+            Block block = BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse(s.block()));
+            ItemStack out = new ItemStack(block.asItem());
+            int n = (int) Math.min(out.getMaxStackSize(), s.volume() / units);
+            if (n <= 0 || out.isEmpty()) return false;
+            out.setCount(n);
+            carried.set(ItemScale.with(out, k));
+            self.set(GBComponents.WAND, s.withVolume(s.block(), s.volume() - n * units));
+            return true;
+        }
+        if (!loadable(other)) return false;
+        String id = BuiltInRegistries.BLOCK.getKey(((BlockItem) other.getItem()).getBlock()).toString();
+        if (!s.block().isEmpty() && !s.block().equals(id)) return false;
+        long add = other.getCount() * WandState.units(ItemScale.of(other));
+        self.set(GBComponents.WAND, s.withVolume(id, s.volume() + add));
+        other.setCount(0);
+        return true;
     }
 
     @Override
@@ -50,20 +111,60 @@ public final class WandItem extends Item {
         BlockPos pos = context.getClickedPos();
         LatticeBlockHitResult hit = new LatticeBlockHitResult(context.getClickLocation(), context.getClickedFace(),
                 new Cell(0, pos.getX(), pos.getY(), pos.getZ()), context.isInside());
-        return Wand.use(p, LatticeWorld.of(world), hit, p.isSecondaryUseActive());
+        return Wand.place(p, LatticeWorld.of(world), context.getItemInHand(), hit);
     }
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!player.isSecondaryUseActive()) return InteractionResult.PASS;
-        if (level.isClientSide()) gridSwitch.run();
-        return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer p) || !(level instanceof ServerLevel world)) return InteractionResult.SUCCESS;
+        return Wand.resizeSelf(p, LatticeWorld.of(world), player.getItemInHand(hand));
+    }
+
+    @Override
+    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        if (!(player instanceof ServerPlayer p) || !(player.level() instanceof ServerLevel world)) return InteractionResult.SUCCESS;
+        return Wand.resizeMob(p, LatticeWorld.of(world), player.getItemInHand(hand), target);
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
+        if (!(owner instanceof Player p) || level.getGameTime() % 20L != 0L) return;
+        WandState s = state(stack), t = s.carried(p.getUUID(), 20L);
+        if (!t.equals(s)) stack.set(GBComponents.WAND, t);
+    }
+
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return state(stack).owner().isPresent();
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        WandState s = state(stack);
+        return Math.round(13.0F * s.charges() / WandState.capacity(s.bond()));
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return 0x5FD9E8;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-        builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.shrink").withStyle(ChatFormatting.GRAY));
-        builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.grow").withStyle(ChatFormatting.GRAY));
-        builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.grid").withStyle(ChatFormatting.DARK_GRAY));
+        WandState s = state(stack);
+        if (s.block().isEmpty()) {
+            builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.empty_hint").withStyle(ChatFormatting.GRAY));
+        } else {
+            Block block = BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse(s.block()));
+            builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.holds", block.getName(),
+                    s.volume() / WandState.units(0), s.volume() / WandState.units(-3)).withStyle(ChatFormatting.GRAY));
+        }
+        builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.dial_hint",
+                s.dialSet() ? LatticeOctree.scaleName(s.dial()) : Component.translatable("item.gulliver_blocks.lattice_wand.your_size").getString())
+                .withStyle(ChatFormatting.GRAY));
+        builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.charges", (int) s.charges(), (int) WandState.capacity(s.bond()))
+                .withStyle(ChatFormatting.DARK_AQUA));
+        builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.use_hint").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

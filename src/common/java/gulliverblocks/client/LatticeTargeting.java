@@ -178,11 +178,6 @@ public final class LatticeTargeting {
         Vec3 l = h.getLocation();
         double n = Aim.nudge(h.lattice());
         double x = l.x - h.getDirection().getStepX() * n, y = l.y - h.getDirection().getStepY() * n, z = l.z - h.getDirection().getStepZ() * n;
-        if (corner && holdsWand(mc.player)) {
-            // where the wand puts the block (D283): your size, or one step smaller when it already is your size
-            int to = gulliverblocks.hands.Wand.target(h.lattice(), bodyLattice(mc.player), false);
-            if (to < h.lattice() && to >= GBConfig.INSTANCE.minLattice) return Aim.containing(to, x, y, z);
-        }
         return mode(h) == Hands.Mode.SWEEP ? h.cell().ancestor(bodyLattice(mc.player)) : h.cell();
     }
 

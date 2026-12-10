@@ -70,4 +70,39 @@ public final class Bodies {
         }
         return gulliverSize;
     }
+
+    private static Method halve, grow;
+    private static boolean lookedStep;
+
+    /** Whether Gulliver can resize bodies here (the wand's Shrink/Grow Me and mob resizing, D303). */
+    public static boolean canResize() {
+        step(true);
+        return halve != null;
+    }
+
+    /** One Gulliver size step (halve or double), animated by Gulliver; false without Gulliver. */
+    public static boolean resizeStep(Entity e, boolean bigger) {
+        Method m = step(bigger);
+        if (m == null || !m.getDeclaringClass().isInstance(e)) return false;
+        try {
+            m.invoke(e);
+            return true;
+        } catch (ReflectiveOperationException ex) {
+            return false;
+        }
+    }
+
+    private static Method step(boolean bigger) {
+        if (!lookedStep) {
+            lookedStep = true;
+            try {
+                Class<?> api = Class.forName("gulliver.api.IResizeableEntity");
+                halve = api.getMethod("halveSize");
+                grow = api.getMethod("doubleSize");
+            } catch (ReflectiveOperationException | LinkageError ex) {
+                halve = grow = null;
+            }
+        }
+        return bigger ? grow : halve;
+    }
 }

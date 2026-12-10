@@ -43,5 +43,17 @@
   "config.gulliver_blocks.framePlayers.tooltip": "Door Gulliver Unbound vergrote of verkleinde spelers bewegen als een gewone speler in een wereld op hun eigen schaal (vanilla-fysica op hun grootte, zwemmen in geschaald water). Uit: ze houden Gullivers eigen beweging voor kleintjes en reuzen (snelheid, sprongen, vallen, klimmen); botsingen met geschaalde blokken zijn in beide gevallen exact. Geldt bij het binnenkomen.",
   "config.gulliver_blocks.note.restart": "De kleinste en grootste blokschaal gelden zodra de wereld opnieuw wordt geopend.",
   "config.gulliver_blocks.note.server": "Je zit op een server: daar gelden de eigen instellingen van de server. Deze gelden voor werelden die je zelf opent.",
-  "config.gulliver_blocks.reset": "Standaard"
+  "config.gulliver_blocks.reset": "Standaard",
+  "item.gulliver_blocks.lattice_wand.empty_hint": "Leeg: klik er in je inventaris een stapel blokken op",
+  "item.gulliver_blocks.lattice_wand.holds": "Bevat %s: %s normaal, %s piepklein",
+  "item.gulliver_blocks.lattice_wand.dial_hint": "Grootte: %s (sluipen + scrollen)",
+  "item.gulliver_blocks.lattice_wand.your_size": "jouw grootte",
+  "item.gulliver_blocks.lattice_wand.charges": "Ladingen: %s / %s",
+  "item.gulliver_blocks.lattice_wand.use_hint": "Op een blok: zet er een op die grootte. Sluipen + in de lucht: verander je eigen grootte. Op een wezen: verander de zijne",
+  "item.gulliver_blocks.lattice_wand.empty": "De staf is leeg",
+  "item.gulliver_blocks.lattice_wand.not_enough": "Niet genoeg %s voor een op %s",
+  "item.gulliver_blocks.lattice_wand.no_gulliver": "Van grootte veranderen vraagt Gulliver Unbound",
+  "item.gulliver_blocks.lattice_wand.already": "Al %s",
+  "item.gulliver_blocks.lattice_wand.no_charges": "Heeft %s ladingen nodig",
+  "item.gulliver_blocks.lattice_wand.size": "Grootte: %s (%s over)"
 }

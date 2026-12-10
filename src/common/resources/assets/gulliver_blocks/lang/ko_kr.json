@@ -43,5 +43,17 @@
   "config.gulliver_blocks.framePlayers.tooltip": "Gulliver Unbound로 크기가 바뀐 플레이어가 자기 축척의 세계에 있는 보통 플레이어처럼 움직입니다 (그 크기의 바닐라 물리, 축척된 물에서 수영). 끄면: Gulliver 고유의 작은 몸·거인 움직임(속도, 점프, 낙하, 벽 오르기)을 유지합니다. 축척된 블록과의 충돌은 어느 쪽이든 정확합니다. 접속할 때 적용.",
   "config.gulliver_blocks.note.restart": "가장 작은 블록 배율과 가장 큰 블록 배율은 세계를 다시 열면 적용됩니다.",
   "config.gulliver_blocks.note.server": "서버에 접속 중입니다. 서버 자체 설정이 적용됩니다. 이 설정은 직접 여는 세계에 쓰입니다.",
-  "config.gulliver_blocks.reset": "기본값"
+  "config.gulliver_blocks.reset": "기본값",
+  "item.gulliver_blocks.lattice_wand.empty_hint": "비어 있음: 인벤토리에서 블록 묶음을 클릭해 넣기",
+  "item.gulliver_blocks.lattice_wand.holds": "%s 보관: 보통 %s개, 작은 것 %s개",
+  "item.gulliver_blocks.lattice_wand.dial_hint": "크기: %s (웅크리기 + 휠)",
+  "item.gulliver_blocks.lattice_wand.your_size": "내 크기",
+  "item.gulliver_blocks.lattice_wand.charges": "충전: %s / %s",
+  "item.gulliver_blocks.lattice_wand.use_hint": "블록에 사용: 그 크기로 하나 놓기. 웅크리고 허공에 사용: 내 크기 바꾸기. 생물에 사용: 그 크기 바꾸기",
+  "item.gulliver_blocks.lattice_wand.empty": "지팡이가 비었습니다",
+  "item.gulliver_blocks.lattice_wand.not_enough": "%s이(가) 모자라 %s 크기로 놓을 수 없음",
+  "item.gulliver_blocks.lattice_wand.no_gulliver": "크기 변경에는 Gulliver Unbound가 필요",
+  "item.gulliver_blocks.lattice_wand.already": "이미 %s",
+  "item.gulliver_blocks.lattice_wand.no_charges": "충전 %s 필요",
+  "item.gulliver_blocks.lattice_wand.size": "크기: %s (%s 남음)"
 }

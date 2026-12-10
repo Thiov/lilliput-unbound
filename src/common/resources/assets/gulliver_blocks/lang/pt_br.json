@@ -43,5 +43,17 @@
   "config.gulliver_blocks.framePlayers.tooltip": "Jogadores redimensionados pelo Gulliver Unbound se movem como um jogador normal num mundo da sua escala (física vanilla no seu tamanho, nado em água escalada). Desligado: mantêm o movimento próprio do Gulliver para minúsculos e gigantes (velocidade, saltos, quedas, escalada); a colisão com blocos escalados é exata nos dois casos. Vale ao entrar.",
   "config.gulliver_blocks.note.restart": "A menor e a maior escala de blocos passam a valer quando o mundo for reaberto.",
   "config.gulliver_blocks.note.server": "Você está em um servidor: valem as configurações dele. Estas valem para os mundos que você abrir.",
-  "config.gulliver_blocks.reset": "Padrões"
+  "config.gulliver_blocks.reset": "Padrões",
+  "item.gulliver_blocks.lattice_wand.empty_hint": "Vazia: clique uma pilha de blocos sobre ela no inventário",
+  "item.gulliver_blocks.lattice_wand.holds": "Contém %s: %s normais, %s minúsculos",
+  "item.gulliver_blocks.lattice_wand.dial_hint": "Tamanho: %s (agachar + rolagem)",
+  "item.gulliver_blocks.lattice_wand.your_size": "seu tamanho",
+  "item.gulliver_blocks.lattice_wand.charges": "Cargas: %s / %s",
+  "item.gulliver_blocks.lattice_wand.use_hint": "Num bloco: coloca um nesse tamanho. Agachado + no ar: muda seu tamanho. Numa criatura: muda o dela",
+  "item.gulliver_blocks.lattice_wand.empty": "A varinha está vazia",
+  "item.gulliver_blocks.lattice_wand.not_enough": "Não há %s suficiente para um em %s",
+  "item.gulliver_blocks.lattice_wand.no_gulliver": "Mudar de tamanho requer Gulliver Unbound",
+  "item.gulliver_blocks.lattice_wand.already": "Já é %s",
+  "item.gulliver_blocks.lattice_wand.no_charges": "Precisa de %s cargas",
+  "item.gulliver_blocks.lattice_wand.size": "Tamanho: %s (restam %s)"
 }

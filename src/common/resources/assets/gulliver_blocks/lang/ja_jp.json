@@ -43,5 +43,17 @@
   "config.gulliver_blocks.framePlayers.tooltip": "Gulliver Unboundで大きさを変えたプレイヤーが、自分の縮尺の世界にいる普通のプレイヤーのように動きます（その大きさでのバニラの物理、縮尺された水での泳ぎ）。オフ：Gulliver独自の小人・巨人の動き（速度、ジャンプ、落下、よじ登り）のままです。縮尺されたブロックとの衝突はどちらでも正確です。参加時に適用。",
   "config.gulliver_blocks.note.restart": "ブロックの最小・最大スケールは、ワールドを開き直すと反映される。",
   "config.gulliver_blocks.note.server": "サーバー参加中: サーバー自身の設定が使われる。この設定は自分で開くワールド用。",
-  "config.gulliver_blocks.reset": "初期値に戻す"
+  "config.gulliver_blocks.reset": "初期値に戻す",
+  "item.gulliver_blocks.lattice_wand.empty_hint": "空：インベントリでブロックの束をクリックして入れる",
+  "item.gulliver_blocks.lattice_wand.holds": "%s 入り：通常 %s 個、小 %s 個",
+  "item.gulliver_blocks.lattice_wand.dial_hint": "大きさ：%s（スニーク＋ホイール）",
+  "item.gulliver_blocks.lattice_wand.your_size": "自分の大きさ",
+  "item.gulliver_blocks.lattice_wand.charges": "チャージ：%s / %s",
+  "item.gulliver_blocks.lattice_wand.use_hint": "ブロックに使う：その大きさで1つ置く。スニーク＋空中で使う：自分の大きさを変える。生き物に使う：その大きさを変える",
+  "item.gulliver_blocks.lattice_wand.empty": "杖は空です",
+  "item.gulliver_blocks.lattice_wand.not_enough": "%s が足りず %s では置けない",
+  "item.gulliver_blocks.lattice_wand.no_gulliver": "大きさの変更には Gulliver Unbound が必要",
+  "item.gulliver_blocks.lattice_wand.already": "すでに %s",
+  "item.gulliver_blocks.lattice_wand.no_charges": "チャージが %s 必要",
+  "item.gulliver_blocks.lattice_wand.size": "大きさ：%s（残り %s）"
 }

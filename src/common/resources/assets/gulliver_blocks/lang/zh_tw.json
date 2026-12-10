@@ -43,5 +43,17 @@
   "config.gulliver_blocks.framePlayers.tooltip": "由 Gulliver Unbound 改變大小的玩家，會像處在自己比例世界中的普通玩家一樣移動（依其大小的原版物理，在縮放的水中游泳）。關閉：保留 Gulliver 自己的小人與巨人移動（速度、跳躍、墜落、攀爬）；與縮放方塊的碰撞在兩種情況下都是精確的。進入世界時生效。",
   "config.gulliver_blocks.note.restart": "最小和最大方塊比例在重新開啟世界後生效。",
   "config.gulliver_blocks.note.server": "你正在伺服器上：以伺服器自己的設定為準。這些設定用於你自己開啟的世界。",
-  "config.gulliver_blocks.reset": "恢復預設"
+  "config.gulliver_blocks.reset": "恢復預設",
+  "item.gulliver_blocks.lattice_wand.empty_hint": "空：在物品欄中把一組方塊點到它上面",
+  "item.gulliver_blocks.lattice_wand.holds": "內含 %s：普通 %s 個，微小 %s 個",
+  "item.gulliver_blocks.lattice_wand.dial_hint": "大小：%s（潛行＋滾輪）",
+  "item.gulliver_blocks.lattice_wand.your_size": "你的大小",
+  "item.gulliver_blocks.lattice_wand.charges": "充能：%s / %s",
+  "item.gulliver_blocks.lattice_wand.use_hint": "對方塊使用：放一個該大小的方塊。潛行對空中使用：改變自己的大小。對生物使用：改變它的大小",
+  "item.gulliver_blocks.lattice_wand.empty": "法杖是空的",
+  "item.gulliver_blocks.lattice_wand.not_enough": "%s 不夠放一個 %s 的",
+  "item.gulliver_blocks.lattice_wand.no_gulliver": "改變大小需要 Gulliver Unbound",
+  "item.gulliver_blocks.lattice_wand.already": "已經是 %s",
+  "item.gulliver_blocks.lattice_wand.no_charges": "需要 %s 點充能",
+  "item.gulliver_blocks.lattice_wand.size": "大小：%s（剩餘 %s）"
 }

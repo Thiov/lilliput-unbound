@@ -43,5 +43,17 @@
   "config.gulliver_blocks.framePlayers.tooltip": "Gulliver Unbound ile boyutu değişen oyuncular kendi ölçeklerindeki bir dünyada normal bir oyuncu gibi hareket eder (kendi boylarında vanilla fiziği, ölçekli suda yüzme). Kapalı: Gulliver'in minikler ve devler için kendi hareketi (hız, zıplama, düşme, tırmanma) kalır; ölçekli bloklarla çarpışma her iki durumda da tamdır. Girişte uygulanır.",
   "config.gulliver_blocks.note.restart": "En küçük ve en büyük blok ölçeği, dünya yeniden açıldığında geçerli olur.",
   "config.gulliver_blocks.note.server": "Bir sunucudasın: sunucunun kendi ayarları geçerlidir. Bunlar kendi açtığın dünyalar içindir.",
-  "config.gulliver_blocks.reset": "Varsayılanlar"
+  "config.gulliver_blocks.reset": "Varsayılanlar",
+  "item.gulliver_blocks.lattice_wand.empty_hint": "Boş: envanterde üzerine bir blok yığını tıkla",
+  "item.gulliver_blocks.lattice_wand.holds": "İçinde %s: %s normal, %s minik",
+  "item.gulliver_blocks.lattice_wand.dial_hint": "Boy: %s (eğil + tekerlek)",
+  "item.gulliver_blocks.lattice_wand.your_size": "senin boyun",
+  "item.gulliver_blocks.lattice_wand.charges": "Yük: %s / %s",
+  "item.gulliver_blocks.lattice_wand.use_hint": "Bir bloğa: o boyda bir tane koy. Eğilip havaya: kendi boyunu değiştir. Bir canlıya: onun boyunu değiştir",
+  "item.gulliver_blocks.lattice_wand.empty": "Asa boş",
+  "item.gulliver_blocks.lattice_wand.not_enough": "%s boyunda bir tane için yeterli %s yok",
+  "item.gulliver_blocks.lattice_wand.no_gulliver": "Boy değiştirmek Gulliver Unbound ister",
+  "item.gulliver_blocks.lattice_wand.already": "Zaten %s",
+  "item.gulliver_blocks.lattice_wand.no_charges": "%s yük gerekiyor",
+  "item.gulliver_blocks.lattice_wand.size": "Boy: %s (%s kaldı)"
 }

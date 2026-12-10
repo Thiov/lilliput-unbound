@@ -43,5 +43,17 @@
   "config.gulliver_blocks.framePlayers.tooltip": "Von Gulliver Unbound veränderte Spieler bewegen sich wie ein normaler Spieler in einer Welt ihres Maßstabs (Vanilla-Physik in ihrer Größe, Schwimmen in skaliertem Wasser). Aus: Sie behalten Gullivers eigene Bewegung für Winzlinge und Riesen (Tempo, Sprünge, Stürze, Klettern); Kollisionen mit skalierten Blöcken sind in beiden Fällen exakt. Gilt beim Betreten der Welt.",
   "config.gulliver_blocks.note.restart": "Kleinster und größter Blockmaßstab gelten, sobald die Welt neu geöffnet wird.",
   "config.gulliver_blocks.note.server": "Du bist auf einem Server: Dort gelten dessen eigene Einstellungen. Diese hier gelten für Welten, die du selbst öffnest.",
-  "config.gulliver_blocks.reset": "Standardwerte"
+  "config.gulliver_blocks.reset": "Standardwerte",
+  "item.gulliver_blocks.lattice_wand.empty_hint": "Leer: klicke im Inventar einen Stapel Blöcke darauf",
+  "item.gulliver_blocks.lattice_wand.holds": "Enthält %s: %s normal, %s winzig",
+  "item.gulliver_blocks.lattice_wand.dial_hint": "Größe: %s (Schleichen + Mausrad)",
+  "item.gulliver_blocks.lattice_wand.your_size": "deine Größe",
+  "item.gulliver_blocks.lattice_wand.charges": "Ladungen: %s / %s",
+  "item.gulliver_blocks.lattice_wand.use_hint": "Auf einen Block: einen in dieser Größe setzen. Schleichen + in die Luft: dich selbst skalieren. Auf ein Tier: es skalieren",
+  "item.gulliver_blocks.lattice_wand.empty": "Der Stab ist leer",
+  "item.gulliver_blocks.lattice_wand.not_enough": "Nicht genug %s für einen in %s",
+  "item.gulliver_blocks.lattice_wand.no_gulliver": "Skalieren braucht Gulliver Unbound",
+  "item.gulliver_blocks.lattice_wand.already": "Schon %s",
+  "item.gulliver_blocks.lattice_wand.no_charges": "Braucht %s Ladungen",
+  "item.gulliver_blocks.lattice_wand.size": "Größe: %s (%s übrig)"
 }

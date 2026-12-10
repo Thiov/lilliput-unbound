@@ -43,5 +43,17 @@
   "config.gulliver_blocks.framePlayers.tooltip": "Les joueurs redimensionnés par Gulliver Unbound se déplacent comme un joueur normal dans un monde à leur échelle (physique vanilla à leur taille, nage dans l'eau mise à l'échelle). Désactivé : ils gardent le mouvement propre à Gulliver pour les minuscules et les géants (vitesse, sauts, chutes, escalade) ; la collision avec les blocs à l'échelle est exacte dans les deux cas. S'applique à la connexion.",
   "config.gulliver_blocks.note.restart": "La plus petite et la plus grande échelle de bloc s'appliquent à la réouverture du monde.",
   "config.gulliver_blocks.note.server": "Vous êtes sur un serveur : ses propres paramètres s'appliquent. Ceux-ci valent pour les mondes que vous ouvrez vous-même.",
-  "config.gulliver_blocks.reset": "Par défaut"
+  "config.gulliver_blocks.reset": "Par défaut",
+  "item.gulliver_blocks.lattice_wand.empty_hint": "Vide : clique un paquet de blocs dessus dans l'inventaire",
+  "item.gulliver_blocks.lattice_wand.holds": "Contient %s : %s normaux, %s minuscules",
+  "item.gulliver_blocks.lattice_wand.dial_hint": "Taille : %s (s'accroupir + molette)",
+  "item.gulliver_blocks.lattice_wand.your_size": "ta taille",
+  "item.gulliver_blocks.lattice_wand.charges": "Charges : %s / %s",
+  "item.gulliver_blocks.lattice_wand.use_hint": "Sur un bloc : en pose un à cette taille. Accroupi + dans le vide : change ta taille. Sur une créature : change la sienne",
+  "item.gulliver_blocks.lattice_wand.empty": "La baguette est vide",
+  "item.gulliver_blocks.lattice_wand.not_enough": "Pas assez de %s pour un à %s",
+  "item.gulliver_blocks.lattice_wand.no_gulliver": "Changer de taille demande Gulliver Unbound",
+  "item.gulliver_blocks.lattice_wand.already": "Déjà %s",
+  "item.gulliver_blocks.lattice_wand.no_charges": "Demande %s charges",
+  "item.gulliver_blocks.lattice_wand.size": "Taille : %s (%s restants)"
 }

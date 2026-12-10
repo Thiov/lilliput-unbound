@@ -43,5 +43,17 @@
   "config.gulliver_blocks.framePlayers.tooltip": "Players resized by Gulliver Unbound move like a normal player in a world of their own scale (vanilla physics at their size, swimming in scaled water). Off: they keep Gulliver's own tiny and giant movement (speed, jumps, falls, climbing); collision with scaled blocks is exact either way. Applies when players join.",
   "config.gulliver_blocks.note.restart": "The smallest and largest block scale apply once the world is reopened.",
   "config.gulliver_blocks.note.server": "You are on a server: its own settings apply. These are for worlds you open yourself.",
-  "config.gulliver_blocks.reset": "Defaults"
+  "config.gulliver_blocks.reset": "Defaults",
+  "item.gulliver_blocks.lattice_wand.empty_hint": "Empty: click a stack of blocks onto it in your inventory",
+  "item.gulliver_blocks.lattice_wand.holds": "Holds %s: %s normal, %s tiny",
+  "item.gulliver_blocks.lattice_wand.dial_hint": "Size: %s (sneak + scroll)",
+  "item.gulliver_blocks.lattice_wand.your_size": "your size",
+  "item.gulliver_blocks.lattice_wand.charges": "Charges: %s / %s",
+  "item.gulliver_blocks.lattice_wand.use_hint": "Use on a block: place one at that size. Sneak + use in the air: resize yourself. Use on a mob: resize it",
+  "item.gulliver_blocks.lattice_wand.empty": "The wand is empty",
+  "item.gulliver_blocks.lattice_wand.not_enough": "Not enough %s for one at %s",
+  "item.gulliver_blocks.lattice_wand.no_gulliver": "Resizing needs Gulliver Unbound",
+  "item.gulliver_blocks.lattice_wand.already": "Already %s",
+  "item.gulliver_blocks.lattice_wand.no_charges": "Needs %s charges",
+  "item.gulliver_blocks.lattice_wand.size": "Size: %s (%s left)"
 }

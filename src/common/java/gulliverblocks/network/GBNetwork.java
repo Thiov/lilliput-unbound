@@ -49,12 +49,14 @@ public final class GBNetwork {
 
     public static final List<Spec<?>> SERVERBOUND = List.of(
             new Spec<>(gulliverblocks.hands.LatticeAction.ID, gulliverblocks.hands.LatticeAction.class, gulliverblocks.hands.LatticeAction::read), // P4
-            new Spec<>(FrameHandshake.Hello.ID, FrameHandshake.Hello.class, FrameHandshake.Hello::read)); // R5 frames
+            new Spec<>(FrameHandshake.Hello.ID, FrameHandshake.Hello.class, FrameHandshake.Hello::read), // R5 frames
+            new Spec<>(WandDial.ID, WandDial.class, WandDial::read)); // the wand's size dial (D303)
 
     /** Serverbound packets, on the server thread (P4). */
     public static void handleServerbound(GBPayload payload, net.minecraft.server.level.ServerPlayer player) {
         if (payload instanceof gulliverblocks.hands.LatticeAction a) gulliverblocks.hands.LatticeAction.handle(a, player);
         else if (payload instanceof FrameHandshake.Hello h) FrameHandshake.handle(h, player);
+        else if (payload instanceof WandDial d) gulliverblocks.hands.Wand.turnDial(player, d.delta());
     }
 
     /** How the client sends a serverbound packet; each loader's client entrypoint supplies one (R5 frames). */

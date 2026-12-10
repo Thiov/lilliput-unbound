@@ -43,5 +43,17 @@
   "config.gulliver_blocks.framePlayers.tooltip": "Гравці, змінені Gulliver Unbound, рухаються як звичайний гравець у світі свого масштабу (ванільна фізика в їхньому розмірі, плавання в масштабованій воді). Вимк.: лишається власний рух Gulliver для крихітних і велетнів (швидкість, стрибки, падіння, лазіння); зіткнення з масштабованими блоками точні в обох випадках. Діє під час входу.",
   "config.gulliver_blocks.note.restart": "Найменший і найбільший масштаб блоків набудуть чинності після повторного відкриття світу.",
   "config.gulliver_blocks.note.server": "Ви на сервері: діють його власні налаштування. Ці стосуються світів, які ви відкриваєте самі.",
-  "config.gulliver_blocks.reset": "Типові"
+  "config.gulliver_blocks.reset": "Типові",
+  "item.gulliver_blocks.lattice_wand.empty_hint": "Порожньо: клацни по жезлу стосом блоків в інвентарі",
+  "item.gulliver_blocks.lattice_wand.holds": "Усередині %s: %s звичайних, %s крихітних",
+  "item.gulliver_blocks.lattice_wand.dial_hint": "Розмір: %s (присісти + коліщатко)",
+  "item.gulliver_blocks.lattice_wand.your_size": "твій розмір",
+  "item.gulliver_blocks.lattice_wand.charges": "Заряди: %s / %s",
+  "item.gulliver_blocks.lattice_wand.use_hint": "На блок: поставити один такого розміру. Присівши, у повітря: змінити свій розмір. На істоту: змінити її розмір",
+  "item.gulliver_blocks.lattice_wand.empty": "Жезл порожній",
+  "item.gulliver_blocks.lattice_wand.not_enough": "Замало %s для одного розміру %s",
+  "item.gulliver_blocks.lattice_wand.no_gulliver": "Для зміни розміру потрібен Gulliver Unbound",
+  "item.gulliver_blocks.lattice_wand.already": "Уже %s",
+  "item.gulliver_blocks.lattice_wand.no_charges": "Потрібно зарядів: %s",
+  "item.gulliver_blocks.lattice_wand.size": "Розмір: %s (лишилось %s)"
 }

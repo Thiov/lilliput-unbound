@@ -43,5 +43,17 @@
   "config.gulliver_blocks.framePlayers.tooltip": "Gracze zmienieni przez Gulliver Unbound poruszają się jak zwykły gracz w świecie ich skali (fizyka vanilla w ich rozmiarze, pływanie w skalowanej wodzie). Wyłączone: zachowują ruch Gullivera dla maluchów i olbrzymów (szybkość, skoki, upadki, wspinanie); kolizje ze skalowanymi blokami są dokładne w obu przypadkach. Działa po wejściu do świata.",
   "config.gulliver_blocks.note.restart": "Najmniejsza i największa skala bloków zaczną obowiązywać po ponownym otwarciu świata.",
   "config.gulliver_blocks.note.server": "Jesteś na serwerze: obowiązują jego własne ustawienia. Te dotyczą światów, które otwierasz samodzielnie.",
-  "config.gulliver_blocks.reset": "Domyślne"
+  "config.gulliver_blocks.reset": "Domyślne",
+  "item.gulliver_blocks.lattice_wand.empty_hint": "Pusta: kliknij na nią stos bloków w ekwipunku",
+  "item.gulliver_blocks.lattice_wand.holds": "Zawiera %s: %s zwykłych, %s malutkich",
+  "item.gulliver_blocks.lattice_wand.dial_hint": "Rozmiar: %s (skradanie + kółko)",
+  "item.gulliver_blocks.lattice_wand.your_size": "twój rozmiar",
+  "item.gulliver_blocks.lattice_wand.charges": "Ładunki: %s / %s",
+  "item.gulliver_blocks.lattice_wand.use_hint": "Na blok: postaw jeden w tym rozmiarze. Skradanie + w powietrze: zmień swój rozmiar. Na stworzenie: zmień jego rozmiar",
+  "item.gulliver_blocks.lattice_wand.empty": "Różdżka jest pusta",
+  "item.gulliver_blocks.lattice_wand.not_enough": "Za mało %s na jeden w %s",
+  "item.gulliver_blocks.lattice_wand.no_gulliver": "Zmiana rozmiaru wymaga Gulliver Unbound",
+  "item.gulliver_blocks.lattice_wand.already": "Już %s",
+  "item.gulliver_blocks.lattice_wand.no_charges": "Potrzeba %s ładunków",
+  "item.gulliver_blocks.lattice_wand.size": "Rozmiar: %s (zostało %s)"
 }

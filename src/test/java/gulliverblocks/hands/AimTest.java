@@ -141,12 +141,23 @@ class AimTest {
     }
 
     @Test
-    void theWandBringsBlocksToTheUsersSize() {
-        // D283: a plain use moves a block to the user's lattice, one step smaller when it already is; sneaking grows one step
-        assertEquals(-3, gulliverblocks.hands.Wand.target(0, -3, false)); // a tiny makes a normal block tiny
-        assertEquals(-1, gulliverblocks.hands.Wand.target(0, 0, false)); // a normal player shrinks a normal block one step
-        assertEquals(0, gulliverblocks.hands.Wand.target(-3, 0, false)); // and brings a 1/8 block to normal size
-        assertEquals(3, gulliverblocks.hands.Wand.target(0, 3, false)); // a giant makes it big
-        assertEquals(-2, gulliverblocks.hands.Wand.target(-3, -3, true)); // sneaking: one step bigger
+    void theWandsVolumeChargesAndBond() {
+        // D303: volume in 1/32-block units; one normal block is 8 half blocks, 512 eighths; 8 normal make one 2x
+        assertEquals(32768L, gulliverblocks.item.WandState.units(0));
+        assertEquals(8L * gulliverblocks.item.WandState.units(-1), gulliverblocks.item.WandState.units(0));
+        assertEquals(512L * gulliverblocks.item.WandState.units(-3), gulliverblocks.item.WandState.units(0));
+        assertEquals(8L * gulliverblocks.item.WandState.units(0), gulliverblocks.item.WandState.units(1));
+        // capacity 16 -> 256 (one per minute), recharge 10 s -> 1 s over four hours
+        assertEquals(16.0F, gulliverblocks.item.WandState.capacity(0L));
+        assertEquals(76.0F, gulliverblocks.item.WandState.capacity(60L * 1200L));
+        assertEquals(256.0F, gulliverblocks.item.WandState.capacity(1000L * 1200L));
+        assertEquals(200L, gulliverblocks.item.WandState.interval(0L));
+        assertEquals(20L, gulliverblocks.item.WandState.interval(288000L));
+        java.util.UUID me = java.util.UUID.randomUUID(), other = java.util.UUID.randomUUID();
+        gulliverblocks.item.WandState s = gulliverblocks.item.WandState.EMPTY.withCharges(0.0F).carried(me, 20L);
+        assertEquals(me, s.owner().orElseThrow()); // bonds to its first holder
+        s = s.carried(me, 200L);
+        assertEquals(1.0F, s.charges(), 1.0e-4F); // one charge in the first 10 s
+        assertEquals(s, s.carried(other, 2000L)); // in other hands nothing changes
     }
 }

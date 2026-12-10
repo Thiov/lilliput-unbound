@@ -13,6 +13,8 @@ public final class GBComponents {
     public static DataComponentType<Integer> SCALE;
     /** What is left of a bitten food or potion (DESIGN.md 10.3), 0..1; absent = 1. */
     public static DataComponentType<Float> PORTION;
+    /** What a Lattice Wand carries (DESIGN.md 25.1, D303). */
+    public static DataComponentType<gulliverblocks.item.WandState> WAND;
 
     private GBComponents() {}
 
@@ -21,5 +23,8 @@ public final class GBComponents {
         registrar.accept(GulliverBlocks.id("scale"), SCALE);
         PORTION = DataComponentType.<Float>builder().persistent(Codec.floatRange(0.0F, 1.0F)).networkSynchronized(ByteBufCodecs.FLOAT).build();
         registrar.accept(GulliverBlocks.id("portion"), PORTION);
+        WAND = DataComponentType.<gulliverblocks.item.WandState>builder().persistent(gulliverblocks.item.WandState.CODEC)
+                .networkSynchronized(ByteBufCodecs.fromCodec(gulliverblocks.item.WandState.CODEC)).build();
+        registrar.accept(GulliverBlocks.id("wand"), WAND);
     }
 }

@@ -5,6 +5,8 @@ import gulliverblocks.api.ItemScale;
 import gulliverblocks.block.LatticeMarkerBlock;
 import gulliverblocks.hands.Beds;
 import gulliverblocks.hands.Hands;
+import gulliverblocks.item.WandItem;
+import gulliverblocks.item.WandState;
 import gulliverblocks.hands.LatticeAction;
 import gulliverblocks.hands.LatticeBlockHitResult;
 import gulliverblocks.init.GBItems;
@@ -163,13 +165,12 @@ final class SelfTestP4Rest {
         } else if (tick == 31) {
             int fine = dropped(world, Items.OAK_PLANKS, -3), half = dropped(world, Items.OAK_PLANKS, -1);
             check(fine == 1 && half == 1, "rest: the hand dropped one 1/8 oak planks and held-down mining one 1/2 oak planks (" + fine + ", " + half + ")");
-            check(dropped(world, Items.DIAMOND, 0) == 0 && dropped(world, Items.CHEST, 0) == 0, "rest: the wand dropped nothing while moving the chest");
         }
     }
 
     static void verify(ServerPlayer p, ServerLevel world, LatticeWorld w) {
-        check(state(w, BIG_CHEST).is(Blocks.CHEST) && diamonds(w, BIG_CHEST) == 3,
-                "rest: the chest grown to 2x by the wand still holds its 3 diamonds after the restart (" + state(w, BIG_CHEST) + ", " + diamonds(w, BIG_CHEST) + ")");
+        Cell placed = new Cell(-1, (WAND_STONE.getX() << 1) + 1, (WAND_STONE.getY() + 1) << 1, (WAND_STONE.getZ() << 1) + 1);
+        check(state(w, placed).is(Blocks.STONE), "rest: the 1/2 stone the wand placed is still there after the restart (" + state(w, placed) + ")");
         LatticeWorld.At head = w.at(BED_HEAD);
         if (head == null || !(head.level() instanceof LatticeLevel l) || !(state(w, BED_HEAD).getBlock() instanceof AbstractBedBlock)) {
             check(false, "rest: the 1/8 bed is back after the restart (" + state(w, BED_HEAD) + ")");
@@ -300,43 +301,23 @@ final class SelfTestP4Rest {
     // ------------------------------------------------------------------ the Lattice Wand (9.4, D126)
 
     private static void wand(ServerPlayer p, ServerLevel world, LatticeWorld w) {
+        // D303: the wand places its loaded block at the dial's size and takes that block's volume
         Bodies.setTestSize(p, null);
         p.setShiftKeyDown(false);
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GBItems.LATTICE_WAND));
-        Cell chest = worldCell(CHEST);
-        // the north face, low and to the west: the corner octant (west, bottom, north)
-        LatticeBlockHitResult corner = new LatticeBlockHitResult(new Vec3(CHEST.getX() + 0.25D, OY + 0.25D, CHEST.getZ() + 0.0625D), Direction.NORTH, chest, false);
-        InteractionResult r = Hands.use(p, InteractionHand.MAIN_HAND, corner);
-        Cell half = new Cell(-1, CHEST.getX() << 1, CHEST.getY() << 1, CHEST.getZ() << 1);
-        check(r.consumesAction() && state(w, half).is(Blocks.CHEST) && diamonds(w, half) == 3 && LatticeMarkerBlock.is(world.getBlockState(CHEST)),
-                "rest: the wand shrinks a normal chest into the clicked corner as a 1/2 chest with its contents (" + r + ", " + state(w, half) + ", "
-                        + diamonds(w, half) + ")");
-        p.setShiftKeyDown(true);
-        r = Hands.use(p, InteractionHand.MAIN_HAND, hit(half, Direction.UP));
-        check(r.consumesAction() && world.getBlockState(CHEST).is(Blocks.CHEST) && diamonds(w, chest) == 3,
-                "rest: sneaking, the wand grows the 1/2 chest back into a normal chest with its contents (" + r + ", " + world.getBlockState(CHEST) + ")");
-        r = Hands.use(p, InteractionHand.MAIN_HAND, hit(chest, Direction.UP));
-        check(r.consumesAction() && state(w, BIG_CHEST).is(Blocks.CHEST) && diamonds(w, BIG_CHEST) == 3 && LatticeMarkerBlock.is(world.getBlockState(CHEST)),
-                "rest: and on into a 2x chest with its contents (" + r + ", " + state(w, BIG_CHEST) + ", " + diamonds(w, BIG_CHEST) + ")");
-
-        r = Hands.use(p, InteractionHand.MAIN_HAND, hit(PAIR_A, Direction.UP));
-        check(!r.consumesAction() && state(w, PAIR_A).is(Blocks.STONE) && state(w, PAIR_B).is(Blocks.STONE),
-                "rest: the wand doesn't grow a 1/8 stone into a 1/4 cell that holds another block (" + r + ")");
-        p.setShiftKeyDown(false);
-        if (w.minLattice() == -3) {
-            Bodies.setTestSize(p, 0.125D);
-            r = Hands.use(p, InteractionHand.MAIN_HAND, hit(PAIR_A, Direction.UP));
-            check(!r.consumesAction() && state(w, PAIR_A).is(Blocks.STONE), "rest: a 1/8 body's wand doesn't shrink a 1/8 stone below the finest lattice (" + r + ")");
-            // D283: a plain use brings a block to the user's size, at the clicked spot
-            Cell stone = worldCell(WAND_STONE);
-            r = Hands.use(p, InteractionHand.MAIN_HAND, hit(stone, Direction.UP));
-            Cell tiny = new Cell(-3, (WAND_STONE.getX() << 3) + 4, (WAND_STONE.getY() << 3) + 7, (WAND_STONE.getZ() << 3) + 4);
-            check(r.consumesAction() && state(w, tiny).is(Blocks.STONE) && LatticeMarkerBlock.is(world.getBlockState(WAND_STONE)),
-                    "rest: a 1/8 body's wand makes a normal stone one 1/8 stone at the clicked spot, D283 (" + r + ", " + state(w, tiny) + ")");
-            Bodies.setTestSize(p, null);
-        }
-        r = Hands.use(p, InteractionHand.MAIN_HAND, hit(BED_FOOT, Direction.UP));
-        check(!r.consumesAction() && state(w, BED_FOOT).getBlock() instanceof AbstractBedBlock, "rest: the wand leaves two-part blocks (a bed) alone (" + r + ")");
+        ItemStack wand = new ItemStack(GBItems.LATTICE_WAND);
+        long eight = 8L * WandState.units(0);
+        wand.set(gulliverblocks.init.GBComponents.WAND, WandState.EMPTY.withVolume("minecraft:stone", eight).withDial(-1));
+        p.setItemInHand(InteractionHand.MAIN_HAND, wand);
+        Cell stone = worldCell(WAND_STONE);
+        InteractionResult r = Hands.use(p, InteractionHand.MAIN_HAND, hit(stone, Direction.UP));
+        Cell placed = new Cell(-1, (WAND_STONE.getX() << 1) + 1, (WAND_STONE.getY() + 1) << 1, (WAND_STONE.getZ() << 1) + 1);
+        long left = WandItem.state(p.getMainHandItem()).volume();
+        check(r.consumesAction() && state(w, placed).is(Blocks.STONE) && left == eight - WandState.units(-1),
+                "rest: a wand loaded with 8 stone places a 1/2 stone on top and keeps 8 stone less one 1/2 (" + r + ", " + state(w, placed) + ", " + left + ")");
+        p.getMainHandItem().set(gulliverblocks.init.GBComponents.WAND, WandItem.state(p.getMainHandItem()).withDial(1));
+        r = Hands.use(p, InteractionHand.MAIN_HAND, hit(stone, Direction.UP));
+        check(!r.consumesAction() && WandItem.state(p.getMainHandItem()).volume() == left,
+                "rest: not enough stone left for a 2x stone: refused, nothing taken (" + r + ")");
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
