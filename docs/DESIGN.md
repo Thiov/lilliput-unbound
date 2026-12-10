@@ -172,6 +172,7 @@ P7 and most of P8.
 22. Roadmap
 23. Honest limits
 24. The start-tiny game (D241, round 5 design, built from round 6)
+25. The Lattice Wand, holding and the Press (play-test 4)
 Appendix A: Scale Frame method list. Appendix B: escalation table.
 Appendix C: item law numbers.
 
@@ -1609,6 +1610,14 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D281 | (play-test 3) The client never attacks a marker (no vanilla mining or creative prediction on a split or cover block) | the owner saw a "redstone" breaking effect at close range: a marker broken on the client |
 | D282 | (play-test 3) A scaled item used on a block of the world isn't predicted with vanilla's normal-size result; the client swings and plays a block item's place sound at its size; lattice placements play the place sound on the placer's client too | vanilla's prediction refused a normal-size block overlapping a tiny player (no swing, no sound) or flashed a normal block; the server excludes the placer from the place sound (owner: "the first scaled block in an area has no placing animation or sound") |
 | D283 | (owner, play-test 3) The Lattice Wand brings a block to the user's own size with a plain use (one step smaller when it already is), sneak + use grows one step | "the lattice wand should automatically adjust to your player size" |
+| D284 | (owner, play-test 4) The Lattice Wand is always its holder's size: drawn at the holder's size and counted as r = 1 by the item laws; its recipe is one dirt | the owner meant the held wand (not the blocks it moves) should scale with the player; a normal-size wand was huge and out of a tiny's handling window |
+| D285 | (owner, play-test 4) Held items are drawn by Gulliver's square-root law on the handling ratio: sqrt(item size / body size), first person within 0.35..2.83 (replaces D260's linear law for held items; drops stay at their true size) | "items in your hand aren't scaled like they were in Gulliver alone": for a normal item this is exactly Gulliver's classic look, and an item of the body's own size looks normal |
+| D286 | (play-test 4) The climbable check (ladders, vines, scaffolding) looks through split markers at the body's feet down to its own lattice | unframed players (D270) stand in world cells; "scaled ladders don't work" |
+| D287 | (play-test 4) Client lattice levels run vanilla's random block animations around the camera; particles of lattice blocks are drawn at the lattice's scale | furnace crackle, flames, smoke, torch flames were missing on scaled blocks |
+| D288 | (play-test 4) Server lattice sounds are sent to each listener relative to its size (volume x r, pitch x r^-1/2, r = 2^k / listener size) | "scaled chests don't make the proper sound": a tiny heard its own-size blocks at 1/8 volume, high-pitched |
+| D300 | (owner, play-test 4) The Lattice Wand has four tiers with charges (25.1) | "charges and upgrades": cheap start (one dirt), progress with the survival tool tiers, never destroyed |
+| D301 | (owner, play-test 4) A body holds items up to max(normal, its own size); Gulliver's "bigger item" rules (paper glider) read the item's scale (25.2) | tinies holding normal items is Gulliver's game; 2x+ items in a tiny hand looked broken; paper glides when bigger than you |
+| D302 | (owner, play-test 4) The Gulliver Press gets its own model and stamping animation (25.3) | the owner asked for a proper look |
 
 ## 21. Testing: the Scale Equivalence Harness
 
@@ -1842,6 +1851,49 @@ handling window. The same scenario at size 1 in a normal world is the reference.
 3. The first-hour scenario (24.4); fix what it finds.
 4. Mob interactions at q up to 8 (24.2 item 2).
 5. Design "a world of tinies" (natural 1/8 content) as its own section before building.
+
+## 25. The Lattice Wand, holding and the Press (owner, play-test 4; build in round 6)
+
+### 25.1 Wand tiers and charges (D300)
+
+| Wand | Recipe | Charges | Steps per use | Can do |
+|---|---|---|---|---|
+| Dirt Wand | 1 dirt (shapeless) | 16 | 1 | resize blocks; Shrink/Grow Me |
+| Iron Wand | Dirt Wand + 2 iron ingots | 64 | up to 2 | + resize animals, pocket press |
+| Diamond Wand | Iron Wand + 2 diamonds | 256 | up to 3 | + press whole stacks |
+| Netherite Wand | smithing: Diamond Wand + upgrade template + netherite ingot | 1024 | any within the enabled range | fireproof, recharges 1 charge per minute in the inventory |
+
+- Costs, one charge per size step: a block 1 per step; the pocket press 1 per 8 items;
+  an animal 2 per step; Shrink/Grow Me (the player's own size, through Gulliver) 4 per
+  step with a short cooldown.
+- Recharge in the crafting grid with the tier's material (dirt 8, iron 16, diamond 32,
+  netherite 128 charges each). An empty wand never breaks; the bar shows the charges.
+  Upgrading keeps the charges. Every wand is its holder's size (D284).
+- Uses: plain use on a block brings it to your size (D283) within the tier's steps;
+  sneak + use grows one step; sneak + use in the air: Shrink Me / Grow Me (Gulliver;
+  offered only with Gulliver installed); use with an item stack in the offhand: the
+  pocket press (volume conserved, 1 <-> 8); use on an animal: resize it (Gulliver).
+
+### 25.2 What a tiny can hold; paper (D301)
+
+The owner (play-test 4): "when tiny, you shouldn't be able to hold anything above size 1
+items/blocks, or it looks broken" and "paper should only work when it is bigger than you,
+like a 0.125 player holding size-1 paper as in normal Gulliver". So the handling window
+(10.2, 12.1) becomes: a body holds and uses items up to max(normal size, its own size) and
+down to 1/16 of its size. A tiny holds normal items as with Gulliver alone, never 2x/4x/8x
+items; a giant holds its own size and smaller. Gulliver's item rules that need a *bigger*
+item (the paper glider, lily-pad raft, grapple) take the item's scale: they work when the
+item is at least Gulliver's threshold bigger than the body (paper glides a 1/8 player when
+it is normal paper, not 1/8 paper); this needs Gulliver to read the item scale
+(`gulliver.api.ItemScale`, 16.1). A tool bigger than the body mines and fights with
+Gulliver's tiny penalty, as with Gulliver alone.
+
+### 25.3 The Gulliver Press, its own look (D302)
+
+The Press (iron, a piston, an amethyst shard) converts a stack between neighbouring
+scales at constant volume, one item a second, with redstone power; use toggles the mode.
+It gets its own model: a small hydraulic press, base plate and a ram that stamps down for
+each conversion (block-entity animation), a hiss and thunk, a puff of particles.
 
 ## Appendix A — Scale Frame method list
 
