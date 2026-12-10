@@ -81,9 +81,9 @@ C. **Start tiny** (Tiny 1/8 in Gulliver's start screen, survival): break a giant
    1/8 crafting table, a 1/8 wooden pickaxe, break stone, a 1/8 furnace, coal and iron from giant
    ores. Cut grass and flowers and kill a chicken: what drops is 1/8 and you can hold it. Say
    whether breaking giant blocks feels right (too slow? too little?). (Design: DESIGN.md section 24.)
-D. **Swimming** with Gulliver's movement: at 1/8 in normal water (an ocean to you), at size 1 in 8x
-   water, at 8x in normal water (ankle deep). In a 1/8 pond a tiny only wades unless "Exact
-   movement at scale" is on.
+D. **Swimming** with Gulliver's movement: at 1/8 in a 1/8 pond (you can swim up to the surface now)
+   and in normal water (an ocean to you), at size 1 in 8x water, at 8x in normal water (ankle deep).
+   Swim out over a pond's rim; fall into a 1/8 pond; stay under until your air runs out.
 F. **Sounds and particles**: mining and breaking scaled blocks clicks, cracks and bursts like normal
    blocks (quieter and higher for small blocks, deep for big ones; at 1/8 your own-size blocks sound
    normal). Placing scaled water with a bucket shows only the scaled water.
