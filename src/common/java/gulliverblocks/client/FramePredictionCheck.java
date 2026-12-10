@@ -62,6 +62,7 @@ public final class FramePredictionCheck {
     private static volatile double maxDiff;
     private static volatile int serverLattice, samples;
     private static volatile boolean built;
+    private static int differences;
     private static volatile String buildError;
     private static Vec3 start = Vec3.ZERO;
     private static double maxY;
@@ -89,7 +90,7 @@ public final class FramePredictionCheck {
     /** World origin of a scene: multiples of 8 blocks, so every lattice's cells line up there. */
     private static int[] origin() {
         int k = latticeOf(sizes[sizeIndex]);
-        int span = Math.max(48, (int) Math.scalb(24.0D, k) + 32) & ~7;
+        int span = Math.max(48, (int) Math.scalb(28.0D, k) + 32) & ~7;
         return new int[]{sceneIndex * span, FLOOR_Y, sizeIndex * 256};
     }
 
@@ -133,8 +134,6 @@ public final class FramePredictionCheck {
                 server.execute(() -> {
                     try {
                         resize(sp, (float) size);
-                        // the scene's chunks load around the player first
-                        sp.connection.teleport(to.x, to.y + 0.01D, to.z, -90.0F, 0.0F);
                         build(sp.level(), scene, k, at);
                     } catch (RuntimeException | ReflectiveOperationException | LinkageError e) {
                         buildError = e.toString();
@@ -151,7 +150,15 @@ public final class FramePredictionCheck {
                 double size = sizes[sizeIndex];
                 boolean sized = Math.abs(Bodies.size(p) - size) < 1.0E-6D && Math.abs(Bodies.size(sp) - size) < 1.0E-6D;
                 boolean still = p.getDeltaMovement().horizontalDistanceSqr() < 1.0E-10D;
-                if (ticks < 300 && (!built || ticks < 60 || !sized || !still)) return;
+                // the scene is built and has reached the client before the player is put into it
+                if (ticks == 30) {
+                    Vec3 to = start;
+                    server.execute(() -> sp.connection.teleport(to.x, to.y + 0.01D, to.z, -90.0F, 0.0F));
+                }
+                // positions still on their way to the server when the run starts count as the client's too
+                RECENT.add(p.position());
+                while (RECENT.size() > 60) RECENT.poll();
+                if (ticks < 300 && (!built || ticks < 80 || !sized || !still)) return;
                 if (!sized || buildError != null) {
                     report("NOT RUN (" + (buildError != null ? buildError : "size never arrived: client " + Bodies.size(p) + ", server " + Bodies.size(sp)) + ")", false);
                     advance();
@@ -159,9 +166,9 @@ public final class FramePredictionCheck {
                     return;
                 }
                 corrections = 0;
+                differences = 0;
                 maxDiff = 0.0D;
                 samples = 0;
-                RECENT.clear();
                 maxY = p.getY();
                 waterTicks = framedTicks = 0;
                 start = p.position();
@@ -206,8 +213,10 @@ public final class FramePredictionCheck {
         }
     }
 
-    /** World water at size 1 is the swim scene again. */
+    /** World water at size 1 is the swim scene again; GB_FRAMECHECK_SCENES (comma-separated) picks scenes. */
     private static boolean skip() {
+        String only = System.getenv("GB_FRAMECHECK_SCENES");
+        if (only != null && !only.isBlank() && !java.util.Arrays.asList(only.split(",")).contains(SCENES[sceneIndex])) return true;
         return SCENES[sceneIndex].equals("ocean") && latticeOf(sizes[sizeIndex]) == 0;
     }
 
@@ -224,6 +233,12 @@ public final class FramePredictionCheck {
         double best = Double.POSITIVE_INFINITY;
         for (Vec3 c : RECENT) best = Math.min(best, c.distanceTo(at));
         if (best == Double.POSITIVE_INFINITY) return;
+        if (best > 1.0E-9D && differences++ < 6) {
+            Vec3 near = at;
+            for (Vec3 c : RECENT) if (c.distanceTo(at) == best) near = c;
+            GulliverBlocks.LOGGER.info("framecheck difference: server {} client {} (server - client {}), server velocity {}, in water {}", at, near,
+                    at.subtract(near), sp.getDeltaMovement(), sp.isInWater());
+        }
         maxDiff = Math.max(maxDiff, best);
         samples++;
         ScaleFrame.State s = ScaleFrame.state(sp);
@@ -241,8 +256,8 @@ public final class FramePredictionCheck {
         String why = switch (scene) {
             case "jump" -> top >= 0.9D && x > 6.0D ? null : "did not jump onto and over the block";
             case "bumps" -> top >= 0.45D && x > 7.4D && x < 7.8D ? null : "did not step over the bumps and stop at the wall";
-            case "swim" -> waterTicks >= 40 && moved > 0.5D ? null : "did not swim";
-            case "ocean" -> waterTicks >= 40 ? null : "did not swim";
+            case "swim" -> waterTicks >= 60 && moved > 0.5D ? null : "did not swim";
+            case "ocean" -> waterTicks >= 60 ? null : "did not swim";
             case "ladder" -> top >= 2.5D ? null : "did not climb";
             default -> null;
         };
@@ -293,7 +308,7 @@ public final class FramePredictionCheck {
         double u = Math.scalb(1.0D, k);
         BlockState stone = Blocks.STONE.defaultBlockState(), glass = Blocks.GLASS.defaultBlockState(), water = Blocks.WATER.defaultBlockState();
         // the floor: world stone, its top at the scene's y
-        int length = Math.max(16, (int) Math.ceil(16.0D * u)), half = Math.max(4, (int) Math.ceil(4.0D * u));
+        int length = Math.max(16, (int) Math.ceil(20.0D * u)), half = Math.max(4, (int) Math.ceil(4.0D * u));
         for (int x = -8; x < length + 8; x++)
             for (int z = -half - 4; z < half + 4; z++) world.setBlock(new BlockPos(at[0] + x, at[1] - 1, at[2] + z), stone, 3);
         switch (scene) {
@@ -307,11 +322,13 @@ public final class FramePredictionCheck {
             case "swim" -> basin(w, world, k, at, glass, water);
             case "ocean" -> {
                 if (k < 0) {
-                    box(w, world, 0, at, 1, 0, -2, 7, 2, 3, glass);
+                    box(w, world, 0, at, 1, 0, -2, 7, 3, 3, glass);
+                    box(w, world, 0, at, 2, 2, -1, 6, 3, 2, Blocks.AIR.defaultBlockState());
                     box(w, world, 0, at, 2, 0, -1, 6, 2, 2, water);
                 } else {
-                    int x0 = (int) (4 * u), x1 = (int) (10 * u), z0 = (int) -u, z1 = (int) (2 * u), y1 = (int) (2 * u);
-                    box(w, world, 0, at, x0 - 1, 0, z0 - 1, x1 + 1, y1, z1 + 1, glass);
+                    int x0 = (int) (4 * u), x1 = (int) (16 * u), z0 = (int) -u, z1 = (int) (2 * u), y1 = (int) (2 * u);
+                    box(w, world, 0, at, x0 - 1, 0, z0 - 1, x1 + 1, y1 + (int) u, z1 + 1, glass);
+                    box(w, world, 0, at, x0, y1, z0, x1, y1 + (int) u, z1, Blocks.AIR.defaultBlockState());
                     box(w, world, 0, at, x0, 0, z0, x1, y1, z1, water);
                 }
             }
@@ -324,10 +341,13 @@ public final class FramePredictionCheck {
         }
     }
 
-    /** A basin of lattice j: glass around water, 6 x 2 x 3 cells, standing on the floor. */
+    /** A basin of lattice j standing on the floor: water 12 x 2 x 3 cells, glass around it one cell higher. */
     private static void basin(LatticeWorld w, ServerLevel world, int j, int[] at, BlockState glass, BlockState water) {
-        box(w, world, j, at, 3, 0, -2, 11, 2, 3, glass);
-        box(w, world, j, at, 4, 0, -1, 10, 2, 2, water);
+        box(w, world, j, at, 3, 0, -2, 17, 3, -1, glass);
+        box(w, world, j, at, 3, 0, 2, 17, 3, 3, glass);
+        box(w, world, j, at, 3, 0, -1, 4, 3, 2, glass);
+        box(w, world, j, at, 16, 0, -1, 17, 3, 2, glass);
+        box(w, world, j, at, 4, 0, -1, 16, 2, 2, water);
     }
 
     /** Fills cells [x0, x1) x [y0, y1) x [z0, z1) of lattice j, counted from the scene origin. */

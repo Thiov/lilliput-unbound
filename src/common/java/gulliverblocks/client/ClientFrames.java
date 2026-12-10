@@ -60,6 +60,50 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
         ClientFrames hook = new ClientFrames();
         ScaleFrame.client = hook;
         Surfaces.client = hook;
+        // after ClientSeams.init: split cells of the coarse lattices 2 and up get their shape here (D251)
+        Seams.ShapeSource seams = Seams.client;
+        if (seams != null) {
+            Seams.client = (split, level, pos, ctx, kind) -> {
+                if (split && level instanceof ClientLatticeLevel l && l.key().lattice() >= 2) {
+                    return coarseSplitShape(Outlines.cell(l.transform(), pos.getX(), pos.getY(), pos.getZ()), ctx, kind);
+                }
+                return seams.shape(split, level, pos, ctx, kind);
+            };
+        }
+    }
+
+    /** Split shapes of coarse cells that don't depend on the asker, valid for one client tick. */
+    private static final Map<Cell, net.minecraft.world.phys.shapes.VoxelShape[]> COARSE_SHAPES = new HashMap<>();
+
+    /**
+     * The shape of a split cell of a coarse lattice k >= 2 (Seams.splitShape):
+     * the union of its children, where a child that stores air is itself the
+     * view of what lies below it, down to the world's blocks. ClientSeams
+     * reads stored states only, which is all a world marker or a lattice-1
+     * cell needs; from lattice 2 up a child is a view cell that no client
+     * level stores.
+     */
+    private static net.minecraft.world.phys.shapes.VoxelShape coarseSplitShape(Cell cell, net.minecraft.world.phys.shapes.CollisionContext ctx,
+                                                                                Seams.Kind kind) {
+        boolean cacheable = Seams.cacheable(ctx, kind);
+        if (cacheable) {
+            net.minecraft.world.phys.shapes.VoxelShape[] v = COARSE_SHAPES.get(cell);
+            if (v != null && v[kind.ordinal()] != null) return v[kind.ordinal()];
+        }
+        net.minecraft.world.phys.shapes.VoxelShape out = net.minecraft.world.phys.shapes.Shapes.empty();
+        for (int i = 0; i < 8; i++) {
+            Cell c = cell.child(i);
+            BlockState st = at(c);
+            if (st.isAir()) continue;
+            ClientLatticeLevel l = ClientLattices.getOrCreate(c.k(), 0, 0);
+            if (l == null) continue;
+            LatticeTransform t = l.transform();
+            BlockPos pos = new BlockPos(c.x() - (int) t.ax(), c.y() - (int) t.ay(), c.z() - (int) t.az());
+            out = Seams.addChild(out, i, kind.of(st, l, pos, ctx));
+        }
+        out = out.optimize();
+        if (cacheable) COARSE_SHAPES.computeIfAbsent(cell, x -> new net.minecraft.world.phys.shapes.VoxelShape[Seams.Kind.values().length])[kind.ordinal()] = out;
+        return out;
     }
 
     /** Whether the local player is framed by prediction on this connection. */
@@ -70,6 +114,7 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
     /** Once per client tick: says Hello on a new connection, drops the tick's view cache. */
     static void tick() {
         COARSE.clear();
+        COARSE_SHAPES.clear();
         Minecraft mc = Minecraft.getInstance();
         Object connection = mc.getConnection();
         if (connection == null) {
