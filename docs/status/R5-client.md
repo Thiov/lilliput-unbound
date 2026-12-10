@@ -109,13 +109,21 @@ Results on main (2026-12-10, both loaders, with Gulliver eaad5fc):
 | size 1: mine a 1/2 dirt by hand | ok: lattice −1 hit, 0.5 outline, 8 ticks, crack to 9, 1/2 dirt drop | ok |
 | size 1: mine a 2x stone with a pickaxe | ok: 2.0 outline, 12 ticks, crack, 2x cobblestone | ok |
 | 1/8: walk into a wall of 1/4 blocks | ok, 0 corrections | ok |
-| 1/8: jump onto a 1/8 block | ok (Gulliver's tiny jump, unframed) | ok |
-| 1/8: swim up in a 1/8 pond | **FAIL**: rises 0.14 of 0.375 (unframed, D240) | **FAIL** |
+| 1/8: jump onto a 1/8 block | ok; unframed it was Gulliver's tiny jump (peak +0.58), framed it is vanilla's at 1/8 (peak +0.1565 = 1.25 body blocks) | ok |
+| 1/8: swim up in a 1/8 pond | before R5 frames: **FAIL**, rises 0.14 of 0.375 (unframed, D240); after the merge: ok, rises to the surface (100.125 to 100.521) | same |
 | 1/8: swim up in normal water | ok | ok |
 | 1/8: chip a normal dirt by hand | ok: piece targeted, 0.125 outline, 16 ticks, crack on the piece, 1/8 dirt | ok (17 ticks) |
 
-The 1/8 pond is play-test report 6: an unframed tiny sees the pond only as the world
-cells' aggregate water. Client frame prediction (R5 frames) is the fix.
+The 1/8 pond was play-test report 6: an unframed tiny saw the pond only as the world
+cells' aggregate water. Client frame prediction (R5 frames, merged) fixed it. Also in the
+scenario since: "mine one 1/8 log by hand" (D245, the other 1/8 log stays) and "1/8: pick a
+normal poppy, get a 1/8 poppy" (D247). Final run on merged main: **PASS on both loaders,
+16 stations, zero corrections** (with Gulliver eaad5fc).
+
+Two D247 bugs the merged runs found: an item carried at a body's scale out of a lattice was
+still tagged and resized as matter of the lattice it left (with Gulliver the resize is real:
+the 1/8 dirt became a 2x-sized body and vanished); and a world drop restamped to 1/8 kept
+vanilla's pop speed, 8x too fast in its 1/8 frame. Both fixed (Exporter, `Carry.onSpawn`).
 
 ## Open
 
