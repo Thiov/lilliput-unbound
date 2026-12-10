@@ -29,6 +29,7 @@ public final class SelfTestR5Frames implements SelfTestPart {
     private static final int BUILD = 2, START = 12, END = 40;
     private static final int[] LATTICES = {-3, 1};
     private final Pig[] pigs = new Pig[LATTICES.length];
+    private final boolean[] framed = new boolean[LATTICES.length], wet = new boolean[LATTICES.length];
 
     @Override
     public String name() {
@@ -63,14 +64,20 @@ public final class SelfTestR5Frames implements SelfTestPart {
                 world.addFreshEntity(pig);
                 pigs[i] = pig;
             }
+        } else if (tick > START && tick < END) {
+            // the first ticks decide: a body without gravity drifts in water
+            for (int i = 0; i < LATTICES.length && tick <= START + 5; i++) {
+                Pig pig = pigs[i];
+                ScaleFrame.State s = pig == null ? null : ScaleFrame.state(pig);
+                framed[i] |= s != null && s.lattice() == LATTICES[i];
+                wet[i] |= pig != null && pig.isInWater() && pig.getFluidHeight(net.minecraft.tags.FluidTags.WATER) > 0.0D;
+            }
         } else if (tick == END) {
             for (int i = 0; i < LATTICES.length; i++) {
                 Pig pig = pigs[i];
-                ScaleFrame.State s = pig == null ? null : ScaleFrame.state(pig);
-                boolean framed = s != null && s.lattice() == LATTICES[i];
-                SelfTest.check(framed && pig.isInWater() && pig.getFluidHeight(net.minecraft.tags.FluidTags.WATER) > 0.0D,
-                        "R5 frames: a body framed at lattice " + LATTICES[i] + " in normal world water is in water (framed " + framed
-                                + ", in water " + (pig != null && pig.isInWater()) + ")");
+                SelfTest.check(framed[i] && wet[i],
+                        "R5 frames: a body framed at lattice " + LATTICES[i] + " in normal world water is in water (framed " + framed[i]
+                                + ", in water " + wet[i] + ", ends at " + (pig == null ? null : pig.position()) + ")");
                 if (pig != null) {
                     Bodies.setTestSize(pig, null);
                     pig.discard();

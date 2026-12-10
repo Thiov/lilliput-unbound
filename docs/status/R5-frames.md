@@ -42,6 +42,14 @@ same frame.
   on demand, with the geometry `LatticeGeometry.compute` gives (what the
   server sends with a chunk). A 1/8 player on plain terrain stands on the
   covers of world blocks there.
+- **Split cells of coarse lattices 2 and up** (`ClientFrames.coarseSplitShape`,
+  installed around ClientSeams' shape source without changing ClientSeams):
+  ClientSeams unions the *stored* children of a split cell, which is all a
+  world marker or a lattice-1 cell needs. From lattice 2 up a child is
+  itself a view cell that no client level stores, so the 8x player's floor
+  had no shape on the client (51 corrections per scene in the first run).
+  The shape is now the union over the children's view states, recursively
+  down to the world's blocks, like `Seams.splitShape` on the server.
 - **Tile seams**: a read beyond the edge of the frame's tile goes to the
   tile that owns the cell (`ClientFrames.view` through the absolute cell),
   not to the client's band copy; the view applies there too.
@@ -90,12 +98,12 @@ same frame.
 | D255 | Surface properties through markers (D45) are answered on the client from client data (`Surfaces.client`). | The client computes the player's trajectory; without it a tiny player didn't slide on ice or slow down on soul sand, framed or not. |
 | D256 | The whole `LocalPlayer.aiStep` runs in the frame (the `LivingEntity` regions nest inside). | Its client-only part holds absolute numbers too: push out of blocks (0.1), sinking with sneak (0.04), flying up/down, crouch and sprint checks against blocks. The server has no counterpart (it doesn't simulate the player), so nothing can disagree. |
 | D257 | For the body framed in a level, `EntityFluidInteraction.hasFluidAndLoaded` is true: the fluid scan always runs and reads the view. Both sides. | See "Fluids in the view". Without it "normal water is an ocean to a tiny" was false on both sides. |
-| D258 | The client check measures on the server thread (a task per client tick): the distance from the server player's position to the nearest of the client's last 60 positions, and counts `ClientboundPlayerPositionPacket` on the client thread. Scenes are sized in the player's own units and must also be passed physically (jumped onto, swum, climbed). | Reading the server player from the client thread can see frame values mid-frame. Zero corrections alone would also pass for a player that never moved. |
+| D258 | A real player in a coarse frame (k > 0) is charged its fall at the frame distance; small players (and every mob and test body) keep the world distance of D47. | Found by the client check: an 8x player died of its own jumps ("hit the ground too hard" after three hops), because 1.25 frame blocks are 10 world blocks and the deferred fall was charged at 10. A jump must never hurt. For tinies the world distance is the kinder one and stays (a 1/8 player falling 8 of its blocks falls 1 world block). Mobs are left alone because P3's and R4 Gulliver's self-tests pin their rule (the 2x faller takes vanilla's damage for 6 world blocks); whether giants should be fragile at all is the owner's taste, see "Open". |
 | D259 | Camera: the water overlay and underwater vision follow the frame (they read the player's eyes-in-fluid flag, set in the framed base tick). Fog and the camera's own fluid test still read the world level at the camera. | The first falls out; the second needs the camera's block read mapped into the frame level (left open). |
 
 ## How verified
 
-(filled in below)
+VERIFY_PLACEHOLDER
 
 ## Shared files changed
 
