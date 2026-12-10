@@ -1619,6 +1619,7 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D301 | (owner, play-test 4) A body holds items up to max(normal, its own size); Gulliver's "bigger item" rules (paper glider) read the item's scale (25.2) | tinies holding normal items is Gulliver's game; 2x+ items in a tiny hand looked broken; paper glides when bigger than you |
 | D302 | (owner, play-test 4) The Gulliver Press gets its own model and stamping animation (25.3) | the owner asked for a proper look |
 | D303 | (owner, play-test 4) One Lattice Wand: a builder's wand (load blocks as volume, place them at the dial's size) and Gulliver resizing of yourself and mobs with charges that grow with the bond to its player (25.1); replaces the tiers (D300) and resizing placed blocks (D126, D283) | the owner's idea after the tier proposal: placing at any size from loaded material is the survival-friendly use, conserving volume like the Press; one wand that grows with you instead of crafted tiers |
+| D304 | (owner, play-test 4) The wand's own look: nested-cube lattice tip showing the loaded block and the dial, measuring-rod shaft, bond band (25.1) | the owner asked for a better look; it shows what the wand holds and does |
 
 ## 21. Testing: the Scale Equivalence Harness
 
@@ -1885,6 +1886,12 @@ longer the wand is with you.
   Death keeps the bond. An empty wand never breaks. It is always its holder's size (D284);
   recipe one dirt.
 - Gone: resizing placed blocks as objects (D126, D283) and the tiers (D300).
+- **Look (D304)**: a 3D item model, no flat sprite. The tip is three nested cubes (the lattice:
+  1/8 in 1/2 in normal) turning slowly at different speeds; the innermost shows the loaded block's
+  texture (a clear crystal when empty); the cube of the dial's size glows. The shaft is pale wood
+  with fine measuring-rod ticks (Gulliver measured by the Lilliputians); a thin glowing band spirals
+  up it as the bond grows, shimmering while charges refill. Placing pulses the cubes once; resizing
+  yourself or a mob sends a soft swirl of tiny cubes.
 
 ### 25.2 What a tiny can hold; paper (D301)
 
