@@ -1,6 +1,7 @@
 package gulliverblocks.mixin;
 
 import gulliverblocks.frame.ScaleFrame;
+import gulliverblocks.frame.VehicleCheck;
 import gulliverblocks.lattice.LatticeLevel;
 import net.minecraft.core.PositionAndRotation;
 import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
@@ -12,6 +13,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -53,6 +55,10 @@ public abstract class MixinServerGamePacketListenerVehicle {
     private double vehicleLastGoodY;
     @Shadow
     private double vehicleLastGoodZ;
+    @Shadow
+    private Entity lastVehicle;
+    @Shadow
+    private Vec3 awaitingPositionFromClient;
     @Unique
     private boolean gb$p3cInVehicleMove;
 
@@ -82,6 +88,7 @@ public abstract class MixinServerGamePacketListenerVehicle {
         Vec3 wStart = ScaleFrame.worldOf(vehicle, vehicle.position());
         LatticeLevel level = ScaleFrame.state(vehicle).frameLevel();
         Vec3 fLast = wLast;
+        boolean cut = false;
         gb$p3cInVehicleMove = true;
         try {
             // the start (a rejected move goes back to it) and the target (an accepted move ends on it) map exactly
@@ -90,6 +97,17 @@ public abstract class MixinServerGamePacketListenerVehicle {
             ScaleFrame.alias(vehicle, fTarget, wTarget);
             Vec3 fFirst = ScaleFrame.frameOf(vehicle, wFirst);
             fLast = ScaleFrame.frameOf(vehicle, wLast);
+            // a scaled boat no faster than its frame allows (round 8, D390): a move beyond it is cut, the client told
+            // only moves vanilla processes: not the first packet before the listener knows the new vehicle (its last
+            // good position is still the previous vehicle's) nor one sent while a teleport is unanswered
+            if (vehicle instanceof AbstractBoat boat && vehicle == lastVehicle && awaitingPositionFromClient == null
+                    && ScaleFrame.state(vehicle).lattice() != 0) {
+                Vec3 limited = VehicleCheck.limit(boat, fLast, fTarget);
+                if (limited != null) {
+                    fTarget = limited;
+                    cut = true;
+                }
+            }
             vehicleFirstGoodX = fFirst.x;
             vehicleFirstGoodY = fFirst.y;
             vehicleFirstGoodZ = fFirst.z;
@@ -114,6 +132,7 @@ public abstract class MixinServerGamePacketListenerVehicle {
             vehicleLastGoodY = wLastNow.y;
             vehicleLastGoodZ = wLastNow.z;
         }
+        if (cut && !vehicle.isRemoved()) p.connection.send(ClientboundMoveVehiclePacket.fromEntity(vehicle));
         ci.cancel();
     }
 

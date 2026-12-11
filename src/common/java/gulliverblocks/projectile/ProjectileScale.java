@@ -18,7 +18,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ShulkerBullet;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ProjectileWeaponItem;
@@ -85,7 +84,7 @@ public final class ProjectileScale {
      */
     public static void added(ServerLevel level, Entity e) {
         if (!(e instanceof Projectile p) || level instanceof LatticeLevel) return;
-        if (DECIDED.remove(p) || p.tickCount > 0 || p instanceof ShulkerBullet || Exporter.home(p) != 0) return;
+        if (DECIDED.remove(p) || p.tickCount > 0 || Exporter.home(p) != 0) return;
         if (p.getOwner() instanceof Mob mob) bear(level, p, bodyLattice(mob));
     }
 

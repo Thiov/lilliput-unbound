@@ -55,6 +55,8 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestEntitiesR7(), // R7 entities: lattice mobs' gear at scale, the holding law for mobs, leads, eggs, stands (index 27)
             new gulliverblocks.debug.SelfTestR7Blocks(), // R7 blocks: insertion keeps scale, cake portions, contact across scales, replaceable cells, lodestones, rods (index 25)
             new gulliverblocks.debug.SelfTestR8Redstone(), // R8 redstone across scales: step-up/down dust, deep split-cell changes, support shapes (index 28)
-            new gulliverblocks.debug.SelfTestR8Effects() // R8 effects: game-master block screens, command blocks in the world, the server's place sound (index 31)
+            new gulliverblocks.debug.SelfTestR8Effects(), // R8 effects: game-master block screens, command blocks in the world, the server's place sound (index 31)
+            new gulliverblocks.debug.SelfTestEntitiesR8(), // R8 entities: scaled boats' speed check, bullets and eyes in their frame, mobs' too-big items, leashed boats (index 30)
+            new gulliverblocks.debug.SelfTestR7Blocks() // R7 blocks: insertion keeps scale, cake portions, contact across scales, replaceable cells, lodestones, rods (index 25)
     );
 }
