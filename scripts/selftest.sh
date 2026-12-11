@@ -27,6 +27,9 @@ echo "eula=true" > "$RUN/eula.txt"
     echo "spawn-protection=0"
     echo "server-port=$((20000 + RANDOM % 20000))"
     echo "level-seed=gulliver"
+    # No vanilla watchdog: on a loaded machine the tick-1 chunk forcing can take over 60 s and the
+    # watchdog killed passing runs; a real hang is still caught by run_phase's own timeout.
+    echo "max-tick-time=-1"
 } > "$RUN/server.properties"
 mkdir -p "$RUN/config"
 printf '{\n  "minLattice": %d,\n  "maxLattice": %d,\n  "splitsPerTick": 4096\n}\n' "${GB_SELFTEST_MIN_LATTICE:--3}" "${GB_SELFTEST_MAX_LATTICE:-3}" > "$RUN/config/gulliver_blocks.json"
