@@ -111,7 +111,24 @@ the stations; quickcheck OK on both loaders after it).
 - Not run (integrator, one client at a time): the particles at size (D379) on a client; no client scenario station
   was added.
 
+### Steering prediction (D380), verification
+
+- `scripts/quickcheck.sh`: OK on both loaders.
+- `scripts/selftest.sh 26.3 fabric` (on main ca166b5 + D380, ed5a02d): place 1079 / 0, verify 71 / 0, PASS, PASS
+  (the server side of D380 is unchanged; the run proves nothing regressed).
+- The player scenario, one run with Gulliver (`GB_PLAYTEST_ONLY=boat`, on 5e5795e): the three boat stations failed
+  for a reason in the station, not the prediction: the player was seated in the same server tick the boat was added,
+  so the client got the passenger packet before the boat ("Received passengers for unknown entity") and never sat
+  in it (moved 0, no vehicle, nothing to judge). Fixed in ed5a02d: the player boards on the server once the station's
+  settle is over, the drive starts when the client sees the vehicle, and the station also counts the ticks
+  `predictsVehicle` holds for the boat (must be above 0). **Not rerun** (the integrator runs client checks; one run
+  was allowed here): the prediction itself is unverified on a client.
+
 ## Open
+
+- **D380 on a client**: rerun `GB_PLAYTEST_ONLY=boat GB_GULLIVER_JAR=... scripts/playtest.sh 26.3 fabric` (and the
+  full scenario, and NeoForge). Expected: the baseline logs vehicle corrections, both boat stations pass with zero.
+  Living mounts (a Gulliver-sized horse) are framed by the same rule but have no station.
 
 - **Shulker bullets and eyes of ender** still fly their world flight (D349): a bullet steers by world block steps
   towards its target (`ShulkerBullet.selectNextMoveDirection` reads block positions of itself and the target), an
