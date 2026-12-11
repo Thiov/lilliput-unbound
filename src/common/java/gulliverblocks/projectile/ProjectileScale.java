@@ -174,6 +174,53 @@ public final class ProjectileScale {
         return (float) f;
     }
 
+    // ------------------------------------------------------------------ knockback, pearls, loyalty (round 7, D378)
+
+    /**
+     * The factor on the knockback a scaled projectile gives (D378): Gulliver's knockback rule with the projectile in the
+     * attacker's place, clamp(projectile size / target size, 1/8, 8). Where Gulliver already applied its rule for a
+     * living shooter (the hurt knockback), only the correction from the shooter to the
+     * projectile. 1 for projectiles without a scale and inside a frame.
+     */
+    public static double knockbackFactor(LivingEntity target, DamageSource source) {
+        if (source == null || !(source.getDirectEntity() instanceof Projectile p)) return 1.0D;
+        double want = knockbackFactor(target, p);
+        if (want == 1.0D || !gulliver() || !(source.getEntity() instanceof LivingEntity o) || o == target) return want;
+        double st = Math.max(1.0E-6D, Bodies.size(target));
+        return want / Mth.clamp(Bodies.external(o) / st, 0.125D, 8.0D);
+    }
+
+    /** The same rule for a push Gulliver doesn't scale (an arrow's Punch): clamp(projectile size / target size, 1/8, 8). */
+    public static double knockbackFactor(LivingEntity target, Projectile p) {
+        int k = lattice(p);
+        if (k == 0 || ScaleFrame.activeFrame(target) != null) return 1.0D;
+        return Mth.clamp(size(k) / Math.max(1.0E-6D, Bodies.size(target)), 0.125D, 8.0D);
+    }
+
+    /** A scaled pearl's endermite is of the pearl's lattice (D378). */
+    public static void pearlBody(Projectile pearl, Entity made) {
+        int k = lattice(pearl);
+        if (k == 0 || !(made instanceof LivingEntity body) || !(pearl.level() instanceof ServerLevel level)) return;
+        LatticeWorld w = LatticeWorld.of(level);
+        Exporter.bodyOfLattice(body, Mth.clamp(k, w.minLattice(), w.maxLattice()));
+    }
+
+    /**
+     * A scaled pearl's teleport damage (D378): vanilla's 5 for a pearl of the owner's size, sqrt(pearl / owner) for a
+     * smaller pearl (D347's law), never more than vanilla for a bigger one (a tiny's falls count world distance, D47).
+     */
+    public static float pearlDamage(Projectile pearl, Entity owner, float damage) {
+        int k = lattice(pearl);
+        if (k == 0) return damage;
+        return (float) (damage * Math.min(1.0D, Math.sqrt(size(k) / Math.max(1.0E-6D, Bodies.size(owner)))));
+    }
+
+    /** A loyal trident's pull home, set in world units before its framed flight: vanilla's in its own frame (D378). */
+    public static double loyaltyPull(Entity trident, double vanilla) {
+        int k = lattice(trident);
+        return k == 0 ? vanilla : vanilla * size(k);
+    }
+
     // ------------------------------------------------------------------ clouds of lingering potions (D346)
 
     /** Entity tag prefix of a scaled lingering potion's cloud (not a home tag: the cloud's radius carries its size). */
