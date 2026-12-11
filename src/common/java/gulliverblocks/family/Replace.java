@@ -37,12 +37,20 @@ public final class Replace {
     public static boolean marker(boolean split, BlockState state, BlockPlaceContext ctx) {
         Level level = ctx.getLevel();
         if (!(level instanceof LatticeLevel l) || level.isClientSide()) return false;
-        // the context doesn't say which cell is asked: the clicked one (while the context decides whether it replaces
-        // it) or the one it places into; vanilla asks both with the same context
+        // the context doesn't say which cell is asked (D389): its own asks are always its clicked position (while the
+        // constructor asks the clicked cell, replaceClicked is still true), other asks (a door's upper half, a bed's
+        // head, a tall plant's top) are a neighbour of it: the one neighbour presenting the asked state, else refused
         BlockPos at = ctx.getClickedPos();
-        if (!ctx.replacingClickedOnBlock()) {
-            BlockPos hit = at.relative(ctx.getClickedFace().getOpposite());
-            if (level.getBlockState(hit) == state) at = hit;
+        if (level.getBlockState(at) != state) {
+            BlockPos found = null;
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                BlockPos n = at.relative(d);
+                if (level.getBlockState(n) != state) continue;
+                if (found != null) return false;
+                found = n;
+            }
+            if (found == null) return false;
+            at = found;
         }
         LatticeWorld w = LatticeWorld.of(l.parent());
         Cell cell = new Cell(l.lattice(), l.toAbsX(at.getX()), l.geometry().toAbsY(at.getY()), l.toAbsZ(at.getZ()));
