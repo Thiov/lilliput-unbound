@@ -102,6 +102,12 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
             @Override
             public void sendSystemMessage(Component message, boolean overlay) {
             }
+
+            /** A pearl's cooldown is sent to the client: this player has no connection. */
+            @Override
+            protected net.minecraft.world.item.ItemCooldowns createItemCooldowns() {
+                return new net.minecraft.world.item.ItemCooldowns();
+            }
         };
         if (size != null) Bodies.setTestSize(p, size);
         p.refreshDimensions();
@@ -416,7 +422,8 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
 
     private void cast(MinecraftServer server, ServerLevel world) {
         ServerPlayer p = player(server, world, "r6p_angler", S);
-        p.snapTo(POOL.getX() - 0.5D, SY + 1, POOL.getZ() + 1.0D, -90.0F, 45.0F);
+        // on the ring's edge, looking 30 degrees down into the pool (the hook leaves 0.3 blocks ahead, over the water)
+        p.snapTo(POOL.getX() - 0.1D, SY + 1, POOL.getZ() + 1.0D, -90.0F, 30.0F);
         ItemStack rod = at(Items.FISHING_ROD, 1, K);
         p.setItemInHand(InteractionHand.MAIN_HAND, rod);
         rod.use(world, p, InteractionHand.MAIN_HAND);
