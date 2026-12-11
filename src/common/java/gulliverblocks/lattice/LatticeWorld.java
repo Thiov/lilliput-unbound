@@ -446,6 +446,14 @@ public final class LatticeWorld {
             }
             if (state.isAir()) return false;
             Info<BlockState> info = octree.classify(k, x, y, z);
+            if (info.kind() == Kind.COVERED && info.owner().k() <= 0 && gulliverblocks.family.Replace.replaceable(info.state())) {
+                // a finer block takes the cell of a replaceable block (short grass, a flower, one snow layer) as vanilla
+                // replaces it, without drops (D369); then the air is split as below
+                At owner = at(info.owner());
+                if (owner == null || !owner.level().setBlock(owner.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                        net.minecraft.world.level.block.Block.UPDATE_ALL)) return false;
+                info = octree.classify(k, x, y, z);
+            }
             if (info.kind() != Kind.COVERED || info.owner().k() > 0 || !info.state().isAir()) return false;
             int splits = info.owner().k() - k;
             if (splitsLeft < splits) return false;
@@ -465,15 +473,23 @@ public final class LatticeWorld {
             return ok;
         }
         if (state.isAir()) return false;
-        if (octree.coarseOwner(cell) != null || !volumeEmpty(cell)) return false;
+        if (octree.coarseOwner(cell) != null || !volumeEmpty(cell, true)) return false;
         Box vol = cell.box();
+        // replaceable world blocks in the volume go as vanilla replaces them (D369)
+        for (int wx = vol.minX(); wx < vol.maxX(); wx++)
+            for (int wy = vol.minY(); wy < vol.maxY(); wy++)
+                for (int wz = vol.minZ(); wz < vol.maxZ(); wz++)
+                    if (!store.get(0, wx, wy, wz).isAir())
+                        level.setBlock(new BlockPos(wx, wy, wz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                                net.minecraft.world.level.block.Block.UPDATE_ALL);
         for (int wx = vol.minX(); wx < vol.maxX(); wx++)
             for (int wy = vol.minY(); wy < vol.maxY(); wy++)
                 for (int wz = vol.minZ(); wz < vol.maxZ(); wz++) store.set(0, wx, wy, wz, store.cover(), Write.PLACE);
         return l.rawSetBlock(pos, state, flags, limit);
     }
 
-    private boolean volumeEmpty(Cell big) {
+    /** Whether a big block's volume is free: nothing in coarser-than-world lattices, world cells air (or replaceable, D369). */
+    private boolean volumeEmpty(Cell big, boolean replaceables) {
         Box vol = big.box();
         boolean[] empty = {true};
         for (int j = big.k() - 1; j >= 1 && empty[0]; j--) {
@@ -481,9 +497,20 @@ public final class LatticeWorld {
         }
         for (int wx = vol.minX(); wx < vol.maxX() && empty[0]; wx++)
             for (int wy = vol.minY(); wy < vol.maxY() && empty[0]; wy++)
-                for (int wz = vol.minZ(); wz < vol.maxZ() && empty[0]; wz++)
-                    if (!store.inRange(0, wx, wy, wz) || !store.get(0, wx, wy, wz).isAir()) empty[0] = false;
+                for (int wz = vol.minZ(); wz < vol.maxZ() && empty[0]; wz++) {
+                    if (!store.inRange(0, wx, wy, wz)) {
+                        empty[0] = false;
+                        continue;
+                    }
+                    BlockState ws = store.get(0, wx, wy, wz);
+                    if (!ws.isAir() && !(replaceables && gulliverblocks.family.Replace.replaceable(ws))) empty[0] = false;
+                }
         return empty[0];
+    }
+
+    /** A coarse cell whose volume holds only air and replaceable world blocks (a big block may be placed there, D369). */
+    public boolean volumeReplaceable(Cell big) {
+        return big.k() > 0 && octree.coarseOwner(big) == null && volumeEmpty(big, true);
     }
 
     private void uncover(Cell big) {

@@ -60,12 +60,15 @@ public final class Boundary {
      * has its block entity's scale; a stack from anywhere else (an item
      * entity, a minecart, {@code from == null}) carries its scale, except
      * that an unstamped stack handed in by code inside a lattice is taken as
-     * that lattice's own.
+     * that lattice's own. A container vehicle (a hopper minecart sucking in
+     * item entities) lives in the world, where an unstamped stack is a
+     * normal one (D369).
      */
     public static boolean mayMove(@Nullable Container from, Container to, ItemStack stack) {
         Integer kTo = latticeOf(to);
         if (kTo == null || stack.isEmpty()) return true;
         int s = ItemScale.of(stack);
+        if (from == null && to instanceof net.minecraft.world.entity.Entity) return s == kTo;
         if (from == null) return s == 0 || kTo != 0 && s == kTo;
         Integer kFrom = latticeOf(from);
         int real = s != 0 ? s : kFrom == null ? 0 : kFrom;

@@ -147,6 +147,19 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
         return state;
     }
 
+    /** Contact effects across scales (D368): the finer blocks a split cell holds, or a cover's owner, act on the body. */
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.Entity entity,
+                                net.minecraft.world.entity.InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+        gulliverblocks.family.Contact.inside(level, pos, entity, effectApplier, isPrecise);
+    }
+
+    /** A cover of a replaceable block (short grass, one snow layer) is replaced like it, across scales (D369). */
+    @Override
+    protected boolean canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context) {
+        return gulliverblocks.family.Replace.marker(split, state, context);
+    }
+
     /** A fine bucket or dispenser takes fluid from the coarser source this cover slices (DESIGN.md 6.5, P5). */
     @Override
     public net.minecraft.world.item.ItemStack pickupBlock(net.minecraft.world.entity.@Nullable LivingEntity user,
