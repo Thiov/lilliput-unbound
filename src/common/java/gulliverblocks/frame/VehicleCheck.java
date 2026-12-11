@@ -36,7 +36,9 @@ public final class VehicleCheck {
 
     /** The top horizontal speed of a framed boat where it is, frame blocks per tick. */
     public static double cap(AbstractBoat boat) {
-        double f = Math.min(0.995D, Math.max(0.9D, boat.getGroundFriction()));
+        // vanilla's ground friction is 0/0 (NaN) with nothing under the boat (on water): that is no ground
+        float g = boat.getGroundFriction();
+        double f = Math.min(0.995D, Math.max(0.9D, g > 0.0F ? g : 0.0D));
         Vec3 d = boat.getDeltaMovement();
         return Math.max(ACCEL / (1.0D - f), d.horizontalDistance()) + EPS;
     }
@@ -51,7 +53,7 @@ public final class VehicleCheck {
         double dx = fTarget.x - fLast.x, dz = fTarget.z - fLast.z;
         double v = Math.sqrt(dx * dx + dz * dz);
         double cap = cap(boat);
-        if (v <= cap) return null;
+        if (!(v > cap) || !Double.isFinite(cap)) return null;
         double excess = v - cap;
         if (excess <= b[0]) {
             b[0] -= excess;

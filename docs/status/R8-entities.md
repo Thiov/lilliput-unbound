@@ -59,8 +59,10 @@ main cf36216. `GB/` = `src/common/java/gulliverblocks/`.
 
 | Run | Place (ok / FAIL) | Verify (ok / FAIL) | Result |
 |---|---|---|---|
-| `scripts/selftest.sh 26.3 fabric` | | | |
-| `scripts/selftest.sh 26.3 neoforge` | | | |
+| `scripts/selftest.sh 26.3 fabric` (cc42a66) | no result | | the server didn't start: D392's pickup redirect collided with D316's `item/MixinMobCarryR6` on the same call (the static checker doesn't see two redirects of one call); dropped in aa2a966 (D316 already gates pickups) |
+| `scripts/selftest.sh 26.3 fabric` (aa2a966) | 1114 / 0 | 72 / 0 | PASS, PASS; all 11 part-30 checks (boats: 0 of 10 slow moves cut, 18 of 20 fast moves cut, 13.15 frame blocks in 20 ticks; bullet hit at tick 69) |
+| `scripts/selftest.sh 26.3 neoforge` (aa2a966, verify worktree) | 1114 / 0 | 72 / 0 | PASS, PASS; all 11 part-30 checks |
+| `GB_SELFTEST_GULLIVER_JAR=.../gulliver-1.6.0+fabric-26.3.jar scripts/selftest.sh 26.3 fabric` (aa2a966, verify worktree) | 1156 / 0 | 72 / 0 | PASS, PASS; all 11 part-30 checks; parts 22, 24, 27 green |
 | player scenario, `GB_PLAYTEST_ONLY=boat` with Gulliver (Fabric) | | | |
 
 ## Open
