@@ -64,7 +64,7 @@ public final class WandItemModel implements ItemModel {
     public static final Identifier TYPE = GulliverBlocks.id("lattice_wand");
 
     /** The tip of the full wand (hand, ground, frames) and the GUI block's centre, above the GUI wand's tip at (10, 10) (model pixels). */
-    private static final Vector3fc TIP = new Vector3f(14.0F, 14.0F, 8.0F), GUI_BLOCK = new Vector3f(13.0F, 13.0F, 8.0F);
+    private static final Vector3fc TIP = new Vector3f(14.4F, 14.4F, 8.0F), GUI_BLOCK = new Vector3f(13.0F, 13.0F, 8.0F);
     /** The vanilla block icon's turn, for the GUI block. */
     private static final Quaternionf GUI_TURN = new Quaternionf().rotationXYZ((float) Math.toRadians(30.0D), (float) Math.toRadians(225.0D), 0.0F);
 
