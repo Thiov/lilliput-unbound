@@ -116,6 +116,7 @@ public final class ClientLattices {
     /** Once per client tick (MixinMinecraftLattice): storage centres, light, block-entity tickers, meshing. */
     public static void tick() {
         LatticeGoldenImages.tick();
+        TestParkShots.tick(); // round 9: a look at the owner's test park
         ClientFrames.tick();
         FramePredictionCheck.tick();
         LatticePlayerScenario.tick();

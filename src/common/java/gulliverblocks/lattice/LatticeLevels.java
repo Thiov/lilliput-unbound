@@ -131,6 +131,7 @@ public final class LatticeLevels {
         for (LatticeWorld w : LatticeWorld.all()) w.endOfTick();
         gulliverblocks.life.LatticeSpawner.tick(s); // P7: natural spawning per lattice
         SelfTest.onTickEnd(s);
+        gulliverblocks.debug.TestPark.onTickEnd(s); // round 9: the owner's survival test park (scripts/testpark.sh)
         flush();
     }
 
