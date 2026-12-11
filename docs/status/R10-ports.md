@@ -43,21 +43,25 @@ took one server start each; 26.3 passes both checks unchanged.
 
 ## Verified (this branch)
 
-| Target | quickcheck (build, JUnit, mixin checker) | server self-test place + verify |
-|---|---|---|
-| 26.3 Fabric | OK | see below |
-| 26.3 NeoForge | OK | see below |
-| 26.2 Fabric | OK | **1185 + 74**, 0 failures |
-| 26.2 NeoForge | OK | **1185 + 74**, 0 failures (one earlier place run had 1184 + 1: the R4T box-spill station counted one extra item; the rerun passed; the station now names what else lay there) |
-| 26.1.2 Fabric | OK | **1185 + 74**, 0 failures |
-| 26.1.2 NeoForge | OK | **1185 + 74**, 0 failures |
+| Target | quickcheck (build, JUnit, mixin checker) | server self-test place + verify | golden images (client) |
+|---|---|---|---|
+| 26.3 Fabric | OK | **1185 + 74**, 0 failures (unchanged) | PASS (41 checks, every lattice picture matches) |
+| 26.3 NeoForge | OK | **1185 + 74**, 0 failures (unchanged) | not rerun |
+| 26.2 Fabric | OK | **1185 + 74**, 0 failures | PASS (41 checks; −3, −1, 1, 3 match lattice 0 in every stage) |
+| 26.2 NeoForge | OK | **1185 + 74**, 0 failures (one earlier place run had 1184 + 1: the R4T box-spill station counted one extra item; the rerun passed; the station now names what else lay there) | PASS (41 checks) |
+| 26.1.2 Fabric | OK | **1185 + 74**, 0 failures | PASS (41 checks) |
+| 26.1.2 NeoForge | OK | **1185 + 74**, 0 failures | PASS (41 checks) |
 
 The NeoForge targets were also checked against NeoForge's patched Minecraft jar (no findings).
 
 ## Open
 
-- **Client checks of the ports**: see "Client" below for what ran; the player scenario, frame check and item check
-  have not run on 26.2/26.1.2.
+- **Client checks of the ports**: the golden images pass on all four (the lattice terrain, block entities, crumbling,
+  transparency, the "improved transparency" setting, animation, night, light, targeting and outlines); the player
+  scenario, frame check and item check have not run on 26.2/26.1.2 (the scenario's 1/8 stations need Gulliver's
+  26.2/26.1.2 jars with the ScaleFrame API).
+- The first 26.1.2 golden run found that 26.1 maps no buffer while a render pass is open: the pre-26.3 lattice pass
+  now writes its section uniforms (and sizes the quad index buffer) before it opens (D411).
 - Sodium/Iris on 26.2 and 26.1.2: the lattice pass hangs on vanilla's `renderGroup`, which Sodium replaces (D411);
   untested.
 - The compat mods' catalog (`gradle/gulliverblocks.gradle`) pins 26.3 builds; `-Pcompat=…` on the ports would need
