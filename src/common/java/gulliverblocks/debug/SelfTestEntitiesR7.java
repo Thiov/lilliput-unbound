@@ -61,6 +61,16 @@ public final class SelfTestEntitiesR7 implements SelfTestPart {
     private Mob zBare, zOk, zBig;
     private Pig pBare, pOk, pBig;
     private final List<Entity> made = new ArrayList<>();
+    private int ranAt = -1;
+
+    /** Whether the entities of every chunk of the area are loaded and ticking (lookups see what is added there). */
+    private static boolean ready(ServerLevel world) {
+        for (int x = OX - 2; x <= OX + 44 + 15; x += 16)
+            for (int z = OZ - 2; z <= OZ + 12 + 15; z += 16)
+                if (!world.areEntitiesActuallyLoadedAndTicking(new net.minecraft.world.level.ChunkPos(Math.min(x, OX + 44) >> 4, Math.min(z, OZ + 12) >> 4)))
+                    return false;
+        return true;
+    }
 
     @Override
     public String name() {
@@ -126,7 +136,11 @@ public final class SelfTestEntitiesR7 implements SelfTestPart {
         } else if (tick == 21) {
             check(w.place(K, FX, FY, FZ, Blocks.OAK_FENCE.defaultBlockState(), false) == null, "place the 1/8 fence");
             SelfTest.settle(w);
-        } else if (tick == 30) {
+        } else if (ranAt < 0 && tick >= 30 && tick <= 200 && (ready(world) || tick == 200)) {
+            // the stations find what they made by looking it up: the forced chunks' entities must be loaded (on a
+            // loaded machine, or with Gulliver, that can take longer than ten ticks)
+            ranAt = tick;
+            check(ready(world), "the area's entities are loaded and ticking (tick " + tick + ")");
             Bodies.setTestSize(tiny, 0.125D);
             latticeSkeleton(world, w);
             tooBigLaunchers(world);
@@ -134,9 +148,9 @@ public final class SelfTestEntitiesR7 implements SelfTestPart {
             leads(world, w);
             spawnEgg(world);
             armorStand(world);
-        } else if (tick == 34) {
+        } else if (ranAt >= 0 && tick == ranAt + 4) {
             meleeAttacks(world);
-        } else if (tick == 60) {
+        } else if (tick == 240) {
             Bodies.setTestSize(tiny, null);
             for (Entity e : made) if (!e.isRemoved()) e.discard();
             made.clear();
