@@ -566,6 +566,9 @@ public final class LatticePlayerScenario {
         // Gulliver's pickup (play-test 5): a normal player picks up a 1/4 chicken, on the floor and on 1/2 blocks.
         STATIONS.add(new PickUp("pick up a 1/4 chicken", 184, false));
         STATIONS.add(new PickUp("pick up a 1/4 chicken standing on 1/2 blocks", 192, true));
+        // play-test 7: a normal player's 1/8 bow shoots a 1/8 arrow, drawn at 1/8, on the server's path (D405)
+        STATIONS.add(new Shot("size 1: shoot a normal bow (vanilla, the reference)", 224, 0, "bow"));
+        STATIONS.add(new Shot("size 1: shoot a 1/8 bow", 228, -3, "bow"));
         STATIONS.add(new Command("become 1/8", "basesize 0.125 @p", 120));
         STATIONS.add(new Walk("1/8: walk into a wall of 1/4 blocks", 3.5D, FLOOR + 1, 56.5D, 40, -1, -1, w -> {
             floor(w, 56);
@@ -664,6 +667,10 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Paper("1/8: no glide holding 1/4 paper", 200, -2, false));
         STATIONS.add(new Paper("1/8: no glide holding 2x paper (too big to hold)", 216, 1, false).inCreative());
         STATIONS.add(new Paper("1/8: glide holding 1/2 paper", 208, -1, true)); // after the creative one: back to survival
+        // play-test 7: a 1/8 player's 1/8 arrow shows from the shot, stays in view and flies the server's path (D405)
+        STATIONS.add(new Shot("1/8: shoot a 1/8 bow", 232, -3, "bow"));
+        STATIONS.add(new Shot("1/8: shoot a 1/8 crossbow", 236, -3, "crossbow"));
+        STATIONS.add(new Shot("1/8: throw a 1/8 trident", 252, -3, "trident"));
         STATIONS.add(new Command("become 1/2", "basesize 0.5 @p", 80));
         STATIONS.add(new Walk("1/2: climb a 1/2 ladder", 4.6D, FLOOR + 1, 136.5D, 60, -1, -1, w -> {
             floor(w, 136);
@@ -1265,6 +1272,139 @@ public final class LatticePlayerScenario {
     }
 
     /** A stone floor (world blocks) at y FLOOR under lane z0 (z0 - 2 .. z0 + 2), x -2 .. 24. */
+    /**
+     * Shooting a scaled bow (play-test 7, D405): the player draws a bow of lattice k with arrows of k for 20 ticks
+     * and lets go. The client must show the arrow within three ticks (the shot's round trip, as vanilla's) at its size, keep it in front of the player for
+     * its first eight ticks (the owner's 1/8 arrow wasn't seen) and fly it on the server's path: the client's height
+     * at each distance is compared with the server's flight, sampled on the server thread.
+     */
+    private static final class Shot extends Station {
+        static final int DRAW_FROM = 5, FOLLOW = 16;
+        final int z0, k;
+        /** bow (drawn 20 ticks), crossbow (charged 30 ticks, fired by a second click), trident (held 15 ticks). */
+        final String weapon;
+        final int release;
+        int released = -1, seenAt = -1, arrowId = -1, inView, followed;
+        float scaleSeen = Float.NaN;
+        double ox, oz, maxAngle;
+        final List<double[]> client = new ArrayList<>();
+        final java.util.concurrent.ConcurrentLinkedQueue<double[]> server = new java.util.concurrent.ConcurrentLinkedQueue<>();
+        final StringBuilder trace = new StringBuilder();
+
+        Shot(String name, int z0, int k, String weapon) {
+            super(name);
+            this.z0 = z0;
+            this.k = k;
+            this.weapon = weapon;
+            this.release = DRAW_FROM + (weapon.equals("crossbow") ? 30 : weapon.equals("trident") ? 15 : 20);
+        }
+
+        /** The tick the projectile leaves: the release, or for a crossbow the second click after charging. */
+        int shot() {
+            return weapon.equals("crossbow") ? release + 4 : release;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            floor(LatticeWorld.of(world), z0);
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            command(server, "kill @e[type=arrow]");
+            String scale = k == 0 ? "" : "[gulliver_blocks:scale=" + k + "]";
+            command(server, "item replace entity @p weapon.mainhand with minecraft:" + weapon + scale);
+            if (!weapon.equals("trident")) command(server, "give @p minecraft:arrow" + scale + " 16");
+            command(server, String.format(java.util.Locale.ROOT, "tp @p 2.5 %d %.1f -90 -5", FLOOR + 1, z0 + 0.5D));
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            p.setYRot(-90.0F);
+            p.setXRot(-5.0F);
+            int fire = shot();
+            mc.options.keyUse.setDown((t >= DRAW_FROM && t < release) || (fire != release && t >= fire && t < fire + 2));
+            if (t == fire) {
+                released = t;
+                ox = p.getX();
+                oz = p.getZ();
+            }
+            if (released < 0) return false;
+            net.minecraft.world.entity.Entity arrow = arrowId < 0 ? null : mc.level.getEntity(arrowId);
+            if (arrowId < 0) {
+                for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+                    if (e instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow && e.distanceTo(p) < 24.0D) {
+                        arrow = e;
+                        arrowId = e.getId();
+                        seenAt = t - released;
+                        scaleSeen = ClientProjectiles.renderScale(e);
+                        break;
+                    }
+                }
+            }
+            if (arrow != null) {
+                followed++;
+                Vec3 eye = p.getEyePosition(), to = arrow.position().subtract(eye);
+                double angle = Math.toDegrees(Math.acos(Math.max(-1.0D, Math.min(1.0D, to.normalize().dot(p.getLookAngle())))));
+                if (followed <= 8) {
+                    maxAngle = Math.max(maxAngle, angle);
+                    if (angle < 30.0D) inView++;
+                }
+                client.add(new double[]{Math.hypot(arrow.getX() - ox, arrow.getZ() - oz), arrow.getY()});
+                if (followed <= 4 || followed % 4 == 0)
+                    trace.append(String.format(java.util.Locale.ROOT, " c%d(%.3f,%.3f,%.3f v%.3f)", followed, arrow.getX(), arrow.getY(), arrow.getZ(), arrow.getDeltaMovement().y));
+                MinecraftServer srv = mc.getSingleplayerServer();
+                int id = arrowId;
+                if (srv != null) srv.execute(() -> {
+                    net.minecraft.world.entity.Entity sa = srv.overworld().getEntity(id);
+                    if (sa != null) server.add(new double[]{Math.hypot(sa.getX() - ox, sa.getZ() - oz), sa.getY()});
+                });
+            }
+            return t - released > 40 || followed >= FOLLOW;
+        }
+
+        /** The server's height at a distance, between its two samples around it; NaN outside its flight. */
+        private double serverY(List<double[]> path, double h) {
+            for (int i = 1; i < path.size(); i++) {
+                double[] a = path.get(i - 1), b = path.get(i);
+                if (h >= a[0] && h <= b[0] && b[0] > a[0]) return a[1] + (b[1] - a[1]) * (h - a[0]) / (b[0] - a[0]);
+            }
+            return Double.NaN;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            mc.options.keyUse.setDown(false);
+            List<double[]> path = new ArrayList<>(server);
+            path.sort(java.util.Comparator.comparingDouble(a -> a[0]));
+            double maxDy = 0.0D;
+            int compared = 0;
+            String worst = "";
+            for (int i = 0; i < client.size(); i++) {
+                double[] c = client.get(i);
+                double y = serverY(path, c[0]);
+                if (Double.isNaN(y)) continue;
+                compared++;
+                if (Math.abs(c[1] - y) > maxDy) {
+                    maxDy = Math.abs(c[1] - y);
+                    worst = String.format(java.util.Locale.ROOT, " worst at client sample %d (h %.3f: client %.4f, server %.4f)", i + 1, c[0], c[1], y);
+                }
+            }
+            StringBuilder sv = new StringBuilder(" server");
+            for (int i = 0; i < Math.min(6, path.size()); i++) sv.append(String.format(java.util.Locale.ROOT, " (%.3f,%.4f)", path.get(i)[0], path.get(i)[1]));
+            trace.append(worst).append(sv);
+            double size = Math.scalb(1.0D, k);
+            String detail = String.format(java.util.Locale.ROOT,
+                    "seen %d ticks after the release at scale %.4f, in view %d/8 (widest %.1f deg), client-server height %.4f (%.2f own blocks) over %d points (server %d samples, flew %.2f)%s",
+                    seenAt, scaleSeen, inView, maxAngle, maxDy, maxDy / size, compared, path.size(), path.isEmpty() ? 0.0D : path.get(path.size() - 1)[0], trace);
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (server != null) server.execute(() -> command(server, "kill @e[type=arrow]"));
+            // in the arrow's own blocks: a position packet can cost the client one tick of travel but not of falling, which
+            // vanilla shows at its scale too (about 0.8 blocks over 16 ticks, the "size 1: shoot a normal bow" reference);
+            // world gravity on a 1/8 arrow was some 45 own blocks off
+            boolean ok = seenAt >= 0 && seenAt <= 3 && Math.abs(scaleSeen - size) < 1.0E-4D && inView == 8 && compared >= 6 && maxDy / size < 1.0D;
+            check(ok, name + ": " + detail);
+        }
+    }
+
     private static void floor(LatticeWorld w, int z0) {
         for (int x = -2; x <= 24; x++)
             for (int z = z0 - 2; z <= z0 + 2; z++) w.place(0, x, FLOOR, z, Blocks.STONE.defaultBlockState(), true);
