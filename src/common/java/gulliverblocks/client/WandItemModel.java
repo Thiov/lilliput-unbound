@@ -197,8 +197,8 @@ public final class WandItemModel implements ItemModel {
             poseStack.mulPose(upright);
             if (look.block() == null) {
                 facing(poseStack, view);
-                float t = (float) WandLook.twinkle(look.time());
-                poseStack.scale(t, t, t);
+                float t = (float) WandLook.twinkle(look.time()), k = t * (float) WandLook.SPARKLE;
+                poseStack.scale(k, k, k);
                 submitQuads(poseStack, collector, look.context(), sparkle, alpha(0.55F + 0.45F * t));
             } else {
                 poseStack.rotate(Axis.YP.rotationDegrees((float) WandLook.spin(look.time())));

@@ -14,11 +14,13 @@ public final class WandLook {
      * much bigger or smaller it is drawn per power of two the dial is above or below the holder, and the bounds
      * that keep a 1/8 block visible and an 8x block from covering the view (D361).
      */
-    public static final double EDGE = 5.0D, STEP = 1.25D, MIN = 2.0D, MAX = 9.0D;
+    public static final double EDGE = 4.5D, STEP = 1.2D, MIN = 2.0D, MAX = 8.0D;
     /** The same in the GUI, where the block sits in the icon's free corner (D363). */
     public static final double GUI_EDGE = 4.0D, GUI_STEP = 1.1D, GUI_MIN = 3.2D, GUI_MAX = 4.6D;
     /** Space between the tip and the floating block's lowest point, and how high it bobs (model pixels). */
     public static final double GAP = 1.5D, BOB = 0.6D;
+    /** The empty wand's sparkle in the world, against its 7-pixel sprite (the GUI draws it whole). */
+    public static final double SPARKLE = 0.6D;
     /** Ticks for one turn, one bob, one twinkle and the placing pulse; the turn and bob repeat every PERIOD ticks. */
     public static final double TURN = 160.0D, BOB_TICKS = 60.0D, TWINKLE = 32.0D, PULSE = 8.0D, PERIOD = 480.0D;
 

@@ -22,10 +22,11 @@ class WandLookTest {
 
     @Test
     void edgeFollowsTheDialWithinBounds() {
-        assertEquals(5.0D, WandLook.edge(0.0D), EPS);
-        assertEquals(6.25D, WandLook.edge(1.0D), EPS);
-        assertEquals(5.0D / 1.25D / 1.25D / 1.25D, WandLook.edge(-3.0D), EPS); // 1/8: about 2.6 pixels
-        assertEquals(WandLook.MAX, WandLook.edge(3.0D), EPS); // 8x: the bound
+        assertEquals(4.5D, WandLook.edge(0.0D), EPS);
+        assertEquals(5.4D, WandLook.edge(1.0D), EPS);
+        assertEquals(4.5D / 1.2D / 1.2D / 1.2D, WandLook.edge(-3.0D), EPS); // 1/8: about 2.6 pixels
+        assertEquals(4.5D * 1.2D * 1.2D * 1.2D, WandLook.edge(3.0D), EPS); // 8x: 7.8, every step of the default range distinct
+        assertEquals(WandLook.MAX, WandLook.edge(4.0D), EPS); // 16x: the bound
         assertEquals(WandLook.MIN, WandLook.edge(-6.0D), EPS);
         for (double s = -5.0D; s < 5.0D; s += 0.25D) assertTrue(WandLook.edge(s) <= WandLook.edge(s + 0.25D)); // never shrinks as the dial grows
         assertEquals(4.0D, WandLook.guiEdge(0.0D), EPS);
