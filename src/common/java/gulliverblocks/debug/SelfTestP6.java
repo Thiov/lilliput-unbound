@@ -435,7 +435,8 @@ public final class SelfTestP6 implements SelfTestPart {
             check(false, "a brewing stand block entity");
         }
         Slot ws = new Slot(wc, 1, 0, 0);
-        check(!ws.mayPlace(at(new ItemStack(Items.COAL), K)) && ws.mayPlace(new ItemStack(Items.COAL)), "a normal chest's menu slot refuses 1/8 coal");
+        check(ws.mayPlace(at(new ItemStack(Items.COAL), K)) && ws.mayPlace(new ItemStack(Items.COAL)) && !ws.mayPlace(at(new ItemStack(Items.COAL), 1)),
+                "a normal chest's menu slot takes 1/8 coal (storage, D408) and normal coal, refuses 2x coal");
         menu(c);
         check(ItemScale.of(Boundary.out(K, new ItemStack(Items.IRON_INGOT))) == K, "items leaving the lattice are stamped");
         wc.clearContent();

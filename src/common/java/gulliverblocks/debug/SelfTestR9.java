@@ -35,7 +35,12 @@ public final class SelfTestR9 implements SelfTestPart {
     private static final BlockState STONE = Blocks.STONE.defaultBlockState(), AIR = Blocks.AIR.defaultBlockState();
     private static final BlockPos HEAVY = new BlockPos(OX + 2, OY, OZ + 2), LIGHT = new BlockPos(OX + 6, OY, OZ + 2),
             MID = new BlockPos(OX + 10, OY, OZ + 2);
-    private static final int BUILD = 2, FINE = 3, PIGS = 5, PRESSED = 15, LEAVE = 16, RELEASED = 50, END = 60;
+    private static final int BUILD = 2, FINE = 3, PIGS = 5, STORAGE = 8, PRESSED = 15, LEAVE = 16, RELEASED = 50, END = 60;
+    /** D408: a 1/2 chest with a 1/2 hopper under it, a 1/2 furnace, a 2x chest, a normal chest (world cells at z + 6). */
+    private static final Cell CHEST2 = new Cell(-1, (OX + 20) << 1, (OY << 1) + 1, (OZ + 6) << 1),
+            HOPPER2 = new Cell(-1, (OX + 20) << 1, OY << 1, (OZ + 6) << 1), FURNACE2 = new Cell(-1, (OX + 22) << 1, OY << 1, (OZ + 6) << 1),
+            CHESTX2 = new Cell(1, (OX + 24) >> 1, OY >> 1, (OZ + 6) >> 1);
+    private static final BlockPos WORLD_CHEST = new BlockPos(OX + 28, OY, OZ + 6);
 
     private final List<Entity> bodies = new ArrayList<>();
     private Pig heavy;
@@ -82,12 +87,20 @@ public final class SelfTestR9 implements SelfTestPart {
                     ok &= w.place(K, c.x(), c.y(), c.z(), Blocks.STONE_PRESSURE_PLATE.defaultBlockState(), true) == null;
                 }
                 check(ok, "place the 1/8 stone floors and the three 1/8 stone pressure plates");
+                boolean st = w.place(-1, CHEST2.x(), CHEST2.y(), CHEST2.z(), Blocks.CHEST.defaultBlockState(), true) == null;
+                st &= w.place(-1, HOPPER2.x(), HOPPER2.y(), HOPPER2.z(), Blocks.HOPPER.defaultBlockState(), true) == null;
+                st &= w.place(-1, FURNACE2.x(), FURNACE2.y(), FURNACE2.z(), Blocks.FURNACE.defaultBlockState(), true) == null;
+                st &= w.place(1, CHESTX2.x(), CHESTX2.y(), CHESTX2.z(), Blocks.CHEST.defaultBlockState(), true) == null;
+                world.setBlockAndUpdate(WORLD_CHEST, Blocks.CHEST.defaultBlockState());
+                check(st, "storage (D408): place a 1/2 chest over a 1/2 hopper, a 1/2 furnace, a 2x chest and a normal chest");
             } else if (tick == PIGS) {
                 heavy = pig(world, HEAVY, null);
                 pig(world, LIGHT, 1.0D / 64.0D);
                 pig(world, MID, 1.0D / 16.0D);
                 reach(world);
                 knockback(world);
+            } else if (tick == STORAGE) {
+                storage(world, w);
             } else if (tick == PRESSED) {
                 check(powered(w, HEAVY), "a normal pig on a 1/8 stone pressure plate presses it (D403)");
                 check(!powered(w, LIGHT), "a 1/64 pig is too light for a 1/8 stone pressure plate (D403)");
@@ -180,7 +193,64 @@ public final class SelfTestR9 implements SelfTestPart {
                 "a 1/8 arrow pushes a normal pig an eighth as hard as a normal one (D378): %.4f vs %.4f, ratio %.4f", speed[1], speed[0], ratio));
     }
 
+    private static net.minecraft.world.Container container(LatticeWorld w, Cell c) {
+        LatticeWorld.At a = w.at(c);
+        return a != null && a.level().getBlockEntity(a.pos()) instanceof net.minecraft.world.Container ct ? ct : null;
+    }
+
+    private static net.minecraft.world.item.ItemStack at(net.minecraft.world.item.Item item, int count, int k) {
+        return gulliverblocks.api.ItemScale.with(new net.minecraft.world.item.ItemStack(item, count), k);
+    }
+
+    /** D408 (owner): storage takes its own scale or smaller, keeps each stack's scale, gives it back; machines and hoppers stay exact. */
+    private void storage(ServerLevel world, LatticeWorld w) {
+        net.minecraft.world.Container chest = container(w, CHEST2), hopper = container(w, HOPPER2), furnace = container(w, FURNACE2),
+                big = container(w, CHESTX2);
+        if (chest == null || hopper == null || furnace == null || big == null || !(world.getBlockEntity(WORLD_CHEST) instanceof net.minecraft.world.Container normal)) {
+            check(false, "storage (D408): the containers exist");
+            return;
+        }
+        net.minecraft.world.item.Item D = net.minecraft.world.item.Items.DIAMOND;
+        net.minecraft.world.Container view = gulliverblocks.item.StampedView.of(chest);
+        // a menu slot's rule (MixinSlotBoundary); hoppers and transfer APIs ask the chest's canPlaceItem, which stays exact
+        boolean menu = gulliverblocks.item.Boundary.slotTakes(view, at(D, 1, -3)) && gulliverblocks.item.Boundary.slotTakes(view, at(D, 1, -1))
+                && !gulliverblocks.item.Boundary.slotTakes(view, at(D, 1, 0));
+        check(menu && !chest.canPlaceItem(0, at(D, 1, -3)),
+                "storage (D408): a 1/2 chest's menu takes 1/8 and 1/2 diamonds, refuses a normal one; automation (canPlaceItem) refuses the 1/8 ones");
+        view.setItem(0, at(D, 3, -3));
+        view.setItem(1, at(D, 2, -1));
+        int stored0 = gulliverblocks.item.Boundary.realScale(-1, chest.getItem(0)), stored1 = gulliverblocks.item.Boundary.realScale(-1, chest.getItem(1));
+        boolean own = !chest.getItem(1).has(gulliverblocks.init.GBComponents.SCALE);
+        check(stored0 == -3 && stored1 == -1 && own && gulliverblocks.api.ItemScale.of(view.getItem(0)) == -3 && gulliverblocks.api.ItemScale.of(view.getItem(1)) == -1,
+                "storage (D408): inside, the 1/8 diamonds keep their scale and the 1/2 ones are the chest's own (stored " + stored0 + ", " + stored1
+                        + ", own unstamped " + own + "); the menu shows 1/8 and 1/2");
+        check(!gulliverblocks.item.Boundary.mayMove(chest, hopper, chest.getItem(0)) && gulliverblocks.item.Boundary.mayMove(chest, hopper, chest.getItem(1)),
+                "storage (D408): the 1/2 hopper under it may take the 1/2 diamonds, not the 1/8 ones");
+        net.minecraft.world.Container fview = gulliverblocks.item.StampedView.of(furnace);
+        check(!fview.canPlaceItem(0, at(net.minecraft.world.item.Items.RAW_IRON, 1, -3)) && fview.canPlaceItem(0, at(net.minecraft.world.item.Items.RAW_IRON, 1, -1)),
+                "storage (D408): a 1/2 furnace stays exact (refuses 1/8 raw iron, takes 1/2)");
+        net.minecraft.world.Container bview = gulliverblocks.item.StampedView.of(big);
+        bview.setItem(0, at(net.minecraft.world.item.Items.DIRT, 5, 0));
+        net.minecraft.world.item.ItemStack back = bview.removeItemNoUpdate(0);
+        check(back.getCount() == 5 && !back.has(gulliverblocks.init.GBComponents.SCALE),
+                "storage (D408): a normal dirt put into a 2x chest comes back a plain normal dirt (" + back + ")");
+        check(gulliverblocks.item.Boundary.slotTakes(normal, at(D, 1, -3)) && !gulliverblocks.item.Boundary.slotTakes(normal, at(D, 1, 1)),
+                "storage (D408): a normal chest takes a 1/8 diamond, refuses a 2x one");
+    }
+
     @Override
     public void verify(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {
+        try {
+            if (tick == 1) {
+                SelfTest.forceArea(world, AREA.minX() - 16, AREA.minZ() - 16, AREA.maxX() + 16, AREA.maxZ() + 16, true);
+            } else if (tick == 40) {
+                net.minecraft.world.Container chest = container(w, CHEST2);
+                int k = chest == null ? 99 : gulliverblocks.item.Boundary.realScale(-1, chest.getItem(0));
+                check(k == -3 && chest.getItem(0).getCount() == 3, "storage (D408): after the restart the 1/2 chest still holds 3 diamonds of 1/8 (" + k + ")");
+            }
+        } catch (RuntimeException | LinkageError e) {
+            gulliverblocks.GulliverBlocks.LOGGER.error("R9 self-test verify step {} failed", tick, e);
+            check(false, "verify step at tick " + tick + " threw " + e);
+        }
     }
 }

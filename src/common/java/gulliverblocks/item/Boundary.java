@@ -16,6 +16,12 @@ import org.jspecify.annotations.Nullable;
  * Out: the lattice's scale is stamped on. Block entities in the world are
  * lattice 0 and accept only scale-0 items. Inside one lattice nothing
  * changes, so every machine runs unmodified.
+ *
+ * Storage (chests, barrels, shulker boxes) also takes smaller items through its
+ * menus (D408, owner: "storage only"): such a stack keeps its own scale stamped
+ * inside (a normal one in a bigger lattice an explicit 0), so a stamp present on
+ * a stack always names its real scale, inside or out, and an unstamped stack is
+ * its block entity's own. Hoppers, pipes and machines stay exact.
  */
 public final class Boundary {
     private Boundary() {}
@@ -42,15 +48,53 @@ public final class Boundary {
         return outside.isEmpty() || ItemScale.of(outside) == k;
     }
 
+    /** Storage that takes items of its own scale or smaller through its menus (D408): chests, barrels, shulker boxes. */
+    public static boolean isStorage(@Nullable Container c) {
+        if (c instanceof StampedView v) c = v.inner();
+        if (c instanceof CompoundContainer cc) c = ((gulliverblocks.mixin.item.CompoundContainerAccessor) cc).gb$first();
+        return c instanceof net.minecraft.world.level.block.entity.ChestBlockEntity
+                || c instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity
+                || c instanceof net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+    }
+
+    /** May a menu put a stack of scale s into a container of lattice k: its own scale, or smaller for storage (D408). */
+    public static boolean menuTakes(Container c, int k, ItemStack outside) {
+        int s = ItemScale.of(outside);
+        return s == k || (s < k && isStorage(c));
+    }
+
+    /** The real scale of a stack inside a container of lattice {@code k}: its stamp if it has one, else k (D408). */
+    public static int realScale(int k, ItemStack inside) {
+        if (inside.isEmpty() || gulliverblocks.init.GBComponents.SCALE == null) return k;
+        Integer s = inside.get(gulliverblocks.init.GBComponents.SCALE);
+        return s == null ? k : s;
+    }
+
     /** The stack as stored inside lattice k (component stripped). */
     public static ItemStack in(ItemStack outside) {
         return ItemScale.of(outside) == 0 ? outside : ItemScale.with(outside, 0);
     }
 
-    /** The stack as it leaves lattice k (scale stamped on). */
+    /**
+     * The stack as stored inside lattice k: its own scale unstamped; a smaller one (storage, D408) keeps its stamp,
+     * a normal one in a bigger lattice an explicit 0.
+     */
+    public static ItemStack in(int k, ItemStack outside) {
+        if (outside.isEmpty()) return outside;
+        int s = ItemScale.of(outside);
+        if (s == k) return in(outside);
+        if (s != 0) return outside;
+        ItemStack out = outside.copy();
+        out.set(gulliverblocks.init.GBComponents.SCALE, 0);
+        return out;
+    }
+
+    /** The stack as it leaves lattice k: a stamp present names its real scale (D408), an unstamped one is k's. */
     public static ItemStack out(int k, ItemStack inside) {
-        if (inside.isEmpty() || k == ItemScale.of(inside)) return inside;
-        return ItemScale.with(inside, k);
+        if (inside.isEmpty()) return inside;
+        int s = realScale(k, inside);
+        if (s == ItemScale.of(inside) && (s != 0 || !inside.has(gulliverblocks.init.GBComponents.SCALE))) return inside;
+        return ItemScale.with(inside, s);
     }
 
     /**
@@ -71,7 +115,7 @@ public final class Boundary {
         if (from == null && to instanceof net.minecraft.world.entity.Entity) return s == kTo;
         if (from == null) return s == 0 || kTo != 0 && s == kTo;
         Integer kFrom = latticeOf(from);
-        int real = s != 0 ? s : kFrom == null ? 0 : kFrom;
+        int real = realScale(kFrom == null ? 0 : kFrom, stack); // a smaller stack in storage keeps its stamp (D408)
         return real == kTo;
     }
 
@@ -83,8 +127,8 @@ public final class Boundary {
      */
     public static boolean slotTakes(Container container, ItemStack stack) {
         if (stack.isEmpty()) return true;
-        if (container instanceof StampedView v) return ItemScale.of(stack) == v.lattice();
+        if (container instanceof StampedView v) return menuTakes(v, v.lattice(), stack);
         Integer k = latticeOf(container);
-        return k == null || ItemScale.of(stack) == k;
+        return k == null || menuTakes(container, k, stack);
     }
 }

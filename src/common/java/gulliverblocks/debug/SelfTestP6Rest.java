@@ -469,7 +469,7 @@ public final class SelfTestP6Rest implements SelfTestPart {
         return out;
     }
 
-    /** A normal shulker box in the world takes only normal items in its menu. */
+    /** A normal shulker box in the world takes normal and smaller items in its menu, nothing bigger (storage, D408). */
     private void worldBox(ServerLevel world) {
         world.setBlockAndUpdate(WORLD_BOX, Blocks.SHULKER_BOX.defaultBlockState());
         if (!(world.getBlockEntity(WORLD_BOX) instanceof Container c)) {
@@ -477,11 +477,17 @@ public final class SelfTestP6Rest implements SelfTestPart {
             return;
         }
         ShulkerBoxMenu menu = new ShulkerBoxMenu(25, player.getInventory(), c);
-        check(!menu.getSlot(0).mayPlace(at(new ItemStack(Items.DIAMOND), K)) && menu.getSlot(0).mayPlace(new ItemStack(Items.DIAMOND)),
-                "a normal shulker box's menu refuses a 1/8 diamond and takes a normal one");
-        menu.setCarried(at(new ItemStack(Items.DIAMOND, 2), K));
+        check(menu.getSlot(0).mayPlace(at(new ItemStack(Items.DIAMOND), K)) && menu.getSlot(0).mayPlace(new ItemStack(Items.DIAMOND))
+                        && !menu.getSlot(0).mayPlace(at(new ItemStack(Items.DIAMOND), 1)),
+                "a normal shulker box's menu takes a 1/8 diamond and a normal one, refuses a 2x one (storage, D408)");
+        menu.setCarried(at(new ItemStack(Items.DIAMOND, 2), 1));
         menu.clicked(0, 0, ContainerInput.PICKUP, player);
         check(menu.getCarried().getCount() == 2 && c.getItem(0).isEmpty(), "... by click too");
+        menu.setCarried(at(new ItemStack(Items.DIAMOND, 2), K));
+        menu.clicked(0, 0, ContainerInput.PICKUP, player);
+        check(menu.getCarried().isEmpty() && ItemScale.of(c.getItem(0)) == K && c.getItem(0).getCount() == 2,
+                "... and a click puts 1/8 diamonds in, kept 1/8 (" + c.getItem(0) + " scale " + ItemScale.of(c.getItem(0)) + ")");
+        c.setItem(0, ItemStack.EMPTY);
         menu.setCarried(ItemStack.EMPTY);
         menu.removed(player);
 

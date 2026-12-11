@@ -16,7 +16,7 @@ Build at every scale. Any block, fluid or item, from vanilla or any mod, can exi
 - **Projectiles at scale**: arrows, tridents, snowballs, eggs, pearls, potions, fireworks and fishing bobbers fly at the size of the item that launched them: a ⅛ arrow flies a ⅛ arc, and a ⅛ potion splashes a ⅛ area.
 - **Living tiny worlds**: tiny caves spawn tiny monsters, tiny grass grows tiny animals, and tiny villagers claim tiny beds, work at tiny workstations and get a tiny iron golem.
 - **Sleep and respawn** in a bed of your own size.
-- **Items at scale**: every item can be scaled. Scaled tools, food and materials follow sensible rules: a sword more than 8 times your size is useless to you, a tiny's apple is a crumb to a giant, a ⅛ cake is a ⅛ meal. Crafting works at the scale you craft in, and blocks only take items of their own size (a ⅛ jukebox plays ⅛ discs).
+- **Items at scale**: every item can be scaled. Scaled tools, food and materials follow sensible rules: a sword more than 8 times your size is useless to you, a tiny's apple is a crumb to a giant, a ⅛ cake is a ⅛ meal. Crafting works at the scale you craft in, and blocks only take items of their own size (a ⅛ jukebox plays ⅛ discs), except that chests, barrels and shulker boxes also hold anything smaller than themselves, each item keeping its size.
 - **Conserved matter**: one block is eight blocks one size smaller, never more. Lava and other non-renewable fluids stay non-renewable at every scale.
 
 ## How to get scaled things

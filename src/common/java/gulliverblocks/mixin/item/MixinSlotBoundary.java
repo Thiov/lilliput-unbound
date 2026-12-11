@@ -20,7 +20,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * block entity inside a lattice sees it through its {@link StampedView}
  * (stamped out, stripped in) and takes only stacks of the lattice's scale;
  * a slot of a block entity in the world takes only scale-0 stacks (a 1/8
- * coal can't go into a normal chest or furnace).
+ * coal can't go into a normal furnace). Storage (chests, barrels, shulker
+ * boxes) also takes smaller stacks (D408): a 1/8 coal goes into a normal chest.
  */
 @Mixin(Slot.class)
 public abstract class MixinSlotBoundary {
@@ -36,11 +37,12 @@ public abstract class MixinSlotBoundary {
 
     @Inject(method = "mayPlace", at = @At("HEAD"), cancellable = true)
     private void gb$mayPlace(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
+        // storage also takes smaller stacks (D408)
         if (this.container instanceof StampedView v) {
-            if (ItemScale.of(stack) != v.lattice()) cir.setReturnValue(false);
+            if (!Boundary.menuTakes(v, v.lattice(), stack)) cir.setReturnValue(false);
             return;
         }
         Integer k = Boundary.latticeOf(this.container);
-        if (k != null && ItemScale.of(stack) != k) cir.setReturnValue(false);
+        if (k != null && !Boundary.menuTakes(this.container, k, stack)) cir.setReturnValue(false);
     }
 }

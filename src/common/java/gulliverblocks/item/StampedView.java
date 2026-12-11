@@ -71,7 +71,7 @@ public final class StampedView implements Container {
         grow();
         if (i < 0 || i >= shown.length) return;
         if (shown[i] != null && !ItemStack.matches(shown[i], shownSnap[i])) {
-            ItemStack stored = Boundary.in(shown[i]);
+            ItemStack stored = Boundary.in(k, shown[i]);
             inner.setItem(i, stored.isEmpty() ? ItemStack.EMPTY : stored);
             remember(i, shown[i]);
             return;
@@ -124,7 +124,7 @@ public final class StampedView implements Container {
     @Override
     public void setItem(int slot, ItemStack stack) {
         grow();
-        inner.setItem(slot, Boundary.in(stack));
+        inner.setItem(slot, Boundary.in(k, stack));
         if (slot >= 0 && slot < shown.length) remember(slot, stack);
     }
 
@@ -135,7 +135,7 @@ public final class StampedView implements Container {
 
     @Override
     public int getMaxStackSize(ItemStack stack) {
-        return inner.getMaxStackSize(Boundary.in(stack));
+        return inner.getMaxStackSize(Boundary.in(k, stack));
     }
 
     /** Writes back every shown stack the menu changed. */
@@ -175,7 +175,7 @@ public final class StampedView implements Container {
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return ItemScale.of(stack) == k && inner.canPlaceItem(slot, Boundary.in(stack));
+        return Boundary.menuTakes(this, k, stack) && inner.canPlaceItem(slot, Boundary.in(k, stack));
     }
 
     @Override
