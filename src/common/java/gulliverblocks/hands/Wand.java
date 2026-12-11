@@ -57,9 +57,17 @@ public final class Wand {
         if (w.place(k, to.x(), to.y(), to.z(), state, false) != null) return refuse(p, "room", LatticeOctree.scaleName(k));
         stack.set(GBComponents.WAND, s.withVolume(s.block(), s.volume() - units));
         SoundType sound = state.getSoundType();
-        double size = Math.scalb(1.0D, k);
-        w.level().playSound(null, out.x, out.y, out.z, sound.getPlaceSound(), SoundSource.BLOCKS,
-                (float) ((sound.getVolume() + 1.0F) / 2.0F * size), (float) (sound.getPitch() * 0.8F / Math.sqrt(size)));
+        LatticeWorld.At at = w.at(to);
+        if (at != null) {
+            // vanilla's place sound in the block's own lattice level, as a hand placement plays it: the lattice forwards it
+            // to each listener scaled for its size (D288), so a 1/8 player hears its 1/8 block like a normal one (owner, D401)
+            at.level().playSound(null, at.pos(), sound.getPlaceSound(), SoundSource.BLOCKS,
+                    (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+        } else {
+            double size = Math.scalb(1.0D, k);
+            w.level().playSound(null, out.x, out.y, out.z, sound.getPlaceSound(), SoundSource.BLOCKS,
+                    (float) ((sound.getVolume() + 1.0F) / 2.0F * size), (float) (sound.getPitch() * 0.8F / Math.sqrt(size)));
+        }
         return InteractionResult.SUCCESS_SERVER;
     }
 

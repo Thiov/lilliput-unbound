@@ -309,7 +309,32 @@ final class SelfTestP4Rest {
         wand.set(gulliverblocks.init.GBComponents.WAND, WandState.EMPTY.withVolume("minecraft:stone", eight).withDial(-1));
         p.setItemInHand(InteractionHand.MAIN_HAND, wand);
         Cell stone = worldCell(WAND_STONE);
+        // D401 (owner): the wand's place sound is the lattice's, scaled per listener like a hand placement (D288)
+        ServerPlayer tinyEar = new ServerPlayer(world.getServer(), world,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("gb_wand_ear".getBytes()), "gb_wand_ear"),
+                net.minecraft.server.level.ClientInformation.createDefault());
+        // both listeners beside the stone: a 0.5-volume sound carries 16 blocks, and the test player stands ~16.5 away
+        net.minecraft.world.phys.Vec3 stood = p.position();
+        p.setPos(WAND_STONE.getX() + 0.5D, OY, WAND_STONE.getZ() - 1.5D);
+        tinyEar.setPos(p.getX() + 0.5D, p.getY(), p.getZ());
+        Bodies.setTestSize(tinyEar, 0.125D);
+        java.util.List<net.minecraft.network.protocol.game.ClientboundSoundPacket> heard = new java.util.ArrayList<>(), heardTiny = new java.util.ArrayList<>();
+        gulliverblocks.lattice.LatticeEffects.TEST_LISTENERS.add(p);
+        gulliverblocks.lattice.LatticeEffects.TEST_LISTENERS.add(tinyEar);
+        gulliverblocks.lattice.LatticeEffects.probe = (who, packet) -> {
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket sp
+                    && sp.getSound().value().location().getPath().endsWith(".place")) (who == tinyEar ? heardTiny : heard).add(sp);
+        };
         InteractionResult r = Hands.use(p, InteractionHand.MAIN_HAND, hit(stone, Direction.UP));
+        gulliverblocks.lattice.LatticeEffects.probe = null;
+        gulliverblocks.lattice.LatticeEffects.TEST_LISTENERS.clear();
+        Bodies.setTestSize(tinyEar, null);
+        p.setPos(stood.x, stood.y, stood.z);
+        check(heard.size() == 1 && heardTiny.size() == 1 && Math.abs(heard.get(0).getVolume() - 0.5F) < 1.0E-3F
+                        && Math.abs(heardTiny.get(0).getVolume() - 4.0F) < 1.0E-3F && heardTiny.get(0).getPitch() < heard.get(0).getPitch(),
+                "rest: the wand's 1/2 stone sounds like a hand placement, per listener: a normal player at 0.5 volume, a 1/8 one 4x louder and lower ("
+                        + heard.stream().map(x -> x.getVolume() + "/" + x.getPitch()).toList() + ", "
+                        + heardTiny.stream().map(x -> x.getVolume() + "/" + x.getPitch()).toList() + ")");
         Cell placed = new Cell(-1, (WAND_STONE.getX() << 1) + 1, (WAND_STONE.getY() + 1) << 1, (WAND_STONE.getZ() << 1) + 1);
         long left = WandItem.state(p.getMainHandItem()).volume();
         check(r.consumesAction() && state(w, placed).is(Blocks.STONE) && left == eight - WandState.units(-1),

@@ -13,7 +13,7 @@ Check usage before and after every larger step. The hard stop is 98 %. Parallel 
 ## Owner rules
 
 - Minecraft 26.3 only, Fabric + NeoForge; no ports until the owner says so.
-- Decide design questions yourself on objective grounds and record them in DESIGN.md section 20 (next free number **D401**). Don't ask the owner what you can decide.
+- Decide design questions yourself on objective grounds and record them in DESIGN.md section 20 (next free number **D402**). Don't ask the owner what you can decide.
 - Game windows (runClient, golden.sh) are allowed, one client at a time; close it when done.
 - Never enter, paste or store tokens or passwords. GitHub login only through `gh auth login --web` (account Thiov), approved by the owner in the browser. The active gh account on this Mac may be another one; push with a per-command credential helper that asks `gh auth token --user Thiov`, don't switch the active account (other sessions use it).
 - Commit and push straight to main, no PRs, and only when the checks are green. Identity in both repos: `git config user.name Thiov`, `git config user.email 50300622+Thiov@users.noreply.github.com`. Never the owner's real name, no Claude/AI attribution in commit messages.
@@ -22,7 +22,7 @@ Check usage before and after every larger step. The hard stop is 98 %. Parallel 
 
 ## Read first
 
-`docs/DESIGN.md` (Status table at the top, decisions log section 20 up to D400, roadmap section 22, **section 24: the start-tiny game**), `docs/status/*.md` (phase notes; round 5: `R5-client.md`, `R5-frames.md`, `R5-items.md`, `PLAYTEST-1.md`; round 4: `R4-*.md`; `README.md` there has the reserved ranges; next free self-test part index **32**; parts 19–24 are round 6's, 25–27 round 7's, 28–31 round 8's), `docs/PLAYTEST.md` (the owner's play-test 2 guide). Golden pictures: `docs/status/golden/`, item pictures `docs/status/items/`.
+`docs/DESIGN.md` (Status table at the top, decisions log section 20 up to D401, roadmap section 22, **section 24: the start-tiny game**), `docs/status/*.md` (phase notes; round 5: `R5-client.md`, `R5-frames.md`, `R5-items.md`, `PLAYTEST-1.md`; round 4: `R4-*.md`; `README.md` there has the reserved ranges; next free self-test part index **32**; parts 19–24 are round 6's, 25–27 round 7's, 28–31 round 8's), `docs/PLAYTEST.md` (the owner's play-test 2 guide). Golden pictures: `docs/status/golden/`, item pictures `docs/status/items/`.
 
 ## Where things stand (2026-12-11, rounds 6, 7 and 8 done)
 - **Round 8 (2026-12-11, same day)** (`R8-redstone.md`, `R8-blocks.md`, `R8-entities.md`, `R8-effects.md`, D381–D399, parts 28–31): the rounds 6–7 open items — dust steps across scales, same-tick deep changes and support shapes; slime/honey/turtle eggs/redstone ore/sculk across scales, NeoForge trample hooks, lightning in pages; a server speed check for steered scaled boats, shulker bullets and eyes of ender at scale, mobs and too-big items, leashed boats; game-master block screens of lattices, lattice command blocks run in the world, server-confirmed place sound. Verification: PLAYTEST-6.md "Verification (round 8)".
@@ -47,6 +47,7 @@ Check usage before and after every larger step. The hard stop is 98 %. Parallel 
 ## Round 7, in order
 
 1. **The owner's play-test 6 findings** (`docs/PLAYTEST.md`, play-test 6 section) first, a self-test or scenario station for each before the fix.
+1b. **A real race to find**: `MissingPaletteEntryException` on the light thread while a self-test forces its tick-1 chunks (seen in ~3 of a dozen Fabric runs on 2026-12-11, once in P5's time and fixed then by `getChunkNow`): something new reads or writes a chunk still being generated; the place phase then waits forever for the chunk (watchdog off since round 6, the script's phase timeout ends it). Find the caller (R7/R8 code touching chunks: soil/contact/shape ports, `LatticeWorld.beforeFineWrite`, game events, entity windows) and make it use only finished chunks.
 2. **Open items of rounds 6–8** (each `R6-*`, `R7-*`, `R8-*.md` has designs): pitch clamps (D398 design) and brushing at scale (D399 design); per-player lattice particles, world `globalLevelEvent` for framed players, game events across fine tile seams; client prediction of dust connections on markers and of honey/cobweb/berry contact; a speed check for living mounts and a station for Gulliver-sized mount steering; self-test stations for pearls' endermites, projectile knockback, trident loyalty, fox/panda eating; client runs of what is only server-checked (particles at size, entities drawn at scale, sign and command block screens).
 3. **The start-tiny game** (DESIGN 24.5) and the round-5 client gaps (1/16 and 1/32 on the client, Sodium on NeoForge, Iris, pick block, fog in frames).
 4. **Gulliver:** the owner releases a version with the ScaleFrame and ItemScale APIs (tokens are the owner's); Gulliver's remaining `@Redirect`s for targets without MixinExtras; #37 on 1.20.1; Cinematic Belongings 1.6.0's picking signature.
