@@ -110,6 +110,8 @@ public final class Exporter implements EntityExport {
         // The body's size inside the lattice, read before it becomes matter of lattice k (the item's stamp, the home
         // tag): a non-living body is the same object on both sides, and its size must be multiplied by 2^k once (D180).
         double sizeInside = Bodies.size(e);
+        // a hanging thing keeps the lattice block it hangs on (D342), read before the move below re-anchors it
+        net.minecraft.core.BlockPos hangsAt = e instanceof net.minecraft.world.entity.decoration.BlockAttachedEntity a ? a.getPos() : null;
         Entity out;
         if (e instanceof LivingEntity) {
             out = e.getType().create(world, EntitySpawnReason.DIMENSION_TRAVEL);
@@ -135,6 +137,9 @@ public final class Exporter implements EntityExport {
         if (kb != 0) {
             out.addTag(HOME + kb);
             resize(out, sizeInside, kb);
+            // R6 entities (D342, D343): a hanging thing stays on its lattice block; a vehicle or crystal has its box at once
+            if (out instanceof net.minecraft.world.entity.decoration.BlockAttachedEntity a && hangsAt != null) Hanging.exported(a, from, hangsAt);
+            else if (EntityItems.drawnAtScale(out)) out.refreshDimensions();
         }
         return out;
     }

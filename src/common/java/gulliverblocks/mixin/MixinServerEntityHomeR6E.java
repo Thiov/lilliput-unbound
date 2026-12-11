@@ -1,0 +1,40 @@
+package gulliverblocks.mixin;
+
+import gulliverblocks.matter.EntityItems;
+import gulliverblocks.network.EntityPayloads;
+import gulliverblocks.platform.Services;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.server.level.ServerEntity;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.function.Consumer;
+
+/**
+ * The home lattice of a scaled thing reaches the client with the thing itself (D343): its tag lives on the server
+ * only, and the client drew boats, carts, crystals, frames and paintings of a lattice at full size. Sent in the same
+ * bundle as the add packet, so the client never shows it at the wrong size.
+ */
+@Mixin(ServerEntity.class)
+public abstract class MixinServerEntityHomeR6E {
+    @Shadow
+    @Final
+    private Entity entity;
+
+    @Inject(method = "sendPairingData", at = @At("TAIL"))
+    private void gb$r6eSendHome(ServerPlayer player, Consumer<Packet<? super ClientGamePacketListener>> broadcast, CallbackInfo ci) {
+        if (!EntityItems.drawnAtScale(entity)) return;
+        int k = EntityItems.home(entity);
+        if (k == 0) return;
+        EntityPayloads.Home home = new EntityPayloads.Home(entity.getId(), k);
+        if (Services.platform().canSend(player, home)) broadcast.accept(new ClientboundCustomPayloadPacket(home));
+    }
+}

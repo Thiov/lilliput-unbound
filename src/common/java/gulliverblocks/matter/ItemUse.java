@@ -102,12 +102,14 @@ public final class ItemUse {
         ServerLevel world = world(p);
         LatticeWorld w = LatticeWorld.of(world);
         int ki = ItemScale.of(stack), kb = hit.lattice();
-        int k = Math.min(ki, kb);
+        // An item that makes an entity (a cart, an armor stand, a frame, a crystal, an egg) acts in its own lattice (D340):
+        // the entity is the item's matter. A spawn egg on a spawner changes the spawner, at the spawner's lattice.
+        int k = EntityItems.placesEntity(stack.getItem()) && !spawnerHit(w, stack, hit) ? ki : Math.min(ki, kb);
         if (k < w.minLattice() || k > w.maxLattice()) return InteractionResult.FAIL;
         if (!Hands.mayUse(p, k)) return InteractionResult.PASS;
         Cell cell = hit.cell();
-        if (k < kb) {
-            Vec3 in = inside(hit.getLocation(), hit.getDirection(), k);
+        if (k != kb) {
+            Vec3 in = inside(hit.getLocation(), hit.getDirection(), Math.min(k, kb));
             cell = Aim.containing(k, in.x, in.y, in.z);
         }
         ServerLevel level = k == 0 ? world : w.levelOrCreate(k, cell.x(), cell.y(), cell.z());
@@ -131,16 +133,24 @@ public final class ItemUse {
         return item instanceof BucketItem || item instanceof PlaceOnWaterBlockItem;
     }
 
+    /** A spawn egg used on a spawner (or trial spawner) of the hit's own lattice. */
+    private static boolean spawnerHit(LatticeWorld w, ItemStack stack, LatticeBlockHitResult hit) {
+        if (!(stack.getItem() instanceof net.minecraft.world.item.SpawnEggItem)) return false;
+        LatticeWorld.At at = w.at(hit.cell());
+        return at != null && at.level().getBlockEntity(at.pos()) instanceof net.minecraft.world.level.Spawner;
+    }
+
     /**
      * {@code ServerPlayerGameMode.useItem} for a scaled bucket or lily pad
-     * (D152): vanilla's {@code use} with the player framed in the item's
+     * (D152), boat or spawn egg (D340): vanilla's {@code use} with the player framed in the item's
      * lattice, so the item's own ray finds, takes and places content of its
      * own scale (a fine source out of a coarser one through its slice, P5).
      * Null when the item is not one of these (vanilla goes on).
      */
     public static @Nullable InteractionResult use(ServerPlayer p, ItemStack stack, InteractionHand hand) {
         int ki = ItemScale.of(stack);
-        if (ki == 0 || stack.isEmpty() || !aims(stack.getItem()) || p.level() instanceof LatticeLevel) return null;
+        // boats and spawn eggs aim with their use too, and place their entity in their own lattice (D340)
+        if (ki == 0 || stack.isEmpty() || !aims(stack.getItem()) && !EntityItems.aimsWithUse(stack.getItem()) || p.level() instanceof LatticeLevel) return null;
         if (p.isSpectator() || p.getCooldowns().isOnCooldown(stack)) return InteractionResult.PASS;
         ServerLevel world = world(p);
         LatticeWorld w = LatticeWorld.of(world);

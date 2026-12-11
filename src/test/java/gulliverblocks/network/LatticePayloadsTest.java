@@ -33,7 +33,7 @@ class LatticePayloadsTest {
 
     @Test
     void everyPacketIsInTheTableOnce() {
-        assertEquals(12, GBNetwork.CLIENTBOUND.size()); // + R6 sign editor and lattice particles (D321, D325)
+        assertEquals(13, GBNetwork.CLIENTBOUND.size()); // + R6 sign editor and lattice particles (D321, D325), entity home (D343)
         assertEquals(GBNetwork.CLIENTBOUND.size(), GBNetwork.CLIENTBOUND.stream().map(GBNetwork.Spec::id).distinct().count());
     }
 

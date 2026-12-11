@@ -21,4 +21,7 @@ public interface Platform {
 
     /** Sends a packet to one player; does nothing when the player's client lacks Gulliver Blocks' channel. */
     void sendToPlayer(ServerPlayer player, GBPayload payload);
+
+    /** Whether the player's client takes this packet (R6 entities: a payload put into a vanilla bundle, D343). */
+    boolean canSend(ServerPlayer player, GBPayload payload);
 }

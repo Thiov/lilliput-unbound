@@ -158,6 +158,7 @@ public final class ClientLattices {
             else if (payload instanceof gulliverblocks.network.FrameHandshake.Rules p) ClientFrames.onRules(p);
             else if (payload instanceof gulliverblocks.network.EffectPayloads.SignEditor p) onSignEditor(p);
             else if (payload instanceof gulliverblocks.network.EffectPayloads.Particles p) onParticles(p);
+            else if (payload instanceof gulliverblocks.network.EntityPayloads.Home p) onHome(p);
         } catch (RuntimeException e) {
             GulliverBlocks.LOGGER.warn("Bad lattice packet {}: {}", payload.type().id(), e.toString());
         }
@@ -310,6 +311,13 @@ public final class ClientLattices {
         } finally {
             ClientLatticeLevel.particleScale = 1.0F;
         }
+    }
+
+    /** The home lattice of a scaled thing (D343): sized, boxed and drawn at it from now on. */
+    private static void onHome(gulliverblocks.network.EntityPayloads.Home p) {
+        net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
+        net.minecraft.world.entity.Entity e = level == null ? null : level.getEntity(p.entity());
+        if (e != null) gulliverblocks.matter.EntityItems.applyHome(e, p.lattice());
     }
 
     private static void onForget(LatticePayloads.Forget p) {
