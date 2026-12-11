@@ -81,8 +81,10 @@ public final class SelfTestR8Blocks implements SelfTestPart {
             DRIP2 = new BlockPos(OX + 8, OY, OZ + 6), DRIP8 = new BlockPos(OX + 11, OY, OZ + 6), STONE_C = new BlockPos(OX + 14, OY, OZ + 6),
             EGGS = new BlockPos(OX + 17, OY, OZ + 6), ORE = new BlockPos(OX + 20, OY, OZ + 6), SENSOR = new BlockPos(OX + 23, OY, OZ + 6),
             FARM = new BlockPos(OX + 26, OY, OZ + 6), LAVA = new BlockPos(OX + 29, OY, OZ + 6);
+    // lightning rods (D387): a weathered 1/8 rod, a 1/16 rod (paged lattice, only with minLattice <= -4)
+    private static final BlockPos ROD8 = new BlockPos(OX + 32, OY, OZ + 2), ROD16 = new BlockPos(OX + 35, OY, OZ + 2);
 
-    private static final int BUILD = 2, FINE = 3, USE = 5, PIGS = 20, ACT = 22, LAVA_PIGS = 24, CHECK = 40, END = 60;
+    private static final int BUILD = 2, FINE = 3, USE = 5, BOLT = 12, PIGS = 20, ACT = 22, LAVA_PIGS = 24, CHECK = 40, END = 60;
 
     private ServerPlayer actor;
     private final List<Pig> pigs = new ArrayList<>();
@@ -187,6 +189,8 @@ public final class SelfTestR8Blocks implements SelfTestPart {
             } else if (tick == USE) {
                 actor = player(server, world, "actor", new Vec3(OX + 12.5D, OY, OZ + 3.5D));
                 insertion(world, w);
+            } else if (tick == BOLT) {
+                bolt(world, w);
             } else if (tick == PIGS) {
                 contactPigs(world);
             } else if (tick == ACT) {
@@ -214,6 +218,8 @@ public final class SelfTestR8Blocks implements SelfTestPart {
         for (int x = AREA.minX(); x < AREA.maxX(); x++)
             for (int z = AREA.minZ(); z < AREA.maxZ(); z++)
                 for (int y = AREA.minY(); y < AREA.maxY(); y++) world.setBlock(m.set(x, y, z), y == OY - 1 ? STONE : AIR, Block.UPDATE_CLIENTS);
+        for (BlockPos r : new BlockPos[]{ROD8, ROD16})
+            for (int y = AREA.maxY(); y <= world.getMaxY(); y++) world.setBlock(m.set(r.getX(), y, r.getZ()), AIR, Block.UPDATE_CLIENTS);
     }
 
     private void fineContent(LatticeWorld w) {
@@ -242,6 +248,8 @@ public final class SelfTestR8Blocks implements SelfTestPart {
         ok &= put(w, in(-1, DRIP2, 0, 0, 0), tip);
         ok &= put(w, fine(DRIP8, 4, 0, 4), tip);
         ok &= put(w, fine(LAVA, 4, 0, 4), Blocks.LAVA_CAULDRON.defaultBlockState());
+        ok &= put(w, fine(ROD8, 4, 7, 4), Blocks.LIGHTNING_ROD.weathering().exposed().defaultBlockState());
+        if (w.minLattice() <= -4) ok &= put(w, in(-4, ROD16, 8, 15, 8), Blocks.LIGHTNING_ROD.weathering().unaffected().defaultBlockState());
         check(ok, "place the 1/8 insertion blocks and contact blocks and the 1/2 stalagmite");
     }
 
@@ -455,7 +463,28 @@ public final class SelfTestR8Blocks implements SelfTestPart {
         content = pig(world, x0 + 0.0625D - half, OY, LAVA.getZ() + 0.5625D);
     }
 
+    private void bolt(ServerLevel world, LatticeWorld w) {
+        step("thunder near a weathered 1/8 rod aims at the world cell above it", () -> {
+            java.util.Optional<BlockPos> t = ((gulliverblocks.mixin.family.ServerLevelRodInvokerR7B) world).gb$r7bFindLightningRod(ROD8.offset(0, 0, 3));
+            return t.isPresent() && t.get().equals(ROD8.above()) ? null : "target " + t;
+        });
+        net.minecraft.world.entity.LightningBolt b = EntityTypes.LIGHTNING_BOLT.create(world, EntitySpawnReason.COMMAND);
+        if (b != null) {
+            b.snapTo(Vec3.atBottomCenterOf(ROD8.above()));
+            world.addFreshEntity(b);
+        }
+        if (w.minLattice() <= -4) step("thunder finds a 1/16 rod of a paged lattice and its bolt strikes it", () -> {
+            java.util.Optional<BlockPos> t = ((gulliverblocks.mixin.family.ServerLevelRodInvokerR7B) world).gb$r7bFindLightningRod(ROD16.offset(0, 0, 3));
+            gulliverblocks.family.Targets.strike(world, ROD16);
+            BlockState r = state(w, in(-4, ROD16, 8, 15, 8));
+            return t.isPresent() && t.get().equals(ROD16.above()) && r.getBlock() instanceof net.minecraft.world.level.block.LightningRodBlock
+                    && r.getValue(net.minecraft.world.level.block.LightningRodBlock.POWERED) ? null : "target " + t + ", rod " + r;
+        });
+    }
+
     private void later(ServerLevel world, LatticeWorld w) {
+        BlockState rod = state(w, fine(ROD8, 4, 7, 4));
+        check(rod.is(Blocks.LIGHTNING_ROD.weathering().unaffected()), "a bolt striking a weathered 1/8 rod cleans its copper at its lattice (" + rod + ")");
         BlockState s = state(w, fine(SENSOR, 4, 0, 4));
         check(s.getBlock() instanceof SculkSensorBlock && s.getValue(SculkSensorBlock.PHASE) != SculkSensorPhase.INACTIVE,
                 "... and the 1/8 sculk sensor is set off (" + s + ")");

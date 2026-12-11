@@ -81,11 +81,7 @@ public final class Targets {
         Vec3 c = Vec3.atBottomCenterOf(center);
         BlockPos best = null;
         double bestD = vanilla.map(p -> Vec3.atBottomCenterOf(p).distanceToSqr(c)).orElse(Double.MAX_VALUE);
-        for (int k = w.minLattice(); k <= w.maxLattice(); k++) {
-            if (k == 0) continue;
-            double s = Math.scalb(1.0D, k);
-            LatticeLevel l = k > 0 ? w.lattice(k) : w.tileAt(k, (int) Math.floor(c.x / s), (int) Math.floor(c.z / s));
-            if (l == null) continue;
+        for (LatticeLevel l : levelsAround(w, c)) {
             Vec3 lc = ScaleFrame.toFrame(l, c);
             Optional<BlockPos> rod = l.getPoiManager().findClosest(p -> p.is(PoiTypes.LIGHTNING_ROD),
                     p -> p.getY() == l.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()) - 1 && open(world, l, p),
@@ -102,6 +98,58 @@ public final class Targets {
         return best == null ? null : Optional.of(best);
     }
 
+    /** The lattice levels around a world point: each coarse lattice, each fine lattice's tile there (every page of a paged one, D387). */
+    private static java.util.List<LatticeLevel> levelsAround(LatticeWorld w, Vec3 c) {
+        java.util.List<LatticeLevel> out = new java.util.ArrayList<>();
+        for (int k = w.minLattice(); k <= w.maxLattice(); k++) {
+            if (k == 0) continue;
+            if (k > 0) {
+                if (w.lattice(k) != null) out.add(w.lattice(k));
+                continue;
+            }
+            double s = Math.scalb(1.0D, k);
+            int ax = (int) Math.floor(c.x / s), az = (int) Math.floor(c.z / s);
+            gulliverblocks.lattice.LatticePages pages = w.pages(k);
+            if (pages == null) {
+                LatticeLevel l = w.tileAt(k, ax, az);
+                if (l != null) out.add(l);
+            } else {
+                for (int n = 0; n < pages.count(); n++) {
+                    LatticeLevel l = w.tile(k, LatticeLevel.tileOf(ax), LatticeLevel.tileOf(az), n);
+                    if (l != null) out.add(l);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The lattice rod a bolt striking this world cell strikes (the topmost one there), or null. */
+    public static LatticeWorld.@Nullable At rodAt(Level level, BlockPos strike) {
+        if (!(level instanceof ServerLevel world) || world instanceof LatticeLevel || !LatticeMarkerBlock.is(world.getBlockState(strike))) return null;
+        LatticeWorld w = LatticeWorld.of(world);
+        Cell rod = find(w, new Cell(0, strike.getX(), strike.getY(), strike.getZ()), st -> st.getBlock() instanceof LightningRodBlock);
+        return rod == null ? null : w.at(rod);
+    }
+
+    /**
+     * {@code LightningBolt.spawnFire} for a bolt striking a lattice rod (D387): vanilla's fire, at the rod's lattice: the
+     * cell above the rod's top and {@code more} random cells around it, each where vanilla's fire may stand. True when
+     * the bolt struck a lattice rod (vanilla's world fire is then not lit).
+     */
+    public static boolean fire(net.minecraft.world.entity.LightningBolt bolt, int more) {
+        LatticeWorld.At rod = rodAt(bolt.level(), BlockPos.containing(bolt.getX(), bolt.getY() - 1.0E-6D, bolt.getZ()));
+        if (rod == null) return false;
+        ServerLevel l = rod.level();
+        BlockPos at = rod.pos().above();
+        if (!l.canSpreadFireAround(at)) return true;
+        for (int i = 0; i <= more; i++) {
+            BlockPos p = i == 0 ? at : at.offset(l.getRandom().nextInt(3) - 1, l.getRandom().nextInt(3) - 1, l.getRandom().nextInt(3) - 1);
+            BlockState fire = net.minecraft.world.level.block.BaseFireBlock.getState(l, p);
+            if (l.getBlockState(p).isAir() && fire.canSurvive(l, p)) l.setBlockAndUpdate(p, fire);
+        }
+        return true;
+    }
+
     /** The world cell holding the rod's top is the topmost non-air cell of its world column. */
     private static boolean open(ServerLevel world, LatticeLevel l, BlockPos rod) {
         Vec3 top = ScaleFrame.toWorld(l, new Vec3(rod.getX() + 0.5D, rod.getY() + 1.0D - 1.0E-4D, rod.getZ() + 0.5D));
@@ -111,10 +159,7 @@ public final class Targets {
 
     /** {@code LightningBolt.powerLightningRod}: a bolt striking a world cell that holds a lattice rod strikes the topmost one. */
     public static void strike(Level level, BlockPos strike) {
-        if (!(level instanceof ServerLevel world) || world instanceof LatticeLevel || !LatticeMarkerBlock.is(world.getBlockState(strike))) return;
-        LatticeWorld w = LatticeWorld.of(world);
-        Cell rod = find(w, new Cell(0, strike.getX(), strike.getY(), strike.getZ()), s -> s.getBlock() instanceof LightningRodBlock);
-        LatticeWorld.At at = rod == null ? null : w.at(rod);
+        LatticeWorld.At at = rodAt(level, strike);
         if (at == null) return;
         BlockState st = at.level().getBlockState(at.pos());
         if (st.getBlock() instanceof LightningRodBlock r) r.onLightningStrike(st, at.level(), at.pos());

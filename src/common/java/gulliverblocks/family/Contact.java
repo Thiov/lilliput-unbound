@@ -218,8 +218,28 @@ public final class Contact {
                 }
                 continue;
             }
+            if (eff == Effect.SPINES) {
+                // Lilliput's rule decided (D388): Gulliver's absolute prick-proof size doesn't override it for scaled spines
+                PRICKING.set(Boolean.TRUE);
+                try {
+                    h.state().entityInside(h.level(), h.pos(), e, applier, precise);
+                } finally {
+                    PRICKING.remove();
+                }
+                continue;
+            }
             h.state().entityInside(h.level(), h.pos(), e, applier, precise);
         }
+    }
+
+    private static final ThreadLocal<Boolean> PRICKING = new ThreadLocal<>();
+
+    /**
+     * Whether spines of another scale are pricking now, by Lilliput's relative rule (D368/D388): Gulliver's prick-proof
+     * test (#41, by absolute size) then stands aside; it still decides for spines of the body's own level.
+     */
+    public static boolean pricking() {
+        return PRICKING.get() != null;
     }
 
     /** Vanilla's entity-inside test (D385): the block's entity-inside shape, not its whole cell (a cauldron's content). */
