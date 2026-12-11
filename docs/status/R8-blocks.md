@@ -27,7 +27,38 @@ cf36216. `GB/` = `src/common/java/gulliverblocks/`; code in `GB/family/` (`Conta
 
 ## Verification
 
-(see below; filled in at the end of the session)
+- `scripts/quickcheck.sh`: OK on 26.3 Fabric and NeoForge after every increment.
+- Self-test part 29 (`debug/SelfTestR8Blocks`, origin index 29, 22 place checks incl. the tree check; 23 with
+  `GB_SELFTEST_MIN_LATTICE` <= -4; no verify checks). Insertion, each a 1/8 block used by a normal player through
+  `Hands.use`: a chiseled bookshelf refuses a normal book, takes a 1/8 one (kept without the component) and gives it back
+  at 1/8; a shelf refuses a normal apple and takes a 1/8 one; a powered shelf doesn't swap while hotbar slots 6-8 hold a
+  normal item, swaps a 1/8 hotbar and swaps it back at 1/8; a decorated pot refuses normal flint and takes one 1/8 flint;
+  a flower pot refuses a normal poppy, takes a 1/8 one and gives it back at 1/8; a composter refuses a normal pumpkin pie
+  and composts a 1/8 one; a respawn anchor isn't charged by normal glowstone (which then acts as its own item) and is by
+  1/8 glowstone; a full beehive refuses a normal bottle and fills a 1/8 one with 1/8 honey; an active vault refuses a
+  normal trial key and unlocks with a 1/8 one; a lit campfire refuses normal beef and takes 1/8 beef; a lectern refuses a
+  normal book, takes a 1/8 one, and its take-book button hands it back at 1/8 (the menu is made inside a framed use as
+  `Hands.use` would open it: NeoForge's `ServerPlayer.openMenu` needs a real network channel, which the test player
+  hasn't). Contact (no-AI pigs): from 10 blocks a normal pig takes nothing on 1/8 slime, less on 1/8 honey than on stone,
+  more on a 1/2 stalagmite tip, as on stone on a 1/8 tip; slime slows a walking pig (0.2 -> 0.08) and is what it
+  bounces off (stone where the sole is stone); 1/8 turtle eggs crack under a landing pig; 1/8 redstone ore lights and a
+  1/8 sculk sensor is set off when stepped on; 1/8 farmland is trampled (on NeoForge through the trample event path); a
+  1/8 lava cauldron burns a 1/64 pig in its lava, not one above the lava inside its rim. Lightning: thunder near a
+  weathered 1/8 rod aims at the world cell above it and the bolt cleans its copper at its lattice; with paged lattices
+  thunder finds a 1/16 rod and the strike powers it.
+- Full server self-tests in this worktree (base main cf36216):
+  - NeoForge (final code): place **1125 ok / 0 FAIL**, verify **72 ok / 0 FAIL**, PASS.
+  - Fabric: place **1125 ok / 0 FAIL**, verify **72 ok / 0 FAIL**, PASS, on the code before the last commit (e9b110d
+    only changes how part 29's lectern check makes the menu; that check passed on Fabric through `openMenu` before).
+  - Fabric with `GB_SELFTEST_MIN_LATTICE=-5` (one run, before the 10-block landing fix): place 1160 ok / 1 FAIL, verify
+    85 ok / 0 FAIL. The one FAIL was part 29's landing check expecting damage from a 5-block fall on honey (vanilla rounds
+    it to 0; the check now falls 10 blocks and passed on both plain runs); the paged-lattice rod check passed.
+  - Earlier runs found three wrong expectations, not code faults: the lava cauldron's inside shape includes its walls
+    (vanilla burns a body touching the rim), a refused block item acts as itself (normal glowstone was placed), honey's
+    5-block landing. One code fault: honey's landing used the hold rule (fixed: landings are surfaces except spikes and
+    eggs).
+- Not run: the self-test with the Gulliver jar (D388's `@Pseudo` mixin is only applied there); client checks (no
+  client-only code; slime's bounce and slow-down run on the client through `Surfaces.client`, unverified on a client).
 
 ## Open
 
