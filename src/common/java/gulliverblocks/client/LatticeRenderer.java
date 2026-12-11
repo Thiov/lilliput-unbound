@@ -83,6 +83,8 @@ public final class LatticeRenderer {
     private static @Nullable DynamicGpuDataStorageMapped<DynamicGpuData.ChunkSectionInfo> sectionInfos;
     //#else
     //$$ private static @Nullable DynamicUniformStorage<DynamicUniforms.ChunkSectionInfo> sectionInfos;
+    //$$ /** The section uniforms written before the pass opens, in drawing order (D411). */
+    //$$ private static final java.util.ArrayDeque<GpuBufferSlice> PREPARED = new java.util.ArrayDeque<>();
     //#endif
     private static Matrix4f modelView = new Matrix4f();
     /** Set when drawing failed once (logged); lattice content then stays invisible instead of crashing every frame. */
@@ -331,6 +333,15 @@ public final class LatticeRenderer {
     //$$     if (MESHES.isEmpty() || drawingOff) return;
     //$$     com.mojang.blaze3d.pipeline.RenderTarget target = group.outputTarget();
     //$$     Minecraft mc = Minecraft.getInstance();
+    //$$     // 26.1 maps no buffer while a pass is open: the section uniforms (and the quad index buffer's size) first
+    //$$     PREPARED.clear();
+    //$$     try {
+    //$$         drawLayers(group, null);
+    //$$     } catch (RuntimeException ex) {
+    //$$         drawingOff = true;
+    //$$         GulliverBlocks.LOGGER.error("Lattice drawing failed and is off for this session", ex);
+    //$$         return;
+    //$$     }
     //$$     try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Gulliver Blocks lattice " + group.label(),
     //#if MC >= 26.2
     //$$             target.getColorTextureView(), java.util.Optional.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
@@ -412,7 +423,7 @@ public final class LatticeRenderer {
                         if (pipeline == null) throw new IllegalStateException("lattice pipeline for " + layer.label() + " didn't compile");
                         pass.setPipeline(pipeline);
                         //#else
-                        //$$ pass.setPipeline(pipelines.apply(layer));
+                        //$$ if (pass != null) pass.setPipeline(pipelines.apply(layer));
                         //#endif
                         pipelineSet = true;
                     }
@@ -428,11 +439,16 @@ public final class LatticeRenderer {
                             (SectionPos.z(node) << 4) - c.qz() + camBlock.getZ(),
                             (float) t.scale()));
                     //#else
-                    //$$ GpuBufferSlice info = sectionInfos.writeUniform(new DynamicUniforms.ChunkSectionInfo(mv,
-                    //$$         (SectionPos.x(node) << 4) - c.qx() + camBlock.getX(),
-                    //$$         (SectionPos.y(node) << 4) - c.qy() + camBlock.getY(),
-                    //$$         (SectionPos.z(node) << 4) - c.qz() + camBlock.getZ(),
-                    //$$         1.0F, atlas.getWidth(0), atlas.getHeight(0)));
+                    //$$ if (pass == null) {
+                    //$$     PREPARED.add(sectionInfos.writeUniform(new DynamicUniforms.ChunkSectionInfo(mv,
+                    //$$             (SectionPos.x(node) << 4) - c.qx() + camBlock.getX(),
+                    //$$             (SectionPos.y(node) << 4) - c.qy() + camBlock.getY(),
+                    //$$             (SectionPos.z(node) << 4) - c.qz() + camBlock.getZ(),
+                    //$$             1.0F, atlas.getWidth(0), atlas.getHeight(0))));
+                    //$$     if (lm.indices() == null) quads.getBuffer(lm.indexCount());
+                    //$$     continue;
+                    //$$ }
+                    //$$ GpuBufferSlice info = PREPARED.poll();
                     //#endif
                     pass.setUniform("ChunkSection", info);
                     pass.setVertexBuffer(0, lm.vertices().slice());
