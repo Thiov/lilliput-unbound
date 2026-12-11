@@ -138,6 +138,15 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
         gulliverblocks.matter.FluidMatter.wake(level, pos, state);
     }
 
+    /** The shape port (6.3, D350): the finer blocks on the face of a split cell see the coarse neighbour that changed. */
+    @Override
+    protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks,
+                                     BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState,
+                                     net.minecraft.util.RandomSource random) {
+        if (split) gulliverblocks.family.ShapePort.forward(level, pos, directionToNeighbour, neighbourState);
+        return state;
+    }
+
     /** A fine bucket or dispenser takes fluid from the coarser source this cover slices (DESIGN.md 6.5, P5). */
     @Override
     public net.minecraft.world.item.ItemStack pickupBlock(net.minecraft.world.entity.@Nullable LivingEntity user,

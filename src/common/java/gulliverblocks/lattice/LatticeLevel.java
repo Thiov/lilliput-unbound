@@ -431,6 +431,27 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         EntityExport.get().export(this, entity);
     }
 
+    // ------------------------------------------------------------------ the world's players and bodies (D351)
+
+    /** A spawner here wakes for the world's players near the mapped position, its range in this lattice's blocks. */
+    @Override
+    public boolean hasNearbyAlivePlayer(double x, double y, double z, double range) {
+        return gulliverblocks.family.Watchers.nearbyAlivePlayer(this, x, y, z, range);
+    }
+
+    /** Bodies made here live in the world under the same UUID (a trial spawner's mobs, a conduit's target). */
+    @Override
+    public @Nullable Entity getEntity(java.util.UUID uuid) {
+        Entity e = super.getEntity(uuid);
+        return e != null ? e : parent.getEntity(uuid);
+    }
+
+    /** Players are the world's (a trial spawner's ominous player, a vault's opener, a sign's editor). */
+    @Override
+    public net.minecraft.world.entity.player.@Nullable Player getPlayerByUUID(java.util.UUID uuid) {
+        return parent.getPlayerByUUID(uuid);
+    }
+
     // ------------------------------------------------------------------ bodies in frames (DESIGN.md 7.3)
 
     // While a body's Scale Frame is active in this level, entity queries go
