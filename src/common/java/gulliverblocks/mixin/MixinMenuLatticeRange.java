@@ -1,6 +1,7 @@
 package gulliverblocks.mixin;
 
 import gulliverblocks.hands.Hands;
+import java.util.Optional;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -16,10 +17,12 @@ public abstract class MixinMenuLatticeRange {
     @Inject(method = "stillValid(Lnet/minecraft/world/inventory/ContainerLevelAccess;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/Block;)Z",
             at = @At("HEAD"), cancellable = true)
     private static void gb$latticeRange(ContainerLevelAccess access, Player player, Block block, CallbackInfoReturnable<Boolean> cir) {
-        Boolean lattice = access.evaluate((level, pos) -> {
+        // ContainerLevelAccess.create wraps the answer in Optional.of, so the lambda must never return null:
+        // a menu of a normal block (null from menuInRange) crashed the server on its first tick.
+        Optional<Boolean> lattice = access.evaluate((level, pos) -> {
             Boolean in = Hands.menuInRange(player, level, pos, 4.0D);
-            return in == null ? null : in && level.getBlockState(pos).is(block);
-        }, null);
-        if (lattice != null) cir.setReturnValue(lattice);
+            return in == null ? Optional.<Boolean>empty() : Optional.of(in && level.getBlockState(pos).is(block));
+        }).flatMap(o -> o);
+        lattice.ifPresent(cir::setReturnValue);
     }
 }

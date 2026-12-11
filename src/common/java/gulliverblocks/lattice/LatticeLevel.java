@@ -344,7 +344,9 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
             double r = s / Math.max(1.0E-3D, gulliverblocks.api.Bodies.size(p));
             float v = (float) (volume * r), pt = (float) (pitch / Math.sqrt(r));
             double range = sound.value().getRange(v);
-            if (p.distanceToSqr(wx, wy, wz) >= range * range) continue;
+            // a player acting on a lattice block is framed in it right now (Hands.framed): measure from its world
+            // position, or the opener of a scaled chest and whoever flips a lever to a scaled door hears nothing
+            if (gulliverblocks.frame.ScaleFrame.worldOf(p, p.position()).distanceToSqr(wx, wy, wz) >= range * range) continue;
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(sound, source, wx, wy, wz, v, pt, seed));
         }
     }

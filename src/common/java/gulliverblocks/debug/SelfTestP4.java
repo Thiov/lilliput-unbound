@@ -312,6 +312,21 @@ public final class SelfTestP4 implements SelfTestPart {
         Bodies.setTestSize(p, 0.125D);
         check(!c.stillValid(p) && !menu.stillValid(p), "a 1/8 player 2 blocks (16 1/8-blocks) away loses them");
         Bodies.setTestSize(p, null);
+        // Owner play-test 6: a crafting table in the world crashed the server on the menu's first tick
+        // (the range mixin handed ContainerLevelAccess a null, which it wraps in Optional.of).
+        // No block is written (the test region's cells belong to lattices): vanilla's own answer is the expectation.
+        net.minecraft.world.level.Level world = p.level();
+        BlockPos normal = p.blockPosition().above(3);
+        boolean vanilla = world.getBlockState(normal).is(Blocks.CRAFTING_TABLE) && p.isWithinBlockInteractionRange(normal, 4.0D);
+        net.minecraft.world.inventory.CraftingMenu worldMenu = new net.minecraft.world.inventory.CraftingMenu(1, p.getInventory(),
+                net.minecraft.world.inventory.ContainerLevelAccess.create(world, normal));
+        String answer;
+        try {
+            answer = String.valueOf(worldMenu.stillValid(p));
+        } catch (RuntimeException e) {
+            answer = e.toString();
+        }
+        check(String.valueOf(vanilla).equals(answer), "a crafting menu of a world block answers vanilla's range check, no crash (" + answer + ")");
     }
 
     // ------------------------------------------------------------------ drops (P5 export)
