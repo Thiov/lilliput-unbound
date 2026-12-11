@@ -7,15 +7,27 @@ import java.util.function.DoubleSupplier;
  * Minecraft types: everything depends on the handling ratio
  * {@code r = item scale / user size}, and r = 1 is exactly vanilla.
  * {@link ItemLaws} applies these to the game.
+ *
+ * <p>One relative holding law for every size (D310, owner, play-test 6: "a 1/8 player can hold size 1
+ * items/blocks, nothing more than that; take that as a general rule for everything"): a body holds,
+ * carries and uses items up to {@link #HOLD} = 8 times its own size. An item between the body's size and
+ * that limit works as a normal item does in a Gulliver tiny's hand (ratio 1: no damage, cooldown, wear,
+ * eating time or dose bonus or penalty, no two-handed rule or slowness); a smaller item keeps its ratio
+ * (use down to {@link #USE_MIN}); a bigger one is inert (D311). Armor and gliders are not held: they fit by
+ * the plain ratio ({@link #armorFits}, D313).
  */
 public final class HandlingLaw {
     /** Tolerance for the window edges (sizes are continuous, scales powers of two). */
     private static final double EPS = 1e-9;
     private static final double SQRT2 = Math.sqrt(2.0D);
+    /** A body holds, carries and uses items up to this many times its own size (D310). */
+    public static final double HOLD = 8.0D;
+    /** The smallest ratio an item can still be used at; a smaller crumb can only be held (10.2). */
+    public static final double USE_MIN = 1.0D / 16.0D;
 
     private HandlingLaw() {}
 
-    /** r = item scale / user size, with item scale 2^k. */
+    /** The plain ratio r = item scale / user size, with item scale 2^k. */
     public static double ratio(int itemLattice, double userSize) {
         return Math.scalb(1.0D, itemLattice) / Math.max(userSize, 1e-6);
     }
@@ -24,21 +36,25 @@ public final class HandlingLaw {
         return a <= b * (1.0D + EPS);
     }
 
-    /** Can hold: r <= 4 (a crumb of r = 1/32 can still be held). */
+    /** Whether a body of size {@code bodySize} can hold (and carry) an item of size {@code itemSize}: item &lt;= 8 x body (D310). */
+    public static boolean holds(double itemSize, double bodySize) {
+        return le(itemSize, HOLD * Math.max(bodySize, 1e-6));
+    }
+
+    /** The biggest lattice a body of this size can hold: floor(log2(8 x size)), e.g. 0 for a 1/8 body, 3 for a normal one. */
+    public static int largestHeld(double bodySize) {
+        double limit = HOLD * Math.max(bodySize, 1e-6);
+        return (int) Math.floor(Math.log(limit) / Math.log(2.0D) + 1e-9);
+    }
+
     /**
-     * The handling ratio the laws use for an item of size {@code itemSize} in a body of size {@code bodySize}
-     * (D301, owner, play-test 4: "when tiny, you shouldn't be able to hold anything above size 1"): a body
-     * smaller than normal can't hold items bigger than normal (infinite), and an item bigger than it but no
-     * bigger than normal works as a normal item does with Gulliver alone (ratio 1); smaller items keep their
-     * ratio. Normal and bigger bodies keep the plain ratio and the window of 10.2.
+     * The handling ratio the stat laws use for an item of size {@code itemSize} in a body of size
+     * {@code bodySize} (D310): infinite for an item the body can't hold (more than 8 times its size), 1 for
+     * one between the body's size and that limit, else the plain ratio (a smaller item).
      */
     public static double effective(double itemSize, double bodySize) {
         double body = Math.max(bodySize, 1e-6);
-        if (!le(1.0D, body) || body >= 1.0D) {
-            // the owner's rule is for small bodies; normal and bigger ones keep the window of 10.2
-            if (body >= 1.0D) return itemSize / body;
-        }
-        if (!le(itemSize, 1.0D)) return Double.POSITIVE_INFINITY;
+        if (!holds(itemSize, body)) return Double.POSITIVE_INFINITY;
         return Math.min(1.0D, itemSize / body);
     }
 
@@ -46,23 +62,14 @@ public final class HandlingLaw {
         return effective(Math.scalb(1.0D, itemLattice), bodySize);
     }
 
+    /** Can hold, for a handling ratio (plain or effective): r &lt;= 8 (a crumb of r = 1/32 can still be held). */
     public static boolean canHold(double r) {
-        return le(r, 4.0D);
+        return le(r, HOLD);
     }
 
-    /** Can use as a tool, weapon or placeable: 1/16 <= r <= 4. */
+    /** Can use as a tool, weapon, placeable, food or shield: 1/16 &lt;= r, and held. */
     public static boolean canUse(double r) {
-        return le(1.0D / 16.0D, r) && le(r, 4.0D);
-    }
-
-    /** Needs both hands (offhand empty) from r = 2 on (Appendix C, D52). */
-    public static boolean bothHands(double r) {
-        return canHold(r) && le(2.0D, r);
-    }
-
-    /** Movement multiplier while holding: 0.7 for 2 < r <= 4, else 1 (D52). */
-    public static double movement(double r) {
-        return canHold(r) && r > 2.0D * (1.0D + EPS) ? 0.7D : 1.0D;
+        return le(USE_MIN, r) && canHold(r);
     }
 
     /** Melee damage multiplier (weapon part, before Gulliver's size-gap rule); 0 when it can't be used. */
@@ -75,7 +82,7 @@ public final class HandlingLaw {
         return canUse(r) ? r : 0.0D;
     }
 
-    /** Attack cooldown length multiplier: r for r >= 1, sqrt(r) for r < 1, at least 1/4. */
+    /** Attack cooldown length multiplier: r for r &gt;= 1, sqrt(r) for r &lt; 1, at least 1/4 (effective ratios are at most 1). */
     public static double cooldown(double r) {
         if (r >= 1.0D) return r;
         return Math.max(0.25D, Math.sqrt(r));
@@ -127,12 +134,7 @@ public final class HandlingLaw {
         return r * r * r;
     }
 
-    /** Eating and drinking time multiplier: clamp(r, 1, 4). */
-    public static double eatTime(double r) {
-        return Math.max(1.0D, Math.min(4.0D, r));
-    }
-
-    /** Armor fits when 2^-1/2 <= r <= 2^1/2 (the body's own lattice). */
+    /** Armor and gliders fit when 2^-1/2 &lt;= r &lt;= 2^1/2 for the plain ratio (the body's own lattice, D313). */
     public static boolean armorFits(double r) {
         return le(1.0D / SQRT2, r) && le(r, SQRT2);
     }
@@ -147,7 +149,7 @@ public final class HandlingLaw {
         return le(attackerSize, 2.0D * shieldSize);
     }
 
-    /** Elytra, saddles, horse armor, leads: the body within one lattice of the item (1/2 <= r <= 2). */
+    /** Saddles, horse and wolf armor, leads: the body within one lattice of the item (1/2 &lt;= r &lt;= 2, plain ratio). */
     public static boolean wearableFits(double r) {
         return le(0.5D, r) && le(r, 2.0D);
     }

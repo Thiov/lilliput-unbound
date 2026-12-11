@@ -1,18 +1,14 @@
 package gulliverblocks.item;
 
-import gulliverblocks.GulliverBlocks;
 import gulliverblocks.api.Bodies;
 import gulliverblocks.api.ItemScale;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -22,15 +18,16 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * The item laws of DESIGN.md 10.2 applied to the game: every hook asks here
  * with the user and the stack, and r = 1 (a normal item in a normal hand)
- * always answers vanilla. The numbers are {@link HandlingLaw}'s.
+ * always answers vanilla. The numbers are {@link HandlingLaw}'s; the holding
+ * law (D310) and what a too-big item can't do (D311) are summed up there.
  */
 public final class ItemLaws {
-    /** The movement penalty of a two-handed item (2 < r <= 4). */
-    public static final Identifier HEAVY = GulliverBlocks.id("heavy_item");
-
     private ItemLaws() {}
 
-    /** r = item scale / user size; exactly 1 for a normal item in a normal body. */
+    /**
+     * The handling ratio the laws use (D310): 1 for a normal item in a normal body and for any item between the
+     * body's size and 8 times it, the plain ratio below, infinite for an item the body can't hold.
+     */
     public static double ratio(LivingEntity user, ItemStack stack) {
         if (user == null || stack.isEmpty()) return 1.0D;
         // The Lattice Wand fits whoever holds it (owner, play-test 4, D284): always the holder's size.
@@ -41,25 +38,42 @@ public final class ItemLaws {
         return HandlingLaw.effective(k, size);
     }
 
+    /** The plain ratio item scale / body size, for what is worn rather than held (armor, gliders, saddles; D313). */
+    public static double plainRatio(LivingEntity body, ItemStack stack) {
+        int k = ItemScale.of(stack);
+        double size = Bodies.size(body);
+        if (k == 0 && size == 1.0D) return 1.0D;
+        return HandlingLaw.ratio(k, size);
+    }
+
+    /**
+     * Whether this body can hold this stack at all: up to 8 times its own size (D310). The Lattice Wand always
+     * (D284); a bundle or shulker box by its own scale. Gulliver asks the same through its
+     * {@code ItemScale.Holding} (D312).
+     */
+    public static boolean canHold(LivingEntity holder, ItemStack stack) {
+        if (holder == null || stack.isEmpty() || stack.getItem() instanceof WandItem) return true;
+        int k = ItemScale.of(stack);
+        double size = Bodies.size(holder);
+        if (k == 0 && size >= 1.0D / HandlingLaw.HOLD) return true;
+        return HandlingLaw.holds(Math.scalb(1.0D, k), size);
+    }
+
     public static boolean isScaled(LivingEntity user, ItemStack stack) {
         return ratio(user, stack) != 1.0D;
     }
 
     /**
      * May this user use this stack (a tool, weapon, placeable, food or shield)
-     * in that hand? Use window 1/16 <= r <= 4, two-handed items need an empty
-     * other hand, shields 1/2 <= r <= 2.
+     * in that hand? Held (up to 8 times the body, D310), r at least 1/16,
+     * shields from r = 1/2. No two-handed rule any more (D52's rule needs
+     * r &gt;= 2, and no held item has r above 1, D310).
      */
     public static boolean mayUse(LivingEntity user, ItemStack stack, InteractionHand hand) {
         double r = ratio(user, stack);
         if (r == 1.0D) return true;
         if (!HandlingLaw.canUse(r)) return false;
-        if (stack.has(DataComponents.BLOCKS_ATTACKS) && !HandlingLaw.shieldHolds(r)) return false;
-        if (HandlingLaw.bothHands(r) && hand != null) {
-            InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-            if (!user.getItemInHand(other).isEmpty()) return false;
-        }
-        return true;
+        return !stack.has(DataComponents.BLOCKS_ATTACKS) || HandlingLaw.shieldHolds(r);
     }
 
     /** Melee damage: the weapon part (attribute above the body's base) times r. */
@@ -80,10 +94,16 @@ public final class ItemLaws {
         return (float) (knockback * HandlingLaw.knockback(r));
     }
 
-    /** Attack cooldown length (ticks) times r for r >= 1, sqrt(r) below. */
+    /** Attack cooldown length (ticks): times sqrt(r) for r below 1; a too-big item swings like the fist (D311). */
     public static float cooldown(Player player, float ticks) {
-        double r = ratio(player, player.getMainHandItem());
-        if (r == 1.0D || !HandlingLaw.canUse(r)) return ticks;
+        ItemStack held = player.getMainHandItem();
+        double r = ratio(player, held);
+        if (r == 1.0D) return ticks;
+        if (!canHold(player, held)) {
+            double fist = player.getAttributeBaseValue(Attributes.ATTACK_SPEED);
+            return fist > 0.0D ? (float) (20.0D / fist) : ticks;
+        }
+        if (!HandlingLaw.canUse(r)) return ticks;
         return (float) (ticks * HandlingLaw.cooldown(r));
     }
 
@@ -114,6 +134,12 @@ public final class ItemLaws {
      * block's lattice through {@link #miningFactor(Player, BlockState, int)}.
      */
     public static float destroySpeed(Player player, BlockState state, float speed) {
+        ItemStack held = player.getMainHandItem();
+        if (!held.isEmpty() && !canHold(player, held)) {
+            // a too-big tool mines like the bare hand (D311): vanilla's tool part (its speed plus efficiency) divided out
+            float tool = held.getDestroySpeed(state);
+            if (tool > 1.0F) speed /= tool + (float) player.getAttributeValue(Attributes.MINING_EFFICIENCY);
+        }
         return (float) (speed * miningFactor(player, state, 0));
     }
 
@@ -124,14 +150,15 @@ public final class ItemLaws {
         if (k == 0 && body == 1.0D && blockLattice == 0) return 1.0D;
         boolean isTool = !tool.isEmpty() && (tool.getDestroySpeed(state) > 1.0F || tool.isCorrectToolForDrops(state))
                 && HandlingLaw.canUse(HandlingLaw.effective(k, body));
-        // a tool bigger than the body works at the body's size: Gulliver's tiny penalty (D301)
+        // a tool bigger than the body (up to 8 times it, D310) works at the body's size: Gulliver's tiny penalty (D301)
         double toolSize = isTool ? Math.min(Math.scalb(1.0D, k), body) : body;
         return HandlingLaw.mining(toolSize, Math.scalb(1.0D, blockLattice));
     }
 
-    /** A raised shield blocks only attackers whose size is at most twice its scale (10.2). */
+    /** A raised shield blocks only attackers whose size is at most twice its scale (10.2), and never one too big to hold (D311). */
     public static boolean shieldBlocks(LivingEntity body, DamageSource source) {
         ItemStack shield = body.getItemBlockingWith();
+        if (shield != null && !canHold(body, shield)) return false;
         Entity attacker = source.getEntity();
         if (shield == null || attacker == null) return true;
         int k = ItemScale.of(shield);
@@ -140,54 +167,38 @@ public final class ItemLaws {
         return HandlingLaw.shieldBlocks(Math.scalb(1.0D, k), size);
     }
 
-    /** Bow and crossbow draw time multiplier. */
+    /** Bow and crossbow draw time multiplier: r (1 for one that can't be used: its use never starts, D311). */
     public static double drawTime(LivingEntity user, ItemStack launcher) {
-        return HandlingLaw.drawTime(ratio(user, launcher));
-    }
-
-    /** Eating and drinking time multiplier (10.3): clamp(r, 1, 4). */
-    public static int useDuration(LivingEntity user, ItemStack stack, int ticks) {
-        if (user == null || ticks <= 0 || !stack.has(DataComponents.CONSUMABLE)) return ticks;
-        double r = ratio(user, stack);
-        if (r == 1.0D) return ticks;
-        return (int) Math.round(ticks * HandlingLaw.eatTime(r));
+        double r = ratio(user, launcher);
+        return HandlingLaw.canUse(r) ? HandlingLaw.drawTime(r) : 1.0D;
     }
 
     /**
-     * Once per player tick: armor and wearables that don't fit come off (into
-     * the inventory, else dropped), and two-handed items slow the body down.
-     * An item that can't be held (r > 4) stays in its slot but does nothing
-     * ({@link #mayUse} refuses it, its damage part is 0, it mines like a hand).
+     * Once per player tick: an item in use that is too big to hold stops (a shield held up, a bow drawn, food;
+     * D311); armor and gliders that don't fit come off (into the inventory, else dropped; dropped at once when
+     * too big to carry, D316); then what the body can't carry leaves it ({@link Carrying#tick}).
      */
     public static void tickPlayer(ServerPlayer player) {
-        double slow = 1.0D;
-        for (InteractionHand hand : InteractionHand.values()) {
-            ItemStack stack = player.getItemInHand(hand);
-            if (stack.isEmpty()) continue;
-            double r = ratio(player, stack);
-            if (r != 1.0D) slow = Math.min(slow, HandlingLaw.movement(r));
-        }
+        if (player.isUsingItem() && !canHold(player, player.getUseItem())) player.stopUsingItem();
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack worn = player.getItemBySlot(slot);
             if (worn.isEmpty() || fits(player, worn)) continue;
             player.setItemSlot(slot, ItemStack.EMPTY);
-            stow(player, worn);
+            if (Carrying.exempt(player) || canHold(player, worn)) stow(player, worn);
+            else Carrying.dropAtFeet(player, worn);
         }
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed == null) return;
-        boolean has = speed.getModifier(HEAVY) != null;
-        if (slow < 1.0D && !has) {
-            speed.addTransientModifier(new AttributeModifier(HEAVY, slow - 1.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        } else if (slow >= 1.0D && has) {
-            speed.removeModifier(HEAVY);
-        }
+        Carrying.tick(player);
     }
 
-    /** Armor fits in the body's own lattice (2^-1/2 <= r <= 2^1/2); elytra, saddles, body armor and other wearables within one lattice. */
+    /**
+     * Armor and gliders fit only the body's own lattice (2^-1/2 &lt;= r &lt;= 2^1/2 for the plain ratio, D313: a
+     * 1/8 player wears 1/8 armor, not 1/4 or normal armor); saddles, body armor and other wearables within one
+     * lattice (plain ratio).
+     */
     public static boolean fits(LivingEntity body, ItemStack worn) {
-        double r = ratio(body, worn);
+        double r = plainRatio(body, worn);
         if (r == 1.0D) return true;
-        if (worn.has(DataComponents.GLIDER)) return HandlingLaw.wearableFits(r);
+        if (worn.has(DataComponents.GLIDER)) return HandlingLaw.armorFits(r);
         Equippable eq = worn.get(DataComponents.EQUIPPABLE);
         if (eq == null || eq.slot() == EquipmentSlot.BODY || eq.slot() == EquipmentSlot.SADDLE) return HandlingLaw.wearableFits(r);
         return HandlingLaw.armorFits(r);
@@ -200,6 +211,6 @@ public final class ItemLaws {
     }
 
     private static void stow(ServerPlayer player, ItemStack stack) {
-        if (!player.getInventory().add(stack) && !stack.isEmpty()) player.spawnAtLocation(player.level(), stack);
+        if (!player.getInventory().add(stack) && !stack.isEmpty()) Carrying.dropAtFeet(player, stack);
     }
 }

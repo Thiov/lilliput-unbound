@@ -12,13 +12,13 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayDeque;
 
 /**
- * What a body carries away (DESIGN.md 24.2, D247, D301): items a body's own
- * action produces (a block it takes whole, a mob it kills, a mob it shears)
- * that it couldn't hold come out at a size it can, count unchanged: for a
- * body smaller than normal anything bigger than normal comes out normal (a
- * tiny breaking a normal dirt gets a normal dirt, as with Gulliver alone; a
- * tiny taking a 2x dirt whole a normal one); for a normal or bigger body an
- * item more than 4 times its size comes out at its own size (10.2).
+ * What a body carries away (DESIGN.md 24.2, D247, D307, D318): items a body's
+ * own action produces (a block it takes whole, a mob it kills, a mob it
+ * shears) that it couldn't hold come out at the biggest size it can, count
+ * unchanged: up to 8 times its size they stay as they are (a tiny breaking a
+ * normal dirt gets a normal dirt, as with Gulliver alone), bigger ones come
+ * out at 8 times its size, rounded down to a lattice (a 1/8 body taking a 2x
+ * dirt whole gets a normal one, a 1/2 body an 8x one as a 4x one).
  *
  * The body is set for the duration of the action ({@link #begin}/{@link #end},
  * mixins on the player's block breaking, a mob's death and a player's use on
@@ -53,14 +53,14 @@ public final class Carry {
     }
 
     /**
-     * The lattice a body of this size carries items at, when an item of lattice
-     * {@code k} is outside its handling window; else {@code k} (pure, unit-tested).
+     * The lattice a body of this size carries an item of lattice {@code k} at: {@code k} when it can hold it
+     * (up to 8 times its size, D310), else the biggest lattice it can hold (D318, D307 generalised: a 1/8 body
+     * gets a normal item, a 1/2 body a 4x one, a normal body an 8x one), within the enabled lattices.
      */
     public static int carriedLattice(int k, double bodySize) {
-        if (bodySize <= 0.0D || gulliverblocks.item.HandlingLaw.canHold(gulliverblocks.item.HandlingLaw.effective(k, bodySize))) return k;
-        // too big to hold: a body smaller than normal gets a normal item, the biggest it holds (D301, as with
-        // Gulliver alone); a bigger body gets its own size
-        return bodySize < 1.0D ? 0 : Bodies.latticeFor(bodySize);
+        if (bodySize <= 0.0D || gulliverblocks.item.HandlingLaw.holds(Math.scalb(1.0D, k), bodySize)) return k;
+        int to = Math.min(k, gulliverblocks.item.HandlingLaw.largestHeld(bodySize));
+        return Math.max(gulliverblocks.GBConfig.INSTANCE.minLattice, Math.min(gulliverblocks.GBConfig.INSTANCE.maxLattice, to));
     }
 
     /** ServerLevel.addFreshEntity, before the entity is added (MixinServerLevelCarry). */

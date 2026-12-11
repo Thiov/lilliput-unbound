@@ -153,7 +153,7 @@ public final class SelfTestP6 implements SelfTestPart {
         check(Math.abs(tiny / vanilla - HandlingLaw.cooldown(0.125D)) < 1e-4, "a 1/8 sword in a normal hand recovers 2.83x faster ("
                 + vanilla + " -> " + tiny + " ticks)");
         p.setItemInHand(InteractionHand.MAIN_HAND, at(sword, 1));
-        check(Math.abs(p.getCurrentItemAttackStrengthDelay() / vanilla - 2.0F) < 1e-4, "a 2x sword takes twice as long");
+        check(Math.abs(p.getCurrentItemAttackStrengthDelay() - vanilla) < 1e-4, "a 2x sword in a normal hand swings as vanilla (ratio 1, D310)");
 
         // melee damage and knockback (the helpers the attack hooks call)
         float base = (float) p.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
@@ -164,7 +164,11 @@ public final class SelfTestP6 implements SelfTestPart {
                 + ItemLaws.meleeDamage(p, 8.0F) + ")");
         check(Math.abs(ItemLaws.knockback(p, 1.0F) - 0.125F) < 1e-6, "a 1/8 sword's knockback x1/8");
         p.setItemInHand(InteractionHand.MAIN_HAND, at(sword, 3));
-        check(ItemLaws.meleeDamage(p, 8.0F) == base, "an 8x sword can't be swung: only the fist's damage");
+        check(ItemLaws.meleeDamage(p, 8.0F) == 8.0F, "an 8x sword hits as vanilla in a normal hand (up to 8x, ratio 1, D310)");
+        Bodies.setTestSize(p, 0.125D);
+        p.setItemInHand(InteractionHand.MAIN_HAND, at(sword, 1));
+        check(ItemLaws.meleeDamage(p, 8.0F) == base, "a 2x sword can't be swung by a 1/8 body: only the fist's damage (D311)");
+        Bodies.setTestSize(p, null);
 
         // durability wear through ItemStack.hurtAndBreak
         ItemStack worn = at(sword, -3);
@@ -172,7 +176,8 @@ public final class SelfTestP6 implements SelfTestPart {
         check(worn.getDamageValue() == 64, "one use of a 1/8 sword by a normal body wears it 64 points (" + worn.getDamageValue() + ")");
         ItemStack big = at(new ItemStack(Items.DIAMOND_PICKAXE), 1);
         for (int i = 0; i < 400; i++) big.hurtAndBreak(1, world, p, item -> {});
-        check(big.getDamageValue() >= 60 && big.getDamageValue() <= 140, "400 uses of a 2x pickaxe wear about 100 points (" + big.getDamageValue() + ")");
+        check(big.getDamageValue() == 400, "400 uses of a 2x pickaxe in a normal hand wear 400 points, as vanilla (ratio 1, D310; "
+                + big.getDamageValue() + ")");
         Zombie mob = new Zombie(world);
         mob.setPos(OX + 0.5D, OY, OZ + 0.5D);
         ItemStack mobSword = at(sword, -3);
@@ -198,20 +203,24 @@ public final class SelfTestP6 implements SelfTestPart {
         Bodies.setTestSize(p, null);
 
         // use window through ItemStack.use
-        check(at(new ItemStack(Items.STICK), 3).use(world, p, InteractionHand.MAIN_HAND) == InteractionResult.FAIL, "an 8x stick can't be used");
+        Bodies.setTestSize(p, 0.125D);
+        check(at(new ItemStack(Items.STICK), 1).use(world, p, InteractionHand.MAIN_HAND) == InteractionResult.FAIL, "a 2x stick can't be used by a 1/8 body");
+        Bodies.setTestSize(p, null);
         check(new ItemStack(Items.STICK).use(world, p, InteractionHand.MAIN_HAND) != InteractionResult.FAIL, "a normal stick is used as vanilla");
         p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
-        check(!ItemLaws.mayUse(p, at(new ItemStack(Items.STICK), 1), InteractionHand.MAIN_HAND), "a 2x item needs the other hand free");
+        check(ItemLaws.mayUse(p, at(new ItemStack(Items.STICK), 3), InteractionHand.MAIN_HAND),
+                "an 8x item works in one hand with the other one full (no two-handed rule, D310)");
         p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        check(ItemLaws.mayUse(p, at(new ItemStack(Items.STICK), 1), InteractionHand.MAIN_HAND), "... and works with it free");
-        check(!ItemLaws.mayUse(p, at(new ItemStack(Items.SHIELD), 2), InteractionHand.OFF_HAND), "a 4x shield can't be held up");
+        check(ItemLaws.mayUse(p, at(new ItemStack(Items.SHIELD), 2), InteractionHand.OFF_HAND)
+                        && !ItemLaws.mayUse(p, at(new ItemStack(Items.SHIELD), -2), InteractionHand.OFF_HAND),
+                "a 4x shield can be held up (ratio 1), a 1/4 shield can't (r = 1/4)");
 
         // crossbow charge time through CrossbowItem.getChargeDuration
         int charge = CrossbowItem.getChargeDuration(new ItemStack(Items.CROSSBOW), p);
         int charge2 = CrossbowItem.getChargeDuration(at(new ItemStack(Items.CROSSBOW), 1), p);
-        check(charge2 == charge * 2, "a 2x crossbow charges twice as long (" + charge + " -> " + charge2 + ")");
+        check(charge2 == charge, "a 2x crossbow charges as a normal one in a normal hand (ratio 1, D310; " + charge + " -> " + charge2 + ")");
 
-        // fit and two-handed slowness (the player tick hook)
+        // fit (the player tick hook)
         p.setItemSlot(EquipmentSlot.HEAD, at(new ItemStack(Items.DIAMOND_HELMET), -3));
         p.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
         p.setItemSlot(EquipmentSlot.CHEST, at(new ItemStack(Items.ELYTRA), 1));
@@ -220,13 +229,12 @@ public final class SelfTestP6 implements SelfTestPart {
         check(p.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && p.getInventory().contains(at(new ItemStack(Items.DIAMOND_HELMET), -3)),
                 "a 1/8 helmet doesn't fit a normal head and goes to the inventory");
         check(p.getItemBySlot(EquipmentSlot.FEET).is(Items.DIAMOND_BOOTS), "normal boots fit");
-        check(p.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA), "a 2x elytra fits (within one lattice)");
-        check(p.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(ItemLaws.HEAVY) != null, "a 4x item slows its carrier (x0.7)");
+        check(p.getItemBySlot(EquipmentSlot.CHEST).isEmpty() && p.getInventory().contains(at(new ItemStack(Items.ELYTRA), 1)),
+                "a 2x elytra doesn't fit a normal body (its own lattice only, D313) and goes to the inventory");
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        p.setItemSlot(EquipmentSlot.CHEST, at(new ItemStack(Items.ELYTRA), 2));
+        p.setItemSlot(EquipmentSlot.CHEST, at(new ItemStack(Items.ELYTRA), -1));
         ItemLaws.tickPlayer(p);
-        check(p.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(ItemLaws.HEAVY) == null, "... and stops when it's put away");
-        check(p.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "a 4x elytra doesn't fit");
+        check(p.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "a 1/2 elytra doesn't fit either");
         p.getInventory().clearContent();
         for (EquipmentSlot s : EquipmentSlot.values()) p.setItemSlot(s, ItemStack.EMPTY);
 
@@ -254,7 +262,8 @@ public final class SelfTestP6 implements SelfTestPart {
                 + p.getFoodData().getFoodLevel() + ")");
         // D301: a tiny eats a normal item as with Gulliver alone: the apple is eaten, in vanilla's time
         check(left.getCount() == 0 || left.isEmpty(), "the apple is eaten as with Gulliver alone, D301 (" + left.getCount() + ")");
-        check(ItemLaws.useDuration(p, apple, 32) == 32, "a tiny eats it in vanilla's time (" + ItemLaws.useDuration(p, apple, 32) + ")");
+        int eatTicks = new ItemStack(Items.APPLE).getUseDuration(p);
+        check(eatTicks == 32, "a tiny eats it in vanilla's time (" + eatTicks + ")");
         Bodies.setTestSize(p, null);
 
         p.getFoodData().setFoodLevel(0);

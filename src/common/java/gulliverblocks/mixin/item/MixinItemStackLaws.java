@@ -1,5 +1,6 @@
 package gulliverblocks.mixin.item;
 
+import gulliverblocks.item.Carrying;
 import gulliverblocks.item.ItemLaws;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -16,18 +17,28 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Use window, durability wear and eating time by the handling ratio (DESIGN.md 10.2, 10.3, 12.1). */
+/**
+ * Use window and durability wear by the handling ratio (DESIGN.md 10.2, 12.1): an item too big to hold
+ * (more than 8 times its user, D310, D311) is not used and the action bar says why. Eating time is
+ * vanilla's at every holdable ratio (D310), so it has no hook any more.
+ */
 @Mixin(ItemStack.class)
 public abstract class MixinItemStackLaws {
     @Inject(method = "use", at = @At("HEAD"), cancellable = true)
     private void gb$useWindow(Level level, Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
-        if (!ItemLaws.mayUse(player, (ItemStack) (Object) this, hand)) cir.setReturnValue(InteractionResult.FAIL);
+        if (!ItemLaws.mayUse(player, (ItemStack) (Object) this, hand)) {
+            Carrying.refusedUse(player, (ItemStack) (Object) this);
+            cir.setReturnValue(InteractionResult.FAIL);
+        }
     }
 
     @Inject(method = "useOn", at = @At("HEAD"), cancellable = true)
     private void gb$useOnWindow(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
         Player player = context.getPlayer();
-        if (player != null && !ItemLaws.mayUse(player, (ItemStack) (Object) this, context.getHand())) cir.setReturnValue(InteractionResult.FAIL);
+        if (player != null && !ItemLaws.mayUse(player, (ItemStack) (Object) this, context.getHand())) {
+            Carrying.refusedUse(player, (ItemStack) (Object) this);
+            cir.setReturnValue(InteractionResult.FAIL);
+        }
     }
 
     //#if NEOFORGE
@@ -54,9 +65,4 @@ public abstract class MixinItemStackLaws {
     //$$     ItemLaws.setWearUser(null);
     //$$ }
     //#endif
-
-    @Inject(method = "getUseDuration", at = @At("RETURN"), cancellable = true)
-    private void gb$eatTime(LivingEntity user, CallbackInfoReturnable<Integer> cir) {
-        cir.setReturnValue(ItemLaws.useDuration(user, (ItemStack) (Object) this, cir.getReturnValueI()));
-    }
 }

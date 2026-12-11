@@ -70,5 +70,14 @@ class ItemDrawLawTest {
             int c = ItemDrawLaw.badgeColor(k);
             assertTrue((c >>> 24) == 0xFF && (c & 0xFFFFFF) != 0xFFFFFF, "badge colour " + Integer.toHexString(c));
         }
+        // An item too big to hold (D315): a red badge, "1" for a normal item, and a translucent red shade.
+        assertEquals("1", ItemDrawLaw.badge(0, true));
+        assertEquals("2", ItemDrawLaw.badge(1, true));
+        assertEquals("", ItemDrawLaw.badge(0, false));
+        for (int k : new int[] {-1, 0, 1}) assertEquals(ItemDrawLaw.TOO_BIG_COLOR, ItemDrawLaw.badgeColor(k, true));
+        assertNotEquals(ItemDrawLaw.TOO_BIG_COLOR, ItemDrawLaw.badgeColor(-1, false));
+        assertNotEquals(ItemDrawLaw.TOO_BIG_COLOR, ItemDrawLaw.badgeColor(1, false));
+        int a = ItemDrawLaw.TOO_BIG_TINT >>> 24;
+        assertTrue(a > 0 && a < 0xFF, "the shade lets the item show through");
     }
 }
