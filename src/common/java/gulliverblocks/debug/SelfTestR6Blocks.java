@@ -321,7 +321,7 @@ public final class SelfTestR6Blocks implements SelfTestPart {
                 "after the restart the ripe 1/8 wheat still stands on the normal farmland (" + wheat + ")");
         // random ticks may have grown it into a 1/8 oak by now: either stands on the normal grass
         BlockState sapling = state(w, onTop(GRASS));
-        check((sapling.is(Blocks.OAK_SAPLING) && survives(w, onTop(GRASS))) || sapling.is(net.minecraft.tags.BlockTags.OAK_LOGS),
+        check((sapling.is(Blocks.OAK_SAPLING) && survives(w, onTop(GRASS))) || sapling.is(Blocks.OAK_LOG),
                 "after the restart the 1/8 sapling (or the oak it grew into) still stands on normal grass (" + sapling + ")");
         SelfTest.forceArea(world, AREA.minX() - 16, AREA.minZ() - 16, AREA.maxX() + 16, AREA.maxZ() + 16, false);
     }
