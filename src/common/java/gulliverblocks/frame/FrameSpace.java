@@ -16,4 +16,9 @@ public interface FrameSpace {
     int originY();
 
     int originZ();
+
+    /** The world level this lattice belongs to (its players are there), or null. */
+    default net.minecraft.world.level.@org.jspecify.annotations.Nullable Level parent() {
+        return null;
+    }
 }

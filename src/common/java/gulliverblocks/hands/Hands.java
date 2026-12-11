@@ -336,17 +336,20 @@ public final class Hands {
      * A menu's distance check for a block of a lattice level (9.5): vanilla's
      * {@code isWithinBlockInteractionRange(pos, buffer)} in the body's frame
      * units, so a 1/8 body keeps a 1/8 chest open up to (range + buffer)
-     * 1/8-blocks away. Null for blocks of the world (vanilla decides).
+     * 1/8-blocks away. Null for blocks of the world (vanilla decides) and while the player is framed in the
+     * block's own level (vanilla measures in frame units then). Both sides: a client lattice level is a
+     * frame space too (sign editors, D321).
      */
     public static @Nullable Boolean menuInRange(net.minecraft.world.entity.player.Player p, net.minecraft.world.level.Level level, BlockPos pos, double buffer) {
-        if (!(level instanceof LatticeLevel l) || p.level() instanceof LatticeLevel) return null;
-        double s = l.scale();
-        double x = l.toAbsX(pos.getX()) * s, y = (pos.getY() + l.geometry().yOffset()) * s, z = l.toAbsZ(pos.getZ()) * s;
+        if (!(level instanceof gulliverblocks.frame.FrameSpace l) || p.level() == level) return null;
+        double s = Math.scalb(1.0D, l.lattice());
+        double x = (pos.getX() + l.originX()) * s, y = (pos.getY() + l.originY()) * s, z = (pos.getZ() + l.originZ()) * s;
         net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(x, y, z, x + s, y + s, z + s);
         Double test = Bodies.testSize(p);
         double size = Bodies.size(p);
         double range = test == null ? p.blockInteractionRange() + buffer * size : (p.blockInteractionRange() + buffer) * test;
-        return box.distanceToSqr(p.getEyePosition()) < range * range;
+        // a player framed in another level (acting on a block of another lattice) is measured from its world eye
+        return box.distanceToSqr(ScaleFrame.worldOf(p, p.getEyePosition())) < range * range;
     }
 
     // ------------------------------------------------------------------ held-down mining (packets)
@@ -379,6 +382,7 @@ public final class Hands {
         ServerLevel world = world(p);
         if (!HandEvents.get().allowAttack(p, world, worldPos(hit), hit.getDirection())) return;
         LatticeWorld w = LatticeWorld.of(world);
+        if (!p.isCreative()) attack(p, w, hit.cell());
         float per = p.isCreative() ? 1.0F : progress(p, target(p, w, hit.cell(), hit.getLocation(), hit.getDirection()));
         if (per >= 1.0F) {
             breakBlock(p, hit);
@@ -389,6 +393,31 @@ public final class Hands {
         MINING.put(p, m);
         show(p, m);
     }
+
+    /**
+     * The left click on a block (vanilla's {@code ServerPlayerGameMode} START_DESTROY_BLOCK before the progress):
+     * the held item's on-hit enchantments and {@code BlockState.attack}, in the block's lattice with the player
+     * framed (D323). A note block plays, redstone ore lights, a dragon egg jumps away.
+     */
+    public static void attack(ServerPlayer p, LatticeWorld w, Cell cell) {
+        LatticeWorld.At at = w.at(cell);
+        if (at == null) return;
+        ServerLevel level = at.level();
+        BlockPos pos = at.pos();
+        framed(p, level, () -> {
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir() || gulliverblocks.block.LatticeMarkerBlock.is(state)) return false;
+            net.minecraft.world.item.enchantment.EnchantmentHelper.onHitBlock(level, p.getMainHandItem(), p, p,
+                    net.minecraft.world.entity.EquipmentSlot.MAINHAND, Vec3.atCenterOf(pos), state,
+                    item -> p.onEquippedItemBroken(item, net.minecraft.world.entity.EquipmentSlot.MAINHAND));
+            state.attack(level, pos, p);
+            if (attackProbe != null) attackProbe.accept(state);
+            return true;
+        }, false);
+    }
+
+    /** Self-test: the block states {@link #attack} reached. */
+    public static java.util.function.@Nullable Consumer<BlockState> attackProbe;
 
     /**
      * One server tick of a held-down mining action (ServerPlayer.tick): the

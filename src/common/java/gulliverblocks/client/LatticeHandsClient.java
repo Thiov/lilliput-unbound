@@ -104,9 +104,27 @@ public final class LatticeHandsClient {
         miningTicks = 0;
         startsSent++;
         send(LatticeAction.START_MINING, hit, InteractionHand.MAIN_HAND);
-        if (!mc.gameMode.getPlayerMode().isCreative()) hitEffects(hit);
+        if (!mc.gameMode.getPlayerMode().isCreative()) {
+            clientAttack(hit);
+            hitEffects(hit);
+        }
         if (mc.gameMode.getPlayerMode().isCreative()) delay = DELAY;
         return true;
+    }
+
+    /**
+     * Vanilla's client runs the block's attack when mining starts (redstone ore sparkles and lights at once); the
+     * server runs it too (Hands.attack, D323).
+     */
+    private static void clientAttack(LatticeBlockHitResult hit) {
+        LatticeTargeting.Where w = LatticeTargeting.where(hit.cell());
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (w == null || player == null || w.state().isAir() || gulliverblocks.block.LatticeMarkerBlock.is(w.state())) return;
+        try {
+            w.state().attack(w.level(), w.pos(), player);
+        } catch (RuntimeException e) {
+            GulliverBlocks.LOGGER.warn("Predicting the attack on {} in lattice {} failed: {}", w.state(), hit.lattice(), e.toString());
+        }
     }
 
     /** MultiPlayerGameMode.stopDestroyBlock (the button was let go, or the crosshair left every block). */

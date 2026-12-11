@@ -115,14 +115,15 @@ public final class ItemUse {
         BlockPos pos = level instanceof LatticeLevel l ? l.levelPos(cell.x(), cell.y(), cell.z()) : new BlockPos(cell.x(), cell.y(), cell.z());
         Vec3 loc = level instanceof LatticeLevel l ? ScaleFrame.toFrame(l, hit.getLocation()) : hit.getLocation();
         BlockHitResult framedHit = new BlockHitResult(loc, hit.getDirection(), pos, hit.isInside());
-        return Hands.framed(p, level, () -> {
+        // the client predicts none of this (D282): the user hears its axe, hoe, shovel, flint and steel (D324)
+        return gulliverblocks.lattice.LatticeEffects.unpredicted(p, () -> Hands.framed(p, level, () -> {
             UseOnContext context = new UseOnContext(p, hand, framedHit);
             if (!p.isCreative()) return stack.useOn(context);
             int count = stack.getCount();
             InteractionResult r = stack.useOn(context);
             stack.setCount(count);
             return r;
-        }, InteractionResult.FAIL);
+        }, InteractionResult.FAIL));
     }
 
     /** Items that aim for themselves and move matter between the hand and the world. */
@@ -156,7 +157,8 @@ public final class ItemUse {
         reaching = p;
         reach = Math.scalb(test == null ? 1.0D : test, -ki);
         try {
-            result = Hands.framed(p, level, () -> stack.use(level, p, hand), InteractionResult.FAIL);
+            // scaled buckets aren't predicted (D273): the user hears them fill and empty (D324)
+            result = gulliverblocks.lattice.LatticeEffects.unpredicted(p, () -> Hands.framed(p, level, () -> stack.use(level, p, hand), InteractionResult.FAIL));
         } finally {
             reaching = null;
             reach = 1.0D;

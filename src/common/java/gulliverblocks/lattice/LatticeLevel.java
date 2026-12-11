@@ -337,18 +337,40 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
     @Override
     public void playSeededSound(@Nullable Entity except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
                                 net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {
-        double s = scale();
-        double wx = (x + (toAbsX(0) - 0)) * s, wy = (y + geometry.yOffset()) * s, wz = (z + (toAbsZ(0) - 0)) * s;
-        for (net.minecraft.server.level.ServerPlayer p : parent.players()) {
-            if (p == except || p.connection == null) continue;
-            double r = s / Math.max(1.0E-3D, gulliverblocks.api.Bodies.size(p));
-            float v = (float) (volume * r), pt = (float) (pitch / Math.sqrt(r));
-            double range = sound.value().getRange(v);
-            // a player acting on a lattice block is framed in it right now (Hands.framed): measure from its world
-            // position, or the opener of a scaled chest and whoever flips a lever to a scaled door hears nothing
-            if (gulliverblocks.frame.ScaleFrame.worldOf(p, p.position()).distanceToSqr(wx, wy, wz) >= range * range) continue;
-            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(sound, source, wx, wy, wz, v, pt, seed));
-        }
+        LatticeEffects.sound(this, except, x, y, z, sound, source, volume, pitch, seed);
+    }
+
+    /** A sound following an entity (a framed body's): to the world's listeners around it (D326), not into the lattice dimension. */
+    @Override
+    public void playSeededSound(@Nullable Entity except, Entity sourceEntity, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
+                                net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {
+        LatticeEffects.entitySound(this, except, sourceEntity, sound, source, volume, pitch, seed);
+    }
+
+    /** A global level event (end portal, wither) plays in the world for everyone, wherever they really are (D326). */
+    @Override
+    public void globalLevelEvent(int type, BlockPos pos, int data) {
+        if (parent.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.GLOBAL_SOUND_EVENTS)) LatticeEffects.globalLevelEvent(this, type, pos, data);
+        else levelEvent(null, type, pos, data);
+    }
+
+    /** Particles sent from here (sculk vibrations, pot dust, jukebox notes...) reach the world's players at this lattice's scale (D325). */
+    @Override
+    public <T extends net.minecraft.core.particles.ParticleOptions> int sendParticles(T particle, boolean overrideLimiter, boolean alwaysShow,
+            double x, double y, double z, int count, double xDist, double yDist, double zDist, double xSpeed, double ySpeed, double zSpeed,
+            net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket.RandomizationType randomizationType) {
+        return LatticeEffects.particles(this, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, xSpeed, ySpeed, zSpeed,
+                randomizationType);
+    }
+
+    /**
+     * A block-entity-only update (sign text, campfire items, conduit, shelf, spawner and vault displays) reaches
+     * the players who see the chunk (D322): vanilla sends it through the chunk holder, which has no lattice viewers.
+     */
+    @Override
+    public void sendBlockUpdated(BlockPos pos, BlockState old, BlockState current, @Block.UpdateFlags int updateFlags) {
+        super.sendBlockUpdated(pos, old, current, updateFlags);
+        LatticeChunkTracker.onBlockChanged(this, pos);
     }
 
     /** Band cells are copies: their block entity is the owner tile's. */
@@ -501,12 +523,23 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         }
     };
 
-    /** A framed body's game events are heard here and, after its frame, in the world at the mapped position (Appendix A). */
+    /**
+     * Game events are heard here and in the world at the mapped position (D328): a framed body's after its frame
+     * (Appendix A), every other one (a door opened by redstone, a container, a jukebox) at once. An event brought
+     * in from the world isn't sent back.
+     */
     @Override
     public void gameEvent(net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> event, net.minecraft.world.phys.Vec3 pos,
                           net.minecraft.world.level.gameevent.GameEvent.Context context) {
         super.gameEvent(event, pos, context);
-        gulliverblocks.frame.ScaleFrame.deferGameEvent(this, event, pos, context);
+        if (LatticeEffects.intoLattice()) return;
+        if (!gulliverblocks.frame.ScaleFrame.deferGameEvent(this, event, pos, context)) LatticeEffects.gameEventToWorld(this, event, pos, context);
+    }
+
+    /** A game event of the world, heard here at its lattice position (LatticeEffects.gameEventToLattices). */
+    void postGameEvent(net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> event, net.minecraft.world.phys.Vec3 pos,
+                       net.minecraft.world.level.gameevent.GameEvent.Context context) {
+        super.gameEvent(event, pos, context);
     }
 
     /** The view at a level position; chunks without data are answered by the view alone, never loaded. */
@@ -524,7 +557,9 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
     /** Entity events of a framed body (P7: a villager's particles when it claims a bed in its frame) go to the world's trackers. */
     @Override
     public void broadcastEntityEvent(Entity entity, byte event) {
-        parent.broadcastEntityEvent(entity, event);
+        // a body made here was exported as a copy: vanilla's poof of a spawned mob (spawnAnim) names the original (D329)
+        Entity copy = entity.level() == this && gulliverblocks.frame.ScaleFrame.activeFrame(entity) == null ? gulliverblocks.matter.Exporter.exportedAs(entity) : null;
+        parent.broadcastEntityEvent(copy != null ? copy : entity, event);
     }
 
     /**

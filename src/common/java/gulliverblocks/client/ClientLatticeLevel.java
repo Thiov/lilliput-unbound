@@ -282,8 +282,20 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
     @Override
     public void playSeededSound(@Nullable Entity except, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source,
                                 float volume, float pitch, long seed) {
+        // a block used by the (unframed) local player that plays at the player (beehive bottle fill): already a world position
+        if (except != null && except == Minecraft.getInstance().player && x == except.getX() && y == except.getY() && z == except.getZ()) {
+            parent.playSeededSound(except, x, y, z, sound, source, volume, pitch, seed);
+            return;
+        }
         parent.playSeededSound(except, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), sound, source, volume(volume),
                 pitch(pitch), seed);
+    }
+
+    /** A jukebox song of this lattice (D327): in the world at the mapped position, as loud and high as the jukebox is big to the listener. */
+    public net.minecraft.client.resources.sounds.SimpleSoundInstance jukeboxSong(SoundEvent sound, net.minecraft.world.phys.Vec3 pos) {
+        return new net.minecraft.client.resources.sounds.SimpleSoundInstance(sound, SoundSource.RECORDS, volume(4.0F), pitch(1.0F),
+                net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(), transform.toWorldX(pos.x), transform.toWorldY(pos.y),
+                transform.toWorldZ(pos.z));
     }
 
     /**

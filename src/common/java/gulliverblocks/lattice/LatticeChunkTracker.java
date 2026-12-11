@@ -527,6 +527,20 @@ public final class LatticeChunkTracker {
         return v == null ? Map.of() : v.sent;
     }
 
+    /** Sends a payload to a player (to the test sink when one is set); a connectionless player without a sink gets nothing. */
+    public static void deliver(ServerPlayer player, GBPayload payload) {
+        if (sink == null && player.connection == null) return;
+        send(player, payload);
+    }
+
+    /** Sends one player the current data of a lattice block entity (the sign it is about to edit, D321). */
+    public static void sendBlockEntity(ServerPlayer player, LatticeLevel l, BlockPos pos) {
+        BlockEntity be = l.getBlockEntity(pos);
+        if (be == null || be.getUpdatePacket() == null) return;
+        deliver(player, new LatticePayloads.BlockEntityData(keyOf(l), pos.asLong(), BuiltInRegistries.BLOCK_ENTITY_TYPE.getId(be.getType()),
+                be.getUpdateTag(l.registryAccess())));
+    }
+
     private static void send(ServerPlayer player, GBPayload payload) {
         BiConsumer<ServerPlayer, GBPayload> s = sink;
         if (s != null) s.accept(player, payload);

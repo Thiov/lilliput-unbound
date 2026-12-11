@@ -71,6 +71,17 @@ public final class Exporter implements EntityExport {
         return new Vec3(world.x / s - l.toAbsX(0), world.y / s - l.geometry().yOffset(), world.z / s - l.toAbsZ(0));
     }
 
+    /** The world copy of a living body exported from a lattice level, by the original vanilla still holds (D329). */
+    private static final java.util.Map<Entity, Entity> EXPORTED = new java.util.WeakHashMap<>();
+
+    /**
+     * What a lattice-made living body became in the world, or null: vanilla goes on with the original after
+     * adding it (a spawner's {@code spawnAnim} poof), and the original is in no world.
+     */
+    public static @Nullable Entity exportedAs(Entity original) {
+        return EXPORTED.get(original);
+    }
+
     @Override
     public boolean export(LatticeLevel from, Entity entity) {
         ServerLevel world = from.parent();
@@ -104,6 +115,7 @@ public final class Exporter implements EntityExport {
             out = e.getType().create(world, EntitySpawnReason.DIMENSION_TRAVEL);
             if (out == null) return null;
             out.restoreFrom(e);
+            EXPORTED.put(e, out);
         } else {
             out = e;
             ((EntityAccessor) out).gb$exportSetLevel(world);

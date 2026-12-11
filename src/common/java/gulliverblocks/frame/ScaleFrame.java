@@ -794,14 +794,19 @@ public final class ScaleFrame {
         return s == null ? null : s.portalPos;
     }
 
-    /** A game event of the framed body in its lattice level: also emitted in the world at the mapped position, after the frame. */
-    public static void deferGameEvent(LatticeLevel l, Holder<GameEvent> event, Vec3 pos, GameEvent.Context context) {
+    /**
+     * A game event of the framed body in its lattice level: also emitted in the world at the mapped position, after
+     * the frame (and from there in the other lattices, not back into this one, D328). False when it isn't the
+     * framed body's.
+     */
+    public static boolean deferGameEvent(LatticeLevel l, Holder<GameEvent> event, Vec3 pos, GameEvent.Context context) {
         Entity e = framedIn(l);
-        if (e == null || context.sourceEntity() != e) return;
+        if (e == null || context.sourceEntity() != e) return false;
         State s = activeFrame(e);
-        if (s == null || !(s.world instanceof ServerLevel world)) return;
+        if (s == null || !(s.world instanceof ServerLevel world)) return false;
         Vec3 at = toWorld(l, pos);
-        s.deferred.add(() -> world.gameEvent(event, at, context));
+        s.deferred.add(() -> gulliverblocks.lattice.LatticeEffects.fromLattice(l, () -> world.gameEvent(event, at, context)));
+        return true;
     }
 
     // ------------------------------------------------------------------ coordinates

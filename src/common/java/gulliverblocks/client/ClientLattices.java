@@ -156,6 +156,8 @@ public final class ClientLattices {
             else if (payload instanceof LatticePayloads.Light p) onLight(p);
             else if (payload instanceof LatticePayloads.Forget p) onForget(p);
             else if (payload instanceof gulliverblocks.network.FrameHandshake.Rules p) ClientFrames.onRules(p);
+            else if (payload instanceof gulliverblocks.network.EffectPayloads.SignEditor p) onSignEditor(p);
+            else if (payload instanceof gulliverblocks.network.EffectPayloads.Particles p) onParticles(p);
         } catch (RuntimeException e) {
             GulliverBlocks.LOGGER.warn("Bad lattice packet {}: {}", payload.type().id(), e.toString());
         }
@@ -286,6 +288,28 @@ public final class ClientLattices {
     private static void onLevelEvent(LatticePayloads.LevelEvent p) {
         ClientLatticeLevel level = LEVELS.get(p.key());
         if (level != null) level.levelEvent(null, p.event(), BlockPos.of(p.pos()), p.data());
+    }
+
+    /** The editor of a lattice sign (D321): vanilla's screen on the client lattice level's sign; its text goes back with the lattice position. */
+    private static void onSignEditor(gulliverblocks.network.EffectPayloads.SignEditor p) {
+        ClientLatticeLevel level = LEVELS.get(p.key());
+        Minecraft mc = Minecraft.getInstance();
+        if (level == null || mc.player == null) return;
+        if (level.getBlockEntity(BlockPos.of(p.pos())) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign)
+            mc.player.openTextEdit(sign, p.front() ? net.minecraft.world.level.block.entity.SignTextSlot.FRONT
+                    : net.minecraft.world.level.block.entity.SignTextSlot.BACK);
+    }
+
+    /** Particles a lattice level sent (D325): vanilla's handling, drawn at the lattice's size. */
+    private static void onParticles(gulliverblocks.network.EffectPayloads.Particles p) {
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        if (connection == null) return;
+        ClientLatticeLevel.particleScale = (float) Math.scalb(1.0D, p.lattice());
+        try {
+            connection.handleParticleEvent(p.packet());
+        } finally {
+            ClientLatticeLevel.particleScale = 1.0F;
+        }
     }
 
     private static void onForget(LatticePayloads.Forget p) {
