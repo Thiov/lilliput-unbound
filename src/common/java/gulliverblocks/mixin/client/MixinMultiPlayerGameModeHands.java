@@ -69,8 +69,12 @@ public abstract class MixinMultiPlayerGameModeHands {
     private InteractionResult gb$r5ScaledUseOn(ItemStack stack, net.minecraft.world.item.context.UseOnContext context) {
         // Only block items are placed: anything else (buckets, lily pads aim with their use; tools act on the block) keeps
         // vanilla's client path, so a bucket still goes on to its use and its packet (play-test 4: buckets stopped working).
+        // Items that make an entity (carts, armor stands, frames, crystals, eggs) make it in their own lattice (D340): no
+        // normal-size prediction either. Boats aim with their use, so their (empty) useOn stays vanilla's.
+        net.minecraft.world.item.Item item = stack.getItem();
+        boolean places = gulliverblocks.matter.EntityItems.placesEntity(item) && !(item instanceof net.minecraft.world.item.BoatItem);
         if (gulliverblocks.api.ItemScale.of(stack) == 0 || !(context.getPlayer() instanceof LocalPlayer p)
-                || !(stack.getItem() instanceof net.minecraft.world.item.BlockItem) || gulliverblocks.matter.ItemUse.aims(stack.getItem()))
+                || !(item instanceof net.minecraft.world.item.BlockItem) && !places || gulliverblocks.matter.ItemUse.aims(item))
             return stack.useOn(context);
         if (!gulliverblocks.item.ItemLaws.mayUse(p, stack, context.getHand())) return InteractionResult.FAIL;
         LatticeHandsClient.placeSound(p, stack, context.getClickLocation());

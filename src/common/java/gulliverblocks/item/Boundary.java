@@ -25,10 +25,15 @@ public final class Boundary {
         return level instanceof LatticeLevel l ? l.lattice() : 0;
     }
 
-    /** The lattice of a container: its block entity's lattice; null for containers that aren't block entities (inventories, minecarts). */
+    /**
+     * The lattice of a container: its block entity's lattice, a container vehicle's home lattice (chest boats, chest and
+     * hopper minecarts: 12.3, D341); null for other containers (inventories, animals' chests).
+     */
     public static @Nullable Integer latticeOf(@Nullable Container c) {
         if (c instanceof BlockEntity be) return latticeOf(be.getLevel());
         if (c instanceof CompoundContainer cc) return latticeOf(((gulliverblocks.mixin.item.CompoundContainerAccessor) cc).gb$first());
+        if (c instanceof net.minecraft.world.entity.vehicle.ContainerEntity && c instanceof net.minecraft.world.entity.Entity e)
+            return gulliverblocks.matter.EntityItems.home(e);
         return null;
     }
 

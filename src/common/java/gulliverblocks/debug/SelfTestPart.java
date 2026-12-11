@@ -49,6 +49,7 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestR6Effects(), // R6: sounds, effects and menus of scaled blocks, D320-D329 (index 20)
             new gulliverblocks.debug.SelfTestR6Redstone(), // R6 redstone across scales: power through blocks, dust, comparators (index 21)
             new gulliverblocks.debug.SelfTestR6Blocks(), // R6 block families: soil of another scale, spawners, beacons, hoppers (index 23)
-            new gulliverblocks.debug.SelfTestR6Projectiles() // R6 projectiles carry their scale: arcs, damage, pickup, thrown items, bobbers (index 24)
+            new gulliverblocks.debug.SelfTestR6Projectiles(), // R6 projectiles carry their scale: arcs, damage, pickup, thrown items, bobbers (index 24)
+            new gulliverblocks.debug.SelfTestEntitiesR6() // R6 items that make entities: boats, carts, frames, crystals, loot at scale (index 22)
     );
 }

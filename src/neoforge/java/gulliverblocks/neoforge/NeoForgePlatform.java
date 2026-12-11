@@ -39,4 +39,9 @@ public final class NeoForgePlatform implements Platform {
         // NeoForge throws (and kicks the player) for a payload sent to a connection without the channel.
         if (player.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(player, payload);
     }
+
+    @Override
+    public boolean canSend(ServerPlayer player, GBPayload payload) {
+        return player.connection.hasChannel(payload);
+    }
 }

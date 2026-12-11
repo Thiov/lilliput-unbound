@@ -36,4 +36,9 @@ public final class FabricPlatform implements Platform {
     public void sendToPlayer(ServerPlayer player, GBPayload payload) {
         if (ServerPlayNetworking.canSend(player, payload.type())) ServerPlayNetworking.send(player, payload);
     }
+
+    @Override
+    public boolean canSend(ServerPlayer player, GBPayload payload) {
+        return ServerPlayNetworking.canSend(player, payload.type());
+    }
 }
