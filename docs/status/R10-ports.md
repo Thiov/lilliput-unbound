@@ -52,7 +52,10 @@ took one server start each; 26.3 passes both checks unchanged.
 | 26.1.2 Fabric | OK | **1185 + 74**, 0 failures | PASS (41 checks) |
 | 26.1.2 NeoForge | OK | **1185 + 74**, 0 failures | PASS (41 checks) |
 
-The NeoForge targets were also checked against NeoForge's patched Minecraft jar (no findings).
+The NeoForge targets were also checked against NeoForge's patched Minecraft jar (no findings). With Gulliver's 26.2
+Fabric jar (`gulliver-fabric-main/versions/26.2/fabric/build/libs/gulliver-1.6.0+fabric-26.2.jar`, built 2026-12-11
+20:43 from Gulliver main with the ScaleFrame and ItemScale APIs, before c288869) on the dev runtime
+(`GB_SELFTEST_GULLIVER_JAR`): 26.2 Fabric **1227 + 74**, 0 failures.
 
 ## Open
 
@@ -66,8 +69,8 @@ The NeoForge targets were also checked against NeoForge's patched Minecraft jar 
   untested.
 - The compat mods' catalog (`gradle/gulliverblocks.gradle`) pins 26.3 builds; `-Pcompat=…` on the ports would need
   their 26.2/26.1 versions.
-- Not checked on the ports: `GB_SELFTEST_GULLIVER_JAR` (Gulliver's 26.2/26.1.2 jars with the ScaleFrame API),
-  the wider lattice ranges (`GB_SELFTEST_MIN_LATTICE=-5`, `MAX=5`), Open Parties and Claims.
+- Not checked on the ports: Gulliver's jars on 26.2 NeoForge and 26.1.2 (only 26.2 Fabric ran with Gulliver), the
+  wider lattice ranges (`GB_SELFTEST_MIN_LATTICE=-5`, `MAX=5`), Open Parties and Claims.
 - A 26.3 observation, unchanged here: `LatticeRenderer.beginFrame` (called at `addMainPass`) clears `frameCamera`,
   which `submitBlockEntities` set just before, so `drawLayers` always falls back to the main camera and draws every
   lattice section without frustum culling. Harmless for the picture, a cost with many sections.
