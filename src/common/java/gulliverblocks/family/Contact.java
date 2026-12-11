@@ -368,7 +368,9 @@ public final class Contact {
         if (h != null) {
             Block b = h.state().getBlock();
             Effect eff = effect(b);
-            if (acts(eff == Effect.NONE ? Effect.SURFACE : eff, Math.scalb(1.0D, h.k()), Bodies.size(e))) {
+            // spikes and eggs keep their rules; a landing on anything else is a surface's (D45), honey's slide aside
+            Effect rule = eff == Effect.SPINES || eff == Effect.CRUSH || (eff == Effect.HOLD && !(b instanceof HoneyBlock)) ? eff : Effect.SURFACE;
+            if (acts(rule, Math.scalb(1.0D, h.k()), Bodies.size(e))) {
                 if (b instanceof FarmlandBlock) e.causeFallDamage(fd, 1.0F, e.damageSources().fall());
                 else b.fallOn(h.level(), h.state(), h.pos(), e, fd);
                 return;

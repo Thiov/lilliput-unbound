@@ -325,11 +325,12 @@ public final class SelfTestR8Blocks implements SelfTestPart {
             h = use(small(new ItemStack(Items.PUMPKIN_PIE)), top(c));
             return state(w, c).getValue(ComposterBlock.LEVEL) == 1 && h.isEmpty() ? null : "1/8 pie: " + state(w, c) + ", " + h;
         });
-        step("a 1/8 respawn anchor refuses normal glowstone and is charged by 1/8 glowstone", () -> {
+        step("a 1/8 respawn anchor isn't charged by normal glowstone and is by 1/8 glowstone", () -> {
             Cell c = block(ANCHOR);
-            ItemStack h = use(new ItemStack(Items.GLOWSTONE), top(c));
-            if (state(w, c).getValue(RespawnAnchorBlock.CHARGE) != 0 || h.getCount() != 1) return "normal glowstone: " + state(w, c) + ", " + h;
-            h = use(small(new ItemStack(Items.GLOWSTONE)), top(c));
+            // a refused block item acts through its own use (it may be placed as a block): only the charge is checked
+            use(new ItemStack(Items.GLOWSTONE), top(c));
+            if (state(w, c).getValue(RespawnAnchorBlock.CHARGE) != 0) return "normal glowstone charged it: " + state(w, c);
+            ItemStack h = use(small(new ItemStack(Items.GLOWSTONE)), top(c));
             return state(w, c).getValue(RespawnAnchorBlock.CHARGE) == 1 && h.isEmpty() ? null : "1/8 glowstone: " + state(w, c) + ", " + h;
         });
         step("a full 1/8 beehive refuses a normal bottle and fills a 1/8 one with 1/8 honey", () -> {
@@ -456,11 +457,17 @@ public final class SelfTestR8Blocks implements SelfTestPart {
     }
 
     private void lavaPigs(ServerLevel world) {
-        // the 1/8 lava cauldron's cell spans x from +0.5 to +0.625, its content 2/16 to 14/16 of it: one pig reaches in from
-        // the west, the other touches the east rim only
-        double x0 = LAVA.getX() + 0.5D, half = 0.45D;
-        rim = pig(world, x0 + 0.125D - 1.0D / 256.0D + half, OY, LAVA.getZ() + 0.5625D);
-        content = pig(world, x0 + 0.0625D - half, OY, LAVA.getZ() + 0.5625D);
+        // two 1/64 pigs in the middle of the 1/8 lava cauldron's cell: one in its lava (4/16 to 15/16 of the cell), the other
+        // above the lava inside the rim, in the cell but out of the cauldron's inside shape (walls and lava)
+        double x = LAVA.getX() + 0.5625D, z = LAVA.getZ() + 0.5625D;
+        rim = pig(world, x, OY + 0.125D * 15.3D / 16.0D, z);
+        content = pig(world, x, OY + 0.125D * 0.5D, z);
+        for (Pig p : new Pig[]{rim, content}) {
+            if (p == null) continue;
+            Bodies.setTestSize(p, 1.0D / 64.0D);
+            p.refreshDimensions();
+            p.snapTo(x, p.getY(), z, 0.0F, 0.0F);
+        }
     }
 
     private void bolt(ServerLevel world, LatticeWorld w) {
@@ -490,7 +497,7 @@ public final class SelfTestR8Blocks implements SelfTestPart {
                 "... and the 1/8 sculk sensor is set off (" + s + ")");
         boolean rimBurns = rim == null || rim.isOnFire() || rim.getHealth() < rim.getMaxHealth();
         boolean contentBurns = content != null && (content.isOnFire() || content.getHealth() < content.getMaxHealth());
-        check(!rimBurns && contentBurns, "a 1/8 lava cauldron burns a pig reaching its lava, not one touching only its rim (its inside shape) (rim "
+        check(!rimBurns && contentBurns, "a 1/8 lava cauldron burns a 1/64 pig in its lava, not one above the lava inside its rim (its inside shape) (above "
                 + (rim == null ? null : rim.getHealth() + " fire " + rim.getRemainingFireTicks()) + ", content "
                 + (content == null ? null : content.getHealth() + " fire " + content.getRemainingFireTicks()) + ")");
     }
