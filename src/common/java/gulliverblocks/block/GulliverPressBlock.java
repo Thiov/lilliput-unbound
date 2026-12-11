@@ -54,6 +54,15 @@ public final class GulliverPressBlock extends HorizontalDirectionalBlock {
     /** Ticks per pressed item. */
     public static final int PERIOD = 20;
 
+    //#if MC < 26.3
+    //$$ public static final com.mojang.serialization.MapCodec<GulliverPressBlock> CODEC = simpleCodec(GulliverPressBlock::new);
+    //$$
+    //$$ @Override
+    //$$ protected com.mojang.serialization.MapCodec<GulliverPressBlock> codec() {
+    //$$     return CODEC;
+    //$$ }
+    //$$
+    //#endif
     public GulliverPressBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(SHRINK, true).setValue(POWERED, false)

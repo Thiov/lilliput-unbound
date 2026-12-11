@@ -1,0 +1,36 @@
+# Sources use 26.3 names; these are the 26.2 spellings ("new old").
+RedstoneWireBlock RedStoneWireBlock
+AbstractBedBlock BedBlock
+PushReaction.PUSH_PULL PushReaction.NORMAL
+PushReaction.IMMOVEABLE PushReaction.BLOCK
+PushReaction.POPPED PushReaction.DESTROY
+# light and chunk packets: getters, not record accessors
+.chunkData() .getChunkData()
+.lightData() .getLightData()
+.skyYMask() .getSkyYMask()
+.emptySkyYMask() .getEmptySkyYMask()
+.skyUpdates() .getSkyUpdates()
+.blockYMask() .getBlockYMask()
+.emptyBlockYMask() .getEmptyBlockYMask()
+.blockUpdates() .getBlockUpdates()
+# entities
+setPermanentlyInvulnerable setInvulnerable
+.isSwinging() .swinging
+# client
+poseStack.rotate( poseStack.mulPose(
+.itemCopies() .itemCopyStream()
+# self-tests: particle packets have getters, sounds without holders
+.packet().x() .packet().getX()
+.packet().y() .packet().getY()
+.packet().z() .packet().getZ()
+.packet().xDist() .packet().getXDist()
+SoundEvents.AXE_STRIP.value() SoundEvents.AXE_STRIP
+# 26.3 moved the GPU API to com.mojang.renderpearl (same classes before)
+com.mojang.renderpearl.api.pipeline.IndexType com.mojang.blaze3d.IndexType
+com.mojang.renderpearl.api.pipeline.PrimitiveTopology com.mojang.blaze3d.PrimitiveTopology
+com.mojang.renderpearl.api.pipeline com.mojang.blaze3d.pipeline
+com.mojang.renderpearl.api.buffers com.mojang.blaze3d.buffers
+com.mojang.renderpearl.api.commands com.mojang.blaze3d.systems
+com.mojang.renderpearl.api.textures com.mojang.blaze3d.textures
+# a thrown potion's water splash
+affectEntitiesAround onHitAsWater

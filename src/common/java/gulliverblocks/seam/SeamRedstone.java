@@ -231,8 +231,27 @@ public final class SeamRedstone {
 
     private static boolean offers(LatticeWorld.At at, Direction direction, boolean sameFloor) {
         if (at.state().getBlock() instanceof RedstoneWireBlock) return sameFloor;
+        //#if MC >= 26.3
         return at.state().shouldRedstoneWireConnectTo(at.level(), at.pos(), direction);
+        //#elif NEOFORGE
+        //$$ return at.state().canRedstoneConnectTo(at.level(), at.pos(), direction);
+        //#else
+        //$$ return wireConnectsVanilla(at.state(), direction);
+        //#endif
     }
+
+    //#if MC < 26.3 && FABRIC
+    //$$ /** Vanilla's {@code RedStoneWireBlock.shouldConnectTo(BlockState, Direction)} before 26.3 (protected there), markers by their face (D409). */
+    //$$ public static boolean wireConnectsVanilla(BlockState state, @Nullable Direction direction) {
+    //$$     if (state.is(Blocks.REDSTONE_WIRE)) return true;
+    //$$     if (state.is(Blocks.REPEATER)) {
+    //$$         Direction facing = state.getValue(net.minecraft.world.level.block.RepeaterBlock.FACING);
+    //$$         return facing == direction || facing.getOpposite() == direction;
+    //$$     }
+    //$$     if (state.is(Blocks.OBSERVER)) return direction == state.getValue(net.minecraft.world.level.block.ObserverBlock.FACING);
+    //$$     return state.isSignalSource() && direction != null;
+    //$$ }
+    //#endif
 
     // ------------------------------------------------------------------ dust to dust (D333)
 

@@ -69,7 +69,11 @@ public final class ScaledEffects {
         ParticleOptions particle = p.explosionParticle();
         if (particle == b.small() && b.interacts() && b.radius() / Math.scalb(1.0F, b.lattice()) >= 2.0F) particle = b.large();
         ClientboundExplodePacket q = particle == p.explosionParticle() ? p
+                //#if MC >= 26.3
                 : new ClientboundExplodePacket(p.center(), p.radius(), p.blockCount(), p.playerKnockback(), particle, p.explosionSound(), p.blockParticles(), p.playSound());
+                //#else
+                //$$ : new ClientboundExplodePacket(p.center(), p.radius(), p.blockCount(), p.playerKnockback(), particle, p.explosionSound(), p.blockParticles());
+                //#endif
         ProjectilePayloads.Effect effect = new ProjectilePayloads.Effect(b.lattice(), q.center().x, q.center().y, q.center().z, q, null);
         ServerPlayer player = connection.player;
         if (player != null && Services.platform().canSend(player, effect)) Services.platform().sendToPlayer(player, effect);

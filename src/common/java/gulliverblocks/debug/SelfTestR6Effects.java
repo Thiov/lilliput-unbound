@@ -41,7 +41,9 @@ import net.minecraft.world.level.block.entity.CrafterBlockEntity;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
+//#if MC >= 26.3
 import net.minecraft.world.level.block.entity.SignTextSlot;
+//#endif
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SculkSensorPhase;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -273,8 +275,13 @@ public final class SelfTestR6Effects implements SelfTestPart {
         payloads.clear();
         List<FilteredText> lines = List.of(FilteredText.passThrough("tiny"), FilteredText.passThrough("sign"), FilteredText.passThrough(""),
                 FilteredText.passThrough(""));
+        //#if MC >= 26.3
         boolean routed = signPos != null && LatticeScreens.updateSign(p, signPos, SignTextSlot.FRONT, lines);
         String text = be instanceof SignBlockEntity s ? s.getText(SignTextSlot.FRONT).getMessages(false).get(0).getString() : "?";
+        //#else
+        //$$ boolean routed = signPos != null && LatticeScreens.updateSign(p, signPos, true, lines);
+        //$$ String text = be instanceof SignBlockEntity s ? s.getFrontText().getMessage(0, false).getString() : "?";
+        //#endif
         check(routed && "tiny".equals(text), "the text the client sends back is saved on the 1/8 sign (" + routed + ", '" + text + "')");
     }
 
@@ -450,7 +457,11 @@ public final class SelfTestR6Effects implements SelfTestPart {
         if (tick == 0) SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 56, OZ + 56, true);
         if (tick != 20) return;
         BlockEntity be = be(w, SIGN);
+        //#if MC >= 26.3
         String text = be instanceof SignBlockEntity s ? s.getText(SignTextSlot.FRONT).getMessages(false).get(0).getString() : "?";
+        //#else
+        //$$ String text = be instanceof SignBlockEntity s ? s.getFrontText().getMessage(0, false).getString() : "?";
+        //#endif
         check("tiny".equals(text), "the 1/8 sign's edited text is still there after the restart ('" + text + "')");
         SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 56, OZ + 56, false);
     }

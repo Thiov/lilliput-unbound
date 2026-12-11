@@ -284,7 +284,11 @@ public final class SelfTestP6Rest implements SelfTestPart {
 
         // a destroyed bundle spills its contents at its scale; a pressed one keeps them (D156)
         ItemStack full = at(new ItemStack(Items.BUNDLE), -2);
+        //#if MC >= 26.3
         full.set(DataComponents.BUNDLE_CONTENTS, new BundleContents.Mutable().toImmutable().copyWithContents(java.util.stream.Stream.of(new ItemStack(Items.IRON_INGOT, 6))));
+        //#else
+        //$$ full.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(new net.minecraft.world.item.ItemStackTemplate(Items.IRON_INGOT, 6))));
+        //#endif
         List<ItemStack> pressed = Press.shrink(full);
         check(pressed.size() == 8 && pressed.stream().allMatch(s -> ItemScale.of(s) == K && bundled(s).size() == 1 && bundled(s).get(0).getCount() == 6),
                 "a 1/4 bundle of 6 ingots presses into eight 1/8 bundles of 6 (the same matter)");

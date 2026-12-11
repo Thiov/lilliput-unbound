@@ -21,8 +21,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntityP7 {
+    //#if MC >= 26.3
     @Shadow
     public abstract boolean startSleeping(BlockPos bedPosition);
+    //#else
+    //$$ @Shadow
+    //$$ public abstract void startSleeping(BlockPos bedPosition);
+    //#endif
 
     @Shadow
     public abstract void stopSleeping();
@@ -33,13 +38,22 @@ public abstract class MixinLivingEntityP7 {
     }
 
     @Inject(method = "startSleeping", at = @At("HEAD"), cancellable = true)
+    //#if MC >= 26.3
     private void gb$p7bLieDownInFrame(BlockPos bedPosition, CallbackInfoReturnable<Boolean> cir) {
+    //#else
+    //$$ private void gb$p7bLieDownInFrame(BlockPos bedPosition, CallbackInfo cir) {
+    //#endif
         LivingEntity self = (LivingEntity) (Object) this;
         if (!(self instanceof Mob) || self.level() instanceof LatticeLevel) return;
         LatticeLevel l = FrameBehaviors.enter(self);
         if (l == null) return;
         try {
+            //#if MC >= 26.3
             cir.setReturnValue(startSleeping(FrameBehaviors.frameBlock(l, bedPosition)));
+            //#else
+            //$$ startSleeping(FrameBehaviors.frameBlock(l, bedPosition));
+            //$$ cir.cancel();
+            //#endif
         } finally {
             ScaleFrame.exit(self);
         }

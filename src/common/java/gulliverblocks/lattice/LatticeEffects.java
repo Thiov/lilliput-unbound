@@ -163,16 +163,26 @@ public final class LatticeEffects {
      * spread and speed in world units, drawn at the lattice's size. A vibration flying to a lattice block flies
      * to the world block holding it.
      */
+    //#if MC >= 26.3
     public static int particles(LatticeLevel l, ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z,
                                 int count, double xDist, double yDist, double zDist, double xSpeed, double ySpeed, double zSpeed,
                                 ClientboundLevelParticlesPacket.RandomizationType type) {
+    //#else
+    //$$ public static int particles(LatticeLevel l, ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z,
+    //$$                             int count, double xDist, double yDist, double zDist, double speed) {
+    //#endif
         double s = l.scale();
         Vec3 at = ScaleFrame.toWorld(l, new Vec3(x, y, z));
         // count 0: the spread is the direction, times the speed; else the spread is spread and the speed speed
         double vs = count == 0 ? 1.0D : s;
+        //#if MC >= 26.3
         ClientboundLevelParticlesPacket packet = new ClientboundLevelParticlesPacket(toWorld(l, particle), overrideLimiter, alwaysShow, at.x, at.y, at.z,
                 (float) (xDist * s), (float) (yDist * s), (float) (zDist * s), (float) (xSpeed * vs), (float) (ySpeed * vs), (float) (zSpeed * vs),
                 count, type);
+        //#else
+        //$$ ClientboundLevelParticlesPacket packet = new ClientboundLevelParticlesPacket(toWorld(l, particle), overrideLimiter, alwaysShow, at.x, at.y, at.z,
+        //$$         (float) (xDist * s), (float) (yDist * s), (float) (zDist * s), (float) (speed * vs), count);
+        //#endif
         EffectPayloads.Particles payload = new EffectPayloads.Particles(l.lattice(), packet);
         double range = (overrideLimiter ? 512.0D : 32.0D) * Math.max(1.0D, s);
         int sent = 0;

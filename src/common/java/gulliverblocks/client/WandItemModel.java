@@ -26,7 +26,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ResolvableModel;
 import net.minecraft.client.resources.model.ResolvedModel;
+//#if MC >= 26.3
 import net.minecraft.client.resources.model.geometry.ItemQuads;
+//#endif
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
@@ -68,6 +70,19 @@ public final class WandItemModel implements ItemModel {
     /** The vanilla block icon's turn, for the GUI block. */
     private static final Quaternionf GUI_TURN = new Quaternionf().rotationXYZ((float) Math.toRadians(30.0D), (float) Math.toRadians(225.0D), 0.0F);
 
+    //#if MC < 26.3
+    //$$ /** Before 26.3 an item's quads are drawn from one list. */
+    //$$ private record ItemQuads(java.util.List<net.minecraft.client.resources.model.geometry.BakedQuad> all) {
+    //$$     static ItemQuads split(java.util.List<net.minecraft.client.resources.model.geometry.BakedQuad> quads) {
+    //$$         return new ItemQuads(quads);
+    //$$     }
+    //$$
+    //$$     boolean isEmpty() {
+    //$$         return all.isEmpty();
+    //$$     }
+    //$$ }
+    //$$
+    //#endif
     /** What the floating layer draws (identity-compared in the GUI's item atlas: time and pulse are 0 there). */
     record Look(@Nullable BlockState block, float edge, ItemDisplayContext context, boolean charged, float time, float pulse) {}
 
@@ -241,7 +256,11 @@ public final class WandItemModel implements ItemModel {
             if (quads.isEmpty()) return;
             // full bright: the glow and the sparkle are light (the quads are emissive too)
             collector.submitItem(poseStack, context, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0, tint,
+                    //#if MC >= 26.3
                     quads, ItemStackRenderState.FoilType.NONE);
+                    //#else
+                    //$$ quads.all(), ItemStackRenderState.FoilType.NONE);
+                    //#endif
         }
 
         private static int[] alpha(float a) {

@@ -113,10 +113,22 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
     }
 
     /** Dust connects only where the touching face offers a connection (D332). */
+    //#if MC >= 26.3
     @Override
     protected boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
         return gulliverblocks.seam.SeamRedstone.wireConnects(split, level, pos, direction);
     }
+    //#elif NEOFORGE
+    //$$ @Override
+    //$$ public boolean canRedstoneConnectTo(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
+    //$$     return gulliverblocks.seam.SeamRedstone.wireConnects(split, level, pos, direction);
+    //$$ }
+    //#else
+    //$$ /** Before 26.3 vanilla's dust asks a static method without the level: MixinWireStepR8R asks this (D409). */
+    //$$ public boolean wireConnects(BlockGetter level, BlockPos pos, @Nullable Direction direction) {
+    //$$     return gulliverblocks.seam.SeamRedstone.wireConnects(split, level, pos, direction);
+    //$$ }
+    //#endif
 
     /**
      * No analog output of their own: a comparator facing a marker keeps its redstone input and reads the
@@ -177,6 +189,7 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
     }
 
     /** A finer bone meal on the coarser plant this cover slices: applies with chance x 8^(-gap) (Appendix B, P5). */
+    //#if MC >= 26.3
     @Override
     public boolean isValidBonemealTarget(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state,
                                          net.minecraft.world.level.block.BonemealSource source) {
@@ -194,4 +207,20 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
                                 net.minecraft.world.level.block.BonemealSource source) {
         gulliverblocks.matter.Escalation.bonemeal(level, random, pos, state, source);
     }
+    //#else
+    //$$ @Override
+    //$$ public boolean isValidBonemealTarget(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
+    //$$     return gulliverblocks.matter.Escalation.bonemealTarget(level, pos, state);
+    //$$ }
+    //$$
+    //$$ @Override
+    //$$ public boolean isBonemealSuccess(Level level, net.minecraft.util.RandomSource random, BlockPos pos, BlockState state) {
+    //$$     return gulliverblocks.matter.Escalation.bonemealSuccess(level, random, pos, state);
+    //$$ }
+    //$$
+    //$$ @Override
+    //$$ public void performBonemeal(net.minecraft.server.level.ServerLevel level, net.minecraft.util.RandomSource random, BlockPos pos, BlockState state) {
+    //$$     gulliverblocks.matter.Escalation.bonemeal(level, random, pos, state);
+    //$$ }
+    //#endif
 }

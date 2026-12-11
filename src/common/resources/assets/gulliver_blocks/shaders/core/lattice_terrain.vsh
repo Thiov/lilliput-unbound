@@ -1,3 +1,4 @@
+//#if MC >= 26.3
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
@@ -44,3 +45,42 @@ void main() {
     texCoord0 = UV0;
     chunkVisibility = 1.0;
 }
+//#else
+//$$ #version 330
+//$$
+//$$ // Gulliver Blocks lattice terrain before 26.3 (DESIGN.md 14.2, D61, D411):
+//$$ // vanilla's terrain vertex shader, except that the section-relative
+//$$ // position is in lattice cells. The section's ModelViewMat is the view
+//$$ // rotation, the sub-cell camera offset and the lattice scale (2^k); the
+//$$ // scale is read back from it so that fog distances are world distances.
+//$$ // ChunkVisibility stays 1: vanilla's fragment shader mixes fog by it.
+//$$
+//$$ #moj_import <minecraft:fog.glsl>
+//$$ #moj_import <minecraft:globals.glsl>
+//$$ #moj_import <minecraft:chunksection.glsl>
+//$$ #moj_import <minecraft:projection.glsl>
+//$$ #moj_import <minecraft:sample_lightmap.glsl>
+//$$
+//$$ in vec3 Position;
+//$$ in vec4 Color;
+//$$ in vec2 UV0;
+//$$ in ivec2 UV2;
+//$$
+//$$ uniform sampler2D Sampler2;
+//$$
+//$$ out float sphericalVertexDistance;
+//$$ out float cylindricalVertexDistance;
+//$$ out vec4 vertexColor;
+//$$ out vec2 texCoord0;
+//$$
+//$$ void main() {
+//$$     vec3 cells = Position + vec3(ChunkPosition - CameraBlockPos);
+//$$     gl_Position = ProjMat * ModelViewMat * vec4(cells, 1.0);
+//$$     vec3 pos = cells * length(ModelViewMat[0].xyz);
+//$$
+//$$     sphericalVertexDistance = fog_spherical_distance(pos);
+//$$     cylindricalVertexDistance = fog_cylindrical_distance(pos);
+//$$     vertexColor = Color * sample_lightmap(Sampler2, UV2);
+//$$     texCoord0 = UV0;
+//$$ }
+//#endif

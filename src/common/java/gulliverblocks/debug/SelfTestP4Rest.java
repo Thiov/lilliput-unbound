@@ -397,7 +397,14 @@ final class SelfTestP4Rest {
                 "rest: respawning from it puts the body in the world beside the 1/8 bed (" + t.newLevel() + " " + t.position()
                         + (t.missingRespawnBlock() ? " missing" : "") + ")");
 
+        //#if MC >= 26.3
         boolean lay = Hands.framed(p, level, () -> p.startSleeping(head.pos()), false);
+        //#else
+        //$$ boolean lay = Hands.framed(p, level, () -> {
+        //$$     p.startSleeping(head.pos());
+        //$$     return true;
+        //$$ }, false);
+        //#endif
         Vec3 lying = p.position();
         check(lay && p.isSleeping() && Beds.sleepingIn(p) == level && p.level() == world && state(w, BED_HEAD).getValue(AbstractBedBlock.OCCUPIED)
                         && Math.abs(lying.x - bed.x) < 0.07D && Math.abs(lying.z - bed.z) < 0.07D && Math.abs(lying.y - bed.y) < 0.13D,

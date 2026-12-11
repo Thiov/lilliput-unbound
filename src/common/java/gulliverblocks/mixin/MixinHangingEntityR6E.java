@@ -3,7 +3,9 @@ package gulliverblocks.mixin;
 import gulliverblocks.matter.Hanging;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.HangingEntity;
+//#if MC >= 26.3
 import net.minecraft.world.level.blockscan.BlockMatcher;
+//#endif
 import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -33,10 +35,19 @@ public abstract class MixinHangingEntityR6E {
         Hanging.markersSupport(((Entity) (Object) this).level(), calculateSupportBox(), (HangingEntity) (Object) this);
     }
 
+    //#if MC >= 26.3
     /** Vanilla's block scan reads chunk sections, where a lattice level's covers are air: the wall is checked block by block. */
     @Redirect(method = "survives", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/blockscan/BlockMatcher;allMatched()Z"))
     private boolean gb$r6eMarkerWall(BlockMatcher matcher) {
         return matcher.allMatched() || Hanging.markersSupported();
     }
+    //#else
+    //$$ /** Vanilla's wall check reads the blocks one by one; the markers of a scaled wall count as the blocks they stand for. */
+    //$$ @Redirect(method = "survives", at = @At(value = "INVOKE",
+    //$$         target = "Ljava/util/stream/Stream;allMatch(Ljava/util/function/Predicate;)Z"))
+    //$$ private boolean gb$r6eMarkerWall(java.util.stream.Stream<?> stream, java.util.function.Predicate<Object> test) {
+    //$$     return stream.allMatch(test) || Hanging.markersSupported();
+    //$$ }
+    //#endif
 }

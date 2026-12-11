@@ -361,6 +361,7 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
     }
 
     /** Particles sent from here (sculk vibrations, pot dust, jukebox notes...) reach the world's players at this lattice's scale (D325). */
+    //#if MC >= 26.3
     @Override
     public <T extends net.minecraft.core.particles.ParticleOptions> int sendParticles(T particle, boolean overrideLimiter, boolean alwaysShow,
             double x, double y, double z, int count, double xDist, double yDist, double zDist, double xSpeed, double ySpeed, double zSpeed,
@@ -368,6 +369,13 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         return LatticeEffects.particles(this, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, xSpeed, ySpeed, zSpeed,
                 randomizationType);
     }
+    //#else
+    //$$ @Override
+    //$$ public <T extends net.minecraft.core.particles.ParticleOptions> int sendParticles(T particle, boolean overrideLimiter, boolean alwaysShow,
+    //$$         double x, double y, double z, int count, double xDist, double yDist, double zDist, double speed) {
+    //$$     return LatticeEffects.particles(this, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, speed);
+    //$$ }
+    //#endif
 
     /**
      * A block-entity-only update (sign text, campfire items, conduit, shelf, spawner and vault displays) reaches

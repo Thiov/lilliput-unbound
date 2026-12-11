@@ -9,7 +9,9 @@ import gulliverblocks.matter.Exporter;
 import gulliverblocks.mixin.ServerGamePacketListenerAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+//#if MC >= 26.3
 import net.minecraft.core.PositionAndRotation;
+//#endif
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
@@ -135,7 +137,11 @@ public final class SelfTestEntitiesR8 implements SelfTestPart {
         made.add(b);
         p.startRiding(b, true, false);
         int id = ((ServerGamePacketListenerAccessor) p.connection).gb$p3cAwaitingTeleport();
+        //#if MC >= 26.3
         p.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(id, p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot()));
+        //#else
+        //$$ p.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(id));
+        //#endif
         return b;
     }
 
@@ -204,8 +210,13 @@ public final class SelfTestEntitiesR8 implements SelfTestPart {
         rideFine.connection.tick();
         rideNormal.connection.tick();
         Vec3 f = fineStart.add(distance(t), 0.0D, 0.0D), n = normalStart.add(distance(t), 0.0D, 0.0D);
+        //#if MC >= 26.3
         rideFine.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(PositionAndRotation.of(f, 0.0F, 0.0F), true));
         rideNormal.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(PositionAndRotation.of(n, 0.0F, 0.0F), true));
+        //#else
+        //$$ rideFine.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(f, 0.0F, 0.0F, true));
+        //$$ rideNormal.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(n, 0.0F, 0.0F, true));
+        //#endif
         if (t <= SLOW && fine.position().distanceTo(f) > 1.0E-6D) slowExact = false;
         if (normal.position().distanceTo(n) > 1.0E-6D) normalExact = false;
         if (t == SLOW) {

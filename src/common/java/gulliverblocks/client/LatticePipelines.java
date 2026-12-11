@@ -4,10 +4,14 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import gulliverblocks.GulliverBlocks;
+//#if MC >= 26.3
 import net.minecraft.client.renderer.BindGroupLayouts;
+//#endif
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+//#if MC >= 26.3
 import net.minecraft.client.renderer.oit.OitPipelineSet;
+//#endif
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -26,10 +30,13 @@ import java.util.Map;
 public final class LatticePipelines {
     private static final Map<ChunkSectionLayer, RenderPipeline> PIPELINES = new EnumMap<>(ChunkSectionLayer.class);
 
+    //#if MC >= 26.3
     private static OitPipelineSet oit;
+    //#endif
 
     private LatticePipelines() {}
 
+    //#if MC >= 26.3
     /**
      * The translucent lattice pipelines for "improved transparency" (OIT):
      * vanilla's OIT terrain set with the lattice vertex shader.
@@ -47,6 +54,7 @@ public final class LatticePipelines {
         }
         return oit;
     }
+    //#endif
 
     public static RenderPipeline of(ChunkSectionLayer layer) {
         return PIPELINES.computeIfAbsent(layer, LatticePipelines::build);

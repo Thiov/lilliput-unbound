@@ -21,7 +21,11 @@ public abstract class MixinServerGamePacketListenerSignR6 {
 
     @Inject(method = "updateSignText", at = @At("HEAD"), cancellable = true)
     private void gb$r6LatticeSignText(ServerboundSignUpdatePacket packet, List<FilteredText> lines, CallbackInfo ci) {
+        //#if MC >= 26.3
         if (LatticeScreens.updateSign(this.player, packet.pos(), packet.slot(), lines)) {
+        //#else
+        //$$ if (LatticeScreens.updateSign(this.player, packet.getPos(), packet.isFrontText(), lines)) {
+        //#endif
             this.player.resetLastActionTime();
             ci.cancel();
         }

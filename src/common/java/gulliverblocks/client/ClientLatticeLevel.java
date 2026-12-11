@@ -395,7 +395,9 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
      * The hit effects while a lattice block is being mined (vanilla's {@code addBreakingBlockEffects}, every four
      * ticks of held mining, LatticeHandsClient): the block's hit sound and a crack particle, at its size (D272).
      */
+    //#if MC >= 26.3
     @Override
+    //#endif
     public void addBreakingBlockEffects(BlockPos pos, net.minecraft.core.Direction direction, boolean playSound) {
         BlockState state = getBlockState(pos);
         if (state.isAir() || gulliverblocks.block.LatticeMarkerBlock.is(state)) return;

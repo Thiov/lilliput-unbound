@@ -1,28 +1,36 @@
 package gulliverblocks.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+//#if MC >= 26.3
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+//#endif
 import gulliverblocks.client.LatticeRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+//#if MC >= 26.3
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.oit.OitRenderPassProvider;
 import net.minecraft.client.renderer.oit.OitStage;
+//#endif
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+//#if MC >= 26.3
 import org.joml.Vector4f;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+//#endif
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+//#if MC >= 26.3
 import org.spongepowered.asm.mixin.injection.Redirect;
+//#endif
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -30,7 +38,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * solid and cutout right after the world's opaque terrain, translucent right
  * after the world's translucent terrain (classic, or each OIT stage with
  * "improved transparency"), with the terrain samplers vanilla just bound;
- * lattice block entities are submitted with the world's.
+ * lattice block entities are submitted with the world's. Before 26.3 the
+ * terrain passes are drawn by MixinChunkSectionsToRenderLattice (D411).
  */
 @Mixin(LevelRenderer.class)
 public abstract class MixinLevelRendererLattice {
@@ -38,8 +47,10 @@ public abstract class MixinLevelRendererLattice {
     @Final
     private LevelRenderState levelRenderState;
 
+    //#if MC >= 26.3
     @Shadow
     private GpuSampler chunkLayerSampler;
+    //#endif
 
     /**
      * The lattice frame begins right before the main pass, with vanilla's
@@ -48,6 +59,7 @@ public abstract class MixinLevelRendererLattice {
      * {@code prepareChunkRenders}: Sodium replaces that call, and the
      * lattice frame must begin with it or without it (D229).
      */
+    //#if MC >= 26.3
     @Inject(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/LevelRenderer;addMainPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Z)V"))
     private void gb$latticeFrame(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState,
@@ -55,7 +67,22 @@ public abstract class MixinLevelRendererLattice {
                                  CallbackInfo ci) {
         LatticeRenderer.beginFrame(levelRenderState.cameraRenderState.viewRotationMatrix);
     }
+    //#elif FABRIC
+    //$$ @Inject(method = "render", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/client/renderer/LevelRenderer;addMainPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/util/profiling/ProfilerFiller;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;)V"))
+    //$$ private void gb$latticeFrame(CallbackInfo ci) {
+    //$$     LatticeRenderer.beginFrame(levelRenderState.cameraRenderState.viewRotationMatrix);
+    //$$ }
+    //#else
+    //$$ @Inject(method = "render", at = @At(value = "INVOKE",
+    //$$         // loader patch
+    //$$         target = "Lnet/minecraft/client/renderer/LevelRenderer;addMainPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/util/profiling/ProfilerFiller;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lorg/joml/Matrix4fc;)V"))
+    //$$ private void gb$latticeFrame(CallbackInfo ci) {
+    //$$     LatticeRenderer.beginFrame(levelRenderState.cameraRenderState.viewRotationMatrix);
+    //$$ }
+    //#endif
 
+    //#if MC >= 26.3
     @Inject(method = "executeSolid", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Z)V",
             shift = At.Shift.AFTER))
@@ -79,6 +106,7 @@ public abstract class MixinLevelRendererLattice {
         sections.renderOit(sampler, stage, params, atlas, lightmap);
         LatticeRenderer.drawOit(sampler, stage, params, atlas, lightmap);
     }
+    //#endif
 
     @Inject(method = "submitBlockEntities", at = @At("TAIL"))
     private void gb$latticeBlockEntities(PoseStack poseStack, LevelRenderState levelRenderState, SubmitNodeCollector collector,
