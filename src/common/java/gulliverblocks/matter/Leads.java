@@ -25,6 +25,11 @@ public final class Leads {
 
     /** Mob.setLeashData: a new leash takes the scale of the lead in its player's hand; a dropped one keeps its holder's. */
     public static void onLeashData(Mob mob, Leashable.@Nullable LeashData next) {
+        onLeashData(mob, mob, next);
+    }
+
+    /** The same for any leashable entity: boats are leashed too (round 8, D393). */
+    public static void onLeashData(Entity mob, Leashable leashable, Leashable.@Nullable LeashData next) {
         if (mob.level().isClientSide()) return;
         if (next != null) {
             if (next.leashHolder instanceof Player player) {
@@ -33,7 +38,7 @@ public final class Leads {
             }
             return;
         }
-        Leashable.LeashData old = mob.getLeashData();
+        Leashable.LeashData old = leashable.getLeashData();
         if (old != null && old.leashHolder != null && lattice(mob) == null) {
             int k = EntityItems.home(old.leashHolder);
             if (k != 0) set(mob, k);
