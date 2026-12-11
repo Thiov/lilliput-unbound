@@ -63,7 +63,7 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
     private static final BlockPos BIG_POOL = new BlockPos(OX + 11, OY, OZ + 2), RAIL = new BlockPos(OX + 18, OY, OZ + 2);
     private static final BlockPos WALL = new BlockPos(OX + 30, OY, OZ + 2);
     private static final Cell FINE_RAIL = fine(14, 0, 2), FRAME_WALL = fine(22, 0, 2), PAINTING_WALL = fine(26, 1, 2);
-    private static final Cell OBSIDIAN = fine(42, 0, 2), DIRT = new Cell(K, OBSIDIAN.x() + 2, OBSIDIAN.y(), OBSIDIAN.z());
+    private static final Cell OBSIDIAN = fine(42, 0, 2), DIRT = new Cell(K, OBSIDIAN.x() + 2, OBSIDIAN.y() + 1, OBSIDIAN.z()); // at the crystal's height: the obsidian shields what is beside it
     private static final BlockPos FAR_DIRT = new BlockPos(OX + 44, OY, OZ + 3);
 
     private ServerPlayer tiny, normal;
@@ -124,8 +124,9 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
 
     @Override
     public void place(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {
-        if (tick == 0) {
-            SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 56, OZ + 32, true);
+        // starts at tick 20: forcing chunks at tick 0 disturbs P5's tick-1 export checks (SESSION_PROMPT gotchas)
+        if (tick == 20) {
+            SelfTest.forceArea(world, OX - 2, OZ - 2, OX + 48, OZ + 10, true);
             BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
             for (int x = OX - 2; x <= OX + 48; x++)
                 for (int z = OZ - 2; z <= OZ + 8; z++)
@@ -142,7 +143,7 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
             world.setBlock(FAR_DIRT, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
             tiny = player(server, world, "tiny");
             normal = player(server, world, "normal");
-        } else if (tick == 1) {
+        } else if (tick == 21) {
             boolean ok = true;
             int x0 = FINE_POOL.getX() << 3, z0 = FINE_POOL.getZ() << 3;
             for (int x = 0; x < 8; x++)
@@ -154,7 +155,7 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
             ok &= w.place(K, DIRT.x(), DIRT.y(), DIRT.z(), Blocks.DIRT.defaultBlockState(), false) == null;
             check(ok, "place the 1/8 pool, rail, walls, obsidian and dirt");
             SelfTest.settle(w);
-        } else if (tick == 10) {
+        } else if (tick == 30) {
             Bodies.setTestSize(tiny, 0.125D);
             boats(world);
             carts(world, w);
@@ -162,14 +163,14 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
             crystalPlaced(world);
             loot(world);
             maps(world);
-        } else if (tick == 14) {
+        } else if (tick == 34) {
             broken(world);
             crystalPower(world, w);
-        } else if (tick == 215) {
+        } else if (tick == 235) {
             stillHanging(world, "after 200 ticks");
             Bodies.setTestSize(tiny, null);
             for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(OX - 4, OY - 2, OZ - 4, OX + 50, OY + 8, OZ + 10))) e.discard();
-            SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 56, OZ + 32, false);
+            SelfTest.forceArea(world, OX - 2, OZ - 2, OX + 48, OZ + 10, false);
         }
     }
 
@@ -387,8 +388,9 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
 
     @Override
     public void verify(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {
-        if (tick == 0) {
-            SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 56, OZ + 32, true);
+        // starts at tick 20: forcing chunks at tick 0 disturbs P5's tick-1 export checks (SESSION_PROMPT gotchas)
+        if (tick == 20) {
+            SelfTest.forceArea(world, OX - 2, OZ - 2, OX + 48, OZ + 10, true);
         } else if (tick == 50) {
             List<AbstractBoat> boats = near(world, AbstractBoat.class, FINE_POOL, 0.8D);
             AbstractBoat b = boats.size() == 1 ? boats.get(0) : null;
@@ -396,7 +398,7 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
                     "after the restart the 1/8 boat is still a 1/8 boat (" + boats + ")");
             hangingAfterRestart(world, ItemFrame.class, face(FRAME_WALL, Direction.NORTH), FRAME_WALL.x(), FRAME_WALL.y(), FRAME_WALL.z() - 1, "item frame");
             hangingAfterRestart(world, Painting.class, face(PAINTING_WALL, Direction.NORTH), PAINTING_WALL.x(), PAINTING_WALL.y(), PAINTING_WALL.z() - 1, "painting");
-            SelfTest.forceArea(world, OX - 16, OZ - 16, OX + 56, OZ + 32, false);
+            SelfTest.forceArea(world, OX - 2, OZ - 2, OX + 48, OZ + 10, false);
         }
     }
 

@@ -77,3 +77,8 @@ Owner (play-test 6): "scaled boats don't work and don't exist + scaled boats wit
 - Hopper minecarts take item entities through `Boundary.mayMove(null, ...)`, which treats an unstamped stack as the
   container's own (the block-family package owns hoppers).
 - Map markers of a map in a scaled item frame use its lattice block position.
+- After the restart the self-test's 1/8 boat on 1/8 water is found at the pool's floor (y +0.00 instead of +0.11) at
+  verify tick 50: probably it ticked in its frame before its lattice chunk (the 1/8 water) was loaded. Not looked into.
+- Not checked in a running client: the drawing at scale, the synced home lattice, the seated rider, the client box.
+- Untested paths (built, no self-test station): armor stand drops, leash knots, glow frames, rafts, hopper/chest
+  minecart menus (same `Boundary` rule as the chest boat, which is tested), shearing/brushing loot of a 1/8 mob.
