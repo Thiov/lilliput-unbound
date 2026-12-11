@@ -56,7 +56,6 @@ public final class Wand {
         BlockState state = block.defaultBlockState();
         if (w.place(k, to.x(), to.y(), to.z(), state, false) != null) return refuse(p, "room", LatticeOctree.scaleName(k));
         stack.set(GBComponents.WAND, s.withVolume(s.block(), s.volume() - units));
-        WandItem.look(stack);
         SoundType sound = state.getSoundType();
         double size = Math.scalb(1.0D, k);
         w.level().playSound(null, out.x, out.y, out.z, sound.getPlaceSound(), SoundSource.BLOCKS,
@@ -89,7 +88,6 @@ public final class Wand {
         while (done < steps && Bodies.resizeStep(body, k > now)) done++;
         if (done == 0) return InteractionResult.FAIL;
         stack.set(GBComponents.WAND, s.withCharges(s.charges() - cost * done));
-        WandItem.look(stack);
         return InteractionResult.SUCCESS_SERVER;
     }
 

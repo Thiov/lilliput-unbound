@@ -37,6 +37,7 @@ public final class GulliverBlocksNeoForge {
             gulliverblocks.client.GulliverBlocksClient.init();
             NeoForgeClientHands.init(); // P4: lattice actions to the server
             NeoForgeClientConfig.init(container); // P8: the mod list's Config button
+            NeoForgeClientModels.init(modBus); // R6 wand: the Lattice Wand's item model type
         }
     }
 

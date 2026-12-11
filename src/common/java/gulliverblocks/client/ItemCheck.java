@@ -85,10 +85,23 @@ public final class ItemCheck {
         BADGES.add(k);
     }
 
+    private static final Map<ItemDisplayContext, String> WANDS = new EnumMap<>(ItemDisplayContext.class);
+
+    /** The Lattice Wand's floating layer was drawn (WandItemModel): the block (null: the sparkle), its edge, the tip's state. */
+    public static void wandDrawn(ItemDisplayContext context, @Nullable BlockState block, float edge, boolean charged) {
+        WANDS.put(context, wand(block, edge, charged));
+    }
+
+    private static String wand(@Nullable BlockState block, double edge, boolean charged) {
+        String what = block == null ? "sparkle" : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block.getBlock()).getPath();
+        return String.format(java.util.Locale.ROOT, "%s %.2f %s", what, edge, charged ? "charged" : "recharging");
+    }
+
     private static void clearProbes() {
         HELD.clear();
         DROPS.clear();
         BADGES.clear();
+        WANDS.clear();
     }
 
     // ---- world ---------------------------------------------------------------
@@ -260,26 +273,7 @@ public final class ItemCheck {
             checkHeld(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, 1.0F, "first person, size 1, normal block");
             shot(mc, "held_normal");
         });
-        // The Lattice Wand's 3D look (D304): full (glowing, clear crystal) in the main hand, loaded with dirt and
-        // recharging in the offhand; then with the hud, for the hotbar icon. Screenshots only, for a look.
-        step(2, () -> server(server, p -> {
-            ItemStack full = new ItemStack(gulliverblocks.init.GBItems.LATTICE_WAND);
-            ItemStack loaded = new ItemStack(gulliverblocks.init.GBItems.LATTICE_WAND);
-            loaded.set(gulliverblocks.init.GBComponents.WAND, gulliverblocks.item.WandState.EMPTY
-                    .withVolume("minecraft:dirt", 20L * gulliverblocks.item.WandState.units(0)).withCharges(5.0F));
-            gulliverblocks.item.WandItem.look(full);
-            gulliverblocks.item.WandItem.look(loaded);
-            hands(p, full, loaded);
-            p.getInventory().setItem(1, loaded.copy());
-        }));
-        step(30, ItemCheck::clearProbes);
-        step(5, () -> shot(mc, "wand_held"));
-        step(2, () -> mc.gui.hud.toggle());
-        step(10, () -> shot(mc, "wand_hud"));
-        step(2, () -> {
-            mc.gui.hud.toggle();
-            server(server, p -> p.getInventory().setItem(1, ItemStack.EMPTY));
-        });
+        wandStations(mc, server);
         // The Gulliver Press's own look (D302): shrink mode off, shrink powered (lamp lit), grow with the ram down;
         // its item in the hotbar. Screenshot only, for a look.
         step(2, () -> server(server, p -> {
@@ -455,6 +449,139 @@ public final class ItemCheck {
         step(10, () -> shot(mc, "chipped_vanilla"));
         step(2, () -> ScaledItems.enabled = true);
         step(40, () -> finish(mc));
+    }
+
+    // ---- the Lattice Wand's look (R6 wand, D360-D364) ----------------------------------------------------
+
+    /** A wand loaded with 20 normal blocks of this block (null: empty), at this dial (null: unset), recharging or charged. */
+    private static ItemStack wand(@Nullable String block, @Nullable Integer dial, boolean recharging, ServerPlayer p) {
+        ItemStack stack = new ItemStack(gulliverblocks.init.GBItems.LATTICE_WAND);
+        gulliverblocks.item.WandState s = gulliverblocks.item.WandState.EMPTY;
+        if (block != null) s = s.withVolume(block, 20L * gulliverblocks.item.WandState.units(0));
+        if (dial != null) s = s.withDial(dial);
+        // bonded to the player with 5 of 16 charges: recharging (it regains 0.1 a second); unbonded and full: charged
+        if (recharging) s = new gulliverblocks.item.WandState(s.block(), s.volume(), s.dial(), s.dialSet(),
+                java.util.Optional.of(p.getUUID()), 0L, 5.0F);
+        stack.set(gulliverblocks.init.GBComponents.WAND, s);
+        return stack;
+    }
+
+    private static void hud(Minecraft mc, boolean shown) {
+        if (mc.gui.hud.isHidden() == shown) mc.gui.hud.toggle();
+        mc.gui.toastManager().clear();
+        mc.gui.hud.getChat().clearMessages(false);
+    }
+
+    private static void checkWand(ItemDisplayContext context, @Nullable String block, double steps, boolean charged) {
+        net.minecraft.world.level.block.state.BlockState state = block == null ? null
+                : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse(block)).defaultBlockState();
+        String want = wand(state, WandLook.edge(steps), charged), got = WANDS.get(context);
+        check(want.equals(got), "wand " + context.getSerializedName() + ": drawn " + got + ", want " + want);
+    }
+
+    /** Wall, item frame and drops of the wand station, out of the way of the other stations (z < 0). */
+    private static final int WALL_Z = -6;
+
+    /**
+     * The Lattice Wand (D360-D364): first person with the loaded block at the holder's size and an empty wand (the
+     * sparkle); a 1/8 and an 8x dial, the 8x one recharging; leaves and a flower (tinted and cross models) at 1/2 and
+     * 2x; held by an armor stand (third person), dropped and in an item frame; the hotbar. The drawn block, edge and
+     * tip state are probed.
+     */
+    private static void wandStations(Minecraft mc, MinecraftServer server) {
+        // first person needs the HUD on (F1 hides the hand too); toasts and chat are cleared before each shot
+        step(2, () -> {
+            hud(mc, true);
+            server(server, p -> {
+                hands(p, wand("minecraft:grass_block", null, false, p), wand(null, null, false, p));
+                look(p, 0.0D, TOP + 1.62D, 0.0D, 0.0F, 15.0F);
+            });
+        });
+        step(40, ItemCheck::clearProbes);
+        step(5, () -> {
+            checkWand(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, "minecraft:grass_block", 0.0D, true);
+            checkWand(ItemDisplayContext.FIRST_PERSON_LEFT_HAND, null, 0.0D, true);
+            hud(mc, true);
+            shot(mc, "wand_held");
+        });
+        step(2, () -> server(server, p -> hands(p, wand("minecraft:stone_bricks", -3, false, p), wand("minecraft:oak_log", 3, true, p))));
+        step(40, ItemCheck::clearProbes);
+        step(5, () -> {
+            checkWand(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, "minecraft:stone_bricks", -3.0D, true);
+            checkWand(ItemDisplayContext.FIRST_PERSON_LEFT_HAND, "minecraft:oak_log", 3.0D, false);
+            hud(mc, true);
+            shot(mc, "wand_held_dial");
+        });
+        step(2, () -> server(server, p -> hands(p, wand("minecraft:oak_leaves", -1, true, p), wand("minecraft:poppy", 1, false, p))));
+        step(40, ItemCheck::clearProbes);
+        step(5, () -> {
+            checkWand(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, "minecraft:oak_leaves", -1.0D, false);
+            checkWand(ItemDisplayContext.FIRST_PERSON_LEFT_HAND, "minecraft:poppy", 1.0D, true);
+            hud(mc, true);
+            shot(mc, "wand_held_more");
+        });
+        // Third person (an armor stand seen from its side: held like a stick, pointing ahead), dropped and in an
+        // item frame on a stone wall.
+        step(2, () -> {
+            hud(mc, false);
+            server(server, p -> {
+                ServerLevel w = (ServerLevel) p.level();
+                for (int x = 2; x <= 6; x++) for (int y = TOP; y <= TOP + 2; y++) w.setBlock(new BlockPos(x, y, WALL_Z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                net.minecraft.world.entity.decoration.ItemFrame frame = new net.minecraft.world.entity.decoration.ItemFrame(w,
+                        new BlockPos(4, TOP + 1, WALL_Z + 1), net.minecraft.core.Direction.SOUTH);
+                frame.setItem(wand("minecraft:gold_block", null, false, p), false);
+                w.addFreshEntity(frame);
+                String[] dropped = {"minecraft:grass_block", null};
+                for (int i = 0; i < dropped.length; i++) {
+                    ItemEntity e = new ItemEntity(w, 2.9D + 1.2D * i, TOP + 0.01D, WALL_Z + 2.6D, wand(dropped[i], null, false, p), 0.0D, 0.0D, 0.0D);
+                    e.setNeverPickUp();
+                    e.setUnlimitedLifetime();
+                    w.addFreshEntity(e);
+                }
+                net.minecraft.world.entity.decoration.ArmorStand stand = new net.minecraft.world.entity.decoration.ArmorStand(w,
+                        5.7D, TOP, WALL_Z + 2.8D);
+                stand.snapTo(5.7D, TOP, WALL_Z + 2.8D, -90.0F, 0.0F);
+                stand.setYBodyRot(-90.0F);
+                stand.setYHeadRot(-90.0F);
+                stand.setShowArms(true);
+                stand.setNoBasePlate(true);
+                stand.setItemSlot(EquipmentSlot.MAINHAND, wand("minecraft:grass_block", null, false, p));
+                stand.setItemSlot(EquipmentSlot.OFFHAND, wand(null, null, true, p));
+                w.addFreshEntity(stand);
+                hands(p, ItemStack.EMPTY, ItemStack.EMPTY);
+                look(p, 4.5D, TOP + 1.62D, WALL_Z + 5.2D, 180.0F, 18.0F);
+            });
+        });
+        step(60, ItemCheck::clearProbes);
+        step(5, () -> {
+            checkWand(ItemDisplayContext.FIXED, "minecraft:gold_block", 0.0D, true);
+            checkWand(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, "minecraft:grass_block", 0.0D, true);
+            checkWand(ItemDisplayContext.THIRD_PERSON_LEFT_HAND, null, 0.0D, false);
+            // two drops (grass, empty): whichever was drawn last is probed
+            check(WANDS.containsKey(ItemDisplayContext.GROUND), "wand ground: drawn " + WANDS.get(ItemDisplayContext.GROUND));
+            shot(mc, "wand_placed");
+        });
+        // The hotbar: empty, empty recharging, grass at the holder's size, 1/8 stone bricks, 8x oak log, poppy, glass.
+        step(2, () -> {
+            hud(mc, true);
+            server(server, p -> {
+                ServerLevel w = (ServerLevel) p.level();
+                for (net.minecraft.world.entity.Entity e : w.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
+                        new AABB(0, TOP - 2, WALL_Z - 1, 8, TOP + 4, WALL_Z + 4), e -> !(e instanceof ServerPlayer))) e.discard();
+                for (int x = 2; x <= 6; x++) for (int y = TOP; y <= TOP + 2; y++) w.setBlock(new BlockPos(x, y, WALL_Z), Blocks.AIR.defaultBlockState(), 2);
+                hands(p, wand("minecraft:grass_block", null, false, p), ItemStack.EMPTY);
+                p.getInventory().setItem(1, wand(null, null, false, p));
+                p.getInventory().setItem(2, wand(null, null, true, p));
+                p.getInventory().setItem(3, wand("minecraft:stone_bricks", -3, false, p));
+                p.getInventory().setItem(4, wand("minecraft:oak_log", 3, true, p));
+                p.getInventory().setItem(5, wand("minecraft:poppy", null, false, p));
+                p.getInventory().setItem(6, wand("minecraft:glass", null, false, p));
+                look(p, 0.0D, TOP + 1.62D, 0.0D, 0.0F, 15.0F);
+            });
+        });
+        step(40, () -> hud(mc, true));
+        step(5, () -> shot(mc, "wand_hud"));
+        step(2, () -> server(server, p -> hands(p, ItemStack.EMPTY, ItemStack.EMPTY)));
     }
 
     /** The z of the world cell of eight 1/2 pieces one of which is mined (case B). */

@@ -40,6 +40,11 @@ public record WandState(String block, long volume, int dial, boolean dialSet, Op
         return Math.max(20L, 200L - Math.max(0L, bond) * 180L / 288000L);
     }
 
+    /** Recharging: bonded and below its capacity (D306: the charge bar shows, the wand's tip is grey, D362). */
+    public boolean recharging() {
+        return owner.isPresent() && charges < capacity(bond);
+    }
+
     public WandState withVolume(String block, long volume) {
         return new WandState(volume <= 0L ? "" : block, Math.max(0L, volume), dial, dialSet, owner, bond, charges);
     }

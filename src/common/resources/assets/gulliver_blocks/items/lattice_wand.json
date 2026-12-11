@@ -1,29 +1,42 @@
 {
   "model": {
-    "type": "minecraft:condition",
-    "property": "minecraft:custom_model_data",
-    "index": 0,
-    "on_true": {
-      "type": "minecraft:model",
-      "model": "gulliver_blocks:item/lattice_wand_full",
-      "tints": [
+    "type": "gulliver_blocks:lattice_wand",
+    "base": "gulliver_blocks:item/lattice_wand",
+    "sparkle": "gulliver_blocks:item/lattice_wand_sparkle",
+    "glow": "gulliver_blocks:item/lattice_wand_glow",
+    "charged": {
+      "type": "minecraft:select",
+      "property": "minecraft:display_context",
+      "cases": [
         {
-          "type": "minecraft:custom_model_data",
-          "index": 0,
-          "default": 13629183
+          "when": "gui",
+          "model": {
+            "type": "minecraft:model",
+            "model": "gulliver_blocks:item/lattice_wand_gui"
+          }
         }
-      ]
+      ],
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "gulliver_blocks:item/lattice_wand"
+      }
     },
-    "on_false": {
-      "type": "minecraft:model",
-      "model": "gulliver_blocks:item/lattice_wand",
-      "tints": [
+    "recharging": {
+      "type": "minecraft:select",
+      "property": "minecraft:display_context",
+      "cases": [
         {
-          "type": "minecraft:custom_model_data",
-          "index": 0,
-          "default": 13629183
+          "when": "gui",
+          "model": {
+            "type": "minecraft:model",
+            "model": "gulliver_blocks:item/lattice_wand_gui_recharging"
+          }
         }
-      ]
+      ],
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "gulliver_blocks:item/lattice_wand_recharging"
+      }
     }
   }
 }

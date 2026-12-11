@@ -1,0 +1,43 @@
+{
+ "textures": {
+  "sprite": "gulliver_blocks:item/lattice_wand_sparkle",
+  "particle": "gulliver_blocks:item/lattice_wand_sparkle"
+ },
+ "elements": [
+  {
+   "from": [
+    -3.5,
+    -3.5,
+    0
+   ],
+   "to": [
+    3.5,
+    3.5,
+    0
+   ],
+   "light_emission": 15,
+   "faces": {
+    "south": {
+     "uv": [
+      5,
+      5,
+      12,
+      12
+     ],
+     "texture": "#sprite",
+     "tintindex": 0
+    },
+    "north": {
+     "uv": [
+      12,
+      5,
+      5,
+      12
+     ],
+     "texture": "#sprite",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}
