@@ -60,8 +60,27 @@ Owner (play-test 6): "scaled boats don't work and don't exist + scaled boats wit
 
 ## How verified
 
-- `scripts/quickcheck.sh`: see the final report.
-- Self-test part 22 (`debug/SelfTestEntitiesR6`, index 22): see the final report.
+- `scripts/quickcheck.sh`: OK on both loaders (build, JUnit — `LatticePayloadsTest` counts 13 clientbound packets —,
+  static mixin checker).
+- Self-test part 22 (`debug/SelfTestEntitiesR6`, index 22, starts at tick 20; 30 place checks + 3 after the restart):
+  a 1/8 body's 1/8 boat item on 1/8 water and on normal water places one 1/8 boat (width 1.375/8, on the 1/8 surface);
+  a normal body's normal boat is vanilla's (not rerouted, home 0, full width); a 1/8 chest boat takes only 1/8 items and
+  keeps them unstamped; a 1/8 cart on a 1/8 rail is a 1/8 cart; a 1/8 cart on a normal rail and a normal cart on a 1/8
+  rail are refused and kept; 1/8 item frame and painting on a 1/8 wall and on a normal wall, all still there after 200
+  ticks with 1/8 boxes; a 1/8 end crystal on 1/8 obsidian is 2/8 wide and explodes at 0.75 (takes a 1/8 dirt beside
+  it, leaves a normal dirt 1.5 blocks away); a 1/8 cow drops only 1/8 beef/leather, a normal cow normal loot; a world
+  cell with a 1/8 stone is stone on maps; broken: one 1/8 boat item, one 1/8 minecart item, a 1/8 chest boat item and
+  its 1/8 diamond. Verify: the 1/8 boat is still a 1/8 boat; the frame and painting hang at their saved lattice block
+  with 1/8 boxes and survive the check in their lattice.
+- `scripts/selftest.sh 26.3 fabric`: place 1013 ok / 0 FAIL, verify 69 / 0 (both PASS). Earlier runs on this loaded
+  machine (load average 18-28, several parallel self-tests) hit the 60 s watchdog during tick-0/early chunk generation
+  of other parts (`SelfTest.seam`, `SelfTestItemsR6`, `SelfTestR6Effects` forcing chunks); reruns passed.
+- `scripts/selftest.sh 26.3 neoforge`: **not green yet on the final commit**. One complete run (before the last test
+  fix) had place 1008 ok / 5 FAIL and verify PASS: every part-22 check green except the crystal-blast geometry (the
+  obsidian shielded the test dirt; fixed, green on Fabric) and four P5 tick-1 export checks disturbed by this part forcing
+  chunks at tick 0 (moved to tick 20; green on Fabric). Four later NeoForge runs hit the 60 s watchdog in the main
+  self-test's early work (`SelfTest.propertyTest` twice, `SelfTest.seam`, chunk loading), before part 22 starts, at load
+  average 17-28; the integrator should rerun NeoForge on a quieter machine.
 - Not run here (integrator, one client at a time): drawing on a client (boats, carts, frames, paintings at 1/8),
   a rider seated in a 1/8 boat, a 1/8 player steering one.
 
