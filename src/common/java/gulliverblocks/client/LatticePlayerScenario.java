@@ -649,9 +649,14 @@ public final class LatticePlayerScenario {
             }
         }.strafing(1).legs(4));
         // Climbing a scaled ladder (play-test 4, D286): at 1/2 (Gulliver's own tiny wall climbing starts below 0.3).
-        // Paper (D301): a normal sheet is a glider for a tiny, a sheet of its own size isn't.
+        // Paper (D301, D310-D312): a sheet glides a tiny while it is at least ~4x its holder (Gulliver's 0.3 threshold on
+        // the item's size) and the holder can hold it (up to 8x its size); a 2x sheet is too big for a 1/8 player (inert;
+        // in creative it stays in the hand, so the station sees Gulliver's ItemScale.Holding answer, not a dropped item).
         STATIONS.add(new Paper("1/8: glide holding normal paper", 184, 0, true));
         STATIONS.add(new Paper("1/8: no glide holding 1/8 paper", 192, -3, false));
+        STATIONS.add(new Paper("1/8: no glide holding 1/4 paper", 200, -2, false));
+        STATIONS.add(new Paper("1/8: no glide holding 2x paper (too big to hold)", 216, 1, false).inCreative());
+        STATIONS.add(new Paper("1/8: glide holding 1/2 paper", 208, -1, true)); // after the creative one: back to survival
         STATIONS.add(new Command("become 1/2", "basesize 0.5 @p", 80));
         STATIONS.add(new Walk("1/2: climb a 1/2 ladder", 4.6D, FLOOR + 1, 136.5D, 60, -1, -1, w -> {
             floor(w, 136);
@@ -999,12 +1004,14 @@ public final class LatticePlayerScenario {
     }
 
     /**
-     * Paper glides only while it is bigger than its holder (D301, owner, play-test 4): a 1/8 player falling with
-     * a normal sheet glides (Gulliver's own rule), with a 1/8 sheet it doesn't.
+     * Paper glides only while it is well bigger than its holder and the holder can hold it (D301, D310-D312; owner,
+     * play-tests 4 and 6): a 1/8 player falling with a normal or 1/2 sheet glides, with a 1/8 or 1/4 sheet it
+     * doesn't, nor with a 2x sheet, which is too big to hold (creative keeps it in the hand, D317).
      */
     private static final class Paper extends Station {
         final int lane, k;
         final boolean wantGlide;
+        boolean creative;
         boolean glided;
         double fell;
         int airborne;
@@ -1017,10 +1024,15 @@ public final class LatticePlayerScenario {
             this.wantGlide = wantGlide;
         }
 
+        Paper inCreative() {
+            creative = true;
+            return this;
+        }
+
         @Override
         void setup(MinecraftServer server, ServerLevel world) {
             floor(LatticeWorld.of(world), lane);
-            command(server, "gamemode survival @p");
+            command(server, creative ? "gamemode creative @p" : "gamemode survival @p");
             command(server, "clear @p");
             command(server, "item replace entity @p weapon.mainhand with minecraft:paper" + (k == 0 ? "" : "[gulliver_blocks:scale=" + k + "]"));
         }

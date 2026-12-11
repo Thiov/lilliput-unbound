@@ -37,10 +37,17 @@ public final class ItemTooltip {
             lines.add(Component.translatable("tooltip.gulliver_blocks.portion", String.format(Locale.ROOT, "%.1f", portion * 100.0F))
                     .withStyle(ChatFormatting.GRAY));
         }
-        if (k == 0) return;
-        String s = scaleText(k);
-        lines.add(Component.translatable("tooltip.gulliver_blocks.scale", s, s).withStyle(ChatFormatting.BLUE));
-        if (player == null) return;
+        boolean tooBig = player != null && !ItemLaws.canHold(player, stack);
+        if (k != 0) {
+            String s = scaleText(k);
+            lines.add(Component.translatable("tooltip.gulliver_blocks.scale", s, s).withStyle(ChatFormatting.BLUE));
+        }
+        if (tooBig) {
+            // more than 8 times the player's size (D310): inert, and not carried outside creative (D311, D316)
+            lines.add(Component.translatable("tooltip.gulliver_blocks.too_big").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (k == 0 || player == null) return;
         double r = ItemLaws.ratio(player, stack);
         if (r == 1.0D) return;
         if (!HandlingLaw.canUse(r)) {

@@ -80,6 +80,21 @@ public final class ItemDrawLaw {
         return k < 0 ? 0xFF55FFFF : 0xFFFFAA00;
     }
 
+    /** The badge of a slot whose item is too big for the player to hold (D315): red, and "1" for a normal item. */
+    public static String badge(int k, boolean tooBig) {
+        return tooBig && k == 0 ? "1" : badge(k);
+    }
+
+    /** Red for an item too big to hold (D315), else {@link #badgeColor(int)}. */
+    public static int badgeColor(int k, boolean tooBig) {
+        return tooBig ? TOO_BIG_COLOR : badgeColor(k);
+    }
+
+    /** The badge colour of an item too big to hold (ARGB, opaque red). */
+    public static final int TOO_BIG_COLOR = 0xFFFF5555;
+    /** The tint over the slot of an item too big to hold, like the cooldown shade but red (ARGB). */
+    public static final int TOO_BIG_TINT = 0x60FF2020;
+
     /** The six scales of the default range get a full-size glyph; the experimental ones are drawn at half size. */
     public static float badgeScale(int k) {
         return Math.abs(k) <= 3 ? 1.0F : 0.5F;

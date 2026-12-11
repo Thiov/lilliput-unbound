@@ -27,12 +27,13 @@ import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
 /**
- * D247 (DESIGN.md 24.2): what a body's own action produces comes out at the
- * body's scale when it is above the body's handling window. A 1/8 body
- * (self-test size) picks a normal poppy (vanilla's block breaking), kills a
- * normal chicken and takes a 2x dirt whole (a lattice action, the drop is
- * made in lattice 1 and exported): all at 1/8, counts unchanged. A normal
- * body picking a normal poppy gets a normal one. Round 5, part index 16.
+ * D247, D307, D318 (DESIGN.md 24.2): what a body's own action produces comes
+ * out at the biggest size the body can hold when it is more than 8 times the
+ * body. A 1/8 body (self-test size) picks a normal poppy (vanilla's block
+ * breaking), kills a normal chicken and takes a 2x dirt whole (a lattice
+ * action, the drop is made in lattice 1 and exported): all normal, counts
+ * unchanged. A normal body picking a normal poppy gets a normal one. Round
+ * 5, part index 16.
  */
 public final class SelfTestCarry implements SelfTestPart {
     private static final int OX = SelfTestPart.origin(16), OY = 104, OZ = SelfTestPart.origin(16);
@@ -78,12 +79,13 @@ public final class SelfTestCarry implements SelfTestPart {
             world.setBlock(POPPY_NORMAL, Blocks.POPPY.defaultBlockState(), Block.UPDATE_CLIENTS);
             tiny = player(server, world, "gb_r5_tiny");
             normal = player(server, world, "gb_r5_normal");
-            // the window arithmetic (q = item scale / body size > 4)
-            check(Carry.carriedLattice(0, 0.125D) == 0 && Carry.carriedLattice(1, 0.125D) == 0 && Carry.carriedLattice(3, 0.5D) == 0
+            // the holding law's arithmetic (D310, D318): up to 8 times the body as they are, bigger ones as the biggest it holds
+            check(Carry.carriedLattice(0, 0.125D) == 0 && Carry.carriedLattice(1, 0.125D) == 0 && Carry.carriedLattice(3, 0.125D) == 0
+                    && Carry.carriedLattice(3, 0.5D) == 2 && Carry.carriedLattice(2, 0.5D) == 2
                     && Carry.carriedLattice(-3, 1.0D) == -3 && Carry.carriedLattice(-3, 0.125D) == -3 && Carry.carriedLattice(0, 1.0D) == 0
-                    && Carry.carriedLattice(3, 1.0D) == 0 && Carry.carriedLattice(3, 2.0D) == 3,
-                    "a small body keeps items up to normal and carries bigger ones as normal ones (D301); a normal or bigger body carries"
-                            + " an item more than 4 times its size at its own lattice; others keep theirs");
+                    && Carry.carriedLattice(3, 1.0D) == 3 && Carry.carriedLattice(3, 2.0D) == 3,
+                    "a body keeps items up to 8 times its size and carries bigger ones as the biggest it holds (1/8: normal, 1/2: 4x;"
+                            + " D318, D307 generalised)");
         } else if (tick == 1) {
             check(w.place(BIG_DIRT.k(), BIG_DIRT.x(), BIG_DIRT.y(), BIG_DIRT.z(), Blocks.DIRT.defaultBlockState(), false) == null,
                     "place the 2x dirt");

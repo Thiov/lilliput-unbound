@@ -3,7 +3,6 @@ package gulliverblocks.hands;
 import gulliverblocks.api.Bodies;
 import gulliverblocks.api.ItemScale;
 import gulliverblocks.frame.ScaleFrame;
-import gulliverblocks.item.HandlingLaw;
 import gulliverblocks.item.WandItem;
 import gulliverblocks.item.ItemLaws;
 import gulliverblocks.lattice.LatticeLevel;
@@ -249,7 +248,10 @@ public final class Hands {
         ItemStack stack = p.getItemInHand(hand);
         if (!(stack.getItem() instanceof BlockItem) || !p.mayBuild()) return InteractionResult.PASS;
         int ki = ItemScale.of(stack);
-        if (!HandlingLaw.canUse(HandlingLaw.effective(ki, Bodies.size(p)))) return InteractionResult.FAIL;
+        if (!ItemLaws.mayUse(p, stack, hand)) { // the holding law (D310): a block more than 8 times the body is inert (D311)
+            gulliverblocks.item.Carrying.refusedUse(p, stack);
+            return InteractionResult.FAIL;
+        }
         LatticeWorld w = LatticeWorld.of(world(p));
         if (ki < w.minLattice() || ki > w.maxLattice()) return InteractionResult.FAIL;
         Cell clicked = containing(ki, inside(hit.getLocation(), hit.getDirection(), Math.min(ki, hit.lattice())));

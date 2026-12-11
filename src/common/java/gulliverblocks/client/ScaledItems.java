@@ -65,8 +65,8 @@ public final class ScaledItems {
         if (owner instanceof LivingEntity body) {
             // the Lattice Wand is always its holder's size (D284)
             double item = stack.getItem() instanceof gulliverblocks.item.WandItem ? Bodies.size(body) : ItemDrawLaw.size(k);
-            // an item the body can't hold (bigger than both normal and the body, D301) isn't drawn in its hand
-            if (!gulliverblocks.item.HandlingLaw.canHold(gulliverblocks.item.HandlingLaw.effective(item, Bodies.size(body)))) return 0.0F;
+            // an item the body can't hold (more than 8 times its size, D310) isn't drawn in its hand
+            if (!gulliverblocks.item.ItemLaws.canHold(body, stack)) return 0.0F;
             float f = ItemDrawLaw.held(item, Bodies.size(body), context.firstPerson());
             if (context.firstPerson() && body == Minecraft.getInstance().player) f *= firstPersonUndo(body);
             return f;
@@ -170,14 +170,22 @@ public final class ScaledItems {
 
     // ---- inventory badge (D262) ---------------------------------------------
 
-    /** Draws the scale badge in the lower-left corner of an item slot at (x, y). */
+    /**
+     * Draws the scale badge in the lower-left corner of an item slot at (x, y). An item too big for the player
+     * to hold (more than 8 times its size, D310) gets a red shade over the slot, even with badges off, and a red
+     * badge ("1" for a normal item; D315).
+     */
     public static void badge(GuiGraphicsExtractor g, Font font, ItemStack stack, int x, int y) {
-        if (stack.isEmpty() || !GBConfig.INSTANCE.scaleBadges) return;
+        if (stack.isEmpty()) return;
+        net.minecraft.client.player.LocalPlayer player = Minecraft.getInstance().player;
+        boolean tooBig = enabled && player != null && !gulliverblocks.item.ItemLaws.canHold(player, stack);
+        if (tooBig) g.fill(x, y, x + 16, y + 16, ItemDrawLaw.TOO_BIG_TINT);
+        if (!GBConfig.INSTANCE.scaleBadges) return;
         int k = ItemScale.of(stack);
-        if (k == 0) return;
-        if (ItemCheck.ENABLED) ItemCheck.badgeDrawn(k);
-        String text = ItemDrawLaw.badge(k);
-        int color = ItemDrawLaw.badgeColor(k);
+        if (k == 0 && !tooBig) return;
+        if (ItemCheck.ENABLED && k != 0) ItemCheck.badgeDrawn(k);
+        String text = ItemDrawLaw.badge(k, tooBig);
+        int color = ItemDrawLaw.badgeColor(k, tooBig);
         float s = ItemDrawLaw.badgeScale(k);
         Matrix3x2fStack pose = g.pose();
         pose.pushMatrix();
