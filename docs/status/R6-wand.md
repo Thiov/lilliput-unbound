@@ -9,12 +9,16 @@ and data are unchanged (D303, D306). `GB/` = `src/common/java/gulliverblocks/`, 
 ## What's built
 
 - **The wand** (`models/item/lattice_wand*.json`, `textures/item/lattice_wand.png`): a classic magician's
-  wand drawn like a vanilla handheld sprite, a 2-pixel staircase from bottom left to top right as long as the
-  stick, but built from 1x1x1 pixel cubes (side faces only where no neighbour covers them) so single pixels can
-  glow: black shaft (lit and shaded pixel per row), white tip (3 rows) and white end cap (2 rows). Charged: the
-  tip's cubes are emissive (`light_emission` 15). Recharging: the tip is grey, not emissive. The GUI uses a
-  shorter wand (rows 6–14) that leaves the icon's top right corner to the block. The texture is a palette of
-  opaque swatches (crisp, solid render type). Vanilla handheld display transforms, except first person.
+  wand as a real 3D rod (owner, after the first pictures: "the wand should be 3d though"): one straight rod of
+  square 1x1-pixel cross-section, each piece one long element turned -45° about z, so it runs from bottom
+  left to top right like the stick, with smooth straight edges from every angle: white end cap (2 px), black
+  shaft (12 px), white tip (4 px), 18 px in all, tip end at (14.4, 14.4). Each piece's four sides are four
+  shades of its colour, so the square rod reads as 3D in any light. Charged: the tip element is emissive
+  (`light_emission` 15). Recharging: the tip is grey, not emissive. The GUI uses a 12 px rod about (6, 6)
+  (tip end at 10.2, 10.2) that leaves the icon's top right corner to the block; it reads well at 16 px, so no
+  flat sprite. The texture is a palette of opaque swatches (solid render type). Vanilla handheld display
+  transforms, except first person. (The first version was a 2-pixel staircase of 1x1x1 pixel cubes, which read
+  as a stair-stepped sprite.)
 - **The item model type `gulliver_blocks:lattice_wand`** (`GB/client/WandItemModel`, `items/lattice_wand.json`):
   `charged` / `recharging` (any item models; here a `select` on the display context for the GUI wand), `base`
   (display transforms for the floating layer), `sparkle` and `glow` (flat emissive quads). It reads the wand's
@@ -55,7 +59,7 @@ and data are unchanged (D303, D306). `GB/` = `src/common/java/gulliverblocks/`, 
 | # | Decision | Why |
 |---|---|---|
 | D360 | The wand's look is its own item model type (`gulliver_blocks:lattice_wand`) drawn on the client from the wand's data: the shaft as plain JSON models chosen by the charge state, the floating block, glow and sparkle by a special renderer layer. Registered by NeoForge's event and, on Fabric, through an accessor. Replaces D304's `custom_model_data` flag and colour. | The floating block depends on the holder (the dial is relative to its size) and on the display context (static in the GUI, upright in the world), which a plain `minecraft:special` renderer doesn't see (it gets only the stack). Nothing cosmetic is written by the server any more. |
-| D361 | A classic black wand with a white tip and white end cap, stick-sized, built from pixel cubes like an extruded vanilla sprite; vanilla handheld display transforms except first person, where the wand is raised and leaning in so its tip sits right of the crosshair at mid height. | Crisp at vanilla pixel scale in every view; the pixel cubes let the tip glow per element; with vanilla's first-person pose the tip (and the block above it) is off the right edge of the screen. |
+| D361 | A classic black wand with a white tip and white end cap, stick-sized, as a real 3D rod: a square 1x1-pixel rod, one long element per piece turned -45° about z, sides in four shades; vanilla handheld display transforms except first person, where the wand is raised and leaning in so its tip sits right of the crosshair at mid height. | The owner wants it 3D: straight smooth edges from every angle (the first pixel-cube staircase read as a sprite); separate elements let the tip glow; with vanilla's first-person pose the tip (and the block above it) is off the right edge of the screen. |
 | D362 | The loaded block floats above the tip with its real model and textures, upright, slowly turning and bobbing; 4.5 model pixels at the holder's size, ×1.2 per power of two of the dial relative to the holder, between 2 and 8. | Shows what the wand will place and how big, relative to you; any loadable block, modded too. Picture rounds: 5 px ×1.3 up to 10 put an 8x block over a quarter of the screen; now 8x is about a fifth of the width, right of the crosshair, and every step from 1/8 to 8x is distinct. |
 | D363 | In the GUI the icon is static: a shorter wand and the block as a small block icon in the top right corner (4 px, ×1.1 per step, 3.2–4.6), lit like a block icon (the floating layer is the item's first layer). | A readable hotbar icon within the slot; static, so the GUI item atlas caches it (it changes only with the block, dial or charge state). |
 | D364 | States: charged, the white tip glows (emissive) with a soft glow; recharging (D306), a grey tip without glow; empty, a faint twinkling sparkle instead of a block; placing, a short pulse (the block swells, the glow flares). | The D306 states at a glance, in daylight and in the dark; the pulse is cheap (the client sees the volume go down). |
@@ -76,7 +80,9 @@ and data are unchanged (D303, D306). `GB/` = `src/common/java/gulliverblocks/`, 
 
 Three picture rounds: the first had the hand hidden (F1 also hides it) and showed that vanilla's first-person
 pose puts the tip and the block off the right edge of the screen; the second fixed both (D361) and dropped the
-GUI glow; the third shrank the sparkle and the size law (D362).
+GUI glow; the third shrank the sparkle and the size law (D362). After the owner's "the wand should be 3d
+though", a fourth round with the 3D rod (D361); the pictures above are from it (item check PASS, the 10 wand
+probes included; same first-person pose, tip and block on screen).
 
 ## Checks
 
