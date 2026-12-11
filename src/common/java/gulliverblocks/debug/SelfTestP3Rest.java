@@ -558,10 +558,12 @@ final class SelfTestP3Rest {
                 return p.stuck && x > 7.8D && x <= 8.0D ? null : "the arrows don't stick in the wall (x " + x + ", at rest " + p.stuck + ")";
             }
             case ARROW_BODY: {
-                // vanilla: ceil(speed x base damage 2), on each arrow's speed in world units
-                float ea = net.minecraft.util.Mth.ceil((float) p.lastVa.length() * 2.0D), eb = net.minecraft.util.Mth.ceil((float) p.lastVb.length() * 2.0D);
+                // vanilla: ceil(speed x base damage 2), on each arrow's speed in its own frame, times sqrt(arrow size / body
+                // size) (R6 projectiles, D347): the arrow of lattice k hits the body of lattice k as size 1 hits size 1
+                float ea = net.minecraft.util.Mth.ceil((float) p.lastVa.length() * 2.0D);
+                float eb = net.minecraft.util.Mth.ceil((float) p.lastVb.scale(1.0D / f).length() * 2.0D);
                 return la == ea && lb == eb && la >= 3.0F ? null
-                        : "the bodies took " + la + " and " + lb + ", expected " + ea + " and " + eb + " (by the arrows' world speed)";
+                        : "the bodies took " + la + " and " + lb + ", expected " + ea + " and " + eb + " (by the arrows' frame speed and size)";
             }
             case SNOWBALL:
                 return p.maxX > 3.0D ? null : "the snowballs didn't fly to the wall (" + p.maxX + ")";

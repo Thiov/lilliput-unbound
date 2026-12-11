@@ -158,6 +158,7 @@ public final class ClientLattices {
             else if (payload instanceof gulliverblocks.network.FrameHandshake.Rules p) ClientFrames.onRules(p);
             else if (payload instanceof gulliverblocks.network.EffectPayloads.SignEditor p) onSignEditor(p);
             else if (payload instanceof gulliverblocks.network.EffectPayloads.Particles p) onParticles(p);
+            else if (payload instanceof gulliverblocks.network.ProjectilePayloads.Scale p) ClientProjectiles.onScale(p); // R6 projectiles (D345)
         } catch (RuntimeException e) {
             GulliverBlocks.LOGGER.warn("Bad lattice packet {}: {}", payload.type().id(), e.toString());
         }
