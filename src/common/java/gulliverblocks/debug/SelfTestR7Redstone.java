@@ -21,8 +21,8 @@ import net.minecraft.world.level.block.state.properties.ComparatorMode;
 /**
  * Round 7, redstone across scales (docs/status/R7-redstone.md, D370–D374; part index 26). A 1/8 repeater
  * beside a powered normal repeater is locked, and a normal repeater beside a powered 1/8 repeater; both stay
- * off while locked with their input on and turn on once the lock goes. A normal comparator in subtract mode
- * takes a 1/8 redstone block at its side as 15, a 1/8 comparator takes normal dust at its side as its power.
+ * off while locked with their input on and turn on once the lock goes. Comparators in subtract mode take a
+ * redstone block of the other scale at their side as 15 (both ways) and 1/8 dust at a normal one's side as its power.
  * A 1/8 observer facing a normal block and a normal observer facing a split cell fire in the same tick as a
  * normal observer facing a normal block changed at the same moment. A quasi-connected (BUD-armed) 1/8 piston
  * on one face of a split cell stays put when a normal block appears at another face, and extends when one
@@ -40,9 +40,10 @@ public final class SelfTestR7Redstone implements SelfTestPart {
     private static final BlockPos R2_CELL = new BlockPos(OX + 2, OY, OZ + 4), R2_REP = R2_CELL.east(), R2_INPUT = R2_REP.north();
     // K1: a normal comparator (subtract, facing south, input a normal redstone block) with S_K1 at its west side
     private static final BlockPos K1_CELL = new BlockPos(OX + 7, OY, OZ), K1_COMP = K1_CELL.east(), K1_INPUT = K1_COMP.south();
-    // K2: a 1/8 comparator (subtract, facing south) on S_K2's east face, normal dust (14) at its east side
-    private static final BlockPos K2_CELL = new BlockPos(OX + 7, OY, OZ + 4), K2_DUST = K2_CELL.east(), K2_DUST2 = K2_DUST.south(),
-            K2_POWER = K2_DUST2.south();
+    // K2: a 1/8 comparator (subtract, facing south, input a 1/8 redstone block) on S_K2's east face, a normal redstone block at its east side
+    private static final BlockPos K2_CELL = new BlockPos(OX + 7, OY, OZ + 4), K2_SIDE = K2_CELL.east();
+    // K3: a normal comparator (subtract, facing south, input a normal redstone block) with 1/8 dust (14) on S_K3's east face at its west side
+    private static final BlockPos K3_CELL = new BlockPos(OX + 7, OY, OZ + 8), K3_COMP = K3_CELL.east(), K3_INPUT = K3_COMP.south();
     // O: a 1/8 observer facing a normal block, a normal observer facing a split cell, a normal reference pair
     private static final BlockPos O1_CELL = new BlockPos(OX + 12, OY, OZ), O1_BLOCK = O1_CELL.east();
     private static final BlockPos O2_CELL = new BlockPos(OX + 12, OY, OZ + 4), O2_OBS = O2_CELL.east();
@@ -52,7 +53,7 @@ public final class SelfTestR7Redstone implements SelfTestPart {
 
     private static final int BUILD = 2, FINE = 3, POWER = 8, SIDE = 12, LOCKED = 18, ARM = 20, INPUT_CHECK = 26,
             FAR = 30, NEAR = 36, OBS = 40, UNLOCKED = 44, EXTENDED = 46, OBS_END = 48, END = 56;
-    private int k1Before = -1, k2Before = -1, firstRef = -1, firstFine = -1, firstCoarse = -1;
+    private int k1Before = -1, k2Before = -1, k3Before = -1, firstRef = -1, firstFine = -1, firstCoarse = -1;
 
     @Override
     public String name() {
@@ -106,7 +107,7 @@ public final class SelfTestR7Redstone implements SelfTestPart {
         return st.is(Blocks.REPEATER) ? "powered " + st.getValue(RepeaterBlock.POWERED) + " locked " + st.getValue(RepeaterBlock.LOCKED) : st.toString();
     }
 
-    // the cells: R1's 1/8 repeater and its input, R2's 1/8 repeater and its power, K1's side, K2's comparator and input,
+    // the cells: R1's 1/8 repeater and its input, R2's 1/8 repeater and its power, K1's side, K2's comparator and input, K3's dust,
     // O1's observer, O2's changing 1/8 block, Q's piston and its quasi-connection
     private static Cell r1Rep() { return fine(R1_CELL, 7, 0, 3); }
     private static Cell r1Input() { return fine(R1_CELL, 7, 0, 2); }
@@ -115,6 +116,7 @@ public final class SelfTestR7Redstone implements SelfTestPart {
     private static Cell k1Side() { return fine(K1_CELL, 7, 0, 3); }
     private static Cell k2Comp() { return fine(K2_CELL, 7, 0, 3); }
     private static Cell k2Input() { return fine(K2_CELL, 7, 0, 4); }
+    private static Cell k3Dust() { return fine(K3_CELL, 7, 0, 3); }
     private static Cell o1Obs() { return fine(O1_CELL, 7, 0, 3); }
     private static Cell o2Face() { return fine(O2_CELL, 7, 0, 3); }
     private static Cell qPiston() { return fine(Q_CELL, 0, 0, 4); }
@@ -133,8 +135,8 @@ public final class SelfTestR7Redstone implements SelfTestPart {
             world.setBlock(R2_REP, repeater(Direction.NORTH), Block.UPDATE_ALL);
             world.setBlock(K1_COMP, subtract(Direction.SOUTH), Block.UPDATE_ALL);
             world.setBlock(K1_INPUT, RB, Block.UPDATE_ALL);
-            world.setBlock(K2_DUST, Blocks.REDSTONE_WIRE.defaultBlockState(), Block.UPDATE_ALL);
-            world.setBlock(K2_DUST2, Blocks.REDSTONE_WIRE.defaultBlockState(), Block.UPDATE_ALL);
+            world.setBlock(K3_COMP, subtract(Direction.SOUTH), Block.UPDATE_ALL);
+            world.setBlock(K3_INPUT, RB, Block.UPDATE_ALL);
             world.setBlock(O1_BLOCK, STONE, Block.UPDATE_ALL);
             world.setBlock(O2_OBS, observer(Direction.WEST), Block.UPDATE_ALL);
             world.setBlock(O3_BLOCK, STONE, Block.UPDATE_ALL);
@@ -145,6 +147,8 @@ public final class SelfTestR7Redstone implements SelfTestPart {
             ok &= put(w, fine(K1_CELL, 0, 0, 0), STONE);
             ok &= put(w, k2Comp(), subtract(Direction.SOUTH));
             ok &= put(w, k2Input(), RB);
+            ok &= put(w, fine(K3_CELL, 6, 0, 3), Blocks.REDSTONE_WIRE.defaultBlockState());
+            ok &= put(w, k3Dust(), Blocks.REDSTONE_WIRE.defaultBlockState());
             ok &= put(w, o1Obs(), observer(Direction.EAST));
             ok &= put(w, fine(O2_CELL, 0, 0, 0), STONE);
             ok &= put(w, qPiston(), Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.NORTH));
@@ -155,21 +159,27 @@ public final class SelfTestR7Redstone implements SelfTestPart {
         } else if (tick == SIDE) {
             k1Before = output(world, K1_COMP);
             k2Before = output(w, k2Comp());
+            k3Before = output(world, K3_COMP);
             boolean ok = put(w, k1Side(), RB);
-            world.setBlock(K2_POWER, RB, Block.UPDATE_ALL);
-            check(ok, "place the 1/8 redstone block at the normal comparator's side");
+            world.setBlock(K2_SIDE, RB, Block.UPDATE_ALL);
+            ok &= put(w, fine(K3_CELL, 5, 0, 3), RB);
+            check(ok, "place the redstone blocks at the comparators' sides and the 1/8 dust's");
         } else if (tick == LOCKED) {
             BlockState small = state(w, r1Rep()), big = world.getBlockState(R2_REP);
             check(is(small, RepeaterBlock.LOCKED, Blocks.REPEATER) && !small.getValue(RepeaterBlock.POWERED),
                     "a 1/8 repeater beside a powered normal repeater pointing into it is locked (" + rep(small) + ")");
             check(is(big, RepeaterBlock.LOCKED, Blocks.REPEATER) && !big.getValue(RepeaterBlock.POWERED),
                     "a normal repeater beside a powered 1/8 repeater pointing into it is locked (" + rep(big) + ")");
-            int k1 = output(world, K1_COMP), k2 = output(w, k2Comp());
+            int k1 = output(world, K1_COMP), k2 = output(w, k2Comp()), k3 = output(world, K3_COMP);
             check(k1Before == 15 && k1 == 0, "a normal comparator in subtract mode takes a 1/8 redstone block at its side as 15 (output "
                     + k1Before + " -> " + k1 + ")");
-            int dust = world.getBlockState(K2_DUST).getValue(net.minecraft.world.level.block.RedstoneWireBlock.POWER);
-            check(k2Before == 15 && dust == 14 && k2 == 1, "a 1/8 comparator in subtract mode takes normal dust (14) at its side as its power (output "
-                    + k2Before + " -> " + k2 + ", dust " + dust + ")");
+            check(k2Before == 15 && k2 == 0, "a 1/8 comparator in subtract mode takes a normal redstone block at its side as 15 (output "
+                    + k2Before + " -> " + k2 + ")");
+            BlockState dust = state(w, k3Dust());
+            int power = dust.getBlock() instanceof net.minecraft.world.level.block.RedstoneWireBlock
+                    ? dust.getValue(net.minecraft.world.level.block.RedstoneWireBlock.POWER) : -1;
+            check(k3Before == 15 && power == 14 && k3 == 1, "a normal comparator in subtract mode takes 1/8 dust (14) at its side as its power (output "
+                    + k3Before + " -> " + k3 + ", dust " + power + ")");
             boolean ok = put(w, r1Input(), RB);
             world.setBlock(R2_INPUT, RB, Block.UPDATE_ALL);
             check(ok, "power the locked repeaters' inputs");
