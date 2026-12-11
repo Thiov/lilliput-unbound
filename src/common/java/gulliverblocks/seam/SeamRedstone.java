@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
@@ -247,8 +248,158 @@ public final class SeamRedstone {
             BlockPos n = pos.relative(d);
             BlockState ns = level.getBlockState(n);
             if (marker(ns)) best = Math.max(best, wirePower(level, n, split(ns), d));
+            // the diagonal wires vanilla reads (step up over a conductor, step down past a non-conductor), D381
+            BlockPos up = n.above(), down = n.below();
+            BlockState us = level.getBlockState(up), ds = level.getBlockState(down);
+            if (!marker(us) && !marker(ds)) continue;
+            if (conductor(level, n, ns)) {
+                BlockPos above = pos.above();
+                if (marker(us) && !conductor(level, above, level.getBlockState(above))) best = Math.max(best, stepDust(level, up, split(us), d, true));
+            } else if (marker(ds)) {
+                best = Math.max(best, stepDust(level, down, split(ds), d, false));
+            }
         }
         return best;
+    }
+
+    // ------------------------------------------------------------------ step connections (D381)
+
+    /** Whether the block at {@code pos} conducts redstone, a cover answering for its owner (markers themselves never do). */
+    private static boolean conductor(BlockGetter level, BlockPos pos, BlockState st) {
+        if (!marker(st)) return st.isRedstoneConductor(level, pos);
+        if (split(st)) return false;
+        Seams.Site s = Seams.site(level, pos);
+        if (s == null || !Seams.enter()) return false;
+        try {
+            Owner o = owner(s.world(), s.cell());
+            return o != null && o.at().state().isRedstoneConductor(o.at().level(), o.at().pos());
+        } finally {
+            Seams.leave();
+        }
+    }
+
+    /** Whether a cell inside split cell {@code top} lies in its top layer. */
+    private static boolean topLayer(Cell top, Cell c) {
+        int gap = top.k() - c.k();
+        return c.y() - (top.y() << gap) == (1 << gap) - 1;
+    }
+
+    /**
+     * The power of dust of another scale at marker {@code p} that dust stepping toward {@code d} meets there
+     * (-1: none). Step up ({@code up}, p above the block beside the asker): dust lying on that block — a split
+     * cell's dust in its bottom layer, a cover in the bottom layer of a dust owner. Step down (p below the cell
+     * beside the asker): dust one of its own blocks below the asker's floor, climbing to it — a split cell's dust
+     * in its top layer, a cover in the top layer of a dust owner. Always on the face toward the asker.
+     */
+    private static int stepDust(BlockGetter level, BlockPos p, boolean split, Direction d, boolean up) {
+        Seams.Site s = Seams.site(level, p);
+        if (s == null || !Seams.enter()) return -1;
+        try {
+            LatticeWorld w = s.world();
+            Direction back = d.getOpposite();
+            if (split) {
+                int[] best = {-1};
+                face(w, s.cell(), back, (c, at) -> {
+                    if (at.state().getBlock() instanceof RedstoneWireBlock && (up ? bottom(s.cell(), c) : topLayer(s.cell(), c))) {
+                        best[0] = Math.max(best[0], at.state().getValue(RedstoneWireBlock.POWER));
+                    }
+                });
+                return best[0];
+            }
+            Cell c = s.cell();
+            Owner o = owner(w, c);
+            if (o == null || !(o.at().state().getBlock() instanceof RedstoneWireBlock)) return -1;
+            if (subY(c, o.cell()) != (up ? 0 : (1 << (o.cell().k() - c.k())) - 1)) return -1;
+            Cell n = new Cell(c.k(), c.x() + back.getStepX(), c.y(), c.z() + back.getStepZ());
+            if (n.ancestor(o.cell().k()).equals(o.cell())) return -1;
+            return o.at().state().getValue(RedstoneWireBlock.POWER);
+        } finally {
+            Seams.leave();
+        }
+    }
+
+    /**
+     * Vanilla's getConnectingSide for dust at {@code pos} toward {@code d} answered {@code vanilla}; step
+     * connections to dust of another scale are added by vanilla's own rules (D381): up onto dust lying on the
+     * placeable block beside it (UP where that block's side is sturdy, else SIDE) when nothing conducting is above
+     * the asker, down to dust climbing to it past a non-conducting neighbour (SIDE). Conductors are the real blocks
+     * (a cover answers for its owner).
+     */
+    public static RedstoneSide stepSide(BlockGetter level, BlockPos pos, Direction d, RedstoneSide vanilla) {
+        if (vanilla == RedstoneSide.UP) return vanilla;
+        BlockPos rel = pos.relative(d), up = rel.above(), down = rel.below();
+        BlockState us = level.getBlockState(up), ds = level.getBlockState(down);
+        boolean mu = marker(us), md = marker(ds);
+        if (!mu && !md) return vanilla;
+        if (Seams.site(level, pos) == null) return vanilla;
+        BlockState rs = level.getBlockState(rel);
+        if (mu) {
+            BlockPos above = pos.above();
+            boolean placeable = rs.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock
+                    || rs.isFaceSturdy(level, rel, Direction.UP) || rs.is(Blocks.HOPPER);
+            if (placeable && !conductor(level, above, level.getBlockState(above)) && stepDust(level, up, split(us), d, true) >= 0) {
+                return rs.isFaceSturdy(level, rel, d.getOpposite()) ? RedstoneSide.UP : RedstoneSide.SIDE;
+            }
+        }
+        if (vanilla == RedstoneSide.NONE && md && !conductor(level, rel, rs) && stepDust(level, down, split(ds), d, false) >= 0) {
+            return RedstoneSide.SIDE;
+        }
+        return vanilla;
+    }
+
+    /**
+     * Vanilla's updateIndirectNeighbourShapes for dust at {@code pos} (placed, changed or removed): it reshapes the
+     * wires diagonal to it; where a diagonal is a marker, the dust of another scale there that steps to this one
+     * reshapes toward it (D381).
+     */
+    public static void wireStepNeighbours(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
+        if (!(level instanceof ServerLevel) || shapeDepth > 2) return;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (state.getValue(RedstoneWireBlock.PROPERTY_BY_DIRECTION.get(d)) == RedstoneSide.NONE) continue;
+            BlockPos n = pos.relative(d);
+            if (level.getBlockState(n).getBlock() instanceof RedstoneWireBlock) continue;
+            for (BlockPos p : new BlockPos[]{n.above(), n.below()}) {
+                BlockState ps = level.getBlockState(p);
+                if (marker(ps)) reshapeStep(level, p, split(ps), d, p.getY() > n.getY());
+            }
+        }
+    }
+
+    private static void reshapeStep(BlockGetter level, BlockPos p, boolean split, Direction d, boolean up) {
+        Seams.Site s = Seams.site(level, p);
+        if (s == null || !Seams.enter()) return;
+        try {
+            LatticeWorld w = s.world();
+            Direction back = d.getOpposite();
+            if (split) {
+                face(w, s.cell(), back, (c, at) -> {
+                    if (at.state().getBlock() instanceof RedstoneWireBlock && (up ? bottom(s.cell(), c) : topLayer(s.cell(), c))) {
+                        reshape(at.level(), at.pos(), back);
+                    }
+                });
+                return;
+            }
+            if (stepDust(level, p, false, d, up) >= 0) {
+                Owner o = owner(w, s.cell());
+                if (o != null) reshape(o.at().level(), o.at().pos(), back);
+            }
+        } finally {
+            Seams.leave();
+        }
+    }
+
+    /** Vanilla's shape update of a wire from its side {@code toward}, as a diagonal wire gets it. */
+    private static void reshape(ServerLevel l, BlockPos p, Direction toward) {
+        BlockState st = l.getBlockState(p);
+        if (!(st.getBlock() instanceof RedstoneWireBlock)) return;
+        shapeDepth++;
+        try {
+            BlockPos np = p.relative(toward);
+            BlockState updated = st.updateShape(l, l, p, toward, np, l.getBlockState(np), l.getRandom());
+            if (updated != st) Block.updateOrDestroy(st, updated, l, p, Block.UPDATE_ALL);
+        } finally {
+            shapeDepth--;
+        }
     }
 
     private static int wirePower(Level level, BlockPos pos, boolean split, Direction direction) {
