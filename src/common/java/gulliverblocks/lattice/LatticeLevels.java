@@ -187,5 +187,9 @@ public final class LatticeLevels {
             for (LatticeLevel ll : lattices) if (ll.parent() == l) levels.put(ll.dimension(), ll);
         }
         for (ServerLevel l : before.values()) levels.putIfAbsent(l.dimension(), l);
+        //#if NEOFORGE && MC < 26.3
+        //$$ // NeoForge before 26.3 ticks a cached copy of the level map, renewed only when told (D413)
+        //$$ server.markWorldsDirty();
+        //#endif
     }
 }

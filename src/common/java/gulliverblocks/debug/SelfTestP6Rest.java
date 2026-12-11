@@ -579,13 +579,18 @@ public final class SelfTestP6Rest implements SelfTestPart {
 
     private void spilled(ServerLevel world) {
         int gold = 0, iron = 0, other = 0;
+        List<ItemStack> others = new ArrayList<>();
         for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, AREA)) {
             ItemStack s = e.getItem();
             if (s.is(Items.GOLD_INGOT) && ItemScale.of(s) == K) gold += s.getCount();
             else if (s.is(Items.IRON_INGOT) && ItemScale.of(s) == 1) iron += s.getCount();
-            else other += s.getCount();
+            else {
+                other += s.getCount();
+                others.add(s);
+            }
         }
-        check(gold == 3 && iron == 4 && other == 0, "the destroyed box items spilled 3 1/8 gold ingots and 4 2x iron ingots (" + gold + ", " + iron + ", other " + other + ")");
+        check(gold == 3 && iron == 4 && other == 0, "the destroyed box items spilled 3 1/8 gold ingots and 4 2x iron ingots (" + gold + ", " + iron + ", other " + other
+                + (others.isEmpty() ? "" : " " + others) + ")");
         clear(world);
     }
 }
