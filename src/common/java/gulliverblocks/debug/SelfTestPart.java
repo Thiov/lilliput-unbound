@@ -44,6 +44,7 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestGulliver(), // R4 Gulliver ScaleFrame API (index 13, only with Gulliver loaded)
             new gulliverblocks.debug.SelfTestCarry(), // R5: what a body carries away, D247 (index 16)
             new gulliverblocks.debug.SelfTestR5Frames(), // R5 frames: fluids in the view, player frame rules (index 14)
-            new gulliverblocks.debug.SelfTestR5Fluid() // R5 fluid frames: a body moving by its own rules reads fluids in its frame (index 17, only with Gulliver loaded)
+            new gulliverblocks.debug.SelfTestR5Fluid(), // R5 fluid frames: a body moving by its own rules reads fluids in its frame (index 17, only with Gulliver loaded)
+            new gulliverblocks.debug.SelfTestR6Redstone() // R6 redstone across scales: power through blocks, dust, comparators (index 21)
     );
 }

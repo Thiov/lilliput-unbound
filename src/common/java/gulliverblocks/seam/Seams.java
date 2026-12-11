@@ -120,14 +120,14 @@ public final class Seams {
         return null;
     }
 
-    private static boolean enter() {
+    static boolean enter() {
         int[] d = DEPTH.get();
         if (d[0] >= MAX_DEPTH) return false;
         d[0]++;
         return true;
     }
 
-    private static void leave() {
+    static void leave() {
         DEPTH.get()[0]--;
     }
 
@@ -271,7 +271,8 @@ public final class Seams {
             LatticeWorld w = s.world();
             if (split) {
                 int[] best = {0};
-                faceCells(w, s.cell(), direction, at -> {
+                // vanilla's direction here is the face toward the asker (a comparator passes its facing reversed, D336)
+                faceCells(w, s.cell(), direction.getOpposite(), at -> {
                     if (at.state().hasAnalogOutputSignal()) {
                         best[0] = Math.max(best[0], at.state().getAnalogOutputSignal(at.level(), at.pos(), direction));
                     }
