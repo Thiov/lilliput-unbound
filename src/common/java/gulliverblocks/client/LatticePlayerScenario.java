@@ -749,7 +749,7 @@ public final class LatticePlayerScenario {
 
         /** Ticks of driving: forward from 0, forward and left from TURN, keys up at END (counted from the boarding). */
         static final int TURN = 50, END = 80;
-        int boardedAt = -1, predicted;
+        int boardedAt = -1, predicted, lostAt = -1;
 
         @Override
         boolean drive(Minecraft mc, LocalPlayer p, int t) {
@@ -762,7 +762,16 @@ public final class LatticePlayerScenario {
                 if (s != null && b != null) s.startRiding(b, true, true);
             });
             net.minecraft.world.entity.Entity boat = p.getVehicle();
-            if (boat == null) return t >= 40;
+            if (boat == null) {
+                if (boardedAt >= 0 && lostAt < 0) {
+                    lostAt = t;
+                    MinecraftServer srv = mc.getSingleplayerServer();
+                    net.minecraft.world.entity.Entity sb = srv == null ? null : srv.overworld().getEntity(boatId);
+                    GulliverBlocks.LOGGER.info("playtest boat {}: the client lost its vehicle at {} (server boat {}, its passengers {})", name, t,
+                            sb == null ? null : sb.position(), sb == null ? null : sb.getPassengers());
+                }
+                return t >= 40;
+            }
             if (boardedAt < 0) {
                 boardedAt = t;
                 startX = boat.getX();
@@ -771,6 +780,7 @@ public final class LatticePlayerScenario {
                 corrections = 0;
             }
             int d = t - boardedAt;
+            if (d % 20 == 0) trace(mc, p, boat, d);
             gulliverblocks.frame.ScaleFrame.ClientHook hook = gulliverblocks.frame.ScaleFrame.client;
             if (hook != null && hook.predictsVehicle(boat)) predicted++;
             boolean go = d < END;
@@ -782,12 +792,44 @@ public final class LatticePlayerScenario {
             return !go;
         }
 
+        /** One line of what the client and the server have of the boat (the station's diagnosis). */
+        private void trace(Minecraft mc, LocalPlayer p, net.minecraft.world.entity.Entity boat, int d) {
+            MinecraftServer server = mc.getSingleplayerServer();
+            net.minecraft.world.entity.Entity sb = server == null ? null : server.overworld().getEntity(boatId);
+            String status = "?";
+            try {
+                java.lang.reflect.Field f = net.minecraft.world.entity.vehicle.boat.AbstractBoat.class.getDeclaredField("status");
+                f.setAccessible(true);
+                status = sb == null ? "-" : String.valueOf(f.get(sb)) + "/" + f.get(boat);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                status = e.toString();
+            }
+            GulliverBlocks.LOGGER.info("playtest boat {} d={}: client {} v {} auth {} ctrl {} up {} fwd {} id {}/{} obj {} ticks {} ticking {} passenger {}; server {} v {} ctrl {} status {} rider {}",
+                    name, d, boat.position(), boat.getDeltaMovement(), boat.isLocalInstanceAuthoritative(), boat.getControllingPassenger() == p,
+                    mc.options.keyUp.isDown(), p.input.keyPresses.forward(), boat.getId(), boatId, System.identityHashCode(boat), boat.tickCount,
+                    mc.level.isTickingEntity(boat), boat.isPassenger(),
+                    sb == null ? null : sb.position(), sb == null ? null : sb.getDeltaMovement(),
+                    sb == null ? null : sb.getControllingPassenger(), status, sb == null ? null : sb.getPassengers());
+        }
+
         @Override
         void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
             mc.options.keyLeft.setDown(false);
             net.minecraft.world.entity.Entity boat = p.getVehicle();
-            net.minecraft.world.entity.Entity serverBoat = sp == null ? null : sp.level().getEntity(boatId);
-            double diff = boat == null || serverBoat == null ? Double.NaN : boat.position().distanceTo(serverBoat.position());
+            // the server's boat read on the server thread: from this thread a read can land inside its frame (lattice coordinates)
+            MinecraftServer srv = mc.getSingleplayerServer();
+            Vec3 serverPos = null;
+            if (srv != null) {
+                try {
+                    serverPos = srv.submit(() -> {
+                        net.minecraft.world.entity.Entity b = srv.overworld().getEntity(boatId);
+                        return b == null ? null : b.position();
+                    }).get(2L, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (Exception e) {
+                    serverPos = null;
+                }
+            }
+            double diff = boat == null || serverPos == null ? Double.NaN : boat.position().distanceTo(serverPos);
             String detail = String.format(java.util.Locale.ROOT,
                     "boarded at %d, predicted %d ticks, %d vehicle corrections, %d player corrections, moved %.4f, y %.4f..%.4f (surface %.4f), client-server %.6f, boat width %.4f",
                     boardedAt, predicted, vehicleCorrections, corrections, moved, minY, maxY, surface, diff, boat == null ? Double.NaN : boat.getBbWidth());

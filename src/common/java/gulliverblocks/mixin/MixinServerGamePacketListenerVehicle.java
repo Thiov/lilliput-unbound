@@ -143,10 +143,19 @@ public abstract class MixinServerGamePacketListenerVehicle {
         handlePlayerKnownMovement(s == null ? movement : movement.scale(Math.scalb(1.0D, s.lattice())));
     }
 
-    /** A player that is not in its level's entity sections (a connectionless self-test player) has no chunk tracking to move (D113). */
+    /**
+     * A player that is not in its level's entity sections (a connectionless self-test player) has no chunk tracking to
+     * move (D113). The rider's view of tracked entities is updated after the vehicle's frame (R7 entities, D380):
+     * inside it the vehicle stands at its lattice position, out of every player's range, so the tracker removed the
+     * steered boat from its own rider and added it again on the next tick; the client dropped its rider and replaced
+     * the boat by a fresh copy at the server's position every couple of ticks, and a steered scaled boat never moved.
+     */
     @Redirect(method = "handleMoveVehicle", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/level/ServerChunkCache;move(Lnet/minecraft/server/level/ServerPlayer;)V"))
     private void gb$p3cTrackRider(ServerChunkCache cache, ServerPlayer p) {
-        if (ScaleFrame.inWorld(p)) cache.move(p);
+        if (!ScaleFrame.inWorld(p)) return;
+        Entity vehicle = p.getRootVehicle();
+        if (ScaleFrame.activeFrame(vehicle) == null) cache.move(p);
+        else ScaleFrame.afterFrame(vehicle, () -> cache.move(p));
     }
 }
