@@ -63,9 +63,17 @@ main cf36216. `GB/` = `src/common/java/gulliverblocks/`.
 | `scripts/selftest.sh 26.3 fabric` (aa2a966) | 1114 / 0 | 72 / 0 | PASS, PASS; all 11 part-30 checks (boats: 0 of 10 slow moves cut, 18 of 20 fast moves cut, 13.15 frame blocks in 20 ticks; bullet hit at tick 69) |
 | `scripts/selftest.sh 26.3 neoforge` (aa2a966, verify worktree) | 1114 / 0 | 72 / 0 | PASS, PASS; all 11 part-30 checks |
 | `GB_SELFTEST_GULLIVER_JAR=.../gulliver-1.6.0+fabric-26.3.jar scripts/selftest.sh 26.3 fabric` (aa2a966, verify worktree) | 1156 / 0 | 72 / 0 | PASS, PASS; all 11 part-30 checks; parts 22, 24, 27 green |
-| player scenario, `GB_PLAYTEST_ONLY=boat` with Gulliver (Fabric) | | | |
+| player scenario `GB_PLAYTEST_ONLY=boat` with Gulliver (Fabric), aa2a966 | | | NO RESULT: the server disconnected the client ("Invalid move vehicle packet"): vanilla's `getGroundFriction` is 0/0 = NaN with nothing under the boat (water), `max(0.9, NaN)` is NaN, the cut target was NaN. Part 30's boats run on stone and didn't see it. Fixed in 4c2d39b |
+| the same, 4c2d39b | | | FAIL: the unpredicted baseline is now cut (78 vehicle corrections, moved 6.32 blocks instead of R7's 7.54: D390 works); the two predicted (D380) stations moved exactly as in R7 (2.9206, afloat, client-server 0.000/0.006) but got **1 vehicle correction each**: the check ran before vanilla's guards, so the first packet after boarding (before the listener's tick set `lastVehicle`, its last good position still the previous boat's) was measured from far away and cut. Fixed in the next commit: only moves vanilla processes (`vehicle == lastVehicle`, no unanswered teleport) are checked |
 
 ## Open
+
+- **Rerun the boat scenario once** (`GB_PLAYTEST_ONLY=boat GB_GULLIVER_JAR=... scripts/playtest.sh 26.3 fabric`) on
+  this branch's head: the last fix (checking only moves vanilla processes) is quickcheck-green but its client run was
+  not made (the integrator allowed one client run; two were used finding the NaN and the boarding packet). Expected:
+  both predicted stations 0 vehicle corrections, the baseline cut. The server self-tests ran at aa2a966, before the
+  NaN guard and the guard on vanilla's conditions (both only narrow when D390 acts; part 30's rider ticks its listener
+  before each move, so its boat is `lastVehicle`).
 
 - **Living mounts** (a Gulliver-sized horse, pig, strider, camel, happy ghast) have no speed check (D390 is boats
   only). Design: the same cap from the mount's own top speed in its frame: on ground `speed x 0.216 / f^3 x f / (1-f)`

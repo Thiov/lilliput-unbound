@@ -55,6 +55,10 @@ public abstract class MixinServerGamePacketListenerVehicle {
     private double vehicleLastGoodY;
     @Shadow
     private double vehicleLastGoodZ;
+    @Shadow
+    private Entity lastVehicle;
+    @Shadow
+    private Vec3 awaitingPositionFromClient;
     @Unique
     private boolean gb$p3cInVehicleMove;
 
@@ -94,7 +98,10 @@ public abstract class MixinServerGamePacketListenerVehicle {
             Vec3 fFirst = ScaleFrame.frameOf(vehicle, wFirst);
             fLast = ScaleFrame.frameOf(vehicle, wLast);
             // a scaled boat no faster than its frame allows (round 8, D390): a move beyond it is cut, the client told
-            if (vehicle instanceof AbstractBoat boat && ScaleFrame.state(vehicle).lattice() != 0) {
+            // only moves vanilla processes: not the first packet before the listener knows the new vehicle (its last
+            // good position is still the previous vehicle's) nor one sent while a teleport is unanswered
+            if (vehicle instanceof AbstractBoat boat && vehicle == lastVehicle && awaitingPositionFromClient == null
+                    && ScaleFrame.state(vehicle).lattice() != 0) {
                 Vec3 limited = VehicleCheck.limit(boat, fLast, fTarget);
                 if (limited != null) {
                     fTarget = limited;
