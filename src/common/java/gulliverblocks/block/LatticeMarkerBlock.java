@@ -134,16 +134,20 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
-        Seams.neighborChanged(split, level, pos, block);
+        Seams.neighborChanged(split, level, pos, block, orientation);
         gulliverblocks.matter.FluidMatter.wake(level, pos, state);
     }
 
-    /** The shape port (6.3, D350): the finer blocks on the face of a split cell see the coarse neighbour that changed. */
+    /**
+     * The shape port (6.3): the finer blocks on the face of a split cell see the coarse neighbour that changed
+     * (D350); a cover's owner sees the finer neighbour that changed on its surface (D371).
+     */
     @Override
     protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks,
                                      BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState,
                                      net.minecraft.util.RandomSource random) {
         if (split) gulliverblocks.family.ShapePort.forward(level, pos, directionToNeighbour, neighbourState);
+        else gulliverblocks.seam.SeamRedstone.coverShapeChanged(level, pos, directionToNeighbour, neighbourState);
         return state;
     }
 

@@ -9,15 +9,20 @@ import gulliverblocks.lattice.octree.LatticeOctree.Info;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 
 /**
@@ -34,7 +39,12 @@ import java.util.function.BiConsumer;
  *     receiving wire ({@link #wireAcross}, D333);</li>
  * <li>comparators read containers across seams on the face they touch and
  *     keep their redstone input otherwise ({@link #comparatorInput}, D334),
- *     and hear containers change on both sides ({@link #outputChanged}, D335).</li>
+ *     and hear containers change on both sides ({@link #outputChanged}, D335);</li>
+ * <li>a diode's side inputs (repeater locks, comparator side inputs) read
+ *     the real blocks of another scale beside it ({@link #sideInput}, D370);</li>
+ * <li>shape updates reach the owner of a cover, so a normal observer, repeater
+ *     or dust sees a change of another scale on its face at once
+ *     ({@link #coverShapeChanged}, D371).</li>
  * </ul>
  * Everything is answered from the cells themselves, in each lattice's own units.
  */
@@ -128,9 +138,16 @@ public final class SeamRedstone {
     }
 
     /**
+     * The faces of a split cell a source sits on, by side bits (D331, D373), remembered per split cell so a
+     * source that has just gone is still found where it was.
+     */
+    private static final Map<Level, Long2ByteOpenHashMap> SOURCE_SIDES = new WeakHashMap<>();
+
+    /**
      * The faces of a split cell a source may sit on: the diode's own side where vanilla names it, else
-     * every side with a signal source; with none there (a source just removed), the sides holding air or
-     * a block of the source's kind; failing that all six.
+     * every side with a signal source now, plus the sides that held one when this cell was last told and
+     * hold none now (a source just removed, D373); with neither (nothing remembered, e.g. after a restart),
+     * the sides holding air or a block of the source's kind; failing that all six.
      */
     private static EnumSet<Direction> sourceFaces(ServerLevel level, BlockPos pos, Block source, @Nullable Direction skip) {
         EnumSet<Direction> faces = EnumSet.noneOf(Direction.class);
@@ -139,17 +156,48 @@ public final class SeamRedstone {
             return faces;
         }
         BlockState[] around = new BlockState[6];
+        int now = 0;
         for (Direction d : Direction.values()) {
             BlockState n = level.getBlockState(pos.relative(d));
             around[d.ordinal()] = n;
-            if (!marker(n) && n.isSignalSource()) faces.add(d);
+            if (!marker(n) && n.isSignalSource()) now |= 1 << d.ordinal();
         }
-        if (!faces.isEmpty()) return faces;
+        Long2ByteOpenHashMap memo = SOURCE_SIDES.computeIfAbsent(level, l -> new Long2ByteOpenHashMap());
+        int gone = memo.get(pos.asLong()) & ~now;
+        if (now != 0) {
+            if (memo.size() > 4096) memo.clear();
+            memo.put(pos.asLong(), (byte) now);
+        } else {
+            memo.remove(pos.asLong());
+        }
+        int sides = now | gone;
+        if (sides != 0) {
+            for (Direction d : Direction.values()) if ((sides >> d.ordinal() & 1) != 0) faces.add(d);
+            return faces;
+        }
         for (Direction d : Direction.values()) {
             BlockState n = around[d.ordinal()];
             if (n.isAir() || n.is(source)) faces.add(d);
         }
         return faces.isEmpty() ? EnumSet.allOf(Direction.class) : faces;
+    }
+
+    /**
+     * Experimental redstone (feature flag): its wire evaluator tells a wire's neighbours with direct
+     * neighborChanged calls, which skip the D330 hook. A wire whose power changed tells, for every marker it
+     * touches (below it, or beside it where it connects), the real blocks on that marker's face, as the
+     * default evaluator's updateNeighborsAt does (D374).
+     */
+    public static void wireUpdated(Level level, BlockPos wire) {
+        if (level.isClientSide()) return;
+        BlockState state = level.getBlockState(wire);
+        if (!(state.getBlock() instanceof RedstoneWireBlock)) return;
+        for (Direction d : Direction.values()) {
+            if (d == Direction.UP) continue;
+            if (d != Direction.DOWN && !state.getValue(RedstoneWireBlock.PROPERTY_BY_DIRECTION.get(d)).isConnected()) continue;
+            BlockPos n = wire.relative(d);
+            if (marker(level.getBlockState(n))) centerUpdated(level, n, state.getBlock(), d.getOpposite());
+        }
     }
 
     // ------------------------------------------------------------------ dust connections (D332)
@@ -309,6 +357,90 @@ public final class SeamRedstone {
             BlockPos p = pos.relative(d);
             BlockState c = level.getBlockState(p);
             if (c.is(Blocks.COMPARATOR)) level.neighborChanged(c, p, block, null, false);
+        }
+    }
+
+    // ------------------------------------------------------------------ diode side inputs (D370)
+
+    /**
+     * A diode's side inputs across a seam (vanilla's getControlInputSignal, which sees a marker as no
+     * diode and no redstone block): the strongest of its two sides that are markers, read from the real
+     * blocks touching it there. Repeaters ({@code onlyDiodes}) are locked by a diode of another scale whose
+     * output faces them; comparators take a redstone block as 15, dust as its power, any other source by its
+     * direct signal. Diodes and dust are floor layers: they count only on the same floor as the asker (the
+     * bottom layer of a split cell, a cover at the bottom of its owner), as in D332.
+     */
+    public static int sideInput(BlockGetter level, BlockPos pos, Direction facing, boolean onlyDiodes) {
+        if (!(level instanceof ServerLevel)) return 0;
+        int best = 0;
+        for (Direction side : new Direction[]{facing.getClockWise(), facing.getCounterClockWise()}) {
+            BlockPos n = pos.relative(side);
+            BlockState ns = level.getBlockState(n);
+            if (marker(ns)) best = Math.max(best, controlAcross(level, n, split(ns), side, onlyDiodes));
+        }
+        return best;
+    }
+
+    private static int controlAcross(BlockGetter level, BlockPos pos, boolean split, Direction side, boolean onlyDiodes) {
+        Seams.Site s = Seams.site(level, pos);
+        if (s == null || !Seams.enter()) return 0;
+        try {
+            LatticeWorld w = s.world();
+            if (split) {
+                int[] best = {0};
+                face(w, s.cell(), side.getOpposite(), (c, at) -> best[0] = Math.max(best[0], control(at, side, onlyDiodes, bottom(s.cell(), c))));
+                return best[0];
+            }
+            Owner o = owner(w, s.cell());
+            return o == null ? 0 : control(o.at(), side, onlyDiodes, subY(s.cell(), o.cell()) == 0);
+        } finally {
+            Seams.leave();
+        }
+    }
+
+    private static int control(LatticeWorld.At at, Direction side, boolean onlyDiodes, boolean sameFloor) {
+        BlockState st = at.state();
+        boolean diode = DiodeBlock.isDiode(st);
+        if (onlyDiodes) return diode && sameFloor ? at.level().getDirectSignal(at.pos(), side) : 0;
+        if (st.is(Blocks.REDSTONE_BLOCK)) return 15;
+        if (st.getBlock() instanceof RedstoneWireBlock) return sameFloor ? st.getValue(RedstoneWireBlock.POWER) : 0;
+        if (diode && !sameFloor) return 0;
+        return st.isSignalSource() ? at.level().getDirectSignal(at.pos(), side) : 0;
+    }
+
+    // ------------------------------------------------------------------ the shape port, fine to coarse (D371)
+
+    private static int shapeDepth;
+
+    /**
+     * A cover's neighbour toward {@code toNeighbour} changed to {@code neighbour} (a block of the cover's
+     * lattice, finer than the cover's owner). Where the cover lies on its owner's surface toward that change,
+     * the owner gets vanilla's updateShape with what it sees there now (the split cell holding the change):
+     * a normal observer facing a split cell fires in the same tick as at one scale, a normal repeater beside
+     * a 1/8 repeater (re)locks, normal dust reshapes. Structural changes (a marker as the new neighbour) are
+     * not forwarded; nesting is bounded with the coarse-to-fine port (family/ShapePort).
+     */
+    public static void coverShapeChanged(LevelReader level, BlockPos pos, Direction toNeighbour, BlockState neighbour) {
+        if (marker(neighbour) || shapeDepth > 2) return;
+        Seams.Site s = Seams.site(level, pos);
+        if (s == null) return;
+        LatticeWorld w = s.world();
+        Cell c = s.cell();
+        Owner o = owner(w, c);
+        if (o == null) return;
+        Cell n = new Cell(c.k(), c.x() + toNeighbour.getStepX(), c.y() + toNeighbour.getStepY(), c.z() + toNeighbour.getStepZ());
+        if (n.ancestor(o.cell().k()).equals(o.cell())) return;
+        ServerLevel ol = o.at().level();
+        BlockPos op = o.at().pos();
+        BlockState os = ol.getBlockState(op);
+        if (os.isAir() || marker(os)) return;
+        shapeDepth++;
+        try {
+            BlockPos np = op.relative(toNeighbour);
+            BlockState updated = os.updateShape(ol, ol, op, toNeighbour, np, ol.getBlockState(np), ol.getRandom());
+            if (updated != os) Block.updateOrDestroy(os, updated, ol, op, Block.UPDATE_ALL);
+        } finally {
+            shapeDepth--;
         }
     }
 }

@@ -305,16 +305,24 @@ public final class Seams {
     // ------------------------------------------------------------------ neighbour changes (ports, 6.3)
 
     /**
-     * A neighbour of a marker changed. A split cell tells its owned cells on its
-     * surface; a cover tells its owner.
+     * A neighbour of a marker changed. A split cell tells its owned cells on the face the change came from
+     * (D372): vanilla tells only the six blocks touching a changed block, and only that face of a split cell
+     * touches it; where the side can't be known it tells its whole surface, as before. A cover tells its owner.
      */
-    public static void neighborChanged(boolean split, Level level, BlockPos pos, Block block) {
+    public static void neighborChanged(boolean split, Level level, BlockPos pos, Block block, net.minecraft.world.level.redstone.@Nullable Orientation orientation) {
         Site s = site(level, pos);
         if (s == null || !enter()) return;
         try {
             LatticeWorld w = s.world();
             if (split) {
-                surface(w, s.cell(), s.cell(), at -> at.level().neighborChanged(at.pos(), block, null));
+                int sides = changeSides(level, pos, block, orientation);
+                if (sides == 0) {
+                    surface(w, s.cell(), s.cell(), at -> at.level().neighborChanged(at.pos(), block, null));
+                } else {
+                    for (Direction d : Direction.values()) {
+                        if ((sides >> d.ordinal() & 1) != 0) SeamRedstone.face(w, s.cell(), d, (c, at) -> at.level().neighborChanged(at.pos(), block, null));
+                    }
+                }
             } else {
                 LatticeWorld.At o = w.ownerOf(s.cell());
                 if (o != null) o.level().neighborChanged(o.pos(), block, null);
@@ -322,6 +330,44 @@ public final class Seams {
         } finally {
             leave();
         }
+    }
+
+    /** The neighbour update vanilla is running (CollectingNeighborUpdater's MultiNeighborUpdate): its level, source and direction. */
+    private static @Nullable Level updLevel;
+    private static @Nullable BlockPos updSource;
+    private static @Nullable Direction updDirection;
+
+    /**
+     * Vanilla is about to tell the block at {@code source + direction} that the block at {@code source} changed
+     * (mixin/MixinMultiNeighborR7R); null when that update is done. Server thread only.
+     */
+    public static void updating(@Nullable Level level, @Nullable BlockPos source, @Nullable Direction direction) {
+        updLevel = level;
+        updSource = source;
+        updDirection = direction;
+    }
+
+    /**
+     * The sides of a marker at {@code pos} a change came from, as bits by direction (0: not known). From the
+     * neighbour update vanilla is running where it names this marker; else from an experimental-redstone
+     * orientation (its front is the direction the update travels); else the sides holding a block of the
+     * changed kind (a diode or observer telling the block in front of it directly).
+     */
+    private static int changeSides(Level level, BlockPos pos, Block block, net.minecraft.world.level.redstone.@Nullable Orientation orientation) {
+        BlockPos src = updSource;
+        Direction d = updDirection;
+        if (updLevel == level && src != null && d != null && pos.getX() == src.getX() + d.getStepX()
+                && pos.getY() == src.getY() + d.getStepY() && pos.getZ() == src.getZ() + d.getStepZ()) {
+            return 1 << d.getOpposite().ordinal();
+        }
+        if (orientation != null) return 1 << orientation.getFront().getOpposite().ordinal();
+        if (block instanceof LatticeMarkerBlock) return 0;
+        int sides = 0;
+        for (Direction n : Direction.values()) {
+            BlockState ns = level.getBlockState(pos.relative(n));
+            if (ns.is(block)) sides |= 1 << n.ordinal();
+        }
+        return sides;
     }
 
     private static void surface(LatticeWorld w, Cell top, Cell cell, Consumer<LatticeWorld.At> out) {
