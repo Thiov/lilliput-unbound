@@ -35,7 +35,11 @@ public abstract class MixinEntityFluidFrame {
         int k = ScaleFrame.exitFluid((Entity) (Object) this);
         if (k == 0) return;
         double f = Math.scalb(1.0D, k);
+        //#if MC >= 26.3
         for (Object t : ((FluidInteractionFrameAccessor) ((EntityFluidFrameAccessor) this).gb$r5wFluidInteraction()).gb$r5wTrackers()) {
+        //#else
+        //$$ for (Object t : ((FluidInteractionFrameAccessor) ((EntityFluidFrameAccessor) this).gb$r5wFluidInteraction()).gb$r5wTrackerMap().values()) {
+        //#endif
             FluidTrackerFrameAccessor tracker = (FluidTrackerFrameAccessor) t;
             tracker.gb$r5wSetHeight(tracker.gb$r5wHeight() * f);
         }

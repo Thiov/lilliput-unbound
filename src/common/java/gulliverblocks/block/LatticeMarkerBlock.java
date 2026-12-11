@@ -120,7 +120,7 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
     }
     //#elif NEOFORGE
     //$$ @Override
-    //$$ public boolean canRedstoneConnectTo(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
+    //$$ public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
     //$$     return gulliverblocks.seam.SeamRedstone.wireConnects(split, level, pos, direction);
     //$$ }
     //#else

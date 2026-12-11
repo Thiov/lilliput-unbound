@@ -16,9 +16,5 @@ public interface FluidInteractionFrameAccessor {
     //$$ /** Before 26.3 the trackers are a map by fluid (by fluid tag; NeoForge: by fluid type). */
     //$$ @Accessor("trackerByFluid")
     //$$ java.util.Map<?, ?> gb$r5wTrackerMap();
-    //$$
-    //$$ default java.util.Collection<?> gb$r5wTrackers() {
-    //$$     return gb$r5wTrackerMap().values();
-    //$$ }
     //#endif
 }
