@@ -164,28 +164,21 @@ public final class LatticeHandsClient {
         if (wand) return InteractionResult.SUCCESS;
         InteractionResult predicted = predict(player, hand, hit);
         if (predicted != null) return predicted;
-        if (stack.getItem() instanceof BlockItem && !player.getCooldowns().isOnCooldown(stack)) {
-            placeSound(player, stack, hit.getLocation());
-            return InteractionResult.SUCCESS;
-        }
+        // the arm swings; the place sound is the server's, heard only when it placed the block (D397)
+        if (stack.getItem() instanceof BlockItem && !player.getCooldowns().isOnCooldown(stack)) return InteractionResult.SUCCESS;
         return InteractionResult.PASS;
     }
 
     /**
-     * The place sound of a block item the server places in a lattice (D282): the server plays it for everyone
-     * but the placer, whose client is expected to have predicted it, as vanilla's does. At the item's size
-     * relative to the player's (as lattice sounds, D272).
+     * A sound the server sent ({@code ClientboundSoundPacket}, client thread): place sounds are counted. Since
+     * D397 the client predicts no place sound for blocks the server places in a lattice; the server plays it to
+     * the placer too, only when the placement was accepted (D282's sound, server-confirmed).
      */
-    public static void placeSound(LocalPlayer player, ItemStack stack, Vec3 at) {
-        if (!(stack.getItem() instanceof BlockItem item) || Minecraft.getInstance().level == null) return;
-        net.minecraft.world.level.block.SoundType sound = item.getBlock().defaultBlockState().getSoundType();
-        double heard = gulliverblocks.api.ItemScale.size(stack) / Math.max(1.0E-3D, gulliverblocks.api.Bodies.size(player));
-        Minecraft.getInstance().level.playLocalSound(at.x, at.y, at.z, sound.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS,
-                (float) ((sound.getVolume() + 1.0F) / 2.0F * heard), (float) (sound.getPitch() * 0.8F / Math.sqrt(heard)), false);
-        placeSounds++;
+    public static void heard(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound) {
+        if (sound.value().location().getPath().endsWith(".place")) placeSounds++;
     }
 
-    /** Place sounds played (the player scenario checks them). */
+    /** Place sounds heard from the server (the player scenario checks them). */
     public static int placeSounds;
 
     /** Vanilla's client-side block use, on the client lattice level; null when the block passes. */

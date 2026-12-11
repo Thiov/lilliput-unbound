@@ -273,8 +273,13 @@ public final class ClientLattices {
         if (level == null || p.tag() == null) return;
         BlockEntityType<?> type = BuiltInRegistries.BLOCK_ENTITY_TYPE.byId(p.blockEntityType());
         if (type == null) return;
-        level.getBlockEntity(BlockPos.of(p.pos()), type).ifPresent(be ->
-                be.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), p.tag())));
+        level.getBlockEntity(BlockPos.of(p.pos()), type).ifPresent(be -> {
+            be.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), p.tag()));
+            // the command block screen the client opened on this lattice block shows the server's data (D395, as vanilla's handler)
+            if (be instanceof net.minecraft.world.level.block.entity.CommandBlockEntity
+                    && Minecraft.getInstance().gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CommandBlockEditScreen screen)
+                screen.updateGui();
+        });
     }
 
     private static void onBlockEvent(LatticePayloads.BlockEvent p) {
