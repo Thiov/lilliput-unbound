@@ -27,7 +27,7 @@ D354–D359 stay free for the open items below.
 
 ## Verification
 
-- `scripts/quickcheck.sh`: (pending)
+- `scripts/quickcheck.sh`: OK on 26.3 Fabric and NeoForge (build, JUnit, static mixin checker).
 - Self-test part 23 (`debug/SelfTestR6Blocks`, origin index 23): a player plants 1/8 wheat seeds on a normal wet farmland
   (Hands.use, vanilla's placement); the wheat reaches age 7 in 60 random ticks and is still there, ripe and surviving,
   after the restart (verify phase); dry normal farmland under a 1/8 wheat stays farmland on its random tick; the 1/8 wheat
@@ -37,7 +37,18 @@ D354–D359 stay free for the open items below.
   spawner of pigs on normal grass spawns 1/8 pigs into the world (home lattice -3, size 1/8) with a normal player near; a
   1/8 beacon on a 1/8 iron base gives speed to a normal player 1.5 blocks away and not to one 6 blocks away; a 1/8 hopper
   sucks in a 1/8 item entity of the world and leaves a normal one.
-- Full server self-tests: (pending)
+- Full server self-tests, base main b0e6017. The machine ran at load average 20–23 (the owner's games and another
+  session's servers): two plain `scripts/selftest.sh 26.3 fabric` runs had the place phase killed by vanilla's 60 s
+  watchdog during the tick-1 chunk forcing of all parts. The stalled stacks were worldgen and `SelfTest.forceArea`/POI
+  loading, with no part-23 or `family` frames, and all 184 checks up to that point were ok. The runs that count used an
+  uncommitted copy of the script with `max-tick-time=-1` added to `server.properties`. Nothing else differed.
+  - Fabric: place **996 ok / 0 FAIL**, verify **68 ok / 0 FAIL**, both phases PASS (part 23: 13 place + 2 verify checks).
+  - NeoForge: place **996 ok / 0 FAIL**, verify **68 ok / 0 FAIL**, both phases PASS.
+  - Part 23 is 13 place + 2 verify checks, so the rest is 983 + 66, all ok on both loaders. Main wasn't rerun alone for comparison.
+- Not run: the self-test with the Gulliver jar; client checks (none needed for this package; client code is untouched).
+- Not run: the new checks against the old code. Each was designed so the old behaviour fails it: the wheat and sapling
+  can't be placed on a marker; a dry farmland's random tick turns it to dirt; the wheat stays floating; the spawner's
+  level has no players; the beacon's and hopper's queries are empty.
 
 ## Open
 
