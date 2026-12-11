@@ -63,6 +63,13 @@ public final class Trusted {
         return true;
     }
 
+    /** Whether the innermost open trusted write (or the reactions to it) is at this level and position (seam/SeamRedstone, D330). */
+    public static boolean isWriting(Level level, BlockPos pos) {
+        if (open == 0) return false;
+        Write top = STACK.get().peek();
+        return top != null && top.is(level, pos);
+    }
+
     /** LevelChunk.setBlockState, after the write: whether this chunk write was the octree's own. */
     public static boolean chunkWritten(Level level, BlockPos pos) {
         if (open == 0) return false;

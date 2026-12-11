@@ -112,9 +112,19 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
         return Seams.signal(split, level, pos, direction, true);
     }
 
+    /** Dust connects only where the touching face offers a connection (D332). */
+    @Override
+    protected boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
+        return gulliverblocks.seam.SeamRedstone.wireConnects(split, level, pos, direction);
+    }
+
+    /**
+     * No analog output of their own: a comparator facing a marker keeps its redstone input and reads the
+     * containers on the face it touches through SeamRedstone.comparatorInput (D334).
+     */
     @Override
     protected boolean hasAnalogOutputSignal(BlockState state) {
-        return true;
+        return false;
     }
 
     @Override
