@@ -5,6 +5,7 @@ import gulliverblocks.api.ItemScale;
 import gulliverblocks.frame.ScaleFrame;
 import gulliverblocks.item.WandItem;
 import gulliverblocks.item.ItemLaws;
+import gulliverblocks.lattice.LatticeEffects;
 import gulliverblocks.lattice.LatticeLevel;
 import gulliverblocks.lattice.LatticeWorld;
 import gulliverblocks.lattice.octree.LatticeOctree.Cell;
@@ -261,7 +262,8 @@ public final class Hands {
                 : new BlockPos(clicked.x(), clicked.y(), clicked.z());
         Vec3 loc = level instanceof LatticeLevel l ? ScaleFrame.toFrame(l, hit.getLocation()) : hit.getLocation();
         BlockHitResult framedHit = new BlockHitResult(loc, hit.getDirection(), pos, hit.isInside());
-        return framed(p, level, () -> stack.useOn(new UseOnContext(p, hand, framedHit)), InteractionResult.FAIL);
+        // the client predicts no place sound (D397): the server's reaches the placer too, and only for a block it placed
+        return LatticeEffects.unpredicted(p, () -> framed(p, level, () -> stack.useOn(new UseOnContext(p, hand, framedHit)), InteractionResult.FAIL));
     }
 
     // ------------------------------------------------------------------ using (9.5)

@@ -62,7 +62,7 @@ public abstract class MixinMultiPlayerGameModeHands {
      * A scaled item used on a block of the world isn't predicted with vanilla's normal-size result (D282): the
      * server uses it in its own lattice (MixinServerPlayerGameModeItems). Vanilla's prediction placed a normal
      * block for a moment, or refused one that would overlap a tiny player and showed nothing at all; the arm
-     * swings and a block item's place sound plays at its size instead.
+     * swings instead; the server plays the place sound to the placer when it placed the block (D397).
      */
     @Redirect(method = "performUseItemOn", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/item/ItemStack;useOn(Lnet/minecraft/world/item/context/UseOnContext;)Lnet/minecraft/world/InteractionResult;"))
@@ -77,8 +77,7 @@ public abstract class MixinMultiPlayerGameModeHands {
                 || !(item instanceof net.minecraft.world.item.BlockItem) && !places || gulliverblocks.matter.ItemUse.aims(item))
             return stack.useOn(context);
         if (!gulliverblocks.item.ItemLaws.mayUse(p, stack, context.getHand())) return InteractionResult.FAIL;
-        LatticeHandsClient.placeSound(p, stack, context.getClickLocation());
-        return InteractionResult.SUCCESS;
+        return InteractionResult.SUCCESS; // the place sound is the server's (D397)
     }
 
     @Redirect(method = "performUseItemOn", at = @At(value = "INVOKE",
