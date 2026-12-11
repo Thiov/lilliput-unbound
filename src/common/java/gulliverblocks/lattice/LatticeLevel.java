@@ -236,14 +236,20 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         if (!state.isAir()) markData(pos.getX() >> 4, pos.getZ() >> 4);
         // what finer light engines see of this cell (seam/LightView); the finest lattice has none below it
         BlockState before = tiled && lattice > gulliverblocks.GBConfig.INSTANCE.minLattice ? rawState(pos) : null;
+        if (tiled) LatticeWorld.of(parent).beforeFineWrite(this, pos);
         boolean ok = super.setBlock(pos, state, updateFlags, updateLimit);
         if (!ok) return false;
         LatticeWorld w = LatticeWorld.of(parent);
         if (before != null) gulliverblocks.seam.LightView.changed(w, new gulliverblocks.lattice.octree.LatticeOctree.Cell(lattice,
                 toAbsX(pos.getX()), geometry.toAbsY(pos.getY()), toAbsZ(pos.getZ())), before, state);
         if (nearEdge(pos.getX(), pos.getY(), pos.getZ())) w.mirrorToNeighbours(this, pos, rawState(pos));
-        if (tiled) w.onFineWrite(this, pos, state);
-        else w.onCoarseWrite(this, pos);
+        if (tiled) {
+            w.onFineWrite(this, pos, state);
+            // a change deep inside a split cell reaches the blocks beside it at once (D382)
+            if ((updateFlags & Block.UPDATE_KNOWN_SHAPE) == 0 && updateLimit > 0) gulliverblocks.seam.SeamRedstone.fineChanged(w, this, pos, state);
+        } else {
+            w.onCoarseWrite(this, pos);
+        }
         return true;
     }
 

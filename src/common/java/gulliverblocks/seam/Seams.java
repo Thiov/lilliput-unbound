@@ -361,6 +361,11 @@ public final class Seams {
             return 1 << d.getOpposite().ordinal();
         }
         if (orientation != null) return 1 << orientation.getFront().getOpposite().ordinal();
+        it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap fronts = FRONTS.get(level);
+        if (fronts != null && fronts.containsKey(pos.asLong())) {
+            long v = fronts.remove(pos.asLong());
+            if (v >> 3 == level.getGameTime()) return 1 << (int) (v & 7);
+        }
         if (block instanceof LatticeMarkerBlock) return 0;
         int sides = 0;
         for (Direction n : Direction.values()) {
@@ -368,6 +373,29 @@ public final class Seams {
             if (ns.is(block)) sides |= 1 << n.ordinal();
         }
         return sides;
+    }
+
+    /** Split cells a diode or observer is telling directly this tick, by position: game time << 3 | side toward it (D383). */
+    private static final Map<Level, it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap> FRONTS = new java.util.WeakHashMap<>();
+
+    /**
+     * A diode or observer at {@code pos} is about to tell the block in front of it directly (vanilla's
+     * updateNeighborsInFront, also when the diode is being removed). Where that block is a split cell, the side
+     * toward the teller is remembered for this tick, so the split cell tells only that face even when the teller is
+     * already gone (D383; mixin/MixinFrontR8R).
+     */
+    public static void frontUpdate(Level level, BlockPos pos, BlockState state) {
+        if (level.isClientSide()) return;
+        Direction f = state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
+                ? state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
+                : state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)
+                ? state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING) : null;
+        if (f == null) return;
+        BlockPos target = pos.relative(f.getOpposite());
+        if (!(level.getBlockState(target).getBlock() instanceof LatticeMarkerBlock m) || !m.isSplit()) return;
+        it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap fronts = FRONTS.computeIfAbsent(level, l -> new it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap());
+        if (fronts.size() > 1024) fronts.clear();
+        fronts.put(target.asLong(), level.getGameTime() << 3 | f.ordinal());
     }
 
     private static void surface(LatticeWorld w, Cell top, Cell cell, Consumer<LatticeWorld.At> out) {

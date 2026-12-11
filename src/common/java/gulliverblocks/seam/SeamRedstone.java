@@ -559,9 +559,47 @@ public final class SeamRedstone {
         return st.isSignalSource() ? at.level().getDirectSignal(at.pos(), side) : 0;
     }
 
-    // ------------------------------------------------------------------ the shape port, fine to coarse (D371)
+    // ------------------------------------------------------------------ the shape port, fine to coarse (D371, D382)
 
     private static int shapeDepth;
+
+    /**
+     * A finer cell was written with shape updates (not a structural write): the blocks beside each split cell
+     * holding it get vanilla's updateShape toward it at once, on every side the cell doesn't touch (the face it
+     * touches reached them through the covers there, D371). The end-of-tick aggregate refresh sends the same
+     * update; sent now, a normal observer facing a split cell sees a change deep inside it in the same tick as a
+     * change of a normal block (D382). Markers (structural) and blocks of other scales (markers) are skipped.
+     */
+    public static void fineChanged(LatticeWorld w, net.minecraft.world.level.Level level, BlockPos pos, BlockState state) {
+        if (marker(state) || shapeDepth > 2) return;
+        Seams.Site s = Seams.site(level, pos);
+        if (s == null || !Seams.enter()) return;
+        shapeDepth++;
+        try {
+            Cell c = s.cell();
+            for (int j = c.k() + 1; j <= 0; j++) {
+                Cell a = c.ancestor(j);
+                LatticeWorld.At at = w.at(a);
+                if (at == null || !split(at.state())) return;
+                int gap = j - c.k(), max = (1 << gap) - 1;
+                int lx = c.x() - (a.x() << gap), ly = c.y() - (a.y() << gap), lz = c.z() - (a.z() << gap);
+                for (Direction d : Direction.values()) {
+                    int l = d.getAxis() == Direction.Axis.X ? lx : d.getAxis() == Direction.Axis.Y ? ly : lz;
+                    if (l == (d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? max : 0)) continue;
+                    BlockPos np = at.pos().relative(d);
+                    ServerLevel nl = at.level();
+                    if (j == 0 && !nl.isLoaded(np)) continue;
+                    BlockState ns = nl.getBlockState(np);
+                    if (ns.isAir() || marker(ns)) continue;
+                    BlockState updated = ns.updateShape(nl, nl, np, d.getOpposite(), at.pos(), at.state(), nl.getRandom());
+                    if (updated != ns) Block.updateOrDestroy(ns, updated, nl, np, Block.UPDATE_ALL);
+                }
+            }
+        } finally {
+            shapeDepth--;
+            Seams.leave();
+        }
+    }
 
     /**
      * A cover's neighbour toward {@code toNeighbour} changed to {@code neighbour} (a block of the cover's

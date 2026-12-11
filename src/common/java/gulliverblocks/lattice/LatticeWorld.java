@@ -658,6 +658,17 @@ public final class LatticeWorld {
         return gulliverblocks.seam.Seams.sliceProps(info.state(), gap, subY).apply(GBBlocks.cover());
     }
 
+    /**
+     * A fine lattice's cell is about to be written: the split shapes above it are dropped before vanilla's own
+     * reactions to the write ask them (a normal torch on a split cell losing its 1/8 support pops at once, D382).
+     */
+    void beforeFineWrite(LatticeLevel l, BlockPos pos) {
+        if (shapes.isEmpty()) return;
+        int k = l.lattice();
+        Cell cell = new Cell(k, l.toAbsX(pos.getX()), l.geometry().toAbsY(pos.getY()), l.toAbsZ(pos.getZ()));
+        for (int j = k + 1; j <= 0; j++) shapes.remove(cell.ancestor(j));
+    }
+
     /** A fine lattice's own cell was written (octree or vanilla). */
     void onFineWrite(LatticeLevel l, BlockPos pos, BlockState state) {
         int k = l.lattice();
