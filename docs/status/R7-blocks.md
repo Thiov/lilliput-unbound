@@ -28,7 +28,7 @@ code in `GB/family/` (`Insertion`, `Contact`, `Replace`, `Targets`) and `GB/mixi
 ## Verification
 
 - `scripts/quickcheck.sh`: OK on 26.3 Fabric and NeoForge (build, JUnit, static mixin checker) after every increment.
-- Self-test part 25 (`debug/SelfTestR7Blocks`, origin index 25, 23 place checks + 1 verify check): the place step is
+- Self-test part 25 (`debug/SelfTestR7Blocks`, origin index 25, 24 place checks incl. the tree check + 1 verify check): each step is
   wrapped so a crash fails this part's check instead of ending the run. Insertion: a 1/8 jukebox refuses a normal disc
   (it stays in the hand), takes a 1/8 disc and keeps it without the component, gives it back as a 1/8 item entity; a 1/8
   water bucket fills a 1/8 cauldron (level 3) and leaves a 1/8 bucket in the hand; a 1/8 cauldron refuses a normal water
@@ -39,8 +39,13 @@ code in `GB/family/` (`Insertion`, `Contact`, `Replace`, `Targets`) and `GB/mixi
   hopper minecart takes a 1/8 item entity (stored without the component), not a normal one. Contact (no-AI pigs, the
   1/8 ones framed): a normal pig isn't pricked by a 1/8 cactus but is by a 1/2 cactus; a 1/8 pig is pricked by a normal
   cactus; a normal pig standing on 1/8 magma burns; a 1/8 cobweb holds a 1/8 pig and not a normal pig; a normal cobweb
-  holds a 1/8 pig.
-- Full server self-tests in this worktree: see "Results" below.
+  holds a 1/8 pig (and the three cacti still stand at the check).
+- Full server self-tests in this worktree (base main c79b264 + this branch):
+  - Fabric: place **1066 ok / 0 FAIL**, verify **72 ok / 0 FAIL**, both phases PASS. (The first Fabric run had 2 FAILs,
+    both this part's: the sand under the cacti was the floor layer with air below, fell, and the cacti broke; stone under
+    the sand and a "cacti still stand" check fixed it. Every other check of that run passed.)
+  - NeoForge: place **1066 ok / 0 FAIL**, verify **72 ok / 0 FAIL**, both phases PASS.
+  - Part 25 is 24 place + 1 verify checks of these (every one ok on both loaders).
 - Not run: the self-test with the Gulliver jar (Gulliver's prick-proof giants are untouched code); client checks (no
   client code changed; the client doesn't predict being held by scaled cobwebs, the server corrects).
 
