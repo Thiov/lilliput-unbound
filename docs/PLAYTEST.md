@@ -21,6 +21,8 @@ commit named in that folder's `BUILD.txt`).
 - Minecraft 26.3, NeoForge 26.3.0.97 or newer
 - `gulliver_blocks-2.0.0-alpha.0+neoforge-26.3.jar`
 
+**Also new (round 7):** scaled boats steer smoothly (they couldn't move before: a server bug); a 1/8 skeleton has a 1/8 bow; a normal disc can't go into a 1/8 jukebox (1/8 discs can, and come back 1/8); 1/8 water buckets in 1/8 cauldrons; a 1/8 cake feeds a tiny; a 1/2 cactus pricks a normal player, a 1/8 one doesn't; 1/8 magma burns; 1/8 cobwebs hold tinies only; a 1/8 block placed into grass replaces it; compasses point to 1/8 lodestones; 1/8 repeaters lock against normal ones; 1/8 observers see normal blocks change; explosions and splashes of scaled things have scaled particles.
+
 **Play-test 6 fixes to try** (`docs/status/PLAYTEST-6.md`; needs the new Gulliver jar from the same folder):
 - A crafting table (anvil, loom, ...) in the world opens and stays open without crashing; scaled ender chests, crafters and lecterns stay open; scaled signs can be edited.
 - Sounds: a scaled chest's opening sound; a scaled door opened by a lever, button or plate; axe/hoe/bucket on scaled blocks; scaled note blocks by left click; jukebox music at scale; walking on scaled floors sounds like the real block.

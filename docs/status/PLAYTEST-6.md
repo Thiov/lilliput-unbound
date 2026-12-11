@@ -192,3 +192,10 @@ Replaces the wire lattices (D304) and their unbuilt animations; needs the same s
   vanilla's 60 s watchdog (heavily loaded machines killed passing runs); its own phase timeout still catches hangs.
 - Seen once under heavy load: `MissingPaletteEntryException` on the light thread during tick-1 chunk forcing (as in P5.md);
   two reruns clean.
+
+## Verification (round 7, main after the R7 merges and the boat fix, 2026-12-11)
+
+- Server self-test: PASS on Fabric; **1103 + 72, zero failures, on NeoForge**; **1145 + 72** with the Gulliver jar (7c50244) on Fabric.
+- Player scenario with Gulliver: PASS, including the new boat stations (a 1/8 player steers a 1/8 boat on 1/8 and on normal water: zero
+  vehicle and player corrections, 2.92 blocks, client = server within 0.006). Item check: PASS. Golden images: PASS (Fabric).
+- Not run: NeoForge client checks; living-mount steering (no station).
