@@ -132,10 +132,10 @@ public final class SelfTestR8Effects implements SelfTestPart {
             ok &= w.place(-3, (FLOOR_FULL.getX() << 3) + 4, (OY << 3), (FLOOR_FULL.getZ() << 3) + 4, Blocks.STONE.defaultBlockState(), false) == null;
             check(ok, "place the 1/8 test blocks");
             SelfTest.settle(w);
-        } else if (tick == 60) {
+        } else if (tick == 250) { // the probes and the sink are shared: after part 20 (ticks 60-118) and P1, before Compat (430)
             begin();
             screens(world, w);
-        } else if (tick == 62) {
+        } else if (tick == 252) {
             commandRan(world);
             placeSound(w);
             end(world);
