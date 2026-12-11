@@ -218,7 +218,11 @@ public final class SelfTestP6 implements SelfTestPart {
         // crossbow charge time through CrossbowItem.getChargeDuration
         int charge = CrossbowItem.getChargeDuration(new ItemStack(Items.CROSSBOW), p);
         int charge2 = CrossbowItem.getChargeDuration(at(new ItemStack(Items.CROSSBOW), 1), p);
-        check(charge2 == charge, "a 2x crossbow charges as a normal one in a normal hand (ratio 1, D310; " + charge + " -> " + charge2 + ")");
+        // with Gulliver its draw rule goes by the holder next to the weapon (D405, owner's play-test 6 rule for Gulliver's
+        // size tools): a normal body cranks a 2x crossbow as a 1/2 body cranks a normal one, twice as long
+        boolean gulliver = gulliverblocks.platform.Services.platform().isModLoaded("gulliver");
+        check(charge2 == (gulliver ? 2 * charge : charge), "a 2x crossbow charges as a normal one in a normal hand (ratio 1, D310), with Gulliver "
+                + "as a 1/2 body's normal one (D405; " + charge + " -> " + charge2 + ", Gulliver " + gulliver + ")");
 
         // fit (the player tick hook)
         p.setItemSlot(EquipmentSlot.HEAD, at(new ItemStack(Items.DIAMOND_HELMET), -3));

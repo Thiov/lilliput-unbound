@@ -159,6 +159,7 @@ public final class ClientLattices {
             else if (payload instanceof gulliverblocks.network.EffectPayloads.SignEditor p) onSignEditor(p);
             else if (payload instanceof gulliverblocks.network.EffectPayloads.Particles p) onParticles(p);
             else if (payload instanceof gulliverblocks.network.ProjectilePayloads.Scale p) ClientProjectiles.onScale(p); // R6 projectiles (D345)
+            else if (payload instanceof gulliverblocks.network.ProjectilePayloads.Stuck p) ClientProjectiles.onStuck(p); // R9 stuck arrows (D406)
             else if (payload instanceof gulliverblocks.network.EntityPayloads.Home p) onHome(p);
             else if (payload instanceof gulliverblocks.network.ProjectilePayloads.Effect p) ScaledParticles.onEffect(p); // R7 entities (D379)
         } catch (RuntimeException e) {

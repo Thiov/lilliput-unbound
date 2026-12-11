@@ -25,7 +25,8 @@ import java.util.List;
  * Round 9, the owner's play-test 7 findings (part index 32). Pressure plates across scales (D403): a normal pig on a
  * 1/8 stone plate presses it and the plate comes up again when it leaves; a 1/16 pig presses it too, a 1/64 pig is too
  * light for it (Gulliver's tiny size, relative to the plate). Melee reach in the mob's size (D404): a 1/8 zombie
- * doesn't reach a pig half a block past its box, a normal one does; an 8x zombie reaches two blocks past its box.
+ * doesn't reach a pig half a block past its box, a normal one does; an 8x zombie reaches two blocks past its box. A 1/8
+ * arrow pushes a normal pig an eighth as hard as a normal arrow (round 7's D378, not yet a station).
  */
 public final class SelfTestR9 implements SelfTestPart {
     private static final int K = -3;
@@ -86,6 +87,7 @@ public final class SelfTestR9 implements SelfTestPart {
                 pig(world, LIGHT, 1.0D / 64.0D);
                 pig(world, MID, 1.0D / 16.0D);
                 reach(world);
+                knockback(world);
             } else if (tick == PRESSED) {
                 check(powered(w, HEAVY), "a normal pig on a 1/8 stone pressure plate presses it (D403)");
                 check(!powered(w, LIGHT), "a 1/64 pig is too light for a 1/8 stone pressure plate (D403)");
@@ -153,6 +155,29 @@ public final class SelfTestR9 implements SelfTestPart {
             boolean in = zombie.isWithinMeleeAttackRange(target);
             check(in == (cases[i][2] == 1), what[i] + " (in range: " + in + ", size " + Bodies.size(zombie) + ")");
         }
+    }
+
+    /** D378 (round 7): a 1/8 arrow pushes a normal pig an eighth as hard as a normal arrow (Gulliver's rule, the arrow as attacker). */
+    private void knockback(ServerLevel world) {
+        double[] speed = new double[2];
+        for (int i = 0; i < 2; i++) {
+            double x = OX + 4.5D + 6.0D * i, z = OZ + 10.5D;
+            Mob pig = mob(world, EntityTypes.PIG, x, z, null);
+            net.minecraft.world.entity.projectile.arrow.Arrow arrow = EntityTypes.ARROW.create(world, EntitySpawnReason.COMMAND);
+            if (pig == null || arrow == null) {
+                check(false, "knockback: no pig or arrow");
+                return;
+            }
+            pig.setNoGravity(true);
+            arrow.snapTo(x - 1.0D, OY + 6.4D, z, 0.0F, 0.0F);
+            if (i == 1) arrow.addTag(gulliverblocks.matter.Exporter.HOME + K);
+            pig.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            pig.hurtServer(world, world.damageSources().arrow(arrow, null), 1.0F);
+            speed[i] = pig.getDeltaMovement().horizontalDistance();
+        }
+        double ratio = speed[0] > 0.0D ? speed[1] / speed[0] : Double.NaN;
+        check(Math.abs(ratio - 0.125D) < 1.0E-3D, String.format(java.util.Locale.ROOT,
+                "a 1/8 arrow pushes a normal pig an eighth as hard as a normal one (D378): %.4f vs %.4f, ratio %.4f", speed[1], speed[0], ratio));
     }
 
     @Override

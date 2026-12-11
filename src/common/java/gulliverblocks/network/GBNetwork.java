@@ -49,6 +49,7 @@ public final class GBNetwork {
             new Spec<>(EffectPayloads.SignEditor.ID, EffectPayloads.SignEditor.class, EffectPayloads.SignEditor::read), // R6 effects (D321)
             new Spec<>(EffectPayloads.Particles.ID, EffectPayloads.Particles.class, EffectPayloads.Particles::read), // R6 effects (D325)
             new Spec<>(ProjectilePayloads.Scale.ID, ProjectilePayloads.Scale.class, ProjectilePayloads.Scale::read), // R6 projectiles (D345)
+            new Spec<>(ProjectilePayloads.Stuck.ID, ProjectilePayloads.Stuck.class, ProjectilePayloads.Stuck::read), // R9 stuck arrows (D406)
             new Spec<>(EntityPayloads.Home.ID, EntityPayloads.Home.class, EntityPayloads.Home::read), // R6 entities (D343)
             new Spec<>(ProjectilePayloads.Effect.ID, ProjectilePayloads.Effect.class, ProjectilePayloads.Effect::read)); // R7 entities (D379)
 

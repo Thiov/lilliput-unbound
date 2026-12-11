@@ -81,6 +81,45 @@ public final class ClientProjectiles {
         return (float) Math.scalb(1.0D, k) / (drawn > 0.0F ? drawn : 1.0F);
     }
 
+    // ------------------------------------------------------------------ arrows stuck in a body (D406)
+
+    /** By entity id: the lattice of each stuck arrow, in the order vanilla draws them. Client thread only. */
+    private static final Int2ObjectOpenHashMap<byte[]> STUCK = new Int2ObjectOpenHashMap<>();
+
+    static void onStuck(ProjectilePayloads.Stuck p) {
+        if (p.lattices().length == 0) STUCK.remove(p.entityId());
+        else STUCK.put(p.entityId(), p.lattices());
+    }
+
+    /** The body's size as Gulliver draws it (1 without Gulliver). */
+    private static float bodySize(int entityId) {
+        var level = Minecraft.getInstance().level;
+        Entity e = level == null ? null : level.getEntity(entityId);
+        return e == null ? 1.0F : (float) gulliverblocks.api.Bodies.external(e);
+    }
+
+    /** Gulliver's own-size rule for a stuck normal arrow (#35, VisualSize.stuckInBodyScale): 1/size, at most 2. */
+    private static double gulliverStuck(double size) {
+        return !(size > 0.0D) || size == 1.0D ? 1.0D : Math.min(1.0D / size, 2.0D);
+    }
+
+    /** The size of the i-th stuck arrow next to the body (1: a normal arrow in a normal body), Gulliver's cap of 2 kept. */
+    public static float stuckProportion(int entityId, int index) {
+        double s = bodySize(entityId);
+        byte[] l = STUCK.get(entityId);
+        int k = l == null || index >= l.length ? 0 : l[index];
+        if (k == 0) return (float) gulliverStuck(s);
+        double ratio = Math.scalb(1.0D, k) / s;
+        return (float) (ratio == 1.0D ? 1.0D : Math.min(ratio, 2.0D));
+    }
+
+    /** What the i-th stuck arrow's model is scaled by on top of Gulliver's rule (MixinStuckInBodyLayerR9). */
+    public static float stuckFactor(int entityId, int index) {
+        byte[] l = STUCK.isEmpty() ? null : STUCK.get(entityId);
+        if (l == null || index >= l.length || l[index] == 0) return 1.0F;
+        return (float) (stuckProportion(entityId, index) / gulliverStuck(bodySize(entityId)));
+    }
+
     // ------------------------------------------------------------------ particles of a projectile's own work
 
     private static final float[] STACK = new float[16];

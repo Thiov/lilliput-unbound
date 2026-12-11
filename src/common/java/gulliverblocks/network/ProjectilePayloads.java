@@ -40,6 +40,29 @@ public final class ProjectilePayloads {
     }
 
     /**
+     * The lattices of the arrows stuck in a body, in the order they stuck (play-test 7, D406): vanilla syncs only
+     * their count. Empty: none of them is scaled any more.
+     */
+    public record Stuck(int entityId, byte[] lattices) implements GBPayload {
+        public static final CustomPacketPayload.Type<Stuck> ID = new CustomPacketPayload.Type<>(GulliverBlocks.id("stuck_arrows"));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(entityId);
+            buf.writeByteArray(lattices);
+        }
+
+        public static Stuck read(FriendlyByteBuf buf) {
+            return new Stuck(buf.readVarInt(), buf.readByteArray(64));
+        }
+
+        @Override
+        public Type<Stuck> type() {
+            return ID;
+        }
+    }
+
+    /**
      * An effect of a scaled source, drawn at its size (round 7, D379): vanilla's explosion packet of a scaled explosion,
      * or vanilla's level event of a scaled potion's splash with the exact position the event belongs to (a level event
      * names a world block). Exactly one of the two packets is set.

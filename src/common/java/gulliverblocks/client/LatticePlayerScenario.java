@@ -569,6 +569,8 @@ public final class LatticePlayerScenario {
         // play-test 7: a normal player's 1/8 bow shoots a 1/8 arrow, drawn at 1/8, on the server's path (D405)
         STATIONS.add(new Shot("size 1: shoot a normal bow (vanilla, the reference)", 224, 0, "bow"));
         STATIONS.add(new Shot("size 1: shoot a 1/8 bow", 228, -3, "bow"));
+        // play-test 7: a 1/8 arrow and then a normal one stuck in the player keep their sizes (D406)
+        STATIONS.add(new Stuck("size 1: a 1/8 arrow, then a normal one, stick at their sizes", 220, new int[]{-3, 0}, new float[]{0.125F, 1.0F}));
         STATIONS.add(new Command("become 1/8", "basesize 0.125 @p", 120));
         STATIONS.add(new Walk("1/8: walk into a wall of 1/4 blocks", 3.5D, FLOOR + 1, 56.5D, 40, -1, -1, w -> {
             floor(w, 56);
@@ -671,6 +673,7 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Shot("1/8: shoot a 1/8 bow", 232, -3, "bow"));
         STATIONS.add(new Shot("1/8: shoot a 1/8 crossbow", 236, -3, "crossbow"));
         STATIONS.add(new Shot("1/8: throw a 1/8 trident", 252, -3, "trident"));
+        STATIONS.add(new Stuck("1/8: a 1/8 arrow, then a normal one, stick at their sizes", 220, new int[]{-3, 0}, new float[]{1.0F, 2.0F}));
         STATIONS.add(new Command("become 1/2", "basesize 0.5 @p", 80));
         STATIONS.add(new Walk("1/2: climb a 1/2 ladder", 4.6D, FLOOR + 1, 136.5D, 60, -1, -1, w -> {
             floor(w, 136);
@@ -1402,6 +1405,102 @@ public final class LatticePlayerScenario {
             // world gravity on a 1/8 arrow was some 45 own blocks off
             boolean ok = seenAt >= 0 && seenAt <= 3 && Math.abs(scaleSeen - size) < 1.0E-4D && inView == 8 && compared >= 6 && maxDy / size < 1.0D;
             check(ok, name + ": " + detail);
+        }
+    }
+
+    /**
+     * Arrows of different sizes stuck in the player (play-test 7, D406): the server shoots arrows of the given lattices
+     * at the player one after another; each must stick, and the client must draw the i-th at the given size next to
+     * the body (1/8 in a normal body: 1/8; normal in a 1/8 body: Gulliver's cap of 2, #35).
+     */
+    private static final class Stuck extends Station {
+        final int z0;
+        final int[] lattices;
+        final float[] want;
+        int next, firedAt = -100, count;
+        volatile int lastArrow = -1;
+        final StringBuilder seen = new StringBuilder();
+
+        Stuck(String name, int z0, int[] lattices, float[] want) {
+            super(name);
+            this.z0 = z0;
+            this.lattices = lattices;
+            this.want = want;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            floor(LatticeWorld.of(world), z0);
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            command(server, "effect give @p minecraft:regeneration 30 4 true");
+            command(server, "effect give @p minecraft:absorption 30 4 true");
+            // the arrows' knockback is its own station's matter: here the body stays where the arrows are aimed
+            command(server, "attribute @p minecraft:knockback_resistance base set 1");
+            command(server, String.format(java.util.Locale.ROOT, "tp @p 2.5 %d %.1f -90 0", FLOOR + 1, z0 + 0.5D));
+            ServerPlayer sp = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
+            if (sp != null) sp.setArrowCount(0);
+        }
+
+        private void fire(MinecraftServer server, int k) {
+            server.execute(() -> {
+                ServerPlayer sp = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
+                if (sp == null) return;
+                ServerLevel w = (ServerLevel) sp.level();
+                net.minecraft.world.entity.projectile.arrow.Arrow a = net.minecraft.world.entity.EntityTypes.ARROW.create(w, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                if (a == null) return;
+                double s = Math.scalb(1.0D, k);
+                a.snapTo(sp.getX() + 1.5D, sp.getY() + sp.getBbHeight() * 0.5D, sp.getZ(), 90.0F, 0.0F);
+                a.setDeltaMovement(-0.6D * Math.max(s, 0.5D), 0.0D, 0.0D);
+                a.pickup = net.minecraft.world.entity.projectile.arrow.AbstractArrow.Pickup.DISALLOWED;
+                a.setNoGravity(true); // straight at the body: a normal arrow dropped under a 1/8 player's 0.2-block height
+                if (k != 0) a.addTag(gulliverblocks.matter.Exporter.HOME + k);
+                w.addFreshEntity(a);
+                lastArrow = a.getId();
+                seen.append(String.format(java.util.Locale.ROOT, " fired %d from (%.3f,%.3f,%.3f) at body (%.3f,%.3f,%.3f) %.3fx%.3f;", k, a.getX(), a.getY(), a.getZ(),
+                        sp.getX(), sp.getY(), sp.getZ(), sp.getBbWidth(), sp.getBbHeight()));
+            });
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (server == null) return true;
+            count = p.getArrowCount();
+            if (p.isDeadOrDying()) seen.append(" died at ").append(t).append(";");
+            if (firedAt >= 0 && t - firedAt == 12) {
+                int id = lastArrow;
+                server.execute(() -> {
+                    net.minecraft.world.entity.Entity a = id < 0 ? null : server.overworld().getEntity(id);
+                    seen.append(a == null ? " arrow gone;" : String.format(java.util.Locale.ROOT, " arrow at (%.3f,%.3f,%.3f) v %s ground %s;",
+                            a.getX(), a.getY(), a.getZ(), a.getDeltaMovement(), a.getDeltaMovement().lengthSqr() < 1.0E-8D));
+                });
+            }
+            // past the body's hurt invulnerability (10 ticks): an arrow that hits then bounces off instead of sticking
+            if (next < lattices.length && count == next && t - firedAt > 25) {
+                fire(server, lattices[next]);
+                firedAt = t;
+                next++;
+            }
+            return (count >= lattices.length && t - firedAt > 6) || t > 160;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            boolean ok = p.getArrowCount() >= lattices.length;
+            for (int i = 0; i < lattices.length; i++) {
+                float got = ClientProjectiles.stuckProportion(p.getId(), i);
+                seen.append(String.format(java.util.Locale.ROOT, " arrow %d (lattice %d): %.4f next to the body (want %.4f), model factor %.4f;",
+                        i, lattices[i], got, want[i], ClientProjectiles.stuckFactor(p.getId(), i)));
+                ok &= Math.abs(got - want[i]) < 1.0E-3F;
+            }
+            check(ok, name + ": " + p.getArrowCount() + " stuck;" + seen);
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (server != null) server.execute(() -> {
+                command(server, "attribute @p minecraft:knockback_resistance base set 0");
+                ServerPlayer s = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
+                if (s != null) s.setArrowCount(0);
+            });
         }
     }
 

@@ -28,6 +28,7 @@ public abstract class MixinServerEntityScaleR6P {
     @Inject(method = "addPairing", at = @At("RETURN"))
     private void gb$r6pSendScale(ServerPlayer player, CallbackInfo ci) {
         if (player.connection == null) return;
+        gulliverblocks.projectile.StuckArrows.pairing(player, entity); // R9: the sizes of its stuck arrows (D406)
         int k;
         if (entity instanceof Projectile) k = ProjectileScale.lattice(entity);
         else if (entity instanceof net.minecraft.world.entity.AreaEffectCloud) k = ProjectileScale.cloudLattice(entity); // its particles at size (R7, D379)

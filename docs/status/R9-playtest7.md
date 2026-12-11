@@ -27,6 +27,7 @@ own light check. The self-test logs `selftest torn light reads repeated (D402): 
 |---|---|---|---|---|
 | 1 | Scaled pressure plates don't work properly | A lattice plate counted only bodies of its own lattice (D145), and markers didn't forward `entityInside` to plates (`Contact.effect` → NONE): a normal or Gulliver-sized player on a 1/8 or 2x plate never pressed it | D403: plates pressed across scales by weight (body ≥ 0.3 × plate size, Gulliver's tiny threshold relative to the plate); forwarded from markers, counted alike at the press and the re-check (`EntityWindow.detectPlate`) | a normal pig presses a 1/8 stone plate and it comes up after the pig leaves; a 1/16 pig presses one, a 1/64 pig doesn't |
 | 2 | Scaled mobs have a wrongly scaled attack range | `Mob.isWithinMeleeAttackRange` widens the box by a fixed 0.83 blocks (or the weapon's range); neither mod scaled it | D404: both ranges times the mob's size (`MixinMobReachR9`) | a 1/8 zombie doesn't reach a pig half a block past its box, a normal one does, an 8x one reaches two blocks past it |
+| 4 | (owner's question) Are scaled arrows stuck in a body drawn at their size? | No: vanilla syncs only a count, the client drew every stuck arrow normal-sized | D406: the server keeps each stuck arrow's lattice in order and tells the client, which draws each at its size next to the body | player scenario: a 1/8 arrow, then a normal one, stick in a normal player at 1/8 and 1 of a normal arrow's proportion, in a 1/8 player at 1 and Gulliver's cap 2 |
 | 3 | Scaled bows and projectiles don't work properly; at 1/8 with a 1/8 bow "I didn't see the projectile" and "the path it took seemed so weird" | Two: Gulliver made a 1/8 body's draw 8x slower (full power after 160 ticks) although the bow was its own size, so 20 ticks gave ~15 % power, and the frame made that 1/8 speed: the server's arrow flew 0.26 blocks and lay at the feet; and the client gave scaled projectiles vanilla's world gravity, eight times too steep, until the server's next position update | D405: Gulliver's bow, crossbow and trident draw by the holder's size next to the weapon (`GulliverEnvoy.sizeNextTo`; Gulliver alone unchanged); the client's gravity of a projectile of lattice k is vanilla's times 2^k (`MixinProjectileGravityR9`) | player scenario (client, with Gulliver): "size 1: shoot a normal bow" (vanilla reference), "size 1: shoot a 1/8 bow", "1/8: shoot a 1/8 bow", "... crossbow", "throw a 1/8 trident": seen within 3 ticks at its size (vanilla: 2), in view its first 8 ticks, client height within 1 own block of the server's path (vanilla's packet timing costs up to ~0.8); before the fix the 1/8 bow's arrow flew 0.26 blocks and lay 76 deg below the view |
 
 ## Verification (main, 2026-12-11)
@@ -36,19 +37,21 @@ own light check. The self-test logs `selftest torn light reads repeated (D402): 
   on the 1/8 plate fail, so the stations see the reports; with the fixes all nine pass.
 - Player scenario with the Gulliver working-tree jar: the six shot stations pass; the full scenario 40/41 with the known
   drop-offset flake on "1/8: pick a normal poppy" (passes alone).
-- Server self-test: **1176 + 73, zero failures, on Fabric and on NeoForge** (part 32 included; P3 rest's plate and
+- After the bow, stuck-arrow and knockback-station work: server self-test **1177 + 73 on Fabric and NeoForge**, **1219 + 73 with the Gulliver working-tree jar** (P6's 2x crossbow now charges in 50 ticks with Gulliver, D405); player scenario's six shot and two stuck-arrow stations pass.
+- Server self-test (first push): **1176 + 73, zero failures, on Fabric and on NeoForge** (part 32 included; P3 rest's plate and
   detector stations unchanged); **1218 + 73 with the Gulliver jar (7c50244) on Fabric**. Torn light reads in these runs: 0 (the race stays rare; it now can't hang a run).
 
 ## Open
 
+- An ownerless scaled arrow (a dispenser's) hitting a Gulliver-sized body: D378 corrects only a living shooter's factor, so Gulliver's no-attacker rule (a light body thrown up to 3x) stays; the stuck-arrow station found a 1/8 player thrown ten blocks by an ownerless 1/8 arrow. Part 32 now checks D378 for a normal pig (an eighth of a normal arrow's push).
+- The R6 notes' open list is partly out of date: round 7 (D378) built projectile knockback, Punch, pearls' endermites and damage, and the trident's loyalty pull at scale.
 - Projectiles' other client-side motion that isn't gravity: a firework's added climb (0.04 a tick) and the fishing
   bobber's float are vanilla's world values on the client (the server's frame scales them).
 - **Gulliver's half of D405 is not committed**: the four mixins and CHANGELOG.md in `gulliver-fabric-main` are changed
   in its working tree (quickcheck on its 8 targets, the 26.3 NeoForge build and its 26.3 server self-test pass); pushing
   to Gulliver's main waits for the owner's go. The play-test Gulliver jars are built from that working tree.
-- Stuck arrows: a body only keeps vanilla's arrow count, so a 1/8 arrow stuck in a normal player is drawn at normal size
-  (Gulliver #35 draws each at its "own size", which without item scales is normal). Needs the server to remember each
-  stuck arrow's lattice and the client's `StuckInBodyLayer` to draw each at it (mobs show no stuck arrows in vanilla).
+- Stuck arrows (D406) are built; only the size each is drawn at is checked (the station reads the client's per-arrow
+  size, not a picture). Bee stingers keep vanilla's count only (a bee's size isn't an item's).
 - Detector rails, tripwires and buttons keep D145 (only bodies of their lattice). Plates count every world body (lattice
   mobs are world bodies with a frame state), so a 1/8 mob is weighed on a 1/2 plate too (0.125 < 0.15: too light).
 - Not run on a client: a player's own press of a scaled plate (the server decides; the plate's look follows its state).
