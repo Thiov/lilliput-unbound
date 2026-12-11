@@ -44,7 +44,9 @@ public final class Targets {
 
     /** {@code LodestoneTracker.tick}: whether the world cell at {@code pos} holds a lodestone of some lattice. */
     public static boolean scaledLodestone(ServerLevel world, BlockPos pos) {
-        if (world instanceof LatticeLevel || !LatticeMarkerBlock.is(world.getBlockState(pos))) return false;
+        if (world instanceof LatticeLevel) return false;
+        if (!world.isLoaded(pos)) return true; // compasses tick every tick: never load a chunk for this (kept until it is loaded)
+        if (!LatticeMarkerBlock.is(world.getBlockState(pos))) return false;
         return find(LatticeWorld.of(world), new Cell(0, pos.getX(), pos.getY(), pos.getZ()), s -> s.is(Blocks.LODESTONE)) != null;
     }
 

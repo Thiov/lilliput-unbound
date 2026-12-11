@@ -446,7 +446,8 @@ public final class LatticeWorld {
             }
             if (state.isAir()) return false;
             Info<BlockState> info = octree.classify(k, x, y, z);
-            if (info.kind() == Kind.COVERED && info.owner().k() <= 0 && gulliverblocks.family.Replace.replaceable(info.state())) {
+            if (info.kind() == Kind.COVERED && info.owner().k() <= 0 && gulliverblocks.family.Replace.replaceable(info.state())
+                    && gulliverblocks.family.Replace.approved(l, pos)) {
                 // a finer block takes the cell of a replaceable block (short grass, a flower, one snow layer) as vanilla
                 // replaces it, without drops (D369); then the air is split as below
                 At owner = at(info.owner());
@@ -473,7 +474,8 @@ public final class LatticeWorld {
             return ok;
         }
         if (state.isAir()) return false;
-        if (octree.coarseOwner(cell) != null || !volumeEmpty(cell, true)) return false;
+        boolean replace = gulliverblocks.family.Replace.approved(l, pos);
+        if (octree.coarseOwner(cell) != null || !volumeEmpty(cell, replace)) return false;
         Box vol = cell.box();
         // replaceable world blocks in the volume go as vanilla replaces them (D369)
         for (int wx = vol.minX(); wx < vol.maxX(); wx++)

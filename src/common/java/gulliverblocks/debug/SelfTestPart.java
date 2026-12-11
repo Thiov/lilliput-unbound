@@ -50,6 +50,7 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestR6Redstone(), // R6 redstone across scales: power through blocks, dust, comparators (index 21)
             new gulliverblocks.debug.SelfTestR6Blocks(), // R6 block families: soil of another scale, spawners, beacons, hoppers (index 23)
             new gulliverblocks.debug.SelfTestR6Projectiles(), // R6 projectiles carry their scale: arcs, damage, pickup, thrown items, bobbers (index 24)
-            new gulliverblocks.debug.SelfTestEntitiesR6() // R6 items that make entities: boats, carts, frames, crystals, loot at scale (index 22)
+            new gulliverblocks.debug.SelfTestEntitiesR6(), // R6 items that make entities: boats, carts, frames, crystals, loot at scale (index 22)
+            new gulliverblocks.debug.SelfTestR7Blocks() // R7 blocks: insertion keeps scale, cake portions, contact across scales, replaceable cells, lodestones, rods (index 25)
     );
 }

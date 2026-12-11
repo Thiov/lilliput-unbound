@@ -46,10 +46,29 @@ public final class Replace {
         }
         LatticeWorld w = LatticeWorld.of(l.parent());
         Cell cell = new Cell(l.lattice(), l.toAbsX(at.getX()), l.geometry().toAbsY(at.getY()), l.toAbsZ(at.getZ()));
-        if (l.lattice() > 0) return split && w.volumeReplaceable(cell);
-        if (split) return false;
-        Info<BlockState> info = w.classify(cell.k(), cell.x(), cell.y(), cell.z());
-        if (info.kind() != Kind.COVERED || info.owner().k() > 0 || !replaceable(info.state())) return false;
-        return ctx.getItemInHand().isEmpty() || !ctx.getItemInHand().is(info.state().getBlock().asItem());
+        boolean ok;
+        if (l.lattice() > 0) {
+            ok = split && w.volumeReplaceable(cell);
+        } else {
+            Info<BlockState> info = split ? null : w.classify(cell.k(), cell.x(), cell.y(), cell.z());
+            ok = info != null && info.kind() == Kind.COVERED && info.owner().k() <= 0 && replaceable(info.state())
+                    && (ctx.getItemInHand().isEmpty() || !ctx.getItemInHand().is(info.state().getBlock().asItem()));
+        }
+        if (ok) APPROVED.set(new Approval(l, at.immutable()));
+        return ok;
+    }
+
+    private record Approval(Level level, BlockPos pos) {
+    }
+
+    /** The cell a placement context was last told it may replace (the guard removes a replaceable owner only there). */
+    private static final ThreadLocal<Approval> APPROVED = new ThreadLocal<>();
+
+    /** Whether a write into this lattice cell follows a placement context that may replace its owner (consumed). */
+    public static boolean approved(Level level, BlockPos pos) {
+        Approval a = APPROVED.get();
+        if (a == null || a.level() != level || !a.pos().equals(pos)) return false;
+        APPROVED.remove();
+        return true;
     }
 }
