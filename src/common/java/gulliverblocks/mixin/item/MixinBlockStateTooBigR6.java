@@ -23,6 +23,6 @@ public abstract class MixinBlockStateTooBigR6 {
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
     private void gb$r6iUseItemOn(ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit,
                                  CallbackInfoReturnable<InteractionResult> cir) {
-        if (player != null && !ItemLaws.canHold(player, stack)) cir.setReturnValue(InteractionResult.TRY_WITH_EMPTY_HAND);
+        if (player != null && !gulliverblocks.family.Insertion.stripped(stack) && !ItemLaws.canHold(player, stack)) cir.setReturnValue(InteractionResult.TRY_WITH_EMPTY_HAND);
     }
 }

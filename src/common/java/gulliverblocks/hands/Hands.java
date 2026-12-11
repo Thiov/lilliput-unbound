@@ -317,13 +317,16 @@ public final class Hands {
             BlockHitResult framedHit = new BlockHitResult(loc, hit.getDirection(), at.pos(), hit.isInside());
             InteractionResult r = framed(p, level, () -> {
                 BlockState state = level.getBlockState(at.pos());
-                InteractionResult itemUse = state.useItemOn(p.getItemInHand(hand), level, p, hand, framedHit);
-                if (itemUse.consumesAction()) return itemUse;
-                if (itemUse instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
-                    InteractionResult use = state.useWithoutItem(level, p, framedHit);
-                    if (use.consumesAction()) return use;
-                }
-                return InteractionResult.PASS;
+                // what the block takes and hands back keeps its lattice (D365, D366)
+                return gulliverblocks.family.Insertion.use(p, hand, level, state, () -> {
+                    InteractionResult itemUse = state.useItemOn(p.getItemInHand(hand), level, p, hand, framedHit);
+                    if (itemUse.consumesAction()) return itemUse;
+                    if (itemUse instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
+                        InteractionResult use = state.useWithoutItem(level, p, framedHit);
+                        if (use.consumesAction()) return use;
+                    }
+                    return InteractionResult.PASS;
+                });
             }, InteractionResult.FAIL);
             // a bed's sleeper list is the world's: the framed call updated the (playerless) lattice level's
             if (p.isSleeping() && level != world) world.updateSleepingPlayerList();
