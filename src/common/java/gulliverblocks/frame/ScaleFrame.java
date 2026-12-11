@@ -72,6 +72,14 @@ public final class ScaleFrame {
         /** The client level a body at this absolute lattice position is framed in, or null (then it moves unframed). */
         @Nullable Level frameLevel(Entity e, int k, double x, double y, double z);
 
+        /**
+         * Whether this client body is a vehicle the local player steers and the client moves in its frame, as the
+         * server checks it (R7 entities, D380): a boat of a lattice, a Gulliver-sized living mount.
+         */
+        default boolean predictsVehicle(Entity e) {
+            return false;
+        }
+
         /** Whether this client body is framed for its fluid update only (R5 fluid frames, D274): the local player, when the server said so. */
         default boolean fluidOnly(Entity e) {
             return false;
@@ -196,7 +204,7 @@ public final class ScaleFrame {
         if (e.level().isClientSide()) {
             // the client frames nothing but the local player, and only with the server's word (R5 frames, D250, D252)
             ClientHook h = client;
-            if (h == null || !h.predicts(e)) return 0;
+            if (h == null || !(h.predicts(e) || h.predictsVehicle(e))) return 0;
         } else if (Bodies.testSize(e) == null && fluidOnly.test(e)) {
             // keeps its own movement in the world; only its fluid update is framed (R5 fluid frames, D274)
             return 0;
@@ -656,7 +664,11 @@ public final class ScaleFrame {
             s.depth++;
             return true;
         }
-        if (!(e.level() instanceof ServerLevel) || e.level() instanceof LatticeLevel) return false;
+        if (e.level().isClientSide()) {
+            // the client frames a body's whole tick only for a vehicle its player steers (R7 entities, D380)
+            ClientHook h = client;
+            if (h == null || !h.predictsVehicle(e)) return false;
+        } else if (!(e.level() instanceof ServerLevel) || e.level() instanceof LatticeLevel) return false;
         double f = sizeFactor(e);
         if (f != (s == null ? 1.0D : s.dimsFactor)) {
             ((Body) e).gb$frameOrCreate().dimsFactor = f;

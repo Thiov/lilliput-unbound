@@ -56,6 +56,8 @@ public final class LatticePlayerScenario {
 
     /** Server position corrections received on the client thread (MixinClientPacketListenerPlaytest). */
     public static int corrections;
+    /** Server corrections of the vehicle the player steers (MixinClientPacketListenerPlaytest; R7 entities, D380). */
+    public static int vehicleCorrections;
     /** While true the mouse counts as grabbed: vanilla continues an attack only then (MixinMouseHandlerPlaytest). */
     public static boolean holdingAttack;
 
@@ -598,6 +600,11 @@ public final class LatticePlayerScenario {
                         w.place(0, x, y, z, wall ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), true);
                     }
         }, s -> s.waterTicks > 40 && s.maxY > s.startY + 0.5D ? null : "expected to swim in the water and rise holding jump").still());
+        // Steering a 1/8 boat (R7 entities, D380): the client moves it in its frame as the server checks it. The
+        // baseline steers unpredicted (as before D380) and is only logged: it shows what the server corrected then.
+        STATIONS.add(new Boat("1/8: steer a 1/8 boat on normal water (baseline, unpredicted)", 248, false).asBaseline());
+        STATIONS.add(new Boat("1/8: steer a 1/8 boat on 1/8 water", 240, true));
+        STATIONS.add(new Boat("1/8: steer a 1/8 boat on normal water", 248, false));
         // Up close (play-test 3: a tiny right beside a tiny block couldn't break it, only from further away), D281.
         STATIONS.add(new Mine("1/8: mine a 1/8 dirt up close", new Cell(-3, 48, 8 * (FLOOR + 1), 8 * 104 + 4), Blocks.DIRT.defaultBlockState(),
                 null, Items.DIRT, 6.3D, 104.56D) {
@@ -678,6 +685,112 @@ public final class LatticePlayerScenario {
             for (String part : parts) if (s.name.contains(part.trim())) return false;
             return true;
         });
+    }
+
+    /**
+     * Steering a 1/8 boat (R7 entities, D380): the player is seated in a 1/8 boat on 1/8 water or on normal water,
+     * holds forward, then forward and left. Passes with no vehicle or player corrections from the server, the boat
+     * afloat, moved, and where the server has it.
+     */
+    private static final class Boat extends Station {
+        final int z0;
+        final boolean fine;
+        boolean baseline;
+        double surface, startX, startZ, minY = Double.POSITIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, moved;
+        int boatId = -1;
+
+        Boat(String name, int z0, boolean fine) {
+            super(name);
+            this.z0 = z0;
+            this.fine = fine;
+        }
+
+        Boat asBaseline() {
+            baseline = true;
+            return this;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            LatticeWorld w = LatticeWorld.of(world);
+            floor(w, z0);
+            BlockState stone = Blocks.STONE.defaultBlockState(), water = Blocks.WATER.defaultBlockState();
+            if (fine) {
+                // 1/8 water one cell deep on the world floor, 8 x 2 blocks, in a 1/8 stone rim two cells high
+                int x0 = 8 * 1, x1 = 8 * 9 - 1, za = 8 * (z0 - 1), zb = 8 * (z0 + 1) - 1 + 8, y0 = 8 * (FLOOR + 1);
+                for (int x = x0; x <= x1; x++)
+                    for (int z = za; z <= zb; z++) {
+                        boolean rim = x == x0 || x == x1 || z == za || z == zb;
+                        w.place(-3, x, y0, z, rim ? stone : water, true);
+                        if (rim) w.place(-3, x, y0 + 1, z, stone, true);
+                    }
+                surface = FLOOR + 1 + 0.125D;
+            } else {
+                for (int x = 0; x <= 10; x++)
+                    for (int z = z0 - 2; z <= z0 + 2; z++) {
+                        boolean rim = x == 0 || x == 10 || z == z0 - 2 || z == z0 + 2;
+                        w.place(0, x, FLOOR + 1, z, rim ? stone : water, true);
+                    }
+                surface = FLOOR + 2;
+            }
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            ServerPlayer sp = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
+            if (sp == null) return;
+            sp.stopRiding();
+            net.minecraft.world.entity.Entity boat = net.minecraft.world.entity.EntityTypes.OAK_BOAT.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            if (boat == null) return;
+            boat.snapTo(2.5D, surface, z0 + 0.5D, -90.0F, 0.0F);
+            boat.addTag(gulliverblocks.matter.Exporter.HOME + -3);
+            world.addFreshEntity(boat);
+            sp.teleportTo(2.5D, surface, z0 + 0.5D);
+            sp.startRiding(boat, true, false);
+            boatId = boat.getId();
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            ClientFrames.vehiclesOff = baseline;
+            net.minecraft.world.entity.Entity boat = p.getVehicle();
+            if (boat == null) return t >= 80;
+            if (t == 0) {
+                startX = boat.getX();
+                startZ = boat.getZ();
+            }
+            boolean go = t < 80;
+            mc.options.keyUp.setDown(go);
+            mc.options.keyLeft.setDown(go && t >= 50);
+            minY = Math.min(minY, boat.getY());
+            maxY = Math.max(maxY, boat.getY());
+            moved = Math.max(moved, Math.hypot(boat.getX() - startX, boat.getZ() - startZ));
+            return !go;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            mc.options.keyLeft.setDown(false);
+            net.minecraft.world.entity.Entity boat = p.getVehicle();
+            net.minecraft.world.entity.Entity serverBoat = sp == null ? null : sp.level().getEntity(boatId);
+            double diff = boat == null || serverBoat == null ? Double.NaN : boat.position().distanceTo(serverBoat.position());
+            String detail = String.format(java.util.Locale.ROOT,
+                    "%d vehicle corrections, %d player corrections, moved %.4f, y %.4f..%.4f (surface %.4f), client-server %.6f, boat width %.4f",
+                    vehicleCorrections, corrections, moved, minY, maxY, surface, diff, boat == null ? Double.NaN : boat.getBbWidth());
+            ClientFrames.vehiclesOff = false;
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (server != null) server.execute(() -> {
+                ServerPlayer s = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
+                if (s != null) s.stopRiding();
+                net.minecraft.world.entity.Entity b = server.overworld().getEntity(boatId);
+                if (b != null) b.discard();
+            });
+            if (baseline) {
+                GulliverBlocks.LOGGER.info("playtest baseline (vehicle unpredicted) {}: {}", name, detail);
+                return;
+            }
+            boolean afloat = minY > surface - 0.1D && maxY < surface + 0.1D;
+            boolean ok = boat != null && vehicleCorrections == 0 && corrections == 0 && afloat && moved > 0.5D && diff < 0.02D;
+            check(ok, name + ": " + detail);
+        }
     }
 
     /**
@@ -1141,7 +1254,10 @@ public final class LatticePlayerScenario {
         RECENT.addFirst(p.position());
         while (RECENT.size() > 4) RECENT.removeLast();
         int t = stationTicks++;
-        if (t == SETTLE - 1) corrections = 0;
+        if (t == SETTLE - 1) {
+            corrections = 0;
+            vehicleCorrections = 0;
+        }
         if (t < SETTLE) return;
         if (driveDone < 0) {
             if (s.drive(mc, p, t - SETTLE)) driveDone = t;

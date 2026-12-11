@@ -52,6 +52,10 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
     private static boolean ready;
     /** Whether the server frames this player's fluid update only, by our rules (R5 fluid frames, D274, D277). */
     private static boolean fluid;
+    /** Whether the server checks steered vehicles in their frames by our rules: it said Rules of our version (D380). */
+    private static boolean vehicles;
+    /** The player scenario's baseline: steered vehicles move unframed, as before D380. */
+    public static boolean vehiclesOff;
     private static int minLattice, maxLattice;
     /** Views of coarse cells, valid for one client tick. */
     private static final Map<Cell, BlockState> COARSE = new HashMap<>();
@@ -123,6 +127,7 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
             greeted = null;
             ready = false;
             fluid = false;
+            vehicles = false;
             return;
         }
         if (connection == greeted || mc.player == null || !ENABLED) return;
@@ -130,6 +135,7 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
         greeted = connection;
         ready = false;
         fluid = false;
+        vehicles = false;
         GBNetwork.toServer.send(new FrameHandshake.Hello(FrameHandshake.VERSION));
     }
 
@@ -137,6 +143,8 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
         boolean same = ENABLED && rules.version() == FrameHandshake.VERSION;
         ready = same && rules.mode() == FrameHandshake.MODE_FULL;
         fluid = same && rules.mode() == FrameHandshake.MODE_FLUID;
+        // whatever the mode: the server runs every steered vehicle's move packets in its frame (D142)
+        vehicles = same;
         minLattice = rules.minLattice();
         maxLattice = rules.maxLattice();
         if (!same) GulliverBlocks.LOGGER.info("Gulliver Blocks: the server frames players by other rules (version {}), no frame prediction",
@@ -148,6 +156,20 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
     @Override
     public boolean predicts(Entity e) {
         return ready && e == Minecraft.getInstance().player;
+    }
+
+    /**
+     * A vehicle the local player steers, with a scale (R7 entities, D380): a boat or other non-living vehicle of a home
+     * lattice (synced at pairing, D343), or a living mount whose size isn't 1. The client moves it in its frame, as the
+     * server checks its move packets (D142), so the server has nothing to correct.
+     */
+    @Override
+    public boolean predictsVehicle(Entity e) {
+        if (!vehicles || vehiclesOff || !ENABLED) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || e == mc.player || e.level() != mc.level || e.getControllingPassenger() != mc.player) return false;
+        return e instanceof net.minecraft.world.entity.LivingEntity ? gulliverblocks.api.Bodies.size(e) != 1.0D
+                : gulliverblocks.frame.Matter.lattice(e) != 0;
     }
 
     @Override
