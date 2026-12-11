@@ -199,3 +199,10 @@ Replaces the wire lattices (D304) and their unbuilt animations; needs the same s
 - Player scenario with Gulliver: PASS, including the new boat stations (a 1/8 player steers a 1/8 boat on 1/8 and on normal water: zero
   vehicle and player corrections, 2.92 blocks, client = server within 0.006). Item check: PASS. Golden images: PASS (Fabric).
 - Not run: NeoForge client checks; living-mount steering (no station).
+
+## Verification (round 8, main after the R8 merges, 2026-12-11)
+
+- Server self-test: **1164 + 73 checks, zero failures, on Fabric and on NeoForge**; **1206 + 73** with the Gulliver jar (7c50244).
+- Player scenario with Gulliver (Fabric): PASS, boat stations included (predicted 1/8 boats: zero corrections; an old client is now
+  held back by the server's speed check, D390). Item check: PASS. Golden images: PASS. Earlier the same day on cf36216 the NeoForge
+  player scenario (with Gulliver's NeoForge jar) and item check passed too.
