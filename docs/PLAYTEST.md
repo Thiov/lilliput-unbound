@@ -23,6 +23,8 @@ commit named in that folder's `BUILD.txt`).
 
 **Also new (round 7):** scaled boats steer smoothly (they couldn't move before: a server bug); a 1/8 skeleton has a 1/8 bow; a normal disc can't go into a 1/8 jukebox (1/8 discs can, and come back 1/8); 1/8 water buckets in 1/8 cauldrons; a 1/8 cake feeds a tiny; a 1/2 cactus pricks a normal player, a 1/8 one doesn't; 1/8 magma burns; 1/8 cobwebs hold tinies only; a 1/8 block placed into grass replaces it; compasses point to 1/8 lodestones; 1/8 repeaters lock against normal ones; 1/8 observers see normal blocks change; explosions and splashes of scaled things have scaled particles.
 
+**The wand (after round 8):** right-clicking the wand in your inventory takes blocks out at the size dial's size (sneak + scroll), not your own — at most the biggest size you can carry (8x you); creative has no limit.
+
 **Also new (round 8):** 1/8 dust steps up and down onto normal blocks and dust; 1/8 slime blocks bounce and 1/8 honey slows tinies; turtle eggs, redstone ore and sculk sensors react across scales; command blocks, structure blocks and jigsaws work at scale (command blocks run in the real world); eyes of ender and shulker bullets at scale; the place sound only when a block was really placed.
 
 **Play-test 6 fixes to try** (`docs/status/PLAYTEST-6.md`; needs the new Gulliver jar from the same folder):

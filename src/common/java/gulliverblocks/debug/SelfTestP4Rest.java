@@ -319,6 +319,27 @@ final class SelfTestP4Rest {
         check(!r.consumesAction() && WandItem.state(p.getMainHandItem()).volume() == left,
                 "rest: not enough stone left for a 2x stone: refused, nothing taken (" + r + ")");
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        // D400 (owner): unloading in the inventory gives items at the dial's size, at most what the holder can carry
+        ItemStack loaded = new ItemStack(GBItems.LATTICE_WAND);
+        loaded.set(gulliverblocks.init.GBComponents.WAND, WandState.EMPTY.withVolume("minecraft:stone", eight).withDial(-1));
+        p.getInventory().setItem(9, loaded);
+        net.minecraft.world.inventory.Slot slot = p.inventoryMenu.getSlot(9);
+        ItemStack[] cursor = {ItemStack.EMPTY};
+        net.minecraft.world.entity.SlotAccess access = net.minecraft.world.entity.SlotAccess.of(() -> cursor[0], s -> cursor[0] = s);
+        boolean took = loaded.getItem().overrideOtherStackedOnMe(loaded, ItemStack.EMPTY, slot, net.minecraft.world.inventory.ClickAction.SECONDARY, p, access);
+        check(took && cursor[0].is(Items.STONE) && ItemScale.of(cursor[0]) == -1 && cursor[0].getCount() == 64
+                        && WandItem.state(loaded).volume() == eight - 64L * WandState.units(-1),
+                "rest: unloading a wand set to 1/2 gives 64 1/2 stone (" + cursor[0] + " scale " + ItemScale.of(cursor[0]) + ")");
+        WandState dialed = WandState.EMPTY.withVolume("minecraft:stone", eight);
+        boolean normal2x = WandItem.unloadLattice(p, dialed.withDial(1)) == 1;
+        Bodies.setTestSize(p, 0.125D);
+        boolean tinyCapped = WandItem.unloadLattice(p, dialed.withDial(1)) == 0, tinyOwn = WandItem.unloadLattice(p, dialed) == -3;
+        Bodies.setTestSize(p, null);
+        check(normal2x && tinyCapped && tinyOwn,
+                "rest: unloading follows the dial (2x for a normal body), a 1/8 body set to 2x gets normal blocks (the most it can carry), unset gives its own size ("
+                        + normal2x + ", " + tinyCapped + ", " + tinyOwn + ")");
+        p.getInventory().setItem(9, ItemStack.EMPTY);
     }
 
     // ------------------------------------------------------------------ beds and respawn (9.5, D127)

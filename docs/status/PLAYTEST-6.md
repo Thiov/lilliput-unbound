@@ -28,6 +28,11 @@ across scales). Nothing of this was fixed in the code before; every finding belo
 - Gulliver issues to fix now: #36, #41 (fix first), #38, #37, #35, #25 (worth doing); the rest later.
 - Then everything else in this note, in priority waves within the budget rule.
 
+- **Carrying** (owner, same day): an item more than 8x your size can't be picked up, can't be taken out of chests or result slots, and falls out when you shrink; creative and spectator are exempt (D316, D317).
+- **The wand's look** (owner): a classic black and white magic wand with the loaded block floating above it, and **a real 3D rod**, not a stepped sprite (D360–D364). **Unloading** gives items at the size dial's size, at most what you can carry (D400).
+- **Working rules** (owner): commit and push straight to main when checks are green; subagents run on Opus, never Fable (Fable also counts toward the weekly limit); the weekly budget may go up to 99 % when the owner says so (2026-12-11).
+- Rounds 7 and 8 ("can you do those still open?", "why not do the still open ones as well?"): the open items of each round, see R7-*.md and R8-*.md.
+
 Reserved for this round: items law D310–D319 (self-test part 19), sounds/effects/menus D320–D329
 (part 20), redstone D330–D339 (part 21), entity items and projectiles D340–D349 (part 22), block
 families D350–D359 (part 23), the wand's new look D360–D364.

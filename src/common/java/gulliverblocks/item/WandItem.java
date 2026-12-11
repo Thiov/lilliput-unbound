@@ -42,7 +42,7 @@ import java.util.function.Consumer;
 /**
  * The Lattice Wand (DESIGN.md 25.1, D303): a builder's wand. In the inventory a stack of simple blocks
  * clicked onto it goes in as volume (one block type at a time); right-clicking it with an empty cursor
- * takes the volume out as items at the holder's size. Use on a block places one block of the loaded
+ * takes the volume out as items at the size dial's size (D400; at most what the holder can carry). Use on a block places one block of the loaded
  * type at the size dial's size (sneak + scroll turns the dial; unset, it is the holder's own size).
  * Sneak + use in the air moves the holder one Gulliver step toward the dial, use on a mob the mob,
  * for charges. The wand bonds to its first holder and grows with the time carried. Always the
@@ -75,14 +75,25 @@ public final class WandItem extends Item {
                 Bodies.latticeFor(Bodies.size(p))));
     }
 
+    /**
+     * The lattice unloaded items come out at (D400): the size dial's (the holder's own size when unset), as placing
+     * uses it; never bigger than the holder can carry (D310, D318), except in creative (D317).
+     */
+    public static int unloadLattice(Player p, WandState s) {
+        int dial = s.dialSet() ? Math.max(gulliverblocks.GBConfig.INSTANCE.minLattice, Math.min(gulliverblocks.GBConfig.INSTANCE.maxLattice, s.dial()))
+                : holderLattice(p);
+        return p.isCreative() || p.isSpectator() ? dial : gulliverblocks.matter.Carry.carriedLattice(dial, Bodies.size(p));
+    }
+
     @Override
     public boolean overrideOtherStackedOnMe(ItemStack self, ItemStack other, Slot slot, ClickAction action, Player player, SlotAccess carried) {
         if (!slot.allowModification(player)) return false;
         WandState s = state(self);
         if (other.isEmpty()) {
-            // right-click with an empty cursor: the volume comes out as items at the holder's size
+            // right-click with an empty cursor: the volume comes out as items at the size dial's size (owner, D400),
+            // at most the biggest size the holder can carry (8x its size, D310/D318; creative is exempt, D317)
             if (action != ClickAction.SECONDARY || s.block().isEmpty()) return false;
-            int k = holderLattice(player);
+            int k = unloadLattice(player, s);
             long units = WandState.units(k);
             Block block = BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse(s.block()));
             ItemStack out = new ItemStack(block.asItem());
