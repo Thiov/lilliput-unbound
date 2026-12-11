@@ -52,6 +52,7 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestR6Projectiles(), // R6 projectiles carry their scale: arcs, damage, pickup, thrown items, bobbers (index 24)
             new gulliverblocks.debug.SelfTestEntitiesR6(), // R6 items that make entities: boats, carts, frames, crystals, loot at scale (index 22)
             new gulliverblocks.debug.SelfTestR7Redstone(), // R7 redstone across scales: side inputs, observers, quasi-connected pistons (index 26)
-            new gulliverblocks.debug.SelfTestEntitiesR7() // R7 entities: lattice mobs' gear at scale, the holding law for mobs, leads, eggs, stands (index 27)
+            new gulliverblocks.debug.SelfTestEntitiesR7(), // R7 entities: lattice mobs' gear at scale, the holding law for mobs, leads, eggs, stands (index 27)
+            new gulliverblocks.debug.SelfTestR7Blocks() // R7 blocks: insertion keeps scale, cake portions, contact across scales, replaceable cells, lodestones, rods (index 25)
     );
 }
