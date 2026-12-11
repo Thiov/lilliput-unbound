@@ -47,9 +47,7 @@ own light check. The self-test logs `selftest torn light reads repeated (D402): 
 - The R6 notes' open list is partly out of date: round 7 (D378) built projectile knockback, Punch, pearls' endermites and damage, and the trident's loyalty pull at scale.
 - Projectiles' other client-side motion that isn't gravity: a firework's added climb (0.04 a tick) and the fishing
   bobber's float are vanilla's world values on the client (the server's frame scales them).
-- **Gulliver's half of D405 is not committed**: the four mixins and CHANGELOG.md in `gulliver-fabric-main` are changed
-  in its working tree (quickcheck on its 8 targets, the 26.3 NeoForge build and its 26.3 server self-test pass); pushing
-  to Gulliver's main waits for the owner's go. The play-test Gulliver jars are built from that working tree.
+- Gulliver's half of D405 is on Gulliver's main (c288869, owner's go; unreleased like the APIs). Its checks: quickcheck on its 8 targets, the 26.3 NeoForge build and its 26.3 server self-test.
 - Stuck arrows (D406) are built; only the size each is drawn at is checked (the station reads the client's per-arrow
   size, not a picture). Bee stingers keep vanilla's count only (a bee's size isn't an item's).
 - Detector rails, tripwires and buttons keep D145 (only bodies of their lattice). Plates count every world body (lattice
