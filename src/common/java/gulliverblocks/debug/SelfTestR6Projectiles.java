@@ -450,10 +450,11 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
     private void fishResult(ServerLevel world) {
         FishingHook h = hook;
         double surface = SY + 3.0D * S;
-        boolean floating = h != null && !h.isRemoved() && bobTicks >= 15 && minY > SY + S && maxY < surface + S && h.getX() > POOL.getX()
+        // a bobbing hook sits at the surface and dips in and out of the water: it touched it, and stayed within 1/8 below the surface
+        boolean floating = h != null && !h.isRemoved() && bobTicks > 0 && minY > surface - S && maxY < surface + S && h.getX() > POOL.getX()
                 && h.getX() < POOL.getX() + 2;
-        check(floating, "the 1/8 bobber floats in 1/8 water at its surface (" + (h == null ? "none" : "removed " + h.isRemoved() + ", in water "
-                + bobTicks + "/20 ticks, y " + (minY - SY) + ".." + (maxY - SY) + " above the floor, surface " + (surface - SY) + ", x " + (h.getX() - POOL.getX()))
+        check(floating, "the 1/8 bobber floats in 1/8 water at its surface (" + (h == null ? "none" : "removed " + h.isRemoved() + ", "
+                + bobTicks + "/20 ticks in water, y " + (minY - SY) + ".." + (maxY - SY) + " above the floor, surface " + (surface - SY) + ", x " + (h.getX() - POOL.getX()))
                 + ")");
         if (h == null || h.isRemoved() || angler == null) return;
         String caught;
