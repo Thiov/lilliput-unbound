@@ -475,10 +475,14 @@ public final class SelfTestP7 implements SelfTestPart {
                 passes++;
             }
             int reached = LatticeSpawner.counts(world, -3)[m];
+            // other parts' test mobs of lattice -3 (spawner pigs, loot cows, arrow targets) count too: natural passes
+            // must add nothing to a category at or above its cap, whatever those parts left there
+            int[] before = LatticeSpawner.counts(world, -3).clone();
             for (int i = 0; i < 300; i++) LatticeSpawner.tickWorld(world);
             int[] after = LatticeSpawner.counts(world, -3);
             boolean within = true;
-            for (MobCategory c : MobCategory.values()) if (c != MobCategory.MISC) within &= after[c.ordinal()] <= LatticeSpawner.cap(c, spots);
+            for (MobCategory c : MobCategory.values()) if (c != MobCategory.MISC)
+                within &= after[c.ordinal()] <= Math.max(before[c.ordinal()], LatticeSpawner.cap(c, spots));
             check(spots > 0 && cap == (70 * spots + 288) / 289 && reached == cap && after[m] == cap && within,
                     "P7: natural passes fill lattice -3 up to its own cap and stop: " + spots + " spawnable 1/8 chunks, cap " + cap + " monsters, "
                             + reached + " after " + passes + " passes, " + after[m] + " after 300 more, every category within its cap " + within);
