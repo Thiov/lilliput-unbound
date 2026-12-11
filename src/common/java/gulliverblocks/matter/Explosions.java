@@ -69,6 +69,7 @@ public final class Explosions {
                 float p = (float) Math.min(MAX_POWER, power / Math.scalb(1.0D, k));
                 if (p < MIN_POWER) continue;
                 if (k == 0) {
+                    gulliverblocks.projectile.ScaledEffects.worldPass(origin); // its particles at the origin's size (D379)
                     w.level().explode(source, damage, calc, c.x, c.y, c.z, p, fire, interaction, small, large, particles, sound);
                     continue;
                 }

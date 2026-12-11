@@ -2,7 +2,11 @@ package gulliverblocks.network;
 
 import gulliverblocks.GulliverBlocks;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
+import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 
@@ -31,6 +35,39 @@ public final class ProjectilePayloads {
 
         @Override
         public Type<Scale> type() {
+            return ID;
+        }
+    }
+
+    /**
+     * An effect of a scaled source, drawn at its size (round 7, D379): vanilla's explosion packet of a scaled explosion,
+     * or vanilla's level event of a scaled potion's splash with the exact position the event belongs to (a level event
+     * names a world block). Exactly one of the two packets is set.
+     */
+    public record Effect(int lattice, double x, double y, double z, @Nullable ClientboundExplodePacket explosion,
+                         @Nullable ClientboundLevelEventPacket event) implements GBPayload {
+        public static final CustomPacketPayload.Type<Effect> ID = new CustomPacketPayload.Type<>(GulliverBlocks.id("scaled_effect"));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeByte(lattice);
+            buf.writeDouble(x);
+            buf.writeDouble(y);
+            buf.writeDouble(z);
+            buf.writeBoolean(explosion != null);
+            if (explosion != null) ClientboundExplodePacket.STREAM_CODEC.encode((RegistryFriendlyByteBuf) buf, explosion);
+            else ClientboundLevelEventPacket.STREAM_CODEC.encode(buf, event);
+        }
+
+        public static Effect read(FriendlyByteBuf buf) {
+            int k = buf.readByte();
+            double x = buf.readDouble(), y = buf.readDouble(), z = buf.readDouble();
+            if (buf.readBoolean()) return new Effect(k, x, y, z, ClientboundExplodePacket.STREAM_CODEC.decode((RegistryFriendlyByteBuf) buf), null);
+            return new Effect(k, x, y, z, null, ClientboundLevelEventPacket.STREAM_CODEC.decode(buf));
+        }
+
+        @Override
+        public Type<Effect> type() {
             return ID;
         }
     }

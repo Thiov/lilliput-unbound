@@ -16,7 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * A player who starts seeing a projectile of a scale learns its lattice right after the entity itself (round 6,
- * D345): the client draws it, its trail and its impact at that size.
+ * D345): the client draws it, its trail and its impact at that size. A scaled lingering potion's cloud likewise (round 7,
+ * D379): its particles are drawn at its size.
  */
 @Mixin(ServerEntity.class)
 public abstract class MixinServerEntityScaleR6P {
@@ -26,8 +27,11 @@ public abstract class MixinServerEntityScaleR6P {
 
     @Inject(method = "addPairing", at = @At("RETURN"))
     private void gb$r6pSendScale(ServerPlayer player, CallbackInfo ci) {
-        if (!(entity instanceof Projectile) || player.connection == null) return;
-        int k = ProjectileScale.lattice(entity);
+        if (player.connection == null) return;
+        int k;
+        if (entity instanceof Projectile) k = ProjectileScale.lattice(entity);
+        else if (entity instanceof net.minecraft.world.entity.AreaEffectCloud) k = ProjectileScale.cloudLattice(entity); // its particles at size (R7, D379)
+        else return;
         if (k != 0) Services.platform().sendToPlayer(player, new ProjectilePayloads.Scale(entity.getId(), entity.getUUID(), k));
     }
 }
