@@ -1,3 +1,4 @@
+//#if MC >= 26.2
 package gulliverblocks.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -73,3 +74,51 @@ public final class LatticeRenderRegion extends RenderSectionRegion {
         return lattice;
     }
 }
+//#else
+//$$ package gulliverblocks.client;
+//$$
+//$$ import net.minecraft.client.multiplayer.ClientLevel;
+//$$ import net.minecraft.client.renderer.chunk.RenderRegionCache;
+//$$ import net.minecraft.client.renderer.chunk.RenderSectionRegion;
+//$$ import net.minecraft.core.BlockPos;
+//$$ import net.minecraft.core.SectionPos;
+//$$ import net.minecraft.world.level.ColorResolver;
+//$$ import net.minecraft.world.level.LightLayer;
+//$$
+//$$ /**
+//$$  * The client view a lattice section is meshed against, before 26.2 (D414): vanilla's region and its constructor
+//$$  * are package-private there, so the region is vanilla's own (RenderRegionCache) tagged with its lattice level,
+//$$  * and MixinRenderSectionRegionLattice answers its light and tints with the rules of 26.2's subclass: light
+//$$  * composed with the world's at the same spot (D38), biome tints from the world there.
+//$$  */
+//$$ public final class LatticeRenderRegion {
+//$$     private LatticeRenderRegion() {}
+//$$
+//$$     public static RenderSectionRegion create(ClientLatticeLevel level, SectionPos centre) {
+//$$         RenderSectionRegion region = new RenderRegionCache().createRegion(level, centre.asLong());
+//$$         ((LatticeRegionAccess) region).gb$setLattice(level);
+//$$         return region;
+//$$     }
+//$$
+//$$     private static BlockPos worldPos(ClientLatticeLevel lattice, BlockPos pos) {
+//$$         double[] c = lattice.transform().cellCentre(pos.getX(), pos.getY(), pos.getZ());
+//$$         return BlockPos.containing(c[0], c[1], c[2]);
+//$$     }
+//$$
+//$$     /** The light of a lattice region's cell (26.2's LatticeRenderRegion.getBrightness). */
+//$$     public static int brightness(RenderSectionRegion region, ClientLatticeLevel lattice, LightLayer layer, BlockPos pos) {
+//$$         ClientLevel world = lattice.parent();
+//$$         int there = world.getBrightness(layer, worldPos(lattice, pos));
+//$$         if (!region.getLightEngine().lightOnInColumn(SectionPos.getZeroNode(SectionPos.blockToSectionCoord(pos.getX()),
+//$$                 SectionPos.blockToSectionCoord(pos.getZ())))) return there;
+//$$         int own = region.getLightEngine().getLayerListener(layer).getLightValue(pos);
+//$$         if (region.getBlockState(pos).isSolidRender()) return own;
+//$$         return layer == LightLayer.BLOCK ? ComposedLight.block(own, there) : ComposedLight.sky(own, there);
+//$$     }
+//$$
+//$$     /** A lattice region's tint: the world's at the cell (26.2's LatticeRenderRegion.getBlockTint). */
+//$$     public static int tint(ClientLatticeLevel lattice, BlockPos pos, ColorResolver resolver) {
+//$$         return lattice.parent().getBlockTint(worldPos(lattice, pos), resolver);
+//$$     }
+//$$ }
+//#endif

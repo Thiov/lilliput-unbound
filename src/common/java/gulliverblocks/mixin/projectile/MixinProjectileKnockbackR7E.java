@@ -13,9 +13,20 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  */
 @Mixin(LivingEntity.class)
 public abstract class MixinProjectileKnockbackR7E {
+    //#if MC >= 26.2
     @ModifyVariable(method = "knockback(DDDLnet/minecraft/world/damagesource/DamageSource;FZ)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private double gb$r7eProjectileKnockback(double power, double power2, double xd, double zd, DamageSource source) {
         double f = ProjectileScale.knockbackFactor((LivingEntity) (Object) this, source);
         return f == 1.0D ? power : power * f;
     }
+    //#else
+    //$$ /** Before 26.2 the knockback doesn't know its damage source: the hit's own knockback call, with the hit's source (D415). */
+    //$$ @org.spongepowered.asm.mixin.injection.Redirect(method = "hurtServer", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/entity/LivingEntity;knockback(DDD)V"))
+    //$$ private void gb$r7eProjectileKnockback(LivingEntity self, double power, double xd, double zd,
+    //$$                                        net.minecraft.server.level.ServerLevel level, DamageSource source, float damage) {
+    //$$     double f = ProjectileScale.knockbackFactor(self, source);
+    //$$     self.knockback(f == 1.0D ? power : power * f, xd, zd);
+    //$$ }
+    //#endif
 }

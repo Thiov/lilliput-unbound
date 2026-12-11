@@ -26,8 +26,13 @@ public final class LatticeSectionCompiler {
         if (compiler == null || ao != wantAo || cutoutLeaves != wantLeaves) {
             ao = wantAo;
             cutoutLeaves = wantLeaves;
+            //#if MC >= 26.2
             compiler = new SectionCompiler(ao, cutoutLeaves, mc.getModelManager().getBlockStateModelSet(),
                     mc.getModelManager().getFluidStateModelSet(), mc.getBlockColors());
+            //#else
+            //$$ compiler = new SectionCompiler(ao, cutoutLeaves, mc.getModelManager().getBlockStateModelSet(),
+            //$$         mc.getModelManager().getFluidStateModelSet(), mc.getBlockColors(), mc.getBlockEntityRenderDispatcher());
+            //#endif
         }
         buffers.clearAll();
         // Translucent quads are sorted back to front from the camera, in the section's own cells.

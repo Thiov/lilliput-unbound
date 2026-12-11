@@ -332,7 +332,11 @@ public final class LatticeRenderer {
     //$$     com.mojang.blaze3d.pipeline.RenderTarget target = group.outputTarget();
     //$$     Minecraft mc = Minecraft.getInstance();
     //$$     try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Gulliver Blocks lattice " + group.label(),
+    //#if MC >= 26.2
     //$$             target.getColorTextureView(), java.util.Optional.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
+    //#else
+    //$$             target.getColorTextureView(), java.util.OptionalInt.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
+    //#endif
     //$$         RenderSystem.bindDefaultUniforms(pass);
     //$$         pass.bindTexture("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), sampler);
     //$$         pass.bindTexture("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
@@ -434,7 +438,11 @@ public final class LatticeRenderer {
                     pass.setVertexBuffer(0, lm.vertices().slice());
                     if (lm.indices() != null) pass.setIndexBuffer(lm.indices(), lm.indexType());
                     else pass.setIndexBuffer(quads.getBuffer(lm.indexCount()), quads.type());
+                    //#if MC >= 26.2
                     pass.drawIndexed(lm.indexCount(), 1, 0, 0, 0);
+                    //#else
+                    //$$ pass.drawIndexed(0, 0, lm.indexCount(), 1);
+                    //#endif
                     sectionsDrawn++;
                 }
             }
@@ -511,8 +519,10 @@ public final class LatticeRenderer {
             model.collectParts(random, parts); // vanilla's overload (NeoForge's context-aware one is not on Fabric)
             //#if MC >= 26.3
             collector.submitBreakingBlockModel(poseStack, List.copyOf(parts), b.progress(), model.hasMaterialFlag(1));
-            //#else
+            //#elif MC >= 26.2
             //$$ collector.submitBreakingBlockModel(poseStack, List.copyOf(parts), b.progress());
+            //#else
+            //$$ collector.submitBreakingBlockModel(poseStack, model, state.getSeed(p), b.progress());
             //#endif
             poseStack.popPose();
         }

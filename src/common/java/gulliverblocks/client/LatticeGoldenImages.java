@@ -135,7 +135,11 @@ public final class LatticeGoldenImages {
             if (!level.getChunkSource().hasChunk(ox >> 4, oz >> 4)) continue;
             int cells = 0, wrong = 0, shaded = 0, n = 0;
             String first = null;
+            //#if MC >= 26.2
             LatticeRenderRegion region = null;
+            //#else
+            //$$ net.minecraft.client.renderer.chunk.RenderSectionRegion region = null;
+            //#endif
             net.minecraft.core.SectionPos at = null;
             for (int x = -1; x <= 4; x++) for (int y = -2; y <= 3; y++) for (int z = -1; z <= 4; z++) {
                 p.set(ox + x, oy + y, oz + z);

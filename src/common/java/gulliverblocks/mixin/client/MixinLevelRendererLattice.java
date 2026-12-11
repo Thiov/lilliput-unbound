@@ -32,6 +32,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 //#endif
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//#if MC < 26.2
+//$$ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+//#endif
 
 /**
  * Lattice meshes are drawn inside vanilla's terrain passes (DESIGN.md 14.2):
@@ -67,18 +70,24 @@ public abstract class MixinLevelRendererLattice {
                                  CallbackInfo ci) {
         LatticeRenderer.beginFrame(levelRenderState.cameraRenderState.viewRotationMatrix);
     }
-    //#elif FABRIC
+    //#elif MC >= 26.2 && FABRIC
     //$$ @Inject(method = "render", at = @At(value = "INVOKE",
     //$$         target = "Lnet/minecraft/client/renderer/LevelRenderer;addMainPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/util/profiling/ProfilerFiller;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;)V"))
     //$$ private void gb$latticeFrame(CallbackInfo ci) {
     //$$     LatticeRenderer.beginFrame(levelRenderState.cameraRenderState.viewRotationMatrix);
     //$$ }
-    //#else
+    //#elif MC >= 26.2
     //$$ @Inject(method = "render", at = @At(value = "INVOKE",
     //$$         // loader patch
     //$$         target = "Lnet/minecraft/client/renderer/LevelRenderer;addMainPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/util/profiling/ProfilerFiller;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lorg/joml/Matrix4fc;)V"))
     //$$ private void gb$latticeFrame(CallbackInfo ci) {
     //$$     LatticeRenderer.beginFrame(levelRenderState.cameraRenderState.viewRotationMatrix);
+    //$$ }
+    //#else
+    //$$ /** Before 26.2 the chunk draws are prepared while the level is extracted, with the view rotation as their matrix. */
+    //$$ @Inject(method = "prepareChunkRenders", at = @At("HEAD"))
+    //$$ private void gb$latticeFrame(org.joml.Matrix4fc modelViewMatrix, CallbackInfoReturnable<?> cir) {
+    //$$     LatticeRenderer.beginFrame(modelViewMatrix);
     //$$ }
     //#endif
 
@@ -109,8 +118,13 @@ public abstract class MixinLevelRendererLattice {
     //#endif
 
     @Inject(method = "submitBlockEntities", at = @At("TAIL"))
+    //#if MC >= 26.2
     private void gb$latticeBlockEntities(PoseStack poseStack, LevelRenderState levelRenderState, SubmitNodeCollector collector,
                                          CallbackInfo ci) {
+    //#else
+    //$$ private void gb$latticeBlockEntities(PoseStack poseStack, LevelRenderState levelRenderState, net.minecraft.client.renderer.SubmitNodeStorage collector,
+    //$$                                      CallbackInfo ci) {
+    //#endif
         LatticeRenderer.submitBlockEntities(poseStack, levelRenderState.cameraRenderState, collector);
     }
 }

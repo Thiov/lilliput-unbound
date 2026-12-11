@@ -50,3 +50,20 @@ Items.DYE.pick( gulliverblocks.version.Dyed.dye(
 .gui.screen() .screen
 .gui.setScreen( .setScreen(
 .mainCamera() .getMainCamera()
+.gameRenderer.mainRenderTarget() .getMainRenderTarget()
+.levelRenderer.blockEntityRenderDispatcher() .getBlockEntityRenderDispatcher()
+.gui.toastManager() .getToastManager()
+.gui.hud.getChat() .gui.getChat()
+mc.gui.hud.isHidden() gulliverblocks.version.Hud.hidden()
+mc.gui.hud.toggle() gulliverblocks.version.Hud.toggle()
+# 26.2 extracted the level's render state in a class of its own; before, LevelRenderer did it
+net.minecraft.client.renderer.extract.LevelExtractor net.minecraft.client.renderer.LevelRenderer
+LevelExtractor LevelRenderer
+levelExtractor levelRenderer
+# entities
+.getGoalSelector() .goalSelector
+# the GPU API before 26.2: index and primitive types are VertexFormat's, a vertex buffer is bound whole
+com.mojang.blaze3d.IndexType com.mojang.blaze3d.vertex.VertexFormat.IndexType
+com.mojang.blaze3d.PrimitiveTopology com.mojang.blaze3d.vertex.VertexFormat
+PrimitiveTopology.QUADS VertexFormat.Mode.QUADS
+lm.vertices().slice() lm.vertices()

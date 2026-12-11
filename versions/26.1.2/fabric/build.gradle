@@ -26,6 +26,8 @@ dependencies {
 
 loom {
     runtimeOnlyLog4j = true
+    // 26.1 only: the goal selector the self-tests use (see the file)
+    accessWidenerPath = file('src/resources/gulliver_blocks.accesswidener')
     runs {
         configureEach {
             if (project.hasProperty('selftest')) vmArg '-Dgulliver_blocks.selftest=true'

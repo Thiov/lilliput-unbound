@@ -67,7 +67,11 @@ public final class LatticePipelines {
         return switch (layer) {
             case SOLID -> b.withColorTargetState(ColorTargetState.DEFAULT).build();
             case CUTOUT -> b.withShaderDefine("ALPHA_CUTOUT", 0.5F).withColorTargetState(ColorTargetState.DEFAULT).build();
+            //#if MC >= 26.2
             case TRANSLUCENT -> b.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).withShaderDefine("ALPHA_CUTOUT", 0.1F).build();
+            //#else
+            //$$ case TRANSLUCENT -> b.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).withShaderDefine("ALPHA_CUTOUT", 0.01F).build(); // vanilla's before 26.2
+            //#endif
         };
     }
 }
