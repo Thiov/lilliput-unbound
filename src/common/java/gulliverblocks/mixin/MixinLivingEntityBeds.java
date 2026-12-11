@@ -23,9 +23,15 @@ public abstract class MixinLivingEntityBeds {
     private boolean gb$p4bBedLeaveFramed;
 
     @Inject(method = "startSleeping", at = @At("RETURN"))
+    //#if MC >= 26.3
     private void gb$p4bStartSleeping(BlockPos bedPosition, CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ()) Beds.onStartSleeping((LivingEntity) (Object) this);
     }
+    //#else
+    //$$ private void gb$p4bStartSleeping(BlockPos bedPosition, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+    //$$     Beds.onStartSleeping((LivingEntity) (Object) this); // before 26.3 lying down always succeeds
+    //$$ }
+    //#endif
 
     @Inject(method = "checkBedExists", at = @At("HEAD"))
     private void gb$p4bBedCheckEnter(CallbackInfoReturnable<Boolean> cir) {

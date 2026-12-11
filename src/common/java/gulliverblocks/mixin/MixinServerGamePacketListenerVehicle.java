@@ -3,7 +3,9 @@ package gulliverblocks.mixin;
 import gulliverblocks.frame.ScaleFrame;
 import gulliverblocks.frame.VehicleCheck;
 import gulliverblocks.lattice.LatticeLevel;
+//#if MC >= 26.3
 import net.minecraft.core.PositionAndRotation;
+//#endif
 import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
 import net.minecraft.server.level.ServerChunkCache;
@@ -77,8 +79,13 @@ public abstract class MixinServerGamePacketListenerVehicle {
         if (!p.level().getServer().isSameThread()) return;
         Entity vehicle = p.getRootVehicle();
         if (vehicle == p || vehicle.getControllingPassenger() != p || ScaleFrame.activeFrame(vehicle) != null) return;
+        //#if MC >= 26.3
         PositionAndRotation to = packet.movingTo();
         Vec3 pos = to.position();
+        //#else
+        //$$ ServerboundMoveVehiclePacket to = packet;
+        //$$ Vec3 pos = packet.position();
+        //#endif
         if (Double.isNaN(pos.x) || Double.isNaN(pos.y) || Double.isNaN(pos.z)) return;
         if (!(vehicle instanceof LivingEntity ? ScaleFrame.enter(vehicle) : ScaleFrame.enterBody(vehicle))) return;
         // the clamps of vanilla, applied to the world values the client sent
@@ -114,7 +121,11 @@ public abstract class MixinServerGamePacketListenerVehicle {
             vehicleLastGoodX = fLast.x;
             vehicleLastGoodY = fLast.y;
             vehicleLastGoodZ = fLast.z;
+            //#if MC >= 26.3
             handleMoveVehicle(new ServerboundMoveVehiclePacket(PositionAndRotation.of(fTarget, to.yRot(), to.xRot()), packet.onGround()));
+            //#else
+            //$$ handleMoveVehicle(new ServerboundMoveVehiclePacket(fTarget, to.yRot(), to.xRot(), packet.onGround()));
+            //#endif
         } finally {
             gb$p3cInVehicleMove = false;
             Vec3 fLastNow = new Vec3(vehicleLastGoodX, vehicleLastGoodY, vehicleLastGoodZ);

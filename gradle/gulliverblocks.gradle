@@ -252,7 +252,7 @@ def flags = [
         OBF     : obfRuntime,
 ]
 
-def textExtensions = ['java', 'json', 'toml', 'mcmeta', 'cfg', 'accesswidener', 'txt', 'properties', 'MF']
+def textExtensions = ['java', 'json', 'toml', 'mcmeta', 'cfg', 'accesswidener', 'txt', 'properties', 'MF', 'vsh', 'fsh', 'glsl']
 
 def outJava = layout.buildDirectory.dir('preprocessed/java')
 def outRes = layout.buildDirectory.dir('preprocessed/resources')

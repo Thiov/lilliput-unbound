@@ -1,3 +1,4 @@
+//#if MC >= 26.3
 package gulliverblocks.mixin;
 
 import gulliverblocks.frame.ScaleFrame;
@@ -172,3 +173,4 @@ public abstract class MixinServerGamePacketListenerFrame {
         cir.setReturnValue(true);
     }
 }
+//#endif

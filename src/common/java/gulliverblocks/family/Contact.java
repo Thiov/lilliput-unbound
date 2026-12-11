@@ -436,7 +436,11 @@ public final class Contact {
             //#else
             //$$ if (!(e instanceof Player || world.getGameRules().get(GameRules.MOB_GRIEFING))) continue;
             //#endif
+            //#if MC >= 26.3
             farmland.turnToBaseBlock(e, h.state(), h.level(), h.pos());
+            //#else
+            //$$ FarmlandBlock.turnToDirt(e, h.state(), h.level(), h.pos());
+            //#endif
         }
     }
 

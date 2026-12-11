@@ -16,8 +16,13 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+//#if MC >= 26.3
 import net.minecraft.client.renderer.DynamicGpuData;
 import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
+//#else
+//$$ import net.minecraft.client.renderer.DynamicUniformStorage;
+//$$ import net.minecraft.client.renderer.DynamicUniforms;
+//#endif
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
@@ -28,8 +33,10 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.client.renderer.culling.Frustum;
+//#if MC >= 26.3
 import net.minecraft.client.renderer.oit.OitRenderPassProvider;
 import net.minecraft.client.renderer.oit.OitStage;
+//#endif
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
@@ -72,7 +79,13 @@ public final class LatticeRenderer {
     /** Lattice section of the camera when each level's translucent quads were last sorted. */
     private static final Map<ClientLatticeLevel, Long> SORTED_AT = new IdentityHashMap<>();
     private static @Nullable LatticeSectionCompiler compiler;
+    //#if MC >= 26.3
     private static @Nullable DynamicGpuDataStorageMapped<DynamicGpuData.ChunkSectionInfo> sectionInfos;
+    //#else
+    //$$ private static @Nullable DynamicUniformStorage<DynamicUniforms.ChunkSectionInfo> sectionInfos;
+    //$$ /** The section uniforms written before the pass opens, in drawing order (D411). */
+    //$$ private static final java.util.ArrayDeque<GpuBufferSlice> PREPARED = new java.util.ArrayDeque<>();
+    //#endif
     private static Matrix4f modelView = new Matrix4f();
     /** Set when drawing failed once (logged); lattice content then stays invisible instead of crashing every frame. */
     private static boolean drawingOff;
@@ -293,6 +306,7 @@ public final class LatticeRenderer {
      * that doesn't compile on this driver, say) is logged once and turns
      * lattice drawing off for the session instead of crashing the game.
      */
+    //#if MC >= 26.3
     public static void draw(ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler) {
         if (MESHES.isEmpty() || drawingOff) return;
         try {
@@ -309,12 +323,48 @@ public final class LatticeRenderer {
             GulliverBlocks.LOGGER.error("Lattice drawing failed and is off for this session", ex);
         }
     }
+    //#else
+    //$$ /**
+    //$$  * Before 26.3 (D411): vanilla's {@code ChunkSectionsToRender.renderGroup} opens and closes its own pass, so the
+    //$$  * lattice layers of {@code group} are drawn in a pass of their own right after it, into the same target, with
+    //$$  * the bindings vanilla's pass had (MixinChunkSectionsToRenderLattice).
+    //$$  */
+    //$$ public static void draw(ChunkSectionLayerGroup group, GpuSampler sampler) {
+    //$$     if (MESHES.isEmpty() || drawingOff) return;
+    //$$     com.mojang.blaze3d.pipeline.RenderTarget target = group.outputTarget();
+    //$$     Minecraft mc = Minecraft.getInstance();
+    //$$     // 26.1 maps no buffer while a pass is open: the section uniforms (and the quad index buffer's size) first
+    //$$     PREPARED.clear();
+    //$$     try {
+    //$$         drawLayers(group, null);
+    //$$     } catch (RuntimeException ex) {
+    //$$         drawingOff = true;
+    //$$         GulliverBlocks.LOGGER.error("Lattice drawing failed and is off for this session", ex);
+    //$$         return;
+    //$$     }
+    //$$     try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Gulliver Blocks lattice " + group.label(),
+    //#if MC >= 26.2
+    //$$             target.getColorTextureView(), java.util.Optional.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
+    //#else
+    //$$             target.getColorTextureView(), java.util.OptionalInt.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
+    //#endif
+    //$$         RenderSystem.bindDefaultUniforms(pass);
+    //$$         pass.bindTexture("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), sampler);
+    //$$         pass.bindTexture("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+    //$$         drawLayers(group, pass);
+    //$$     } catch (RuntimeException ex) {
+    //$$         drawingOff = true;
+    //$$         GulliverBlocks.LOGGER.error("Lattice drawing failed and is off for this session", ex);
+    //$$     }
+    //$$ }
+    //#endif
 
     /**
      * The translucent lattice layer in one stage of "improved transparency"
      * (OIT), in its own pass of that stage right after the world's
      * translucent terrain (MixinLevelRendererLattice).
      */
+    //#if MC >= 26.3
     public static void drawOit(GpuSampler sampler, OitStage stage, OitRenderPassProvider.Parameters params, GpuTextureView atlas,
                                GpuTextureView lightmap) {
         if (MESHES.isEmpty() || drawingOff) return;
@@ -327,6 +377,7 @@ public final class LatticeRenderer {
             GulliverBlocks.LOGGER.error("Lattice drawing (improved transparency) failed and is off for this session", ex);
         }
     }
+    //#endif
 
     private static void drawLayers(ChunkSectionLayerGroup group, RenderPass pass) {
         drawLayers(group, pass, LatticePipelines::of);
@@ -341,8 +392,12 @@ public final class LatticeRenderer {
         BlockPos camBlock = BlockPos.containing(cam);
         GpuTextureView atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
         if (sectionInfos == null) {
+            //#if MC >= 26.3
             sectionInfos = new DynamicGpuDataStorageMapped<>("Gulliver Blocks lattice sections", DynamicGpuData.CHUNK_SECTION_UBO_SIZE,
                     GpuBuffer.USAGE_UNIFORM, 8);
+            //#else
+            //$$ sectionInfos = new DynamicUniformStorage<>("Gulliver Blocks lattice sections", DynamicUniforms.CHUNK_SECTION_UBO_SIZE, 8);
+            //#endif
         }
         RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         for (Map.Entry<ClientLatticeLevel, Long2ObjectOpenHashMap<Mesh>> e : MESHES.entrySet()) {
@@ -351,16 +406,25 @@ public final class LatticeRenderer {
             LatticeTransform t = e.getKey().transform();
             LatticeTransform.Camera c = t.camera(cam.x, cam.y, cam.z);
             Matrix4f mv = new Matrix4f(modelView).translate(c.rx(), c.ry(), c.rz());
+            //#if MC >= 26.3
             pass.setUniform("TerrainUniform", RenderSystem.getDynamicUniforms().writeTerrainTransform(mv, atlas.getWidth(0), atlas.getHeight(0)));
+            //#else
+            //$$ // the section UBO carries the model-view: the lattice scale goes into it, the shader reads it back (D411)
+            //$$ mv.scale((float) t.scale());
+            //#endif
             for (ChunkSectionLayer layer : group.layers()) {
                 boolean pipelineSet = false;
                 for (var me : meshes.long2ObjectEntrySet()) {
                     LayerMesh lm = me.getValue().layers.get(layer);
                     if (lm == null) continue;
                     if (!pipelineSet) {
+                        //#if MC >= 26.3
                         var pipeline = RenderSystem.getCompiledPipelineNullable(pipelines.apply(layer));
                         if (pipeline == null) throw new IllegalStateException("lattice pipeline for " + layer.label() + " didn't compile");
                         pass.setPipeline(pipeline);
+                        //#else
+                        //$$ if (pass != null) pass.setPipeline(pipelines.apply(layer));
+                        //#endif
                         pipelineSet = true;
                     }
                     long node = me.getLongKey();
@@ -368,16 +432,33 @@ public final class LatticeRenderer {
                     // The config's latticeRenderDistance (19): fine lattices beyond it aren't drawn.
                     if (LatticeRenderDistance.beyond(e.getKey().key().lattice(), sectionBox(t, node), cam.x, cam.z)) continue;
                     // ChunkPosition - CameraBlockPos = section origin - camera cell (lattice cells, exact ints).
+                    //#if MC >= 26.3
                     GpuBufferSlice info = sectionInfos.writeData(new DynamicGpuData.ChunkSectionInfo(
                             (SectionPos.x(node) << 4) - c.qx() + camBlock.getX(),
                             (SectionPos.y(node) << 4) - c.qy() + camBlock.getY(),
                             (SectionPos.z(node) << 4) - c.qz() + camBlock.getZ(),
                             (float) t.scale()));
+                    //#else
+                    //$$ if (pass == null) {
+                    //$$     PREPARED.add(sectionInfos.writeUniform(new DynamicUniforms.ChunkSectionInfo(mv,
+                    //$$             (SectionPos.x(node) << 4) - c.qx() + camBlock.getX(),
+                    //$$             (SectionPos.y(node) << 4) - c.qy() + camBlock.getY(),
+                    //$$             (SectionPos.z(node) << 4) - c.qz() + camBlock.getZ(),
+                    //$$             1.0F, atlas.getWidth(0), atlas.getHeight(0))));
+                    //$$     if (lm.indices() == null) quads.getBuffer(lm.indexCount());
+                    //$$     continue;
+                    //$$ }
+                    //$$ GpuBufferSlice info = PREPARED.poll();
+                    //#endif
                     pass.setUniform("ChunkSection", info);
                     pass.setVertexBuffer(0, lm.vertices().slice());
                     if (lm.indices() != null) pass.setIndexBuffer(lm.indices(), lm.indexType());
                     else pass.setIndexBuffer(quads.getBuffer(lm.indexCount()), quads.type());
+                    //#if MC >= 26.2
                     pass.drawIndexed(lm.indexCount(), 1, 0, 0, 0);
+                    //#else
+                    //$$ pass.drawIndexed(0, 0, lm.indexCount(), 1);
+                    //#endif
                     sectionsDrawn++;
                 }
             }
@@ -452,7 +533,13 @@ public final class LatticeRenderer {
             random.setSeed(state.getSeed(p));
             List<BlockStateModelPart> parts = new ArrayList<>();
             model.collectParts(random, parts); // vanilla's overload (NeoForge's context-aware one is not on Fabric)
+            //#if MC >= 26.3
             collector.submitBreakingBlockModel(poseStack, List.copyOf(parts), b.progress(), model.hasMaterialFlag(1));
+            //#elif MC >= 26.2
+            //$$ collector.submitBreakingBlockModel(poseStack, List.copyOf(parts), b.progress());
+            //#else
+            //$$ collector.submitBreakingBlockModel(poseStack, model, state.getSeed(p), b.progress());
+            //#endif
             poseStack.popPose();
         }
     }

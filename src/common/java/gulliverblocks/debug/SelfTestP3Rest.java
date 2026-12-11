@@ -10,7 +10,9 @@ import gulliverblocks.matter.Exporter;
 import gulliverblocks.mixin.PrimedTntAccessor;
 import gulliverblocks.mixin.ServerGamePacketListenerAccessor;
 import net.minecraft.core.BlockPos;
+//#if MC >= 26.3
 import net.minecraft.core.PositionAndRotation;
+//#endif
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
@@ -464,7 +466,11 @@ final class SelfTestP3Rest {
     private static void mount(ServerPlayer p, Entity boat) {
         p.startRiding(boat, true, false);
         int id = ((ServerGamePacketListenerAccessor) p.connection).gb$p3cAwaitingTeleport();
+        //#if MC >= 26.3
         p.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(id, p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot()));
+        //#else
+        //$$ p.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(id));
+        //#endif
     }
 
     /**
@@ -494,8 +500,13 @@ final class SelfTestP3Rest {
         if (!Double.isNaN(x)) {
             Vec3 at = new Vec3(x + p.ax, p.ay, 1.5D + p.az);
             wTarget = worldPoint(w, p.k, at);
+            //#if MC >= 26.3
             a.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(PositionAndRotation.of(at, 0.0F, 0.0F), true));
             b.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(PositionAndRotation.of(wTarget, 0.0F, 0.0F), true));
+            //#else
+            //$$ a.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(at, 0.0F, 0.0F, true));
+            //$$ b.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(wTarget, 0.0F, 0.0F, true));
+            //#endif
         }
         String m = difference(p);
         if (m != null) {

@@ -1,0 +1,69 @@
+# Sources use 26.3 names. First the 26.3 -> 26.2 renames (as versions/26.2/remap.txt), then 26.2 -> 26.1.2 ("new old", applied in order).
+RedstoneWireBlock RedStoneWireBlock
+AbstractBedBlock BedBlock
+PushReaction.PUSH_PULL PushReaction.NORMAL
+PushReaction.IMMOVEABLE PushReaction.BLOCK
+PushReaction.POPPED PushReaction.DESTROY
+# light and chunk packets: getters, not record accessors
+.chunkData() .getChunkData()
+.lightData() .getLightData()
+.skyYMask() .getSkyYMask()
+.emptySkyYMask() .getEmptySkyYMask()
+.skyUpdates() .getSkyUpdates()
+.blockYMask() .getBlockYMask()
+.emptyBlockYMask() .getEmptyBlockYMask()
+.blockUpdates() .getBlockUpdates()
+# entities
+setPermanentlyInvulnerable setInvulnerable
+.isSwinging() .swinging
+# client
+poseStack.rotate( poseStack.mulPose(
+.itemCopies() .itemCopyStream()
+# self-tests: particle packets have getters, sounds without holders
+.packet().x() .packet().getX()
+.packet().y() .packet().getY()
+.packet().z() .packet().getZ()
+.packet().xDist() .packet().getXDist()
+SoundEvents.AXE_STRIP.value() SoundEvents.AXE_STRIP
+# 26.3 moved the GPU API to com.mojang.renderpearl (same classes before)
+com.mojang.renderpearl.api.pipeline.IndexType com.mojang.blaze3d.IndexType
+com.mojang.renderpearl.api.pipeline.PrimitiveTopology com.mojang.blaze3d.PrimitiveTopology
+com.mojang.renderpearl.api.pipeline com.mojang.blaze3d.pipeline
+com.mojang.renderpearl.api.buffers com.mojang.blaze3d.buffers
+com.mojang.renderpearl.api.commands com.mojang.blaze3d.systems
+com.mojang.renderpearl.api.textures com.mojang.blaze3d.textures
+# a thrown potion's water splash
+affectEntitiesAround onHitAsWater
+# ---- 26.2 -> 26.1.2
+EntityTypes EntityType
+BlockEntityTypes BlockEntityType
+SpeleothemThickness DripstoneThickness
+Blocks.LIGHTNING_ROD.weathering().unaffected() Blocks.LIGHTNING_ROD
+Blocks.LIGHTNING_ROD.weathering().exposed() Blocks.EXPOSED_LIGHTNING_ROD
+# colour families (26.2) are single blocks and items in 26.1: version/Dyed picks them by colour
+Blocks.WOOL.pick( gulliverblocks.version.Dyed.wool(
+Blocks.STAINED_GLASS.pick( gulliverblocks.version.Dyed.stainedGlass(
+Blocks.BED.pick( gulliverblocks.version.Dyed.bed(
+Items.BANNER.pick( gulliverblocks.version.Dyed.banner(
+Items.DYE.pick( gulliverblocks.version.Dyed.dye(
+# client (as Gulliver's versions/26.1.2/remap.txt)
+.gui.screen() .screen
+.gui.setScreen( .setScreen(
+.mainCamera() .getMainCamera()
+.gameRenderer.mainRenderTarget() .getMainRenderTarget()
+.levelRenderer.blockEntityRenderDispatcher() .getBlockEntityRenderDispatcher()
+.gui.toastManager() .getToastManager()
+.gui.hud.getChat() .gui.getChat()
+mc.gui.hud.isHidden() gulliverblocks.version.Hud.hidden()
+mc.gui.hud.toggle() gulliverblocks.version.Hud.toggle()
+# 26.2 extracted the level's render state in a class of its own; before, LevelRenderer did it
+net.minecraft.client.renderer.extract.LevelExtractor net.minecraft.client.renderer.LevelRenderer
+LevelExtractor LevelRenderer
+levelExtractor levelRenderer
+# entities
+.getGoalSelector() .goalSelector
+# the GPU API before 26.2: index and primitive types are VertexFormat's, a vertex buffer is bound whole
+com.mojang.blaze3d.IndexType com.mojang.blaze3d.vertex.VertexFormat.IndexType
+com.mojang.blaze3d.PrimitiveTopology com.mojang.blaze3d.vertex.VertexFormat
+PrimitiveTopology.QUADS VertexFormat.Mode.QUADS
+lm.vertices().slice() lm.vertices()

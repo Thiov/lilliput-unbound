@@ -10,7 +10,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
+//#if MC >= 26.3
 import net.minecraft.world.level.block.BonemealSource;
+//#endif
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
@@ -164,7 +166,11 @@ public final class Escalation {
                         level.setBlockAndUpdate(test, net.minecraft.world.level.block.BaseFireBlock.getState(level, test));
                         return;
                     }
+                //#if MC >= 26.3
                 } else if (st.is(net.minecraft.tags.BlockTags.BLOCKS_LAVA_FIRE_SPREAD)) {
+                //#else
+                //$$ } else if (st.blocksMotion()) {
+                //#endif
                     return;
                 }
             }
@@ -223,6 +229,7 @@ public final class Escalation {
         return false;
     }
 
+    //#if MC >= 26.3
     public static boolean bonemealTarget(LevelReader level, BlockPos pos, BlockState marker, BonemealSource source) {
         Owner o = owner(level, pos, marker);
         return o != null && o.at().state().getBlock() instanceof BonemealableBlock b && b.isValidBonemealTarget(o.at().level(), o.at().pos(), o.at().state(), source);
@@ -240,4 +247,23 @@ public final class Escalation {
             b.performBonemeal(ol, random, o.at().pos(), o.at().state(), source);
         }
     }
+    //#else
+    //$$ public static boolean bonemealTarget(LevelReader level, BlockPos pos, BlockState marker) {
+    //$$     Owner o = owner(level, pos, marker);
+    //$$     return o != null && o.at().state().getBlock() instanceof BonemealableBlock b && b.isValidBonemealTarget(o.at().level(), o.at().pos(), o.at().state());
+    //$$ }
+    //$$
+    //$$ public static boolean bonemealSuccess(LevelReader level, RandomSource random, BlockPos pos, BlockState marker) {
+    //$$     Owner o = owner(level, pos, marker);
+    //$$     if (o == null || !(o.at().state().getBlock() instanceof BonemealableBlock b)) return false;
+    //$$     return random.nextDouble() < Math.scalb(1.0D, -3 * o.gap()) && b.isBonemealSuccess(o.at().level(), random, o.at().pos(), o.at().state());
+    //$$ }
+    //$$
+    //$$ public static void bonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState marker) {
+    //$$     Owner o = owner(level, pos, marker);
+    //$$     if (o != null && o.at().state().getBlock() instanceof BonemealableBlock b && o.at().level() instanceof ServerLevel ol) {
+    //$$         b.performBonemeal(ol, random, o.at().pos(), o.at().state());
+    //$$     }
+    //$$ }
+    //#endif
 }

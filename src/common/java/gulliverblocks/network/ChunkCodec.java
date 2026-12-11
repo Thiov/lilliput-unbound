@@ -54,7 +54,7 @@ public final class ChunkCodec {
                                      java.util.@org.jspecify.annotations.Nullable BitSet block) {
         ByteBuf raw = Unpooled.buffer();
         try {
-            net.minecraft.network.protocol.game.ClientboundLightUpdatePacket.STREAM_CODEC.encode(raw,
+            net.minecraft.network.protocol.game.ClientboundLightUpdatePacket.STREAM_CODEC.encode(new net.minecraft.network.FriendlyByteBuf(raw),
                     new net.minecraft.network.protocol.game.ClientboundLightUpdatePacket(pos, light, sky, block));
             byte[] bytes = new byte[raw.readableBytes()];
             raw.readBytes(bytes);
@@ -67,7 +67,7 @@ public final class ChunkCodec {
     public static net.minecraft.network.protocol.game.ClientboundLightUpdatePacket decodeLight(byte[] packed) {
         ByteBuf raw = Unpooled.wrappedBuffer(inflate(packed));
         try {
-            return net.minecraft.network.protocol.game.ClientboundLightUpdatePacket.STREAM_CODEC.decode(raw);
+            return net.minecraft.network.protocol.game.ClientboundLightUpdatePacket.STREAM_CODEC.decode(new net.minecraft.network.FriendlyByteBuf(raw));
         } finally {
             raw.release();
         }

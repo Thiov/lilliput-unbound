@@ -21,6 +21,9 @@
   "mixins": [
     "gulliver_blocks.mixins.json"
   ],
+//#if MC < 26.2
+  "accessWidener": "gulliver_blocks.accesswidener",
+//#endif
   "depends": {
     "fabricloader": ">=0.15.0",
     "fabric-api": "${fabric_api_range}",

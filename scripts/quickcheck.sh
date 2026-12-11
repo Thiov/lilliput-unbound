@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds every target (which also runs the pure-Java tests) and runs the
-# static mixin checker on each. Usage: scripts/quickcheck.sh [<mc>/<loader> ...]
+# static mixin checker on each (default: every target). Usage: scripts/quickcheck.sh [<mc>/<loader> ...]
 set -u
 cd "$(dirname "$0")/.."
 export JAVA_HOME="${JAVA_HOME:-$HOME/.gradle/jdks/eclipse_adoptium-25-aarch64-os_x.2/jdk-25.0.3+9/Contents/Home}"
@@ -13,7 +13,7 @@ jar_for() {
     esac
 }
 targets=("$@")
-[ ${#targets[@]} -eq 0 ] && targets=(26.3/fabric 26.3/neoforge)
+[ ${#targets[@]} -eq 0 ] && targets=(26.3/fabric 26.3/neoforge 26.2/fabric 26.2/neoforge 26.1.2/fabric 26.1.2/neoforge)
 fail=0
 for t in "${targets[@]}"; do
     mc="${t%/*}"

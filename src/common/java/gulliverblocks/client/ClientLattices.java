@@ -182,7 +182,13 @@ public final class ClientLattices {
         level.growRadius(p.radius());
         if (mc.player != null) level.centreOn(mc.player.getX(), mc.player.getZ());
         ClientboundLevelChunkWithLightPacket packet = ChunkCodec.decode(p.data(), connection.registryAccess());
+        //#if MC >= 26.3
         LevelChunk chunk = level.getChunkSource().replaceWithPacketData(p.x(), p.z(), packet.chunkData());
+        //#else
+        //$$ var chunkData = packet.chunkData();
+        //$$ LevelChunk chunk = level.getChunkSource().replaceWithPacketData(p.x(), p.z(), chunkData.getReadBuffer(), chunkData.getHeightmaps(),
+        //$$         chunkData.getBlockEntitiesTagsConsumer(p.x(), p.z()));
+        //#endif
         ClientSeams.changed();
         if (chunk == null) return;
         applyLight(level, p.x(), p.z(), packet.lightData());
@@ -306,8 +312,12 @@ public final class ClientLattices {
         Minecraft mc = Minecraft.getInstance();
         if (level == null || mc.player == null) return;
         if (level.getBlockEntity(BlockPos.of(p.pos())) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign)
+            //#if MC >= 26.3
             mc.player.openTextEdit(sign, p.front() ? net.minecraft.world.level.block.entity.SignTextSlot.FRONT
                     : net.minecraft.world.level.block.entity.SignTextSlot.BACK);
+            //#else
+            //$$ mc.player.openTextEdit(sign, p.front());
+            //#endif
     }
 
     /** Particles a lattice level sent (D325): vanilla's handling, drawn at the lattice's size. */

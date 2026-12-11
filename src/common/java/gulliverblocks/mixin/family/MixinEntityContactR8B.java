@@ -40,8 +40,18 @@ public abstract class MixinEntityContactR8B {
         if (isAffectedByBlocks() && onGround()) Contact.slimeStep((Entity) (Object) this);
     }
 
+    //#if MC >= 26.2
     @ModifyVariable(method = "restituteMovementAfterCollisions", at = @At("HEAD"), argsOnly = true)
     private BlockState gb$r8bBounce(BlockState effectState) {
         return Contact.bounce((Entity) (Object) this, effectState);
     }
+    //#else
+    //$$ /** Before 26.2 the bounce is the landing block's {@code updateEntityMovementAfterFallOn}: the sole's block's (D415). */
+    //$$ @Redirect(method = "move", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/level/block/Block;updateEntityMovementAfterFallOn(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;)V"))
+    //$$ private void gb$r8bBounce(Block block, net.minecraft.world.level.BlockGetter level, Entity entity) {
+    //$$     BlockState sole = Contact.bounce(entity, null);
+    //$$     (sole == null ? block : sole.getBlock()).updateEntityMovementAfterFallOn(level, entity);
+    //$$ }
+    //#endif
 }

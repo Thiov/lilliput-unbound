@@ -19,7 +19,9 @@ import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
 import net.minecraft.world.level.block.entity.TestBlockEntity;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
+//#if MC >= 26.3
 import net.minecraft.world.level.block.entity.SignTextSlot;
+//#endif
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -44,13 +46,21 @@ public final class LatticeScreens {
     private static final WeakHashMap<ServerPlayer, Session> SIGNS = new WeakHashMap<>();
 
     /** {@code ServerPlayer.openTextEdit} while framed in a lattice level: opens the client's editor on that sign. True when handled. */
+    //#if MC >= 26.3
     public static boolean openSign(ServerPlayer p, SignBlockEntity sign, SignTextSlot slot) {
+    //#else
+    //$$ public static boolean openSign(ServerPlayer p, SignBlockEntity sign, boolean front) {
+    //#endif
         if (!(p.level() instanceof LatticeLevel l) || sign.getLevel() != l) return false;
         BlockPos pos = sign.getBlockPos().immutable();
         SIGNS.put(p, new Session(l, pos));
         // what vanilla's block update before the editor is for: the client edits the text the sign has now
         LatticeChunkTracker.sendBlockEntity(p, l, pos);
+        //#if MC >= 26.3
         LatticeChunkTracker.deliver(p, new EffectPayloads.SignEditor(LatticeChunkTracker.keyOf(l), pos.asLong(), slot == SignTextSlot.FRONT));
+        //#else
+        //$$ LatticeChunkTracker.deliver(p, new EffectPayloads.SignEditor(LatticeChunkTracker.keyOf(l), pos.asLong(), front));
+        //#endif
         return true;
     }
 
@@ -64,7 +74,11 @@ public final class LatticeScreens {
      * A sign update from a client ({@code ServerGamePacketListenerImpl.updateSignText}): when it names the lattice
      * sign the player was given the editor of, vanilla's update runs on that sign. True when it was one.
      */
+    //#if MC >= 26.3
     public static boolean updateSign(ServerPlayer p, BlockPos pos, SignTextSlot slot, List<FilteredText> lines) {
+    //#else
+    //$$ public static boolean updateSign(ServerPlayer p, BlockPos pos, boolean slot, List<FilteredText> lines) {
+    //#endif
         Session s = SIGNS.get(p);
         if (s == null || !s.pos().equals(pos)) return false;
         SIGNS.remove(p);

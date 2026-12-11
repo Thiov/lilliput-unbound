@@ -11,6 +11,9 @@ import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+//#if MC < 26.3 && FABRIC
+//$$ import org.spongepowered.asm.mixin.injection.Redirect;
+//#endif
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -30,6 +33,20 @@ public abstract class MixinWireStepR8R {
         if (side != vanilla) cir.setReturnValue(side);
     }
 
+    //#if MC < 26.3 && FABRIC
+    //$$ /**
+    //$$  * Before 26.3 vanilla asks a static {@code shouldConnectTo(state, direction)} whether dust connects to a side,
+    //$$  * without the level: a marker answers by the face it touches (D332) through LatticeMarkerBlock.wireConnects
+    //$$  * (D409). NeoForge asks the block itself (canRedstoneConnectTo), which the marker overrides.
+    //$$  */
+    //$$ @Redirect(method = "getConnectingSide(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Z)Lnet/minecraft/world/level/block/state/properties/RedstoneSide;",
+    //$$         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/RedstoneWireBlock;shouldConnectTo(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z"))
+    //$$ private boolean gb$r8rMarkerFace(BlockState state, Direction direction, BlockGetter level, BlockPos pos, Direction side, boolean canConnectUp) {
+    //$$     if (state.getBlock() instanceof gulliverblocks.block.LatticeMarkerBlock m) return m.wireConnects(level, pos.relative(side), direction);
+    //$$     return SeamRedstone.wireConnectsVanilla(state, direction);
+    //$$ }
+    //$$
+    //#endif
     @Inject(method = "updateIndirectNeighbourShapes", at = @At("TAIL"))
     private void gb$r8rIndirect(BlockState state, LevelAccessor level, BlockPos pos, int updateFlags, int updateLimit, CallbackInfo ci) {
         SeamRedstone.wireStepNeighbours(level, pos, state);

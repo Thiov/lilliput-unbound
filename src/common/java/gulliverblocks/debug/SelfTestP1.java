@@ -218,7 +218,11 @@ public final class SelfTestP1 implements SelfTestPart {
         LatticePayloads.Chunk back = spec.codec().decode(buf);
         check(back.equals(p) && buf.readableBytes() == 0, "P1: the chunk payload survives its codec" + when);
         ClientboundLevelChunkWithLightPacket packet = ChunkCodec.decode(back.data(), l.registryAccess());
+        //#if MC >= 26.3
         check(packet.x() == cx && packet.z() == cz, "P1: the packet is for the chunk it was made from");
+        //#else
+        //$$ check(packet.getX() == cx && packet.getZ() == cz, "P1: the packet is for the chunk it was made from");
+        //#endif
         FriendlyByteBuf sections = packet.chunkData().getReadBuffer();
         int diffs = 0, blocks = 0;
         for (int si = 0; si < chunk.getSectionsCount(); si++) {
@@ -236,9 +240,15 @@ public final class SelfTestP1 implements SelfTestPart {
         check(diffs == 0 && blocks >= 2, "P1: every block of the 1/8 chunk decodes to the same state" + when + " (" + blocks
                 + " non-air, " + diffs + " different)");
         int[] chests = {0};
+        //#if MC >= 26.3
         packet.chunkData().forEachBlockEntityTag(cx, cz, (pos, type, tag) -> {
             if (type == BlockEntityTypes.CHEST) chests[0]++;
         });
+        //#else
+        //$$ packet.chunkData().getBlockEntitiesTagsConsumer(cx, cz).accept((pos, type, tag) -> {
+        //$$     if (type == BlockEntityTypes.CHEST) chests[0]++;
+        //$$ });
+        //#endif
         check(chests[0] == 1, "P1: the 1/8 chest's block entity is in the chunk packet" + when + " (" + chests[0] + ")");
         check(packet.lightData() != null, "P1: and its light" + when);
     }

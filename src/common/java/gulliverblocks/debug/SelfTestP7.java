@@ -488,7 +488,11 @@ public final class SelfTestP7 implements SelfTestPart {
                             + reached + " after " + passes + " passes, " + after[m] + " after 300 more, every category within its cap " + within);
 
             // the world's own cap doesn't count them
+            //#if MC >= 26.3
             NaturalSpawner.SpawnState state = NaturalSpawner.createState(289, world, (pos, out) -> {
+            //#else
+            //$$ NaturalSpawner.SpawnState state = NaturalSpawner.createState(289, world.getAllEntities(), (pos, out) -> {
+            //#endif
                 LevelChunk c = world.getChunkSource().getChunkNow(net.minecraft.world.level.ChunkPos.getX(pos), net.minecraft.world.level.ChunkPos.getZ(pos));
                 if (c != null) out.accept(c);
             }, new LocalMobCapCalculator(world.getChunkSource().chunkMap));

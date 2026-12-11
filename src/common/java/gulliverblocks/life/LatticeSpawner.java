@@ -219,7 +219,11 @@ public final class LatticeSpawner {
     public static int spawnAt(LatticeLevel l, ChunkAccess chunk, MobCategory category, BlockPos start, int room) {
         int[] n = {0};
         NaturalSpawner.spawnCategoryForPosition(category, l, chunk, start,
+                //#if MC >= 26.3
                 (type, level, pos, c) -> n[0] < room && allowed(l, type, pos), (mob, c) -> n[0]++);
+                //#else
+                //$$ (type, pos, c) -> n[0] < room && allowed(l, type, pos), (mob, c) -> n[0]++);
+                //#endif
         return n[0];
     }
 

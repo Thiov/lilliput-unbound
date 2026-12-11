@@ -20,11 +20,19 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(TntBlock.class)
 public abstract class MixinTntPrimeR6 {
+    //#if MC >= 26.3
     @Redirect(method = "prime(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)Z",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
     private static void gb$r6FuseAtBlock(Level level, @Nullable Entity except, double x, double y, double z, SoundEvent sound, SoundSource source,
                                          float volume, float pitch, Level primed, BlockPos pos, @Nullable LivingEntity by, ItemStack with) {
+    //#else
+    //$$ @Redirect(method = "prime(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/LivingEntity;)Z",
+    //$$         at = @At(value = "INVOKE",
+    //$$                 target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
+    //$$ private static void gb$r6FuseAtBlock(Level level, @Nullable Entity except, double x, double y, double z, SoundEvent sound, SoundSource source,
+    //$$                                      float volume, float pitch, Level primed, BlockPos pos, @Nullable LivingEntity by) {
+    //#endif
         if (level instanceof LatticeLevel) level.playSound(except, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, sound, source, volume, pitch);
         else level.playSound(except, x, y, z, sound, source, volume, pitch);
     }

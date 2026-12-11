@@ -339,6 +339,7 @@ def arg_slots(desc, static):
 
 
 problems = []
+notes = []
 checked = 0
 INJECTORS = r"@(Inject|Redirect|ModifyArg|ModifyVariable|ModifyConstant)\s*\("
 
@@ -402,6 +403,11 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                     checked += len(specs)
                     # Mixin resolves every listed method and only fails when none exists, so a
                     # list may name alternatives (a loader that adds an overload, say).
+                    # a listed alternative that is missing is only a note (it may be another loader's overload)
+                    if len(specs) > 1 and any(candidates(info, spec) for spec in specs):
+                        for spec in specs:
+                            if not candidates(info, spec):
+                                notes.append(f"{f}: listed method {cls}.{spec} is not in this jar (an alternative?)")
                     if specs and not any(candidates(info, spec) for spec in specs):
                         # a loader's own overload of a vanilla method, marked like INVOKE targets
                         if all("// loader patch" in text[max(0, text.find(spec) - 160):max(0, text.find(spec))] for spec in specs):
@@ -552,7 +558,28 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                     how = f"at index {xm.group(1)}" if xm else f"ordinal {om.group(1)}" if om else "(unique)"
                     bad(f"{where}: no argument {var} {how} in {[d for _, _, d, _ in cands]}")
 
-            elif kind == "ModifyConstant":
+            # INVOKE / FIELD points must be in the target method's bytecode (not only exist on the owner): a
+            # call that moved to another method or now takes other types fails at runtime with "0 targets".
+            if not re.search(r"\brequire\s*=\s*0", ann):
+                for at_m in re.finditer(r"@At\s*\(", ann):
+                    at = ann[at_m.start():balanced(ann, at_m.end() - 1)]
+                    vm = re.search(r'value\s*=\s*"(INVOKE|INVOKE_ASSIGN|FIELD)"', at)
+                    tm = re.search(r'target\s*=\s*"L([^;"]+);([^"(:]+)([(:][^"]*)"', at)
+                    if not vm or not tm:
+                        continue
+                    pos = text.find(tm.group(0))
+                    if pos >= 0 and "// loader patch" in text[max(0, pos - 200):pos]:
+                        continue
+                    iname, idesc = tm.group(2), tm.group(3)
+                    if vm.group(1) == "FIELD":
+                        pat = re.compile(r"//\s*Field\s+(?:[\w/$]+\.)?" + re.escape(iname) + re.escape(idesc) + r"\s*$")
+                    else:
+                        pat = re.compile(r"//\s*(?:Interface)?Method\s+(?:[\w/$]+\.)?\"?" + re.escape(iname) + r"\"?" + re.escape(idesc[0] == ":" and idesc or ":" + idesc) + r"\s*$")
+                    checked += 1
+                    if not any(any(pat.search(ins) for ins in method_code(c).get((n, d), [])) for c, n, d, _ in cands):
+                        bad(f"{where}: {vm.group(1)} {iname}{idesc} is not called in {[n + d for _, n, d, _ in cands]}")
+
+            if kind == "ModifyConstant":
                 for cm in re.finditer(r"(float|double|int)Value\s*=\s*(-?[\d.]+(?:[eE][+-]?\d+)?)[fFdD]?", ann):
                     ctype, val = cm.group(1), cm.group(2)
                     value = int(val) if ctype == "int" else float(val)
@@ -561,6 +588,8 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                         bad(f"{where}: {ctype} constant {val} not in {[n + d for _, n, d, _ in cands]}")
 
 print(f"checked {checked} mixin references")
+for n in notes:
+    print("  note: " + n)
 for p in problems:
     print("  " + p)
 sys.exit(1 if problems else 0)
