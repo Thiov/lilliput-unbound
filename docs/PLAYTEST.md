@@ -1,6 +1,6 @@
 # Lilliput Unbound — play-test guide (2.0.0-alpha, Minecraft 26.3)
 
-**Play-test 2** (after round 5, 2026-12-10). Play-test 1's reports are fixed and checked by a
+**Play-test 7** (after round 6, 2026-12-11) — see the play-test 6 fixes below. **Play-test 2** (after round 5, 2026-12-10). Play-test 1's reports are fixed and checked by a
 new automated *player* scenario that walks, jumps, swims and mines like a person
 (`docs/status/PLAYTEST-1.md` has each report and what it was). Everything below passed the
 automated checks on both loaders (build, mixin checker, server self-test, golden images, the
@@ -20,6 +20,18 @@ commit named in that folder's `BUILD.txt`).
 **NeoForge**
 - Minecraft 26.3, NeoForge 26.3.0.97 or newer
 - `gulliver_blocks-2.0.0-alpha.0+neoforge-26.3.jar`
+
+**Play-test 6 fixes to try** (`docs/status/PLAYTEST-6.md`; needs the new Gulliver jar from the same folder):
+- A crafting table (anvil, loom, ...) in the world opens and stays open without crashing; scaled ender chests, crafters and lecterns stay open; scaled signs can be edited.
+- Sounds: a scaled chest's opening sound; a scaled door opened by a lever, button or plate; axe/hoe/bucket on scaled blocks; scaled note blocks by left click; jukebox music at scale; walking on scaled floors sounds like the real block.
+- Holding (your rule): items up to 8x your size (1/8 → normal, 1/4 → 2x, 1 → 8x). Bigger ones show red, do nothing, can't be picked up or taken out of chests, and fall out when you shrink (not in creative). Armor and elytra only at your own size.
+- Paper and lily pads: as 1/8 only 1/2 or normal paper glides (1/4 doesn't, 2x is too big); as 1/4 normal paper glides.
+- Redstone: a 1/8 lever on a normal block opens the normal door beside it; 1/8 dust next to normal dust carries the signal both ways; 1/8 dust running past a block no longer powers it; comparators next to scaled chests.
+- Boats and chest boats at 1/8 on 1/8 or normal water; carts, armor stands, item frames and paintings at their item's scale (they stay on scaled walls); breaking them gives the scaled item back; a 1/8 cow drops 1/8 beef.
+- Bows, crossbows, tridents, snowballs, eggs, pearls, potions, fishing rods: the projectile is at its item's scale (a 1/8 arrow flies 1/8 as far).
+- 1/8 seeds on normal farmland grow; 1/8 saplings on normal grass; scaled spawners wake up; a 1/8 beacon gives its effect; a 1/8 hopper picks up 1/8 items.
+- The wand: a black 3D wand with a white tip and the loaded block floating above it, sized by the dial.
+- Gulliver: giants from 4x ignore cactus and berry bushes; the fishing line starts at the rod tip; arrows stuck in a giant stay arrow-sized; "classic small falls" in the settings.
 
 Play-test 5 fixes to try (docs/status/PLAYTEST-5.md): pick up a smaller mob or player (sneak +
 right-click with an empty hand); the full wand no longer bobs, breaks blocks normally and loses

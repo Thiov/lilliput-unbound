@@ -177,3 +177,18 @@ the size dial (a tiny cube at 1/8, a bigger one toward 8x) so the wand shows wha
 white tip glows when charged and greys while recharging; empty: a faint sparkle instead of a block.
 Replaces the wire lattices (D304) and their unbuilt animations; needs the same special item renderer
 (Fabric and NeoForge) that D304's animations needed.
+
+## Verification (main after all round-6 merges, 2026-12-11)
+
+- quickcheck: OK on Fabric and NeoForge.
+- Server self-test: **1042 + 71 checks, zero failures, on Fabric and on NeoForge**; with the Gulliver jar (main 7c50244)
+  1084 + 71 on Fabric. Parts 19–24 are this round's.
+- Player scenario with Gulliver 7c50244: PASS (including the new paper stations: 1/8 and 1/4 paper and 2x paper don't glide a
+  1/8 player, 1/2 and normal paper do). Item check: PASS (the wand's 10 checks). Golden images: PASS (Fabric).
+- Not run this round: NeoForge client checks except the wand's item check (by its agent), frame check, Sodium/compat runs.
+- Test changes at integration: P7's cap check counts only what natural passes add (other parts' 1/8 test mobs share lattice
+  -3); the R6 blocks sapling may have grown into an oak; P5 round 3's bone meal judges "one in eight" over 240 uses (the old
+  count was a fixed draw of the fixed world seed and failed whenever parts were added). `scripts/selftest.sh` runs without
+  vanilla's 60 s watchdog (heavily loaded machines killed passing runs); its own phase timeout still catches hangs.
+- Seen once under heavy load: `MissingPaletteEntryException` on the light thread during tick-1 chunk forcing (as in P5.md);
+  two reruns clean.

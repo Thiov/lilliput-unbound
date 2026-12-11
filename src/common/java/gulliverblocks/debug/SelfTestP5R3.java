@@ -240,8 +240,19 @@ final class SelfTestP5R3 {
             uses++;
         }
         BlockState crop = world.getBlockState(field.above());
-        check(crop.is(Blocks.WHEAT) && crop.getValue(CropBlock.AGE) == 7 && uses > 3 && uses < 600 && ItemScale.of(held()) == -1,
-                "1/2 bone meal on a normal wheat grows it through its slice with one use in eight (age 7 after " + uses + " uses, " + crop + ")");
+        // "one use in eight" judged over many uses (the world seed is fixed, so a count to age 7 was a fixed draw that
+        // failed whenever other parts changed the random sequence): 240 uses on a fresh age-0 wheat, expect ~30 that grow it
+        int grew = 0;
+        for (int i = 0; i < 240; i++) {
+            world.setBlock(field.above(), Blocks.WHEAT.defaultBlockState(), Block.UPDATE_ALL);
+            held().setCount(8);
+            player.gameMode.useItemOn(player, world, held(), InteractionHand.MAIN_HAND, worldHit(field.above(), 0.05D));
+            BlockState after = world.getBlockState(field.above());
+            if (after.is(Blocks.WHEAT) && after.getValue(CropBlock.AGE) > 0) grew++;
+        }
+        check(crop.is(Blocks.WHEAT) && crop.getValue(CropBlock.AGE) == 7 && uses >= 1 && uses < 600 && ItemScale.of(held()) == -1 && grew >= 12 && grew <= 60,
+                "1/2 bone meal on a normal wheat grows it through its slice with one use in eight (age 7 after " + uses + " uses; "
+                        + grew + " of 240 uses grew a fresh wheat, " + crop + ")");
 
         // a normal hoe tills 1/8 dirt; a 1/8 hoe does nothing to normal dirt
         put(w, TILLED, Blocks.DIRT.defaultBlockState());
