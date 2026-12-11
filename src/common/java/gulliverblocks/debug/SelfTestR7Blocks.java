@@ -156,7 +156,7 @@ public final class SelfTestR7Blocks implements SelfTestPart {
         } else if (tick == PIGS) {
             pigs(world);
         } else if (tick == CONTACT) {
-            contact();
+            contact(world, w);
         } else if (tick == END) {
             for (Pig p : pigs) Bodies.setTestSize(p, null);
             pigs.clear();
@@ -176,7 +176,11 @@ public final class SelfTestR7Blocks implements SelfTestPart {
         for (int y = AREA.maxY(); y <= world.getMaxY(); y++) world.setBlock(m.set(ROD.getX(), y, ROD.getZ()), AIR, Block.UPDATE_CLIENTS);
         world.setBlock(GRASS.below(), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         world.setBlock(GRASS, Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_ALL);
-        for (BlockPos c : new BlockPos[]{CAC8, CAC2, CAC1}) world.setBlock(c.below(), SAND, Block.UPDATE_ALL);
+        // the sand is the floor layer: stone under it, or it falls and the cacti break
+        for (BlockPos c : new BlockPos[]{CAC8, CAC2, CAC1}) {
+            world.setBlock(c.below(2), STONE, Block.UPDATE_CLIENTS);
+            world.setBlock(c.below(), SAND, Block.UPDATE_ALL);
+        }
         world.setBlock(CAC1, Blocks.CACTUS.defaultBlockState(), Block.UPDATE_ALL);
         world.setBlock(WEB1, Blocks.COBWEB.defaultBlockState(), Block.UPDATE_ALL);
     }
@@ -340,7 +344,9 @@ public final class SelfTestR7Blocks implements SelfTestPart {
         return p == null ? "no pig" : p.getHealth() + "/" + p.getMaxHealth();
     }
 
-    private void contact() {
+    private void contact(ServerLevel world, LatticeWorld w) {
+        check(world.getBlockState(CAC1).is(Blocks.CACTUS) && state(w, in(-1, CAC2, 1, 0, 0)).is(Blocks.CACTUS) && state(w, fine(CAC8, 7, 0, 3)).is(Blocks.CACTUS),
+                "the normal, 1/2 and 1/8 cacti still stand");
         check(cac8 != null && !hurt(cac8), "a normal pig isn't pricked by a 1/8 cactus (8 times its size: prick-proof) (" + hp(cac8) + ")");
         check(hurt(cac2), "a normal pig is pricked by a 1/2 cactus (" + hp(cac2) + ")");
         check(hurt(cac1), "a 1/8 pig is pricked by a normal cactus (" + hp(cac1) + ")");
