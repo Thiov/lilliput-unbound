@@ -1628,6 +1628,7 @@ the only work is one bit test per chunk load and one `ThreadLocal` read per
 | D306 | (owner, play-test 5) The wand: its own data changes never re-equip it or reset breaking (loader item hooks); the charge bar shows only while recharging; sneak + use resizes the holder straight to the dial's size wherever it looks, 4 charges per step (2 for a mob), as far as the charges reach, from Gulliver's destination size | the per-second bond update bobbed the hand and made blocks unbreakable with the wand; the owner expected one use to reach the dial |
 | D307 | (owner, play-test 5) Carried drops (D247) follow D301: a body smaller than normal keeps items up to normal and gets bigger ones as normal ones; normal and bigger bodies keep 10.2 | "a tiny breaking a normal dirt got a 1/8 dirt, wtf": with Gulliver alone it is a normal dirt |
 | D308 | (owner, play-test 4/5) Paper glides only while it is bigger than its holder: Gulliver reads each stack's size through `gulliver.api.ItemScale` (Gulliver 157e76c), which Lilliput Unbound provides | the owner's rule; Gulliver alone is unchanged (every item size 1) |
+| D309 | (owner, play-test 5) The Press's own look, built as block states (no block-entity renderer): arch, ram stamping down for 4 ticks per conversion, mode lamp lit while powered (25.3) | the owner asked to keep it quick and cheap; a state swap gives the stamp without a renderer |
 
 ## 21. Testing: the Scale Equivalence Harness
 
@@ -1929,6 +1930,11 @@ The Press (iron, a piston, an amethyst shard) converts a stack between neighbour
 scales at constant volume, one item a second, with redstone power; use toggles the mode.
 It gets its own model: a small hydraulic press, base plate and a ram that stamps down for
 each conversion (block-entity animation), a hiss and thunk, a puff of particles.
+Built (play-test 5, D309): a 3D block model without a block entity: iron body with an anvil die
+plate on top (the items lie there), an arch over the plate (two columns, a crossbeam) and a ram;
+for each conversion the ram stamps down onto the plate for 4 ticks (block state `stamping`), with a
+piston hiss, a soft anvil thunk and a puff over the plate. A lamp on the crossbeam shows the mode
+(amethyst: shrink, copper: grow) and lights up while powered. The arch is outlined but not solid.
 
 ## Appendix A — Scale Frame method list
 

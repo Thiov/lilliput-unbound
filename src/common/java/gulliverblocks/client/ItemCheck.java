@@ -20,6 +20,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -279,6 +280,27 @@ public final class ItemCheck {
             mc.gui.hud.toggle();
             server(server, p -> p.getInventory().setItem(1, ItemStack.EMPTY));
         });
+        // The Gulliver Press's own look (D302): shrink mode off, shrink powered (lamp lit), grow with the ram down;
+        // its item in the hotbar. Screenshot only, for a look.
+        step(2, () -> server(server, p -> {
+            ServerLevel w = (ServerLevel) p.level();
+            BlockState base = gulliverblocks.init.GBBlocks.PRESS.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH);
+            w.setBlock(new BlockPos(-2, TOP, 3), base, 2);
+            w.setBlock(new BlockPos(0, TOP, 3), base.setValue(gulliverblocks.block.GulliverPressBlock.POWERED, true), 2);
+            w.setBlock(new BlockPos(2, TOP, 3), base.setValue(gulliverblocks.block.GulliverPressBlock.SHRINK, false)
+                    .setValue(gulliverblocks.block.GulliverPressBlock.STAMPING, true), 2);
+            hands(p, ItemStack.EMPTY, ItemStack.EMPTY);
+            p.getInventory().setItem(2, new ItemStack(gulliverblocks.init.GBItems.PRESS));
+            look(p, 0.5D, TOP + 1.9D, 7.4D, 180.0F, 20.0F);
+        }));
+        step(30, ItemCheck::clearProbes);
+        step(5, () -> shot(mc, "press"));
+        step(2, () -> server(server, p -> {
+            ServerLevel w = (ServerLevel) p.level();
+            for (int x = -2; x <= 2; x += 2) w.setBlock(new BlockPos(x, TOP, 3), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            p.getInventory().setItem(2, ItemStack.EMPTY);
+        }));
         step(2, () -> {
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             server(server, p -> {
