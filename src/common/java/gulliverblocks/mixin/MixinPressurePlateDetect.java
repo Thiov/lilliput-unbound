@@ -15,13 +15,14 @@ import java.util.function.Predicate;
 /**
  * A pressure plate counts the bodies on it as a detection query (P3 rest,
  * D145): in a lattice level it finds the bodies of that lattice, also on
- * the plate's scheduled re-check, which runs outside any Scale Frame.
+ * the plate's scheduled re-check, which runs outside any Scale Frame, and
+ * the bodies of other scales heavy enough for it (D403).
  */
 @Mixin(BasePressurePlateBlock.class)
 public abstract class MixinPressurePlateDetect {
     @Redirect(method = "getEntityCount", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;"))
     private static <T extends Entity> List<T> gb$p3cDetectOnPlate(Level level, Class<T> type, AABB box, Predicate<? super T> selector) {
-        return EntityWindow.detect(() -> level.getEntitiesOfClass(type, box, selector));
+        return EntityWindow.detectPlate(() -> level.getEntitiesOfClass(type, box, selector));
     }
 }

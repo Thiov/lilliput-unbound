@@ -97,6 +97,7 @@ public final class SelfTest {
 
     private static void finish(MinecraftServer server) {
         done = true;
+        GulliverBlocks.LOGGER.info("selftest torn light reads repeated (D402): {}", gulliverblocks.seam.TornReads.count());
         if (failures.isEmpty()) GulliverBlocks.LOGGER.info("GULLIVER BLOCKS SELFTEST SERVER PASS ({})", PHASE);
         else GulliverBlocks.LOGGER.error("GULLIVER BLOCKS SELFTEST SERVER FAIL ({}) {}", PHASE, failures);
         if (server.isDedicatedServer()) server.halt(false);

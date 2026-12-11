@@ -71,7 +71,13 @@ public final class Contact {
     private Contact() {}
 
     /** What a block does on contact, for the size rule. */
-    public enum Effect { NONE, HARM, SPINES, HOLD, TRAMPLE, CRUSH, TOUCH, SURFACE }
+    public enum Effect { NONE, HARM, SPINES, HOLD, TRAMPLE, CRUSH, TOUCH, SURFACE, PRESS }
+
+    /**
+     * Gulliver's tiny size (0.3): a body smaller than this part of a pressure plate is too light to press it
+     * (Gulliver's {@code MixinPressurePlateTinyIgnore} for normal plates, relative to the plate here; D403).
+     */
+    public static final double PLATE_WEIGHT = 0.3D;
 
     /** Gulliver's prick-proof size (#41): a body at least this many times a spiny block doesn't feel it. */
     public static final double PRICK_PROOF = 4.0D;
@@ -85,6 +91,7 @@ public final class Contact {
         if (b instanceof TurtleEggBlock) return Effect.CRUSH;
         if (b instanceof RedStoneOreBlock || b instanceof SculkSensorBlock || b instanceof SculkShriekerBlock) return Effect.TOUCH;
         if (b instanceof SlimeBlock) return Effect.SURFACE;
+        if (b instanceof net.minecraft.world.level.block.BasePressurePlateBlock) return Effect.PRESS;
         return Effect.NONE;
     }
 
@@ -96,6 +103,7 @@ public final class Contact {
             case SPINES -> body < block * PRICK_PROOF * (1.0D - eps);
             case HOLD -> block * 2.0D >= body * (1.0D - eps);
             case CRUSH -> body * 2.0D >= block * (1.0D - eps);
+            case PRESS -> body >= block * PLATE_WEIGHT * (1.0D - eps);
             case TRAMPLE, TOUCH, SURFACE -> true;
             case NONE -> false;
         };
@@ -123,6 +131,11 @@ public final class Contact {
     }
 
     // ------------------------------------------------------------------ cells and boxes
+
+    /** Whether a body is heavy enough for a pressure plate of lattice {@code k} (D403). */
+    public static boolean presses(int k, Entity e) {
+        return acts(Effect.PRESS, Math.scalb(1.0D, k), Bodies.size(e));
+    }
 
     private static int latticeOf(Level level) {
         return level instanceof FrameSpace f ? f.lattice() : 0;
