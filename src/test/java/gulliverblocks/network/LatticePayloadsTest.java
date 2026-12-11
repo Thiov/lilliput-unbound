@@ -33,7 +33,7 @@ class LatticePayloadsTest {
 
     @Test
     void everyPacketIsInTheTableOnce() {
-        assertEquals(12, GBNetwork.CLIENTBOUND.size()); // + R6 sign editor and lattice particles (D321, D325)
+        assertEquals(13, GBNetwork.CLIENTBOUND.size()); // + R6 sign editor and lattice particles (D321, D325), projectile scale (D345)
         assertEquals(GBNetwork.CLIENTBOUND.size(), GBNetwork.CLIENTBOUND.stream().map(GBNetwork.Spec::id).distinct().count());
     }
 
@@ -48,6 +48,14 @@ class LatticePayloadsTest {
             var back = roundTrip(spec(LatticePayloads.Chunk.class), p);
             assertEquals(p, back);
             assertArrayEquals(data, ChunkCodec.inflate(back.data()));
+        }
+    }
+
+    @Test
+    void projectileScaleRoundTrip() {
+        for (int k : new int[]{-5, -3, -1, 1, 3, 5}) {
+            var p = new ProjectilePayloads.Scale(1234 + k, new java.util.UUID(k * 31L, -k * 17L), k);
+            assertEquals(p, roundTrip(spec(ProjectilePayloads.Scale.class), p));
         }
     }
 
