@@ -67,6 +67,16 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
     private static final BlockPos FAR_DIRT = new BlockPos(OX + 44, OY, OZ + 3);
 
     private ServerPlayer tiny, normal;
+    private int ranAt = -1;
+
+    /** Whether the entities of every chunk of the area are loaded and ticking. */
+    private static boolean ready(ServerLevel world) {
+        for (int x = OX - 2; x <= OX + 48 + 15; x += 16)
+            for (int z = OZ - 2; z <= OZ + 10 + 15; z += 16)
+                if (!world.areEntitiesActuallyLoadedAndTicking(new net.minecraft.world.level.ChunkPos(Math.min(x, OX + 48) >> 4, Math.min(z, OZ + 10) >> 4)))
+                    return false;
+        return true;
+    }
     private Entity fineBoat, waterBoat, cart, chestBoat, frame, painting, wallFrame, wallPainting, crystal;
 
     @Override
@@ -155,7 +165,10 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
             ok &= w.place(K, DIRT.x(), DIRT.y(), DIRT.z(), Blocks.DIRT.defaultBlockState(), false) == null;
             check(ok, "place the 1/8 pool, rail, walls, obsidian and dirt");
             SelfTest.settle(w);
-        } else if (tick == 30) {
+        } else if (ranAt < 0 && tick >= 30 && tick <= 60 && (ready(world) || tick == 60)) {
+            // the stations look up what they made: the forced chunks' entities must be loaded (on a loaded machine
+            // that can take longer than ten ticks; the lookups then found nothing)
+            ranAt = tick;
             Bodies.setTestSize(tiny, 0.125D);
             boats(world);
             carts(world, w);
@@ -163,7 +176,7 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
             crystalPlaced(world);
             loot(world);
             maps(world);
-        } else if (tick == 34) {
+        } else if (ranAt >= 0 && tick == ranAt + 4) {
             broken(world);
             crystalPower(world, w);
         } else if (tick == 235) {

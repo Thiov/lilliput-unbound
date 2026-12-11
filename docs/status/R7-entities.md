@@ -116,19 +116,32 @@ the stations; quickcheck OK on both loaders after it).
 - `scripts/quickcheck.sh`: OK on both loaders.
 - `scripts/selftest.sh 26.3 fabric` (on main ca166b5 + D380, ed5a02d): place 1079 / 0, verify 71 / 0, PASS, PASS
   (the server side of D380 is unchanged; the run proves nothing regressed).
-- The player scenario, one run with Gulliver (`GB_PLAYTEST_ONLY=boat`, on 5e5795e): the three boat stations failed
-  for a reason in the station, not the prediction: the player was seated in the same server tick the boat was added,
-  so the client got the passenger packet before the boat ("Received passengers for unknown entity") and never sat
-  in it (moved 0, no vehicle, nothing to judge). Fixed in ed5a02d: the player boards on the server once the station's
-  settle is over, the drive starts when the client sees the vehicle, and the station also counts the ticks
-  `predictsVehicle` holds for the boat (must be above 0). **Not rerun** (the integrator runs client checks; one run
-  was allowed here): the prediction itself is unverified on a client.
+- The player scenario with Gulliver (`GB_PLAYTEST_ONLY=boat`):
+  - 5e5795e: the stations seated the player in the same tick the boat was added (the client dropped the passenger
+    packet); fixed in ed5a02d (boarding after the settle).
+  - The integrator's run of a43aa07 and two diagnostic runs here: the boat never moved, even unpredicted, and the
+    client lost its rider every couple of ticks. The trace showed the client's boat object replaced by a fresh copy
+    (new identity, tick count 1) again and again: **a real server bug for every steered scaled vehicle**. Vanilla's
+    `handleMoveVehicle` ends with `getChunkSource().move(player)`, which re-evaluates the rider's view of every
+    tracked entity; it ran inside the vehicle's frame (D142), where the boat stands at its lattice position, out of
+    range, so the tracker removed the boat from its own rider and added it again next tick. Fixed in 76da65c
+    (`MixinServerGamePacketListenerVehicle.gb$p3cTrackRider`: the tracking update runs after the vehicle's frame).
+  - 76da65c (third run): **PASS**, 3 checks. 1/8 boat on 1/8 water and on normal water: predicted 81 ticks, 0 vehicle
+    and 0 player corrections, moved 2.92 blocks (the same trajectory on both waters: the frame physics), afloat
+    (y 100.0650..100.0655 under the 1/8 surface 100.125; 100.9401..100.9423 on normal water), client-server 0.006
+    (a tick of lag at ~0.04 blocks a tick), width 0.1719. The unpredicted baseline: 0 corrections but moved 7.54
+    blocks (world physics, 2.6x the frame's distance); its client-server number (11.8 million) was a read of the
+    server boat from the client thread while the server had it framed, now read on the server thread.
+- `scripts/selftest.sh 26.3 fabric` after the fix: the first run had 12 failures, all part 22 stations finding
+  nothing they made (the same not-yet-loaded entity sections part 27 met, D380's change is not involved: it touches
+  only connected players' vehicle moves); part 22 now waits for its area's entities like part 27; rerun: place
+  1103 / 0, verify 72 / 0, PASS, PASS.
 
 ## Open
 
-- **D380 on a client**: rerun `GB_PLAYTEST_ONLY=boat GB_GULLIVER_JAR=... scripts/playtest.sh 26.3 fabric` (and the
-  full scenario, and NeoForge). Expected: the baseline logs vehicle corrections, both boat stations pass with zero.
-  Living mounts (a Gulliver-sized horse) are framed by the same rule but have no station.
+- **D380**: not run in the full scenario or on NeoForge; living mounts (a Gulliver-sized horse) are framed by the same
+  rule but have no station. The unpredicted baseline gets no corrections either: the server's frame check accepts
+  its too-fast world path (an older client steering a scaled boat moves it at world speed).
 
 - **Shulker bullets and eyes of ender** still fly their world flight (D349): a bullet steers by world block steps
   towards its target (`ShulkerBullet.selectNextMoveDirection` reads block positions of itself and the target), an
