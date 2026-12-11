@@ -1,3 +1,4 @@
+//#if MC >= 26.3
 package gulliverblocks.debug;
 
 import gulliverblocks.GulliverBlocks;
@@ -439,3 +440,4 @@ public final class TestPark {
         server.halt(false);
     }
 }
+//#endif
