@@ -418,7 +418,8 @@ public final class SelfTestR8Blocks implements SelfTestPart {
 
     private void contact(ServerLevel world, LatticeWorld w) {
         step("a normal pig landing on 1/8 slime takes no fall damage, on 1/8 honey less than on stone, on a 1/2 stalagmite more, on a 1/8 one as on stone", () -> {
-            for (Pig p : new Pig[]{slimePig, honeyPig, drip2Pig, drip8Pig, stonePig}) land(p, 5.0D);
+            // 10 blocks: stone takes 7 of a pig's 10, honey a fifth of it (vanilla rounds a 5-block fall on honey to 0)
+            for (Pig p : new Pig[]{slimePig, honeyPig, drip2Pig, drip8Pig, stonePig}) land(p, 10.0D);
             float s = lost(slimePig), h = lost(honeyPig), d2 = lost(drip2Pig), d8 = lost(drip8Pig), st = lost(stonePig);
             boolean ok = s == 0.0F && st > 0.0F && h > 0.0F && h < st && (d2 > st || drip2Pig.isDeadOrDying()) && d8 == st;
             return ok ? null : "lost: slime " + s + ", honey " + h + ", 1/2 tip " + d2 + ", 1/8 tip " + d8 + ", stone " + st;
