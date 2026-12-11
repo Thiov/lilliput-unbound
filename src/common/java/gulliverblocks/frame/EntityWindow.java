@@ -72,6 +72,9 @@ public final class EntityWindow {
         Entity framed = ScaleFrame.framedIn(l);
         // an explosion's pass through this lattice hits blocks only: entities are hit once, in the world (P5; D142)
         if (gulliverblocks.matter.Explosions.inPass()) return new ArrayList<>();
+        // a block of this lattice looking for bodies (beacon, conduit, bell, hopper, dispenser; D352)
+        Predicate<Entity> sight = gulliverblocks.family.Sight.rule(l);
+        if (sight != null) return gulliverblocks.family.Sight.entities(l, sight, except, box, selector);
         if (detecting > 0) {
             List<Entity> out = l.parent().getEntities(except, toWorld(l, box), e -> e != framed && ofLattice(l, e) && selector.test(e));
             if (framed != null && framed != except && framed.getBoundingBox().intersects(box) && selector.test(framed)) out.add(framed);
@@ -87,6 +90,11 @@ public final class EntityWindow {
                                                    List<? super T> output, int maxResults) {
         Entity framed = ScaleFrame.framedIn(l);
         if (gulliverblocks.matter.Explosions.inPass()) return;
+        Predicate<Entity> sight = gulliverblocks.family.Sight.rule(l);
+        if (sight != null) {
+            gulliverblocks.family.Sight.entities(l, sight, type, box, selector, output, maxResults);
+            return;
+        }
         boolean detect = detecting > 0;
         if (framed == null && !detect) return;
         l.parent().getEntities(type, toWorld(l, box), e -> e != framed && (!detect || ofLattice(l, e)) && selector.test(e), output, maxResults);

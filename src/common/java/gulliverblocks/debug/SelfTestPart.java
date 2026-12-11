@@ -47,6 +47,7 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestItemsR6(), // R6 items: the holding law, inert and uncarried too-big items, armor fit (index 19)
             new gulliverblocks.debug.SelfTestR5Fluid(), // R5 fluid frames: a body moving by its own rules reads fluids in its frame (index 17, only with Gulliver loaded)
             new gulliverblocks.debug.SelfTestR6Effects(), // R6: sounds, effects and menus of scaled blocks, D320-D329 (index 20)
-            new gulliverblocks.debug.SelfTestR6Redstone() // R6 redstone across scales: power through blocks, dust, comparators (index 21)
+            new gulliverblocks.debug.SelfTestR6Redstone(), // R6 redstone across scales: power through blocks, dust, comparators (index 21)
+            new gulliverblocks.debug.SelfTestR6Blocks() // R6 block families: soil of another scale, spawners, beacons, hoppers (index 23)
     );
 }
