@@ -61,6 +61,31 @@ public final class EntityItems {
         return ItemScale.with(stack, k);
     }
 
+    /**
+     * {@code Block.popResource(level, pos, stack)} for something a thing drops from its own block (an armor stand's
+     * item and what it wore): a scaled thing drops at its own position with vanilla's offsets from its block in its
+     * units (round 7, D378), a normal one exactly as vanilla.
+     */
+    public static void popAtScale(Entity e, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, ItemStack stack) {
+        int k = home(e);
+        if (k == 0) {
+            net.minecraft.world.level.block.Block.popResource(level, pos, stack);
+            return;
+        }
+        if (!(level instanceof net.minecraft.server.level.ServerLevel sl) || stack.isEmpty()
+                || !sl.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS)) return;
+        double s = Math.scalb(1.0D, k);
+        net.minecraft.core.BlockPos own = e.blockPosition();
+        net.minecraft.util.RandomSource r = level.getRandom();
+        double x = e.getX() + (pos.getX() - own.getX()) * s + net.minecraft.util.Mth.nextDouble(r, -0.25D, 0.25D) * s;
+        double y = e.getY() + (pos.getY() - own.getY() + 0.5D) * s + net.minecraft.util.Mth.nextDouble(r, -0.25D, 0.25D) * s
+                - net.minecraft.world.entity.EntityTypes.ITEM.getHeight() / 2.0D * s;
+        double z = e.getZ() + (pos.getZ() - own.getZ()) * s + net.minecraft.util.Mth.nextDouble(r, -0.25D, 0.25D) * s;
+        net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(level, x, y, z, stack);
+        item.setDefaultPickUpDelay();
+        level.addFreshEntity(item);
+    }
+
     /** Self-test probe: the world power of the last end crystal explosion (D342). */
     public static float lastCrystalPower = Float.NaN;
 

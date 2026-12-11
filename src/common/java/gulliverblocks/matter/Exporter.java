@@ -140,8 +140,20 @@ public final class Exporter implements EntityExport {
             // R6 entities (D342, D343): a hanging thing stays on its lattice block; a vehicle or crystal has its box at once
             if (out instanceof net.minecraft.world.entity.decoration.BlockAttachedEntity a && hangsAt != null) Hanging.exported(a, from, hangsAt);
             else if (EntityItems.drawnAtScale(out)) out.refreshDimensions();
+            // R7 entities (D375): what a lattice-made mob holds and carries is matter of its lattice too
+            if (out instanceof LivingEntity body) MobGear.stamp(body, kb);
         }
         return out;
+    }
+
+    /**
+     * A living body made in the world for a thing of lattice k (a scaled pearl's endermite, D378): matter of that
+     * lattice like an exported one (home tag, body size x 2^k through Gulliver, or the self-test's size).
+     */
+    public static void bodyOfLattice(LivingEntity body, int k) {
+        if (k == 0) return;
+        body.addTag(HOME + k);
+        resize(body, Bodies.size(body), k);
     }
 
     /** XP is volume: value x 2^(3k), fractions carried over per world (D72). */
