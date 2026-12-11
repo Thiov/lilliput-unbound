@@ -337,7 +337,7 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
 
     private void crystalPlaced(ServerLevel world) {
         tiny.setItemInHand(InteractionHand.MAIN_HAND, at(Items.END_CRYSTAL, K));
-        lookDown(tiny, face(OBSIDIAN, Direction.UP).add(0.1D, 0.4D, 0.0D));
+        lookDown(tiny, face(OBSIDIAN, Direction.UP).add(-0.4D, 0.3D, 0.0D)); // not in the crystal's 1x2x1 placement box
         InteractionResult r = ItemUse.useOn(tiny, InteractionHand.MAIN_HAND, hit(OBSIDIAN, Direction.UP));
         crystal = one(near(world, EndCrystal.class, face(OBSIDIAN, Direction.UP), 0.3D));
         check(r.consumesAction() && crystal != null && EntityItems.home(crystal) == K && Math.abs(crystal.getBbWidth() - 2.0D / 8.0D) < 1.0E-3D,

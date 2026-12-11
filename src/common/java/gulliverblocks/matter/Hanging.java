@@ -111,28 +111,33 @@ public final class Hanging {
     private static final ThreadLocal<Boolean> MARKERS_SUPPORT = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     /**
-     * Whether the markers (covers, split cells) in a support box stand for solid blocks (D342): a 1/8 painting hangs on
-     * a normal wall, which its frame sees as covers. Set before vanilla's support check, read for each marker in it.
+     * Whether a scaled wall holds a painting (D342), computed before vanilla's support check: every block of the support
+     * box, read through the level (a lattice level's covers, the world's markers), is solid, a diode, sturdy in the
+     * middle of its face, or a marker standing for a solid block, and at least one is a marker. Vanilla's own scan reads
+     * chunk sections, where covers are air; it still decides for walls without markers.
      */
-    public static void markersSupport(Level level, AABB box) {
+    public static void markersSupport(Level level, AABB box, net.minecraft.world.entity.decoration.HangingEntity e) {
         boolean ok = true;
         boolean any = false;
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
             BlockState st = level.getBlockState(p);
-            if (!LatticeMarkerBlock.is(st)) continue;
-            any = true;
-            BlockState real = Surfaces.surface(level, p, st);
-            if (real == st || !real.isSolid()) {
-                ok = false;
-                break;
+            if (LatticeMarkerBlock.is(st)) {
+                any = true;
+                BlockState real = Surfaces.surface(level, p, st);
+                if (real != st && real.isSolid()) continue;
+            } else if (st.isSolid() || net.minecraft.world.level.block.DiodeBlock.isDiode(st)) {
+                continue;
             }
+            if (net.minecraft.world.level.block.Block.canSupportCenter(level, p, e.getDirection())) continue;
+            ok = false;
+            break;
         }
         MARKERS_SUPPORT.set(any && ok);
     }
 
-    /** {@code BlockState.isSolid} in a hanging thing's support check: a marker answers for the blocks it stands for. */
-    public static boolean solid(BlockState state) {
-        return state.isSolid() || LatticeMarkerBlock.is(state) && MARKERS_SUPPORT.get();
+    /** The answer of {@link #markersSupport} for the support check running now. */
+    public static boolean markersSupported() {
+        return MARKERS_SUPPORT.get();
     }
 
     /** The same for one marker at a known position (an item frame's wall). */

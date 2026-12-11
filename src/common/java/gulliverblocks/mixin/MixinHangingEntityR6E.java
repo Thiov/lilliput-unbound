@@ -3,7 +3,7 @@ package gulliverblocks.mixin;
 import gulliverblocks.matter.Hanging;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.HangingEntity;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.blockscan.BlockMatcher;
 import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -30,12 +30,13 @@ public abstract class MixinHangingEntityR6E {
 
     @Inject(method = "survives", at = @At("HEAD"))
     private void gb$r6eMarkerSupport(CallbackInfoReturnable<Boolean> cir) {
-        Hanging.markersSupport(((Entity) (Object) this).level(), calculateSupportBox());
+        Hanging.markersSupport(((Entity) (Object) this).level(), calculateSupportBox(), (HangingEntity) (Object) this);
     }
 
-    @Redirect(method = "isSupportingBlock", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/block/state/BlockState;isSolid()Z"))
-    private static boolean gb$r6eMarkerSolid(BlockState state) {
-        return Hanging.solid(state);
+    /** Vanilla's block scan reads chunk sections, where a lattice level's covers are air: the wall is checked block by block. */
+    @Redirect(method = "survives", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/blockscan/BlockMatcher;allMatched()Z"))
+    private boolean gb$r6eMarkerWall(BlockMatcher matcher) {
+        return matcher.allMatched() || Hanging.markersSupported();
     }
 }

@@ -25,7 +25,9 @@ Owner (play-test 6): "scaled boats don't work and don't exist + scaled boats wit
    absolute lattice position (set on export, saved and checked on load); vanilla's box from it is mapped to the world by
    2^k; the 100-tick survival check runs in its lattice level (level, block position and box swapped for the call, the
    entity section muted). Markers count as the solid blocks they stand for in frame and painting support checks, on both
-   loaders (a 1/8 painting or frame on a normal wall; a normal frame on a 2x wall).
+   loaders (a 1/8 painting or frame on a normal wall; a normal frame on a 2x wall). Vanilla's painting support scan
+   (`BlockScanUtils`) reads chunk sections, where a lattice level's covers are air, so the wall is also checked block by
+   block through the level (`Hanging.markersSupport`, the `allMatched` redirect).
 5. **End crystals**: explosion power 6 x 2^k (`MixinEndCrystalR6E`), as primed TNT; the world's explosion does the
    lattices (8.5).
 6. **Client** (D343): the home lattice is sent with the entity's pairing packets (`MixinServerEntityHomeR6E`,
