@@ -365,10 +365,17 @@ public final class SelfTestR8Blocks implements SelfTestPart {
             actor.closeContainer();
             h = use(small(new ItemStack(Items.WRITABLE_BOOK)), top(c));
             if (!state(w, c).getValue(LecternBlock.HAS_BOOK) || !h.isEmpty()) return "1/8 book: " + state(w, c) + ", " + h;
-            use(ItemStack.EMPTY, top(c));
-            if (!(actor.containerMenu instanceof LecternMenu menu)) return "no lectern menu: " + actor.containerMenu;
-            menu.clickMenuButton(actor, 3);
-            actor.closeContainer();
+            // the menu as a framed empty-hand use opens it (ServerPlayer.openMenu needs a real channel on NeoForge)
+            LatticeWorld.At a = w.at(c);
+            net.minecraft.world.level.block.entity.LecternBlockEntity lbe = be(w, c, net.minecraft.world.level.block.entity.LecternBlockEntity.class);
+            if (a == null || lbe == null) return "no lectern";
+            LecternMenu[] menu = {null};
+            gulliverblocks.family.Insertion.use(actor, InteractionHand.MAIN_HAND, a.level(), a.level().getBlockState(a.pos()), () -> {
+                menu[0] = (LecternMenu) lbe.createMenu(1, actor.getInventory(), actor);
+                return net.minecraft.world.InteractionResult.PASS;
+            });
+            if (menu[0] == null) return "no lectern menu";
+            menu[0].clickMenuButton(actor, 3);
             ItemStack back = ItemStack.EMPTY;
             for (int i = 0; i < actor.getInventory().getContainerSize(); i++)
                 if (actor.getInventory().getItem(i).is(Items.WRITABLE_BOOK)) back = actor.getInventory().getItem(i);
