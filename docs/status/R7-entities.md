@@ -54,6 +54,24 @@ Round 7, the open entity and projectile items of `R6-entities.md`, `R6-projectil
      explosion block particles run in a tracker of their size (`MixinClientExplosionTrackerR7E`); a firework's entity
      event 17 (and any entity event of a scaled projectile) opens such a frame at the projectile
      (`MixinClientPacketListenerProjectileR6P`); a scaled cloud's client tick too (`MixinAreaEffectCloudParticlesR7E`).
+6. **Steering prediction for scaled vehicles** (D380, client; built after the merge on the owner's request, following
+   the design below): `ScaleFrame.ClientHook.predictsVehicle` (implemented in `client/ClientFrames`): a vehicle whose
+   controlling passenger is the local player, on a connection whose server said Rules of our version (either mode:
+   the server checks every steered vehicle's move in its frame, D142, whatever `framePlayers` says), with a lattice: a
+   non-living vehicle of a home lattice (synced at pairing, D343), a living mount whose size isn't 1.
+   `ScaleFrame.enterBody` now also runs on the client for such a vehicle (the existing `MixinBodyTickFrame` regions on
+   `AbstractBoat.tick`, which frame nothing else on the client), and `select`'s client branch accepts it (living
+   mounts through the `LivingEntity` regions). The boat floats, collides and steers on the client's view in its
+   frame, exactly as the server's `handleMoveVehicle` checks it. No handshake change was needed: the server side is
+   unchanged, an older client keeps today's corrections, a newer client with an older server frames what that server
+   already checks. Minecarts aren't steered (no controlling passenger; the client only interpolates the server's
+   positions and sends no vehicle moves), so they need nothing.
+   Player scenario (`client/LatticePlayerScenario`, class `Boat`): a 1/8 player seated in a 1/8 boat on 1/8 water
+   and on normal water holds forward 50 ticks, then forward and left 30; it passes with zero
+   `ClientboundMoveVehiclePacket` and zero player corrections (new counter `vehicleCorrections` in
+   `MixinClientPacketListenerPlaytest`), the boat afloat at the surface, moved more than half a block and where the
+   server has it. A baseline station steers with the prediction off (`ClientFrames.vehiclesOff`) and only logs its
+   corrections.
 
 ## Decisions
 
@@ -64,6 +82,7 @@ Round 7, the open entity and projectile items of `R6-entities.md`, `R6-projectil
 | D377 | A leash is the lead it was made of: the leashed mob keeps the lead's lattice in a saved tag (from the leashing player's lead; else from a scaled holder when it breaks), the dropped lead carries it | a leash holds no item, so a 1/8 lead came back normal (matter x512) |
 | D378 | Small scale fixes: a scaled spawn egg sees coarser water as the source block its fluid is; a scaled stand drops at its own position (vanilla's offsets in its units); a pearl's endermite is of its lattice, its damage 5 x min(1, sqrt(pearl / owner)); a scaled projectile's knockback and Punch by clamp(projectile / target, 1/8, 8); a loyal trident's pull x 2^k | each is vanilla's rule in the thing's own frame; the pearl's damage follows D347's law for smaller pearls and never exceeds vanilla for bigger ones (a tiny's falls count world distance, D47; a normal pearl's teleport is a normal-size trip) |
 | D379 | Effects of a scaled source are drawn at its size: the server marks a scaled explosion's packet and a scaled splash's level events with the lattice (and the exact position), and a cloud's lattice at pairing; the client scales offsets from the effect's anchor, speeds, gravity and size of every particle the effect makes, and what those particles make in turn; block particles of an explosion run in a tracker of its size | the radius was already scaled (D142, D346), the particles weren't; one client mechanism covers vanilla's emitters (explosion seed, firework starter, sparks) without knowing each particle type |
+| D380 | The client moves a vehicle its player steers in the vehicle's frame, with the server's frame code, when the vehicle has a lattice (home lattice, or a living mount's size) and the server said Rules of our version; no new handshake bit (D380 is provisional: the next number after this package's D375–D379, renumber at integration if taken) | the server already checks steered vehicles in their frames (D142); the client moved them with world physics, so every tick disagreed (the owner's boats). One frame code on both sides, as for the local player (D250) |
 
 ## How verified
 
@@ -94,7 +113,6 @@ the stations; quickcheck OK on both loaders after it).
 
 ## Open
 
-- **Steering prediction for scaled vehicles** (item 6, not built). Design below.
 - **Shulker bullets and eyes of ender** still fly their world flight (D349): a bullet steers by world block steps
   towards its target (`ShulkerBullet.selectNextMoveDirection` reads block positions of itself and the target), an
   eye flies towards a world stronghold position. Design: frame them like other matter (D140) and map their targets
@@ -111,7 +129,7 @@ the stations; quickcheck OK on both loaders after it).
   speed scaling, so their rise is not exactly x s; a scaled cloud makes vanilla's particle count for its (smaller)
   area; not run on a client.
 
-## Design: steering prediction for scaled vehicles (open)
+## Design: steering prediction for scaled vehicles (built as D380, item 6 above; kept as the reasoning)
 
 **The disagreement.** A boat (or a Gulliver-sized living vehicle: horse, pig, strider, camel, happy ghast) whose
 controlling passenger is the local player is simulated by the client (`Entity.isLocalInstanceAuthoritative`:

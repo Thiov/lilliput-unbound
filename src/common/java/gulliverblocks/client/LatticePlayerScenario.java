@@ -744,22 +744,38 @@ public final class LatticePlayerScenario {
             boat.addTag(gulliverblocks.matter.Exporter.HOME + -3);
             world.addFreshEntity(boat);
             sp.teleportTo(2.5D, surface, z0 + 0.5D);
-            sp.startRiding(boat, true, false);
             boatId = boat.getId();
         }
+
+        /** Ticks of driving: forward from 0, forward and left from TURN, keys up at END (counted from the boarding). */
+        static final int TURN = 50, END = 80;
+        int boardedAt = -1, predicted;
 
         @Override
         boolean drive(Minecraft mc, LocalPlayer p, int t) {
             ClientFrames.vehiclesOff = baseline;
+            // boarding once the client knows the boat (a passenger packet for an entity it hasn't got yet is dropped)
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (t == 0 && server != null) server.execute(() -> {
+                ServerPlayer s = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
+                net.minecraft.world.entity.Entity b = server.overworld().getEntity(boatId);
+                if (s != null && b != null) s.startRiding(b, true, true);
+            });
             net.minecraft.world.entity.Entity boat = p.getVehicle();
-            if (boat == null) return t >= 80;
-            if (t == 0) {
+            if (boat == null) return t >= 40;
+            if (boardedAt < 0) {
+                boardedAt = t;
                 startX = boat.getX();
                 startZ = boat.getZ();
+                vehicleCorrections = 0;
+                corrections = 0;
             }
-            boolean go = t < 80;
+            int d = t - boardedAt;
+            gulliverblocks.frame.ScaleFrame.ClientHook hook = gulliverblocks.frame.ScaleFrame.client;
+            if (hook != null && hook.predictsVehicle(boat)) predicted++;
+            boolean go = d < END;
             mc.options.keyUp.setDown(go);
-            mc.options.keyLeft.setDown(go && t >= 50);
+            mc.options.keyLeft.setDown(go && d >= TURN);
             minY = Math.min(minY, boat.getY());
             maxY = Math.max(maxY, boat.getY());
             moved = Math.max(moved, Math.hypot(boat.getX() - startX, boat.getZ() - startZ));
@@ -773,8 +789,8 @@ public final class LatticePlayerScenario {
             net.minecraft.world.entity.Entity serverBoat = sp == null ? null : sp.level().getEntity(boatId);
             double diff = boat == null || serverBoat == null ? Double.NaN : boat.position().distanceTo(serverBoat.position());
             String detail = String.format(java.util.Locale.ROOT,
-                    "%d vehicle corrections, %d player corrections, moved %.4f, y %.4f..%.4f (surface %.4f), client-server %.6f, boat width %.4f",
-                    vehicleCorrections, corrections, moved, minY, maxY, surface, diff, boat == null ? Double.NaN : boat.getBbWidth());
+                    "boarded at %d, predicted %d ticks, %d vehicle corrections, %d player corrections, moved %.4f, y %.4f..%.4f (surface %.4f), client-server %.6f, boat width %.4f",
+                    boardedAt, predicted, vehicleCorrections, corrections, moved, minY, maxY, surface, diff, boat == null ? Double.NaN : boat.getBbWidth());
             ClientFrames.vehiclesOff = false;
             MinecraftServer server = mc.getSingleplayerServer();
             if (server != null) server.execute(() -> {
@@ -788,7 +804,7 @@ public final class LatticePlayerScenario {
                 return;
             }
             boolean afloat = minY > surface - 0.1D && maxY < surface + 0.1D;
-            boolean ok = boat != null && vehicleCorrections == 0 && corrections == 0 && afloat && moved > 0.5D && diff < 0.02D;
+            boolean ok = boat != null && boardedAt >= 0 && predicted > 0 && vehicleCorrections == 0 && corrections == 0 && afloat && moved > 0.5D && diff < 0.02D;
             check(ok, name + ": " + detail);
         }
     }
