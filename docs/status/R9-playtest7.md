@@ -38,7 +38,7 @@ own light check. The self-test logs `selftest torn light reads repeated (D402): 
   on the 1/8 plate fail, so the stations see the reports; with the fixes all nine pass.
 - Player scenario with the Gulliver working-tree jar: the six shot stations pass; the full scenario 40/41 with the known
   drop-offset flake on "1/8: pick a normal poppy" (passes alone).
-- After the storage rule (D408): server self-test **1185 + 74, zero failures, on Fabric and NeoForge**.
+- After the storage rule (D408): server self-test **1185 + 74, zero failures, on Fabric and NeoForge**; **1227 + 74 with Gulliver c288869** (one earlier run under heavy load failed "R6 entities: a normal body's normal boat is vanilla's": the boat item's use was refused, a 1/8 boat placed just before on the same water in the way; passes on rerun).
 - After the bow, stuck-arrow and knockback-station work: server self-test **1177 + 73 on Fabric and NeoForge**, **1219 + 73 with the Gulliver working-tree jar** (P6's 2x crossbow now charges in 50 ticks with Gulliver, D405); player scenario's six shot and two stuck-arrow stations pass.
 - Server self-test (first push): **1176 + 73, zero failures, on Fabric and on NeoForge** (part 32 included; P3 rest's plate and
   detector stations unchanged); **1218 + 73 with the Gulliver jar (7c50244) on Fabric**. Torn light reads in these runs: 0 (the race stays rare; it now can't hang a run).
