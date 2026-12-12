@@ -155,7 +155,14 @@ final class SelfTestP3Rest {
     /** Where the hit body stands (frame units), or null. */
     private static @Nullable Vec3 target(int s) {
         return switch (s) {
+            //#if MC >= 1.21.11
             case ARROW_BODY -> new Vec3(6.5D, 0.0D, 1.5D);
+            //#else
+            //$$ // Before 1.21.11 an arrow's step clips only the margin-inflated box and misses a body whose inflated box
+            //$$ // holds the step's start (vanilla's tunnelling): at 6.5 the fourth step starts 0.095 before the box with
+            //$$ // a 0.1 margin. Half a block further the step starts outside it (D421).
+            //$$ case ARROW_BODY -> new Vec3(7.0D, 0.0D, 1.5D);
+            //#endif
             case TNT -> new Vec3(5.5D, 0.0D, 1.5D);
             case ANVIL -> new Vec3(1.5D, 0.0D, 1.5D);
             default -> null;
@@ -574,7 +581,8 @@ final class SelfTestP3Rest {
                 float ea = net.minecraft.util.Mth.ceil((float) p.lastVa.length() * 2.0D);
                 float eb = net.minecraft.util.Mth.ceil((float) p.lastVb.scale(1.0D / f).length() * 2.0D);
                 return la == ea && lb == eb && la >= 3.0F ? null
-                        : "the bodies took " + la + " and " + lb + ", expected " + ea + " and " + eb + " (by the arrows' frame speed and size)";
+                        : "the bodies took " + la + " and " + lb + ", expected " + ea + " and " + eb + " (by the arrows' frame speed and size;"
+                        + " the size-1 arrow ended at " + p.endA + ", its pig at " + (p.pigA == null ? "-" : p.pigA.position()) + p.hits + ")";
             }
             case SNOWBALL:
                 return p.maxX > 3.0D ? null : "the snowballs didn't fly to the wall (" + p.maxX + ")";

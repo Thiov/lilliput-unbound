@@ -42,10 +42,20 @@ part: every target runs the existing 1185 + 74 checks.
 | Crosshair pick | `Minecraft.pick` | `GameRenderer.pick` | as 1.21.11 | D417 |
 | Wand model | `BlockModelResolver`, model transformation | `submitBlock`, items-atlas sheet, no transformation | + `getExtents(Set)` | D417 |
 | Game rules, fire, permissions, command blocks, mob reach, arrows | 1.21.11+ | — | old rules, `doFireTick`, level 2, own level, box without reach | D420 |
+| P3 arrow-into-a-body station | pig at x 6.5 | as 26.x | pig at x 7.0 (vanilla's arrow tunnelling) | D421 |
 
 ## Verified (this branch)
 
-STATUS-TABLE
+| Target | quickcheck (build, JUnit, mixin checker) | server self-test place + verify | golden images (client) |
+|---|---|---|---|
+| 1.21.11 Fabric | QC-12111F | **1185 + 74**, 0 failures (second start; the first stopped on D418's `LiquidBlock.tick`) | PASS (41 client checks, 20 pictures match lattice 0) |
+| 1.21.11 NeoForge | QC-12111N | **1185 + 74**, 0 failures (first start) | PASS (41 + 20) |
+| 1.21.10 Fabric | QC-12110F | ST-12110F | PASS (41 + 20) |
+| 1.21.10 NeoForge | QC-12110N | ST-12110N | PASS (41 + 20; a first run under load (~25) failed the light check and the night pictures: the world's light around the lattice-0 reference wasn't settled when it was read; the rerun passed) |
+| 26.3, 26.2, 26.1.2 (both loaders) | QC-26X | not rerun (their preprocessed sources change only in two self-test variable names, the self-test's game-rule call through `overworld()` and the P3 failure message) | not rerun |
+
+The NeoForge targets were also checked against NeoForge's patched Minecraft jars (21.11.45, 21.10.64): no findings.
+Before D421, 1.21.10 counted 1175 + 74 on both loaders (the ten P3 arrow-into-a-body checks).
 
 ## Open
 
@@ -92,6 +102,7 @@ STATUS-TABLE
   names breaks on intermediary/SRG: compare runtime names on both sides (FrameBehaviors) or use accessors.
 - **Run the static checker and then a server at once**: the checker's multi-target rule (D418) and its call-site check
   found the 1.21.x mixin problems before or at the first server start; on 1.21.10 the only runtime failure was a
-  behaviour difference the self-test's scenario saw (ARROW-NOTE).
+  behaviour difference the self-test's scenario saw (1.21.10's arrows tunnel through a body whose margin-inflated box
+  holds the step's start, D421; found by logging the in-tick `getEntityHitResult` call next to a direct one).
 - `debug/TestPark` stays 26.3-only; `scripts/quickcheck.sh` takes the new targets by default (add 1.21.1 and 1.20.1 to
   its list and to `jar_for` when they come).
