@@ -21,6 +21,8 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // 1.21.11 brought JSpecify's annotations with Minecraft; 1.21.10 doesn't (compile only, as type annotations)
+    compileOnly 'org.jspecify:jspecify:1.0.0'
     // Dev runtime only, off by default: Gulliver from a local jar (-PgulliverJar=/abs/path.jar, docs/status/R4-gulliver.md).
     if (project.hasProperty('gulliverJar')) modRuntimeOnly files(project.gulliverJar)
 }

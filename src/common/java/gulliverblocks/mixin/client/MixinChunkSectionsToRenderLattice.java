@@ -1,7 +1,9 @@
 //#if MC < 26.3
 //$$ package gulliverblocks.mixin.client;
 //$$
+//#if MC >= 1.21.11
 //$$ import com.mojang.blaze3d.textures.GpuSampler;
+//#endif
 //$$ import gulliverblocks.client.LatticeRenderer;
 //$$ import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 //$$ import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
@@ -18,9 +20,16 @@
 //$$  */
 //$$ @Mixin(ChunkSectionsToRender.class)
 //$$ public abstract class MixinChunkSectionsToRenderLattice {
+//#if MC >= 1.21.11
 //$$     @Inject(method = "renderGroup", at = @At("TAIL"))
 //$$     private void gb$latticeGroup(ChunkSectionLayerGroup group, GpuSampler sampler, CallbackInfo ci) {
 //$$         LatticeRenderer.draw(group, sampler);
 //$$     }
+//#else
+//$$     @Inject(method = "renderGroup", at = @At("TAIL"))
+//$$     private void gb$latticeGroup(ChunkSectionLayerGroup group, CallbackInfo ci) {
+//$$         LatticeRenderer.draw(group);
+//$$     }
+//#endif
 //$$ }
 //#endif

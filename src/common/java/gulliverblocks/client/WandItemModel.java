@@ -291,7 +291,11 @@ public final class WandItemModel implements ItemModel {
         }
 
         @Override
+        //#if MC >= 1.21.11
         public void getExtents(Consumer<Vector3fc> output) {
+        //#else
+        //$$ public void getExtents(java.util.Set<Vector3f> output) {
+        //#endif
         }
 
         @Override

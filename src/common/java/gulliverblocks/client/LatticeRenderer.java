@@ -9,7 +9,9 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.textures.FilterMode;
+//#if MC >= 1.21.11
 import com.mojang.renderpearl.api.textures.GpuSampler;
+//#endif
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import gulliverblocks.GulliverBlocks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -81,8 +83,10 @@ public final class LatticeRenderer {
     private static @Nullable LatticeSectionCompiler compiler;
     //#if MC >= 26.3
     private static @Nullable DynamicGpuDataStorageMapped<DynamicGpuData.ChunkSectionInfo> sectionInfos;
-    //#else
+    //#elif MC >= 1.21.11
     //$$ private static @Nullable DynamicUniformStorage<DynamicUniforms.ChunkSectionInfo> sectionInfos;
+    //#endif
+    //#if MC < 26.3
     //$$ /** The section uniforms written before the pass opens, in drawing order (D411). */
     //$$ private static final java.util.ArrayDeque<GpuBufferSlice> PREPARED = new java.util.ArrayDeque<>();
     //#endif
@@ -304,7 +308,9 @@ public final class LatticeRenderer {
     public static void beginFrame(Matrix4fc terrainModelView) {
         modelView = new Matrix4f(terrainModelView);
         frameCamera = null;
+        //#if MC >= 1.21.11
         if (sectionInfos != null) sectionInfos.endFrame();
+        //#endif
         sectionsDrawn = 0;
     }
 
@@ -337,7 +343,12 @@ public final class LatticeRenderer {
     //$$  * lattice layers of {@code group} are drawn in a pass of their own right after it, into the same target, with
     //$$  * the bindings vanilla's pass had (MixinChunkSectionsToRenderLattice).
     //$$  */
+    //#if MC >= 1.21.11
     //$$ public static void draw(ChunkSectionLayerGroup group, GpuSampler sampler) {
+    //#else
+    //$$ /** 1.21.10: the group has no sampler of its own; each layer binds its atlas view (D419). */
+    //$$ public static void draw(ChunkSectionLayerGroup group) {
+    //#endif
     //$$     if (MESHES.isEmpty() || drawingOff) return;
     //$$     com.mojang.blaze3d.pipeline.RenderTarget target = group.outputTarget();
     //$$     Minecraft mc = Minecraft.getInstance();
@@ -357,8 +368,12 @@ public final class LatticeRenderer {
     //$$             target.getColorTextureView(), java.util.OptionalInt.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
     //#endif
     //$$         RenderSystem.bindDefaultUniforms(pass);
+    //#if MC >= 1.21.11
     //$$         pass.bindTexture("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), sampler);
     //$$         pass.bindTexture("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+    //#else
+    //$$         pass.bindSampler("Sampler2", mc.gameRenderer.lightTexture().getTextureView());
+    //#endif
     //$$         drawLayers(group, pass);
     //$$     } catch (RuntimeException ex) {
     //$$         drawingOff = true;
@@ -403,6 +418,7 @@ public final class LatticeRenderer {
         //#endif
         BlockPos camBlock = BlockPos.containing(cam);
         GpuTextureView atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        //#if MC >= 1.21.11
         if (sectionInfos == null) {
             //#if MC >= 26.3
             sectionInfos = new DynamicGpuDataStorageMapped<>("Gulliver Blocks lattice sections", DynamicGpuData.CHUNK_SECTION_UBO_SIZE,
@@ -411,6 +427,7 @@ public final class LatticeRenderer {
             //$$ sectionInfos = new DynamicUniformStorage<>("Gulliver Blocks lattice sections", DynamicUniforms.CHUNK_SECTION_UBO_SIZE, 8);
             //#endif
         }
+        //#endif
         RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         for (Map.Entry<ClientLatticeLevel, Long2ObjectOpenHashMap<Mesh>> e : MESHES.entrySet()) {
             Long2ObjectOpenHashMap<Mesh> meshes = e.getValue();
@@ -434,8 +451,13 @@ public final class LatticeRenderer {
                         var pipeline = RenderSystem.getCompiledPipelineNullable(pipelines.apply(layer));
                         if (pipeline == null) throw new IllegalStateException("lattice pipeline for " + layer.label() + " didn't compile");
                         pass.setPipeline(pipeline);
-                        //#else
+                        //#elif MC >= 1.21.11
                         //$$ if (pass != null) pass.setPipeline(pipelines.apply(layer));
+                        //#else
+                        //$$ if (pass != null) {
+                        //$$     pass.setPipeline(pipelines.apply(layer));
+                        //$$     pass.bindSampler("Sampler0", layer.textureView()); // the layer's mipmap setting, as vanilla's renderGroup
+                        //$$ }
                         //#endif
                         pipelineSet = true;
                     }
@@ -452,17 +474,28 @@ public final class LatticeRenderer {
                             (float) t.scale()));
                     //#else
                     //$$ if (pass == null) {
+                    //#if MC >= 1.21.11
                     //$$     PREPARED.add(sectionInfos.writeUniform(new DynamicUniforms.ChunkSectionInfo(mv,
                     //$$             (SectionPos.x(node) << 4) - c.qx() + camBlock.getX(),
                     //$$             (SectionPos.y(node) << 4) - c.qy() + camBlock.getY(),
                     //$$             (SectionPos.z(node) << 4) - c.qz() + camBlock.getZ(),
                     //$$             1.0F, atlas.getWidth(0), atlas.getHeight(0))));
+                    //#else
+                    //$$     // 1.21.10 (D419): the section's transform UBO, its model offset the section origin minus the camera cell (lattice cells)
+                    //$$     PREPARED.add(RenderSystem.getDynamicUniforms().writeTransform(mv, new org.joml.Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
+                    //$$             new org.joml.Vector3f((SectionPos.x(node) << 4) - c.qx(), (SectionPos.y(node) << 4) - c.qy(), (SectionPos.z(node) << 4) - c.qz()),
+                    //$$             new Matrix4f(), 1.0F));
+                    //#endif
                     //$$     if (lm.indices() == null) quads.getBuffer(lm.indexCount());
                     //$$     continue;
                     //$$ }
                     //$$ GpuBufferSlice info = PREPARED.poll();
                     //#endif
+                    //#if MC >= 1.21.11
                     pass.setUniform("ChunkSection", info);
+                    //#else
+                    //$$ pass.setUniform("DynamicTransforms", info);
+                    //#endif
                     pass.setVertexBuffer(0, lm.vertices().slice());
                     if (lm.indices() != null) pass.setIndexBuffer(lm.indices(), lm.indexType());
                     else pass.setIndexBuffer(quads.getBuffer(lm.indexCount()), quads.type());

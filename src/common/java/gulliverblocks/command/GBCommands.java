@@ -18,7 +18,9 @@ import net.minecraft.commands.arguments.blocks.BlockStateArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+//#if MC >= 1.21.11
 import net.minecraft.server.permissions.Permissions;
+//#endif
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -35,7 +37,11 @@ public final class GBCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
         dispatcher.register(Commands.literal("gulliver_blocks")
+                //#if MC >= 1.21.11
                 .requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                //#else
+                //$$ .requires(src -> src.hasPermission(2)) // game masters (1.21.10 has permission levels)
+                //#endif
                 .then(Commands.literal("place")
                         .then(Commands.argument("lattice", IntegerArgumentType.integer(-5, 5))
                                 .then(Commands.argument("pos", Vec3Argument.vec3(false))

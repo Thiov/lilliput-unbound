@@ -54,6 +54,7 @@ public interface EntityFrameAccessor {
     @Accessor("nextStep")
     void gb$setNextStep(float s);
 
+    //#if MC >= 1.21.11
     @Accessor("lastKnownPosition")
     Vec3 gb$lastKnownPosition();
 
@@ -65,6 +66,7 @@ public interface EntityFrameAccessor {
 
     @Accessor("lastKnownSpeed")
     void gb$setLastKnownSpeed(Vec3 v);
+    //#endif
 
     @Accessor("inBlockState")
     void gb$setInBlockState(BlockState state);

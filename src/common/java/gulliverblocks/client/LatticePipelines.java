@@ -76,12 +76,21 @@ public final class LatticePipelines {
             //$$ case TRANSLUCENT -> b.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).withShaderDefine("ALPHA_CUTOUT", 0.01F).build(); // vanilla's before 26.2
             //#endif
         };
-        //#else
+        //#elif MC >= 1.21.11
         //$$ // before 26.1: blending is the pipeline's own, and tripwire has a layer (and a group) of its own (vanilla's pipelines)
         //$$ return switch (layer) {
         //$$     case SOLID -> b.build();
         //$$     case CUTOUT -> b.withShaderDefine("ALPHA_CUTOUT", 0.5F).build();
         //$$     case TRANSLUCENT -> b.withBlend(BlendFunction.TRANSLUCENT).withShaderDefine("ALPHA_CUTOUT", 0.01F).build();
+        //$$     case TRIPWIRE -> b.withShaderDefine("ALPHA_CUTOUT", 0.1F).withBlend(BlendFunction.TRANSLUCENT).build();
+        //$$ };
+        //#else
+        //$$ // 1.21.10: mipped and unmipped cutout are layers of their own, translucent cuts nothing (vanilla's pipelines, D419)
+        //$$ return switch (layer) {
+        //$$     case SOLID -> b.build();
+        //$$     case CUTOUT_MIPPED -> b.withShaderDefine("ALPHA_CUTOUT", 0.5F).build();
+        //$$     case CUTOUT -> b.withShaderDefine("ALPHA_CUTOUT", 0.1F).build();
+        //$$     case TRANSLUCENT -> b.withBlend(BlendFunction.TRANSLUCENT).build();
         //$$     case TRIPWIRE -> b.withShaderDefine("ALPHA_CUTOUT", 0.1F).withBlend(BlendFunction.TRANSLUCENT).build();
         //$$ };
         //#endif

@@ -17,10 +17,19 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(BaseCommandBlock.class)
 public abstract class MixinBaseCommandBlockR8 {
+    //#if MC >= 1.21.11
     @Redirect(method = "performCommand", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/BaseCommandBlock;createCommandSourceStack(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/commands/CommandSource;)Lnet/minecraft/commands/CommandSourceStack;"))
     private CommandSourceStack gb$r8InTheWorld(BaseCommandBlock self, ServerLevel level, CommandSource source) {
         CommandSourceStack stack = self.createCommandSourceStack(level, source);
+    //#else
+    //$$ /** 1.21.10: the command block's own level makes the stack. */
+    //$$ @Redirect(method = "performCommand", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/level/BaseCommandBlock;createCommandSourceStack(Lnet/minecraft/commands/CommandSource;)Lnet/minecraft/commands/CommandSourceStack;"))
+    //$$ private CommandSourceStack gb$r8InTheWorld(BaseCommandBlock self, CommandSource source) {
+    //$$     CommandSourceStack stack = self.createCommandSourceStack(source);
+    //$$     ServerLevel level = self.getLevel();
+    //#endif
         if (!(level instanceof LatticeLevel l)) return stack;
         return stack.withLevel(l.parent()).withPosition(ScaleFrame.toWorld(l, stack.getPosition()));
     }

@@ -332,11 +332,13 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         Climate.run(this, () -> super.tickPrecipitation(pos));
     }
 
+    //#if MC >= 1.21.11
     /** Fire spreads where it would in the world: lattice levels have no players of their own (P5, D78). */
     @Override
     public boolean canSpreadFireAround(BlockPos pos) {
         return parent.canSpreadFireAround(Climate.toWorld(this, pos));
     }
+    //#endif
 
     // ------------------------------------------------------------------ sounds (DESIGN.md 6.7)
 

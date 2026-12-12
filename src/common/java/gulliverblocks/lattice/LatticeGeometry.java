@@ -83,11 +83,16 @@ public record LatticeGeometry(int lattice, int minY, int height, int logicalHeig
                 1.0D, minY, height, logicalHeight, parent.infiniburn(), parent.ambientLight(),
                 parent.monsterSettings(), parent.skybox(), parent.cardinalLightType(), parent.attributes(),
                 parent.timelines(), parent.defaultClock());
-        //#else
+        //#elif MC >= 1.21.11
         //$$ return new DimensionType(parent.hasFixedTime(), parent.hasSkyLight(), parent.hasCeiling(),
         //$$         1.0D, minY, height, logicalHeight, parent.infiniburn(), parent.ambientLight(),
         //$$         parent.monsterSettings(), parent.skybox(), parent.cardinalLightType(), parent.attributes(),
         //$$         parent.timelines());
+        //#else
+        //$$ // 1.21.10: the type still carries its own time, weather and respawn flags (no environment attributes yet)
+        //$$ return new DimensionType(parent.fixedTime(), parent.hasSkyLight(), parent.hasCeiling(), parent.ultraWarm(), parent.natural(),
+        //$$         1.0D, parent.bedWorks(), parent.respawnAnchorWorks(), minY, height, logicalHeight, parent.infiniburn(),
+        //$$         parent.effectsLocation(), parent.ambientLight(), parent.cloudHeight(), parent.monsterSettings());
         //#endif
     }
 

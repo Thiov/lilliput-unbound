@@ -412,9 +412,11 @@ public final class ScaleFrame {
         e.moveDist *= (float) inv;
         e.flyDist *= (float) inv;
         a.gb$setNextStep(a.gb$nextStep() * (float) inv);
+        //#if MC >= 1.21.11
         Vec3 known = a.gb$lastKnownPosition();
         if (known != null) a.gb$setLastKnownPosition(carry && s.carryW.equals(known) ? s.carryF : toFrame(space, known));
         a.gb$setLastKnownSpeed(a.gb$lastKnownSpeed().scale(inv));
+        //#endif
         e.mainSupportingBlockPos = carry && s.carrySupportW.equals(s.wSupport) ? s.carrySupportF : Optional.empty();
         a.gb$setInBlockState(null);
 
@@ -480,9 +482,11 @@ public final class ScaleFrame {
         e.moveDist *= (float) f;
         e.flyDist *= (float) f;
         a.gb$setNextStep(a.gb$nextStep() * (float) f);
+        //#if MC >= 1.21.11
         Vec3 known = a.gb$lastKnownPosition();
         if (known != null) a.gb$setLastKnownPosition(known.equals(fPos) ? wPos : toWorld(level, known));
         a.gb$setLastKnownSpeed(a.gb$lastKnownSpeed().scale(f));
+        //#endif
         Optional<BlockPos> support = e.mainSupportingBlockPos;
         Optional<BlockPos> supportW = support.equals(s.carrySupportF) && s.carryLevel == frameLevel ? s.carrySupportW
                 : support.map(p -> BlockPos.containing(toWorld(level, Vec3.atCenterOf(p))));

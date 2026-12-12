@@ -56,8 +56,13 @@ void main() {
 //$$ // ChunkVisibility stays 1: vanilla's fragment shader mixes fog by it.
 //$$
 //$$ #moj_import <minecraft:fog.glsl>
+//#if MC >= 1.21.11
 //$$ #moj_import <minecraft:globals.glsl>
 //$$ #moj_import <minecraft:chunksection.glsl>
+//#else
+//$$ // 1.21.10 (D419): the section's transform UBO; ModelOffset is the section origin minus the camera's lattice cell
+//$$ #moj_import <minecraft:dynamictransforms.glsl>
+//#endif
 //$$ #moj_import <minecraft:projection.glsl>
 //#if MC >= 26.1
 //$$ #moj_import <minecraft:sample_lightmap.glsl>
@@ -83,7 +88,11 @@ void main() {
 //$$
 //#endif
 //$$ void main() {
+//#if MC >= 1.21.11
 //$$     vec3 cells = Position + vec3(ChunkPosition - CameraBlockPos);
+//#else
+//$$     vec3 cells = Position + ModelOffset;
+//#endif
 //$$     gl_Position = ProjMat * ModelViewMat * vec4(cells, 1.0);
 //$$     vec3 pos = cells * length(ModelViewMat[0].xyz);
 //$$
