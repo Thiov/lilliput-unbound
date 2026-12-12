@@ -1,6 +1,6 @@
-# R12 life: babies of scaled animals, drop velocity at scale (D434–D437, self-test part 35)
+# R12 life: babies of scaled animals, drop velocity at scale, grazing at scale (D434–D437, self-test part 35)
 
-Round 12, two of the owner's play-test 8 findings (`PLAYTEST-8.md`). Branch `worktree-agent-ab7fe66482c1a42d2`, based
+Round 12, two of the owner's play-test 8 findings (`PLAYTEST-8.md`) and one found building the showcase world (grazing). Branch `worktree-agent-ab7fe66482c1a42d2`, based
 on main 697b431 (after the 1.21.x merge). `GB/` = `src/common/java/gulliverblocks/`.
 
 ## How a scaled mob exists (found first)
@@ -21,12 +21,13 @@ speed and then moved in their frame, where that speed is 2^-k times too fast.
 | A normal and a 1/8 animal mated | `canMate` compares classes and love only | D434: `canMate` (Animal and every override that doesn't call it: horses, donkeys, llamas, camels, wolves) is false across lattices (`MixinCanMateR12L`); both breeding goals and the brains' `AnimalMakeLove` ask it, so a normal cow in love doesn't even walk to a 1/8 one |
 | A 1/8 cow spawn egg on a normal cow made a normal calf | same as the first | D434: `SpawnEggItem.spawnOffspringFromSpawnEgg` makes its baby at the egg's lattice (`item/MixinSpawnEggOffspringR12L`; static on 26.x, an instance method on 1.21.x) |
 | A pregnant 1/8 frog laid no spawn beside 1/8 water (and a normal one beside normal water) | `TryLaySpawnOnFluidNearLand` looks for water around the frog's world block | D434: the behaviour runs in the frog's frame (one line in `FrameBehaviors.SOURCES`, the POI bridge's mechanism): it finds water of its lattice (or coarser water seen through the view) and places a frogspawn block of its lattice; the tadpoles hatch in the lattice and are exported at its size |
-| Two 1/8 cows two blocks apart (16 of their blocks) paired and mated | `BreedGoal` searches 8 and mates within 3 world blocks, `AnimalMakeLove` walks to 2 and mates within 3 | D435: those distances x the animal's size (`MixinBreedReachR12L`, `MixinAnimalMakeLoveReachR12L`) |
+| Two 1/8 cows two blocks apart (16 of their blocks) paired and mated | `BreedGoal` searches 8 and mates within 3 world blocks, `AnimalMakeLove` walks to 2 and mates within 3 | D434: those distances x the animal's size (`MixinBreedReachR12L`, `MixinAnimalMakeLoveReachR12L`) |
 | 1/8 villagers in a 1/8 village had no children | vanilla's birth first takes a free bed through the world's POI manager; 1/8 beds are points of the lattice level | D437: for framed villagers the bed search runs in their frame (`MixinVillagerMakeLoveR12L.tryToGiveBirth`): it claims a 1/8 bed within 48 of their blocks; the child's home is that bed (a lattice position, as their homes always are); the birth stays in the world |
 | A 1/8 slime's children and a cured 1/8 zombie villager were 1/8 only with Gulliver | conversions keep tags (vanilla) and Gulliver's size (Gulliver's `MixinMobConvert`); self-test sizes weren't carried | `MixinMobConvertR12L` carries the self-test size through `Mob.convertTo` (self-tests only; real play has Gulliver's) |
 | A 1/8 cow's 1/8 beef jumped up 2.6 blocks (20.9 of its blocks, 54x a normal beef's 0.38) and slid 28x as far; a 2x cow's 2x beef rose a quarter of its height | `ItemEntity`'s constructor sets vanilla's world speed (0.2 up, +-0.1 sideways); the item then moves in its frame (D110), where that speed is 2^-k times its own | D436: every item entity entering the world gets its velocity x `min(2^k, dropper size)` (`GB/matter/DropVelocity.onAdd`, from `MixinServerLevelCarry` after Carry's restamp, so the final scale counts) |
 | A body's Q-drop left 0.3 world blocks below its eyes (under a 1/8 body's feet) at vanilla's world speed; a 1/8 sheep's wool appeared 1 block (8 sheep heights) above it | vanilla's fixed offsets from a body | D436: the hand height (0.3 below the eyes, `createItemStackToDrop`; `BehaviorUtils.throwItem`'s own height) and the shear offsets of sheep (1) and copper golems (1.5) count in the body's units; the sheep's wool spread vanilla adds after the wool entered the world is scaled too |
 | A normal chest's 1/8 contents spilled at vanilla's world speed | as above | D436 (no dropper: a world block counts as size 1, the item's units cap the speed) |
+| Showcase world (integrator): brown squares of normal dirt in the normal grass of the 1/8 and 1/4 animal pens | `EatBlockGoal` checks and eats at the sheep's world block: a 1/8 sheep on a normal grass block turned the whole block to dirt, and on a 1/8 grass block it found no grass (the world block there is a marker) | D435: a framed grazer's check and bite run in its frame (`GB/life/Grazing`, `MixinEatBlockGoalR12L`): it eats short grass and grass blocks of its own lattice (a 1/8 grass block becomes 1/8 dirt); on coarser grass (seen through the view) it is fed, regrows its wool, and the block stays; a bigger grazer whose frame has nothing grazes the world's grass under it as vanilla does |
 
 The dropper is known wherever vanilla drops for an entity: `Entity.spawnAtLocation` (mob loot, equipment, gift loot:
 chicken eggs, armadillo and turtle scutes, panda sneezes, cat gifts; item frames), `LivingEntity.createItemStackToDrop`
@@ -43,8 +44,8 @@ is vanilla's law in the hook's units, D348). `Carry.onSpawn` no longer scales th
 
 | # | Decision | Why |
 |---|---|---|
-| D434 | Breeding is per lattice. An animal breeds at its loot lattice (D341: the lattice of its size when that is a lattice size, else 0). Animals of different lattices don't mate (`canMate`, every override). What is born while parents breed (vanilla's breeding, a fox's goal, a villagers' birth) is matter of their lattice: a body gets home tag and size as an exported one, an item (a sniffer's egg) the stamp. A spawn egg used on a mob makes its baby at the egg's lattice (the egg is its matter, D340). A frog lays its spawn in its frame. Conversions (curing, slime splits, tadpoles, mooshrooms) keep the lattice (vanilla's tags, Gulliver's size) | A baby of two 1/8 cows is 1/8: it is their kind at their size, and every scale then breeds exactly as vanilla in its own frame. For mixed parents, refusing is vanilla's own answer to partners that don't fit (`canMate` already refuses other species and untamed wolves): a normal and a 1/8 cow are 512 times apart in body, no rule has to pick one parent's scale, nothing is born at a size one parent doesn't have, and a stray 1/8 cow in a normal pen doesn't start making 1/8 calves ("the smaller" would). Gulliver gives every baby its configured spawn size (it inherits nothing, `SpawnSizes`), so Lilliput decides only for lattice sizes; sizes between lattices stay Gulliver's business |
-| D435 | Distances an animal measures while breeding count in its size: `BreedGoal`'s partner search (8) and mating distance (3), `AnimalMakeLove`'s approach (2, rounded) and mating distance (3) | as melee reach (D404); in world units two 1/8 cows 16 of their blocks apart found each other and mated across a 1/8 fence. Mixed lattices never pair (D434), so this only shapes same-size herds |
+| D434 | Breeding is per lattice, and the distances an animal measures while breeding count in its size (`BreedGoal`'s partner search 8 and mating distance 3, `AnimalMakeLove`'s approach 2, rounded, and mating distance 3; as melee reach, D404). An animal breeds at its loot lattice (D341: the lattice of its size when that is a lattice size, else 0). Animals of different lattices don't mate (`canMate`, every override). What is born while parents breed (vanilla's breeding, a fox's goal, a villagers' birth) is matter of their lattice: a body gets home tag and size as an exported one, an item (a sniffer's egg) the stamp. A spawn egg used on a mob makes its baby at the egg's lattice (the egg is its matter, D340). A frog lays its spawn in its frame. Conversions (curing, slime splits, tadpoles, mooshrooms) keep the lattice (vanilla's tags, Gulliver's size) | A baby of two 1/8 cows is 1/8: it is their kind at their size, and every scale then breeds exactly as vanilla in its own frame. For mixed parents, refusing is vanilla's own answer to partners that don't fit (`canMate` already refuses other species and untamed wolves): a normal and a 1/8 cow are 512 times apart in body, no rule has to pick one parent's scale, nothing is born at a size one parent doesn't have, and a stray 1/8 cow in a normal pen doesn't start making 1/8 calves ("the smaller" would). Gulliver gives every baby its configured spawn size (it inherits nothing, `SpawnSizes`), so Lilliput decides only for lattice sizes; sizes between lattices stay Gulliver's business. In world units two 1/8 cows 16 of their blocks apart found each other and mated across a 1/8 fence |
+| D435 | A grazer of another size grazes in its frame (sheep, `EatBlockGoal`): it eats short grass and grass blocks of its own lattice; on coarser grass it is fed (wool regrows, a lamb grows) and the coarser block stays; a bigger grazer whose frame shows only finer grass (split cells) grazes the world's grass under it as vanilla does | A 1/8 sheep's bite is a 512th of a normal grass block: turning the whole block to dirt made bare squares in every pen. Not grazing on coarser grass would starve tiny sheep in the start-tiny world, whose grass is normal; a bite too small to show leaves the block as it is, as a giant's lawn under a tiny sheep would look. A 2x sheep on a normal lawn eats the normal block under it (more than a bite of its own lattice's grass is not available there) |
 | D436 | A new item entity's speed is vanilla's x `min(2^k, dropper size)`: vanilla's in the smaller of the item's and the dropper's units. A drop without a body (a world block, a world container, a dispenser) counts as size 1; an export from lattice k flies at its lattice speed x 2^(k_item - k) when smaller. Fixed offsets vanilla gives from a body (a hand 0.3 below the eyes, a sheep's wool 1 up, a copper golem's flower 1.5 up) count in the body's units | A scaled item moves in its frame (D110, D111), so its spawn speed must be vanilla's in its units or it flies 2^-k times too fast (the owner's beef). The item's units cap a small item (a normal chest's 1/8 diamonds pop like diamonds, not like rockets); the dropper's units cap a big one: a 1/8 player tossing a normal item, which it may hold and which "works at ratio 1" (D310), throws it as it throws its own, not 8 times farther than it could. One rule where items enter the world covers every source; per-source fixes would miss modded ones |
 | D437 | Villagers of a lattice look for the free bed of a birth in their frame (beds of their lattice within vanilla's 48 of their blocks); their child's home is that bed; the birth itself stays in the world | The bed is a point of interest of the lattice level (the POI bridge, D135–D138, already finds their homes and workplaces there). In the world 1/8 villagers found no bed, so a tiny village never grew |
 
@@ -56,7 +57,7 @@ Breeding (item 1 of the task):
 |---|---|
 | `Animal.spawnChildFromBreeding` / `getBreedOffspring` (cows, sheep, pigs, chickens, rabbits, bees, pandas, striders, hoglins, goats, axolotls, camels, armadillos, horses, llamas, wolves, cats...) | built (D434), station |
 | `canMate`: Animal, horses (and the mule pair), llamas, camels, wolves; cats and sniffers call Animal's; parrots never mate | built (D434), stations for cows, horse/donkey, wolves |
-| `BreedGoal` and `AnimalMakeLove` distances | built (D435), station (`BreedGoal`); `AnimalMakeLove` not station-checked |
+| `BreedGoal` and `AnimalMakeLove` distances | built (D434), station (`BreedGoal`); `AnimalMakeLove` not station-checked |
 | The breeding XP orb | checked, unchanged: XP orbs are size-1 world bodies (no scale; exported XP is awarded as normal orbs with the volume value, D72), 1–7 points as vanilla |
 | Turtles' eggs | **open**: `TurtleLayEggGoal` (a `MoveToBlockGoal`) searches sand and lays in world units; a 1/8 turtle on normal sand lays a normal egg, on 1/8 sand it finds no sand (markers aren't sand). Needs the block-target goals framed (also rabbits' carrots, foxes' berries, cats on beds, striders' lava) |
 | Frogs' spawn | built (D434, framed behaviour), station; tadpoles hatch in the lattice and are exported at its size (8.1) |
@@ -97,7 +98,9 @@ bodies with 1/8 and normal dirt; a sheared 1/8 sheep; a normal chest's spilled 1
 normal cows; mixed cows, a 1/8 horse with a normal horse and a 1/8 donkey, tame 1/8 and normal wolves; two 1/8
 sniffers; a 1/8 cow spawn egg on a normal cow; two 1/8 villagers' child; a 1/8 slime split; a cured 1/8 zombie villager;
 a pregnant 1/8 frog beside 1/8 water; partner search of 1/8 cows 2 and 0.5 blocks apart and normal cows 2 apart; two
-1/8 villagers' birth beside a 1/8 bed. Verify phase: the 1/8 calf is still of lattice -3 after the restart. The cows'
+1/8 villagers' birth beside a 1/8 bed; grazing (vanilla's `EatBlockGoal`, started and ticked to its bite) of a sheared 1/8
+sheep on a normal grass block, a sheared 1/8 sheep on a 1/8 grass block and a sheared normal sheep on a normal grass
+block. Verify phase: the 1/8 calf is still of lattice -3 after the restart. The cows'
 drops are followed by identity (only beef and leather that appeared at the kill; a merged drop counts for the rise,
 not for the resting distance).
 
@@ -124,23 +127,33 @@ code's runs below agree):
 | Pregnant 1/8 frog beside 1/8 water | air | 1/8 frogspawn |
 | 1/8 cows 2 blocks apart find each other | yes | no (0.5 apart: yes; normal cows 2 apart: yes) |
 | 1/8 villagers' birth beside a 1/8 bed | no child | 1/8 child, home = the 1/8 bed |
+| 1/8 sheep grazing on a normal grass block (baseline on 7c9ee0f) | the block became dirt | grass stays, wool regrown |
+| 1/8 sheep grazing on a 1/8 grass block | nothing eaten, still sheared | 1/8 dirt, wool regrown, the normal block under it unchanged |
+| Normal sheep on a normal grass block (control) | dirt | dirt |
 
 Check counts (both phases; today's baseline before this package: 1185 + 74, with Gulliver c288869 1227 + 74; part 35
-adds 34 + 1):
+adds 38 + 1).
 
-Final code (e6926dc; the last commit only adds docs and a station comment), run one after another in this worktree
-while other sessions kept the machine at load 60-95 on 14 cores:
+Final code (eee8a32; the commit after it only changes docs), run in two lanes (this worktree and a second one):
 
 | Run | Place | Verify | Failures |
 |---|---|---|---|
-| `scripts/selftest.sh 26.3 fabric` | 1219 | 75 | 0 |
-| `scripts/selftest.sh 26.3 neoforge` | 1219 | 75 | 0 |
-| `GB_SELFTEST_GULLIVER_JAR=.../gulliver-1.6.0+scaleframe-c288869+fabric-26.3.jar scripts/selftest.sh 26.3 fabric` | 1259 | 75 | 2, R7's comparator load flake (below); rerun once: the same 1259 + 75 and the same two |
-| `scripts/selftest.sh 1.21.11 fabric` | 1216 | 75 | 3: R7's comparator load flake, and the known flake "R6 entities: a normal body's normal boat is vanilla's" |
-| `scripts/selftest.sh 1.21.10 neoforge` | 1217 | 75 | 2, R7's comparator load flake |
-| `scripts/quickcheck.sh` | V_QUICK |
+| `scripts/selftest.sh 26.3 fabric` | 1223 | 75 | 0 |
+| `scripts/selftest.sh 26.3 neoforge` | 1223 | 75 | 0 |
+| `GB_SELFTEST_GULLIVER_JAR=.../gulliver-1.6.0+scaleframe-c288869+fabric-26.3.jar scripts/selftest.sh 26.3 fabric` | 1265 | 75 | 0 |
+| `scripts/selftest.sh 1.21.11 fabric` | 1223 | 75 | 0 |
+| `scripts/selftest.sh 1.21.10 neoforge` | 1223 | 75 | 0 |
+| `scripts/quickcheck.sh` (build, JUnit, mixin checker, remapped-jar check) | OK on all ten targets | | |
 
-Every part-35 check passed in every run (34 place + 1 verify).
+The grazing package came last (the integrator's showcase finding): its baseline is 7c9ee0f (the stations without the
+fix, 26.3 Fabric place: the two 1/8-sheep stations failed, nothing else); a first fix (bc44684) read the frame's view,
+where a coarser block is a cover marker, so the 1/8 sheep on normal grass found nothing to eat; eee8a32 reads the
+cover's owner.
+
+Before the grazing package, e6926dc (docs on 46ef042) ran at machine load 60-95 on 14 cores: 26.3 Fabric 1219 + 75
+and 26.3 NeoForge 1219 + 75 with zero failures; with Gulliver 1259 + 75 (twice), 1.21.11 Fabric 1216 + 75 and 1.21.10
+NeoForge 1217 + 75 failing only R7's comparator load flake (below) and, on 1.21.11, the known flake "R6 entities: a
+normal body's normal boat is vanilla's"; quickcheck OK on all ten targets (46ef042).
 
 Earlier runs of the same fix (376de9d to 14536ec, part 35 then started at tick 1), at lower load: 26.3 Fabric 1219 +
 75 (twice), 26.3 NeoForge 1219 + 75, with Gulliver 1261 + 75, 1.21.11 Fabric 1219 + 75, 1.21.10 NeoForge 1219 + 75,
@@ -165,6 +178,11 @@ quickcheck OK on all ten targets (376de9d), all with zero failures; other runs o
 
 - Turtle eggs at scale (see the breeding table): the block-target goals need their frame.
 - Love mode across scales (feeding with food of another scale), recommendation above.
+- Other mobs that eat or change blocks act in world units (all goals of the `MoveToBlockGoal` family and a few
+  others, not framed): rabbits raiding carrots (`RaidGardenGoal`: a 1/8 rabbit nibbles a normal carrot crop's age), foxes
+  eating berries, a snow golem's snow trail (a 1/8 golem leaves normal snow layers), zombies breaking doors, endermen
+  taking blocks, turtles' eggs (above). Grazing (D435) shows the pattern: check and act in the frame, change only blocks
+  of the mob's lattice.
 - A 1/8 slime's children appear at vanilla's world offsets.
 - XP orbs from scaled sources stay normal-size world bodies (8.1's table says "XP orbs of size 2^k"; the export awards
   normal orbs with the volume value, D72); a scaled orb would need client drawing, its pickup and its pull in a frame.

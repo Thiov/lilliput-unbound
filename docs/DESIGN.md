@@ -770,7 +770,7 @@ cave grows ⅛ zombies. Mob caps count world mobs by their lattice (each lattice
 has its own cap, scaled by the number of loaded lattice chunks, so filling a
 room with ⅛ grass doesn't starve the world of normal mobs).
 
-**Breeding (D434, D435, D437).** An animal breeds at the lattice of its size
+**Breeding (D434, D437).** An animal breeds at the lattice of its size
 (as its loot, D341). Animals of different lattices don't mate (`canMate`); what
 is born while parents breed is of their lattice (home tag and size, as an
 exported body; a sniffer's egg item stamped), so two ⅛ cows have a ⅛ calf. A
@@ -781,6 +781,12 @@ Conversions (curing, slime splits, tadpoles) keep the lattice. The distances an
 animal measures while breeding (partner search, mating distance) count in its
 size, as melee reach does (D404). Open: turtles lay their eggs in world units
 (block-target goals aren't framed), and food of any scale puts an animal in love.
+
+**Grazing (D435).** A sheep of another size grazes in its frame: it eats short
+grass and grass blocks of its lattice (a ⅛ grass block becomes ⅛ dirt); on
+coarser grass it is fed and the coarser block stays (its bite is a 512th of a
+normal grass block); a bigger sheep whose frame shows only finer grass grazes
+the world's grass under it as vanilla does.
 
 ### 7.7 Performance of frames
 
