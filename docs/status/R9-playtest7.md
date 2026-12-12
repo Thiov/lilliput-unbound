@@ -45,6 +45,15 @@ own light check. The self-test logs `selftest torn light reads repeated (D402): 
 
 ## Open
 
+- **Normal water doesn't flow into an open 1/8 channel beside it** (video finding, confirmed by part 32: 0 of 36 cells,
+  in both orders, with and without Gulliver; logged as `selftest open R9`, not checked). DESIGN 6.5 says the coarse
+  water's slices should act as fine sources. Waking fluid-presenting covers in `LatticeMarkerBlock.onPlace` didn't make
+  it flow and broke R6's bobber station (reverted): the slices beside the channel are probably the view of air
+  (`LatticeWorld.viewOfAir`), never written, so nothing schedules their fluid tick. The store text no longer claims it.
+- Other video findings: a 1/8 skeleton does shoot a 1/8 golem by its own AI (part 32; the video's golem was
+  invulnerable, which vanilla never targets); a 1/8 body may pick up a normal item (R6 station; the video's player
+  never touched it); a 1/8 player's use key on a 1/8 floor lever is not checked on a client yet.
+
 - An ownerless scaled arrow (a dispenser's) hitting a Gulliver-sized body: D378 corrects only a living shooter's factor, so Gulliver's no-attacker rule (a light body thrown up to 3x) stays; the stuck-arrow station found a 1/8 player thrown ten blocks by an ownerless 1/8 arrow. Part 32 now checks D378 for a normal pig (an eighth of a normal arrow's push).
 - The R6 notes' open list is partly out of date: round 7 (D378) built projectile knockback, Punch, pearls' endermites and damage, and the trident's loyalty pull at scale.
 - Projectiles' other client-side motion that isn't gravity: a firework's added climb (0.04 a tick) and the fishing
