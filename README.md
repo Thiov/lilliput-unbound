@@ -11,7 +11,7 @@ world by an ownership octree, so a ⅛ furnace smelts, ⅛ wheat grows, ⅛ reds
 modded machines behave as their mod intends. Scales touch each other: redstone, water,
 pistons, light, pressure plates and contact blocks work across sizes. Items, mobs, boats,
 carts and projectiles have sizes too, and what you can hold and use depends on your own.
-It is the building companion of [Gulliver Unbound](https://github.com/Thiov/gulliver),
+It is the building companion of [Gulliver Unbound](https://github.com/Thiov/gulliver-unbound),
 which resizes players and mobs; each works without the other.
 
 The feature list for players is [docs/store/lilliput-unbound.md](docs/store/lilliput-unbound.md)

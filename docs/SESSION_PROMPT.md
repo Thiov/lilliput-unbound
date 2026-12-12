@@ -4,7 +4,7 @@ Paste everything below the line as the first message of the next session.
 
 ---
 
-Continue **Lilliput Unbound** (formerly Gulliver Blocks 2, "the Lattice"), a Minecraft 26.3 mod for Fabric and NeoForge from one shared source tree. GitHub: `Thiov/lilliput-unbound` (private). The mod id stays `gulliver_blocks` (saves, item components and the 1.x migration depend on it). Companion mod: **Gulliver Unbound** (`Thiov/gulliver`, local clone `minecraft-ports/gulliver-fabric-main`), which since 2026-12-08 has the `gulliver.api.ScaleFrame` API on main (unreleased; 1.6.0 on CurseForge/Modrinth does not have it). This session runs on the Mac, which has the working setup (JDK 25 under ~/.gradle/jdks, Python 3, gh logged in with the Thiov account available, the scripts' macOS defaults).
+Continue **Lilliput Unbound** (formerly Gulliver Blocks 2, "the Lattice"), a Minecraft 26.3 mod for Fabric and NeoForge from one shared source tree. GitHub: `Thiov/lilliput-unbound` (private). The mod id stays `gulliver_blocks` (saves, item components and the 1.x migration depend on it). Companion mod: **Gulliver Unbound** (`Thiov/gulliver-unbound`, local clone `minecraft-ports/gulliver-fabric-main`), which since 2026-12-08 has the `gulliver.api.ScaleFrame` API on main (unreleased; 1.6.0 on CurseForge/Modrinth does not have it). This session runs on the Mac, which has the working setup (JDK 25 under ~/.gradle/jdks, Python 3, gh logged in with the Thiov account available, the scripts' macOS defaults).
 
 ## Budget first
 
