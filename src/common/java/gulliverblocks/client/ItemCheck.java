@@ -581,6 +581,9 @@ public final class ItemCheck {
             if (gulliver) gulliverHeldItems(f.proportional());
             server(server, p -> {
                 if (p.fishing != null) p.fishing.discard();
+                // on the ground: a flying player's wider view (x 1.1) would move vanilla's first-person line start
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
                 if (gulliver) command(server, "basesize " + f.body() + " " + p.getScoreboardName());
                 hands(p, at(Items.FISHING_ROD, f.rod()), ItemStack.EMPTY);
                 look(p, FISH_X, TOP + p.getEyeHeight(), FISH_Z, 0.0F, 20.0F);
@@ -644,8 +647,10 @@ public final class ItemCheck {
             fishRefScaleThird = scale;
         }
         double k = scale / (fishRefScaleThird * f.body());
-        // Off the tip by vanilla's own miss at the rod's size, give or take 0.05 of a body.
-        double want = k * fishRefThird.length() + 0.05D;
+        // Off the tip by vanilla's own miss at the rod's size; the line is placed from a hand that holds still while
+        // the drawn arm sways a little (up to ~0.04 of a body), which a rod drawn at k moves by |1 - k| of it; and
+        // 0.03 of a body to spare.
+        double want = k * fishRefThird.length() + 0.04D * Math.abs(1.0D - k) + 0.03D;
         check(ref || e.length() <= want, String.format(java.util.Locale.ROOT,
                 "fishing third person, %s: line start - rod tip = (right %.3f, up %.3f, forward %.3f), %.3f body units; rod drawn at %.3f of vanilla's%s",
                 f.name(), e.x, e.y, e.z, e.length(), k, ref ? " (the reference)" : String.format(java.util.Locale.ROOT, ", want <= %.3f", want)));
@@ -685,8 +690,8 @@ public final class ItemCheck {
         // Off the tip as vanilla's line is off its rod's tip, give or take 4 pixels of an 854 wide picture.
         double off = Math.hypot(d[0] - fishRefFirst[0], d[1] - fishRefFirst[1]), want = 4.0D * w / 854.0D;
         check(ref || off <= want, String.format(java.util.Locale.ROOT,
-                "fishing first person, %s: line start - rod tip on the screen = (%.1f, %.1f) px of %dx%d, %.1f px from vanilla's (%.1f, %.1f); rod drawn at %.3f of vanilla's%s",
-                f.name(), d[0], d[1], (int) w, (int) h, off, fishRefFirst[0], fishRefFirst[1], k,
+                "fishing first person, %s: line start - rod tip on the screen = (%.1f, %.1f) px of %dx%d (view %.1f degrees), %.1f px from vanilla's (%.1f, %.1f); rod drawn at %.3f of vanilla's%s",
+                f.name(), d[0], d[1], (int) w, (int) h, lineFov, off, fishRefFirst[0], fishRefFirst[1], k,
                 ref ? " (the reference)" : String.format(java.util.Locale.ROOT, ", want <= %.1f", want)));
     }
 
