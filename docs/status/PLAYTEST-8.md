@@ -44,3 +44,11 @@ long reach (R6/R7/R8 redstone parts, the test park's redstone station, the showc
 - **Scaled boat collision:** jumping onto a scaled boat jitters and gets stuck on it; you can't get close to a scaled
   boat, its collision/push box is bigger than the boat looks (likely the entity's pushing/collision box or the client's
   prediction of it not scaled).
+
+## Owner request: a showcase world
+
+"A PERFECT testing world where I can test and showcase everything, really cool." The round-9 test park (docs/TESTPARK.md)
+was put back into the Prism instance at the 99 % stop; build a bigger one next round with `debug/TestPark`: a tiny
+village and a 1/8 base in a real landscape, a giant's house (2x/4x furniture), redstone demos with the new reach rule,
+water across scales once fixed, a boat lake at several sizes, a farm, an archery range, mob pens at several scales,
+a Press workshop and kit chests; check it in a client (screenshots) before installing it.
