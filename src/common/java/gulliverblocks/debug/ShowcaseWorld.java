@@ -87,6 +87,8 @@ public final class ShowcaseWorld {
     /** The site around the plaza (relative, inclusive) and the leveled margin around it. */
     private static final int SX0 = -160, SX1 = 160, SZ0 = -200, SZ1 = 40, MARGIN = 18;
 
+    /** Terrain and decoration writes: clients told, no shape updates (nothing pops off and drops), no drops. */
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     private static int start = -1;
     private static boolean done;
     /** Plaza (spawn) x and z, both multiples of 8; the ground's top block y (G + 1 is a multiple of 8). */
@@ -120,8 +122,12 @@ public final class ShowcaseWorld {
                     }
                     timed("site", () -> prepare(server, world));
                 }
-                case 1 -> timed("trees", () -> clearTrees(world));
+                case 1 -> timed("trees", () -> {
+                    clearTrees(world);
+                    clearEntities(world, "before shaping the ground");
+                });
                 case 2 -> timed("ground", () -> ground(world));
+                case 3 -> clearEntities(world, "after shaping the ground");
                 case 4 -> timed("plaza and paths", () -> plaza(world, LatticeWorld.of(world)));
                 case 6 -> timed("rows east", () -> rowsOf(world, LatticeWorld.of(world), 1));
                 case 8 -> timed("rows west", () -> rowsOf(world, LatticeWorld.of(world), -1));
@@ -129,6 +135,7 @@ public final class ShowcaseWorld {
                 case 12 -> timed("redstone demos", () -> redstoneHub(world, LatticeWorld.of(world)));
                 case 14 -> timed("water joins and lake", () -> waterHub(world, LatticeWorld.of(world)));
                 case 16 -> timed("decoration", () -> decorate(server, world));
+                case 30 -> clearEntities(world, "after building");
                 case 60 -> timed("mobs and boats", () -> spawnAll());
                 case 160 -> finish(server, world);
                 default -> {
@@ -344,7 +351,7 @@ public final class ShowcaseWorld {
                     queue.add(m.immutable());
                     while (!queue.isEmpty() && removed < 400000) {
                         BlockPos p = queue.poll();
-                        world.setBlock(p, air, Block.UPDATE_CLIENTS);
+                        world.setBlock(p, air, QUIET);
                         removed++;
                         for (int dx = -1; dx <= 1; dx++)
                             for (int dy = -1; dy <= 1; dy++)
@@ -362,6 +369,20 @@ public final class ShowcaseWorld {
         report.add("tree blocks removed: " + removed);
     }
 
+    /** Natural animals and loose items in the site and its margin go (animals would be buried by the leveled ground). */
+    private static void clearEntities(ServerLevel world, String when) {
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(PX + SX0 - MARGIN - 4, world.getMinY(), PZ + SZ0 - MARGIN - 4,
+                PX + SX1 + MARGIN + 5, world.getMaxY(), PZ + SZ1 + MARGIN + 5);
+        int mobs = 0, items = 0;
+        for (Entity e : world.getEntities((Entity) null, box, e -> e instanceof Mob || e instanceof net.minecraft.world.entity.item.ItemEntity
+                || e instanceof net.minecraft.world.entity.item.FallingBlockEntity)) {
+            if (e instanceof Mob) mobs++;
+            else items++;
+            e.discard();
+        }
+        report.add("removed " + when + ": " + mobs + " mobs, " + items + " items and falling blocks");
+    }
+
     /** The site at G (a grass top), the margin blended into the natural ground, everything above cleared. */
     private static void ground(ServerLevel world) {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
@@ -376,18 +397,18 @@ public final class ShowcaseWorld {
                 int t = d == 0 ? G : (int) Math.round(G + (g - G) * (d / (MARGIN + 1.0D)));
                 // filled: dirt from the old ground up; the top is grass; everything above it (cut ground, plants) goes
                 for (int y = g + 1; y < t; y++) {
-                    world.setBlock(m.set(x, y, z), dirt, Block.UPDATE_CLIENTS);
+                    world.setBlock(m.set(x, y, z), dirt, QUIET);
                     fill++;
                 }
-                if (t > g && world.getBlockState(m.set(x, g, z)).is(Blocks.GRASS_BLOCK)) world.setBlock(m, dirt, Block.UPDATE_CLIENTS);
+                if (t > g && world.getBlockState(m.set(x, g, z)).is(Blocks.GRASS_BLOCK)) world.setBlock(m, dirt, QUIET);
                 if (d == 0 || t != g || !world.getBlockState(m.set(x, t, z)).is(BlockTags.DIRT))
-                    world.setBlock(m.set(x, t, z), grass, Block.UPDATE_CLIENTS);
+                    world.setBlock(m.set(x, t, z), grass, QUIET);
                 int top = Math.max(t, Math.max(g, world.getHeight(Heightmap.Types.WORLD_SURFACE, x, z)));
                 for (int y = t + 1; y <= top + 1; y++) {
                     BlockState now = world.getBlockState(m.set(x, y, z));
                     if (now.isAir()) continue;
                     if (d > 0 && y > g + 2) break; // the margin keeps what stands above its old ground (nothing: trees went before)
-                    world.setBlock(m, air, Block.UPDATE_CLIENTS);
+                    world.setBlock(m, air, QUIET);
                     if (y <= g) cut++;
                 }
             }
@@ -461,9 +482,9 @@ public final class ShowcaseWorld {
         for (int x = Math.min(x0, x1); x <= Math.max(x0, x1); x++)
             for (int z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) {
                 if (!world.getBlockState(m.set(x, G, z)).is(Blocks.GRASS_BLOCK)) continue;
-                world.setBlock(m, Blocks.DIRT_PATH.defaultBlockState(), Block.UPDATE_CLIENTS);
+                world.setBlock(m, Blocks.DIRT_PATH.defaultBlockState(), QUIET);
                 if (!world.getBlockState(m.set(x, G + 1, z)).isAir() && world.getBlockState(m).canBeReplaced())
-                    world.setBlock(m, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    world.setBlock(m, Blocks.AIR.defaultBlockState(), QUIET);
             }
         reserve(x0, z0, x1, z1);
     }
@@ -504,7 +525,7 @@ public final class ShowcaseWorld {
         return s;
     }
 
-    private static Entity entity(ServerLevel world, EntityType<?> type, double x, double y, double z, float yaw, int k) {
+    private static @Nullable Entity entity(ServerLevel world, EntityType<?> type, double x, double y, double z, float yaw, int k) {
         Entity e = type.create(world, EntitySpawnReason.COMMAND);
         if (e == null) {
             problem("no entity " + type);
@@ -517,8 +538,9 @@ public final class ShowcaseWorld {
             l.setYBodyRot(yaw);
         }
         if (e instanceof Mob mob) mob.setPersistenceRequired();
-        if (!world.addFreshEntity(e)) problem("entity not added: " + type);
+        // sized before it is added: a body never stands at 1x inside a small pen's fences or a case's glass
         if (e instanceof LivingEntity l) gulliverblocks.matter.Exporter.bodyOfLattice(l, k);
+        if (!world.addFreshEntity(e)) problem("entity not added: " + type);
         return e;
     }
 
@@ -682,7 +704,10 @@ public final class ShowcaseWorld {
         t.fixShapes();
     }
 
-    /** Water, 6 x 6 cells: a stone cliff three high with a source in a notch at its top; the fall lands in a 4 x 3 pond with a sand floor. */
+    /**
+     * Water, 6 x 6 cells: a stone cliff three high with a source in a notch at its top; the fall lands in the west end of
+     * a 4 x 3 pond with a sand floor (a boat floats in its east end, clear of the falling water, which would sink it).
+     */
     private static void water(T t) {
         BlockState cobble = st(Blocks.COBBLESTONE), mossy = st(Blocks.MOSSY_COBBLESTONE), grass = st(Blocks.GRASS_BLOCK), water = st(Blocks.WATER);
         for (int x = 0; x <= 5; x++)
@@ -698,12 +723,12 @@ public final class ShowcaseWorld {
             for (int z = 0; z <= 1; z++) {
                 t.set(x, 0, z, (x + z) % 3 == 0 ? mossy : cobble);
                 t.set(x, 1, z, (x + z) % 2 == 0 ? cobble : mossy);
-                if (!(x == 2 && z == 1)) t.set(x, 2, z, grass);
+                if (!(x == 1 && z == 1)) t.set(x, 2, z, grass);
             }
         t.set(0, 3, 0, st(Blocks.POPPY));
         t.set(5, 3, 0, st(Blocks.DANDELION));
         t.set(4, 3, 1, st(Blocks.CORNFLOWER));
-        t.set(2, 2, 1, water);
+        t.set(1, 2, 1, water);
     }
 
     /** A farm plot, 5 x 5 cells: farmland around one water cell; wheat at ages 7, 5, 3 and 1, a row of carrots and potatoes. */
@@ -739,6 +764,26 @@ public final class ShowcaseWorld {
         t.fixShapes();
         for (int[] p : new int[][]{{0, 0}, {6, 0}, {0, 6}, {6, 6}}) t.set(p[0], 1, p[1], st(Blocks.LANTERN));
         t.set(1, 0, 1, st(Blocks.HAY_BLOCK));
+    }
+
+    /**
+     * A normal fence ring (inclusive corners) with a gate in its south side, around a small pen: Gulliver's tiny
+     * animals jump nearly as high as normal ones (its jump law), so a pen's own small fence doesn't keep them in.
+     */
+    private static void outerFence(ServerLevel world, int x0, int z0, int x1, int z1) {
+        List<BlockPos> ring = new ArrayList<>();
+        for (int x = x0; x <= x1; x++) {
+            ring.add(new BlockPos(x, G + 1, z0));
+            ring.add(new BlockPos(x, G + 1, z1));
+        }
+        for (int z = z0 + 1; z < z1; z++) {
+            ring.add(new BlockPos(x0, G + 1, z));
+            ring.add(new BlockPos(x1, G + 1, z));
+        }
+        BlockPos gate = new BlockPos(Math.floorDiv(x0 + x1 + 1, 2), G + 1, z1);
+        for (BlockPos p : ring)
+            world.setBlock(p, p.equals(gate) ? facing(Blocks.OAK_FENCE_GATE, Direction.SOUTH) : st(Blocks.OAK_FENCE), Block.UPDATE_ALL);
+        for (BlockPos p : ring) world.setBlock(p, Block.updateFromNeighbourShapes(world.getBlockState(p), world, p), Block.UPDATE_ALL);
     }
 
     // ------------------------------------------------------------------ the rows
@@ -791,7 +836,7 @@ public final class ShowcaseWorld {
                 (world, t, i) -> {
                     water(t);
                     double s = t.s();
-                    spawns.add(() -> entity(world, EntityTypes.OAK_BOAT, t.wx(3.4D), t.wy(0.0D) + 0.02D * s, t.wz(3.6D), 90.0F, t.k));
+                    spawns.add(() -> entity(world, EntityTypes.OAK_BOAT, t.wx(3.6D), t.wy(0.0D) + 0.02D * s, t.wz(3.7D), 90.0F, t.k));
                 }));
         rows.add(row("houses", 1, -136, 7, 7, new String[]{"HOUSES", "the same house", "at 1/8 .. 8x:", "walk in, sleep"},
                 (world, t, i) -> house(t, i % 3 == 1 ? SPRUCE : i % 3 == 2 ? BIRCH : OAK, DyeColor.values()[(i * 3 + 14) % 16], false)));
@@ -802,6 +847,7 @@ public final class ShowcaseWorld {
         rows.add(row("pens", -1, -112, 7, 7, new String[]{"MOB PENS", "cow, sheep, pig,", "chicken at every", "size; feed, lead"},
                 (world, t, i) -> {
                     pen(t);
+                    if (t.k < 0) outerFence(world, t.ox - 1, t.oz - 1, t.ox + (int) Math.ceil(7 * t.s()), t.oz + (int) Math.ceil(7 * t.s()));
                     EntityType<?>[] kinds = {EntityTypes.COW, EntityTypes.SHEEP, EntityTypes.PIG, EntityTypes.CHICKEN};
                     int[][] spots = {{2, 2}, {4, 2}, {2, 4}, {4, 4}};
                     for (int a = 0; a < 4; a++) {
@@ -849,7 +895,7 @@ public final class ShowcaseWorld {
     private static void rowShots(Row r) {
         int x0 = r.x0(), x1 = r.x1(), side = r.side();
         double cx = (x0 + x1) / 2.0D, len = x1 - x0;
-        shot(r.id() + "_all", cx, G + 1 + len * 0.22D, r.front() + len * 0.42D, 180, 22, 80);
+        shot(r.id() + "_all", cx, G + 56.0D, r.front() + 45.0D, 180, 35, 80);
         double sx = side > 0 ? PX + 3.5D : PX - 2.5D;
         shot(r.id() + "_along", sx, G + 3.2D, r.front() + 7.5D, side > 0 ? -112 : 112, 2, 75);
         Member a = r.members().get(0), b = r.members().get(3);
@@ -883,7 +929,7 @@ public final class ShowcaseWorld {
         for (int x = PX - 10; x <= PX + 10; x++)
             for (int z = PZ - 7; z <= PZ + 8; z++) {
                 boolean edge = x == PX - 10 || x == PX + 10 || z == PZ - 7 || z == PZ + 8;
-                world.setBlock(m.set(x, G, z), edge ? st(Blocks.STONE_BRICKS) : st(Blocks.SMOOTH_STONE), Block.UPDATE_CLIENTS);
+                world.setBlock(m.set(x, G, z), edge ? st(Blocks.STONE_BRICKS) : st(Blocks.SMOOTH_STONE), QUIET);
             }
         reserve(PX - 11, PZ - 8, PX + 11, PZ + 9);
         for (int[] c : new int[][]{{-9, -6}, {9, -6}, {-9, 7}, {9, 7}}) lanternPost(world, PX + c[0], PZ + c[1]);
@@ -1106,11 +1152,11 @@ public final class ShowcaseWorld {
                 if (!world.getBlockState(m.set(x, G + 2, z)).isAir()) continue;
                 boolean near = Math.abs(x - vx) <= 5 && z >= vz - 5 && z <= vz + 4;
                 double v = r.nextDouble();
-                if (v < (near ? 0.30D : 0.50D)) world.setBlock(m.set(x, G + 1, z), st(Blocks.SHORT_GRASS), Block.UPDATE_CLIENTS);
+                if (v < (near ? 0.30D : 0.50D)) world.setBlock(m.set(x, G + 1, z), st(Blocks.SHORT_GRASS), QUIET);
                 else if (v < (near ? 0.36D : 0.66D)) {
-                    world.setBlock(m.set(x, G + 1, z), st(Blocks.TALL_GRASS).setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
-                    world.setBlock(m.set(x, G + 2, z), st(Blocks.TALL_GRASS).setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
-                } else if (v < 0.74D) world.setBlock(m.set(x, G + 1, z), st(flowers[r.nextInt(flowers.length)]), Block.UPDATE_CLIENTS);
+                    world.setBlock(m.set(x, G + 1, z), st(Blocks.TALL_GRASS).setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER), QUIET);
+                    world.setBlock(m.set(x, G + 2, z), st(Blocks.TALL_GRASS).setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), QUIET);
+                } else if (v < 0.74D) world.setBlock(m.set(x, G + 1, z), st(flowers[r.nextInt(flowers.length)]), QUIET);
             }
         reserve(vx - 10, vz - 10, vx + 10, vz + 8);
         shot("village", vx + 0.5D, G + 6.5D, vz + 10.0D, 180, 34, 70);
@@ -1124,6 +1170,7 @@ public final class ShowcaseWorld {
         int y = G + 1, n = PZ - 6;
         // REACH (D427): two 1/8 levers on a normal stone beside a normal door
         int ax = PX + 18;
+        pad(world, ax - 2, n - 1, ax + 5, n + 1);
         BlockPos stone = new BlockPos(ax, y, n), door = new BlockPos(ax + 1, y, n);
         world.setBlock(stone, st(Blocks.STONE), Block.UPDATE_ALL);
         world.setBlock(door, door(Blocks.OAK_DOOR, Direction.NORTH, false), Block.UPDATE_ALL);
@@ -1138,29 +1185,26 @@ public final class ShowcaseWorld {
         floor.set(2, 0, 3, attached(Blocks.LEVER, AttachFace.FLOOR, Direction.EAST));
         sign(world, ax + 1, y, n + 3, 0, "REACH", "1/8 lever on the", "stone's edge by", "the door: opens");
         sign(world, ax - 1, y, n + 3, 0, "the one on the", "far edge can't:", "a lever reaches", "at its own size");
-        sign(world, ax + 4, y, n + 3, 0, "1/8 lever right", "by the door's", "foot opens it;", "one 1/8 away not");
+        sign(world, ax + 4, y, n + 3, 0, "1/8 lever right", "by the door's", "foot opens it;", "the far one not");
         reserve(ax - 2, n - 2, ax + 6, n + 3);
         shot("reach", ax + 2.0D, y + 1.3D, n + 3.2D, 180, 22, 70);
         // DUST: 1/8 lever, 1/8 dust into normal dust, a normal lamp; and a normal lever, normal dust into 1/8 dust, a 1/8 lamp
         int dx = PX + 30;
-        for (int x = dx - 1; x <= dx + 4; x++)
-            for (int z = n - 4; z <= n + 1; z++) {
-                BlockPos q = new BlockPos(x, G, z);
-                if (world.getBlockState(q).is(Blocks.GRASS_BLOCK)) world.setBlock(q, st(Blocks.SMOOTH_STONE), Block.UPDATE_CLIENTS);
-            }
+        pad(world, dx - 1, n - 4, dx + 3, n + 1);
+        // seven 1/8 dust (one block: 15 at the lever, 9 at the seam), so both lamps light (dust loses one a cell)
         T d1 = new T(w, -3, dx, y, n);
         d1.set(0, 0, 3, attached(Blocks.LEVER, AttachFace.FLOOR, Direction.EAST));
-        for (int i = 1; i <= 15; i++) d1.set(i, 0, 3, st(Blocks.REDSTONE_WIRE));
+        for (int i = 1; i <= 7; i++) d1.set(i, 0, 3, st(Blocks.REDSTONE_WIRE));
         d1.fixShapes();
-        world.setBlock(new BlockPos(dx + 2, y, n), st(Blocks.REDSTONE_WIRE), Block.UPDATE_ALL);
-        world.setBlock(new BlockPos(dx + 3, y, n), st(Blocks.REDSTONE_LAMP), Block.UPDATE_ALL);
+        world.setBlock(new BlockPos(dx + 1, y, n), st(Blocks.REDSTONE_WIRE), Block.UPDATE_ALL);
+        world.setBlock(new BlockPos(dx + 2, y, n), st(Blocks.REDSTONE_LAMP), Block.UPDATE_ALL);
         world.setBlock(new BlockPos(dx, y, n - 3), attached(Blocks.LEVER, AttachFace.FLOOR, Direction.EAST), Block.UPDATE_ALL);
         world.setBlock(new BlockPos(dx + 1, y, n - 3), st(Blocks.REDSTONE_WIRE), Block.UPDATE_ALL);
         T d2 = new T(w, -3, dx + 2, y, n - 3);
-        for (int i = 0; i <= 14; i++) d2.set(i, 0, 3, st(Blocks.REDSTONE_WIRE));
-        d2.set(15, 0, 3, st(Blocks.REDSTONE_LAMP));
+        for (int i = 0; i <= 6; i++) d2.set(i, 0, 3, st(Blocks.REDSTONE_WIRE));
+        d2.set(7, 0, 3, st(Blocks.REDSTONE_LAMP));
         d2.fixShapes();
-        BlockPos wire = new BlockPos(dx + 2, y, n);
+        BlockPos wire = new BlockPos(dx + 1, y, n);
         world.setBlock(wire, Block.updateFromNeighbourShapes(world.getBlockState(wire), world, wire), Block.UPDATE_ALL);
         BlockPos wire2 = new BlockPos(dx + 1, y, n - 3);
         world.setBlock(wire2, Block.updateFromNeighbourShapes(world.getBlockState(wire2), world, wire2), Block.UPDATE_ALL);
@@ -1169,12 +1213,15 @@ public final class ShowcaseWorld {
         shot("dust", dx + 2.0D, y + 2.2D, n + 3.5D, 180, 35, 70);
         // COMPARATOR: a 1/8 comparator reads a normal chest, 1/8 dust to a 1/8 lamp
         int cx = PX + 40;
-        chest(world, new BlockPos(cx, y, n), Direction.SOUTH, new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 64),
-                new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 64));
+        pad(world, cx - 1, n - 1, cx + 2, n + 1);
+        // twelve full stacks: the comparator gives 7, three dust bring 5 to the lamp; take nine stacks out and it goes dark
+        ItemStack[] stacks = new ItemStack[12];
+        for (int i = 0; i < stacks.length; i++) stacks[i] = new ItemStack(Items.COBBLESTONE, 64);
+        chest(world, new BlockPos(cx, y, n), Direction.SOUTH, stacks);
         T cmp = new T(w, -3, cx + 1, y, n);
         cmp.set(0, 0, 3, facing(Blocks.COMPARATOR, Direction.WEST));
-        for (int i = 1; i <= 6; i++) cmp.set(i, 0, 3, st(Blocks.REDSTONE_WIRE));
-        cmp.set(7, 0, 3, st(Blocks.REDSTONE_LAMP));
+        for (int i = 1; i <= 3; i++) cmp.set(i, 0, 3, st(Blocks.REDSTONE_WIRE));
+        cmp.set(4, 0, 3, st(Blocks.REDSTONE_LAMP));
         cmp.fixShapes();
         sign(world, cx + 1, y, n + 3, 0, "COMPARATOR", "a 1/8 comparator", "reads a normal", "chest: take items");
         reserve(cx - 2, n - 2, cx + 3, n + 3);
@@ -1182,6 +1229,7 @@ public final class ShowcaseWorld {
         // PISTONS: a normal piston pushes a normal block holding a 1/8 tower as one; a 1/8 piston can't move a normal block;
         // a normal lever on a normal block powers a 1/8 piston on its face
         int px = PX + 50;
+        pad(world, px - 2, n - 1, px + 12, n + 1);
         world.setBlock(new BlockPos(px, y, n), st(Blocks.PISTON).setValue(BlockStateProperties.FACING, Direction.EAST), Block.UPDATE_ALL);
         world.setBlock(new BlockPos(px - 1, y, n), attached(Blocks.LEVER, AttachFace.FLOOR, Direction.EAST), Block.UPDATE_ALL);
         T tower = new T(w, -3, px + 1, y, n);
@@ -1215,12 +1263,21 @@ public final class ShowcaseWorld {
         shot("hub_east", PX + 40.0D, G + 22.0D, PZ + 28.0D, 180, 40, 80);
     }
 
+    /** Smooth stone instead of grass under a demo (1/8 things show on it). */
+    private static void pad(ServerLevel world, int x0, int z0, int x1, int z1) {
+        for (int x = x0; x <= x1; x++)
+            for (int z = z0; z <= z1; z++) {
+                BlockPos q = new BlockPos(x, G, z);
+                if (world.getBlockState(q).is(Blocks.GRASS_BLOCK)) world.setBlock(q, st(Blocks.SMOOTH_STONE), QUIET);
+            }
+    }
+
     /** A glass case with a floor of smooth stone: inner width (x, z) and height in blocks; the mob at scale k. */
     private static void display(ServerLevel world, LatticeWorld w, int x0, int z0, int inner, int height, EntityType<?> type, int k, String label) {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int x = x0; x <= x0 + inner + 1; x++)
             for (int z = z0; z <= z0 + inner + 1; z++) {
-                world.setBlock(m.set(x, G, z), st(Blocks.SMOOTH_STONE), Block.UPDATE_CLIENTS);
+                world.setBlock(m.set(x, G, z), st(Blocks.SMOOTH_STONE), QUIET);
                 for (int y = G + 1; y <= G + height + 1; y++) {
                     boolean wall = x == x0 || x == x0 + inner + 1 || z == z0 || z == z0 + inner + 1 || y == G + height + 1;
                     world.setBlock(m.set(x, y, z), wall ? st(Blocks.GLASS) : st(Blocks.AIR), Block.UPDATE_ALL);
@@ -1243,7 +1300,7 @@ public final class ShowcaseWorld {
         int ax = PX - 30;
         for (int x = ax; x <= ax + 3; x++)
             for (int z = n; z <= n + 2; z++) {
-                world.setBlock(m.set(x, G - 1, z), st(Blocks.SAND), Block.UPDATE_CLIENTS);
+                world.setBlock(m.set(x, G - 1, z), st(Blocks.SAND), QUIET);
                 world.setBlock(m.set(x, G, z), water, Block.UPDATE_ALL);
             }
         T ch = new T(w, -3, ax + 4, G, n + 1);
@@ -1269,7 +1326,7 @@ public final class ShowcaseWorld {
         int cx = PX - 54;
         world.setBlock(m.set(cx, G, n + 1), water, Block.UPDATE_ALL);
         for (int x = cx + 1; x <= cx + 4; x++) world.setBlock(m.set(x, G, n + 1), air, Block.UPDATE_ALL);
-        world.setBlock(m.set(cx - 1, G, n + 1), stone, Block.UPDATE_CLIENTS);
+        world.setBlock(m.set(cx - 1, G, n + 1), stone, QUIET);
         T half = new T(w, -1, cx + 5, G, n + 1);
         for (int x = 0; x < 6; x++) half.set(x, 1, 0, air);
         sign(world, cx + 3, y, n + 4, 0, "STREAM -> 1/2", "a normal stream", "should run on in", "the 1/2 channel");
@@ -1294,7 +1351,7 @@ public final class ShowcaseWorld {
         int ex = PX - 98;
         world.setBlock(m.set(ex, G, n), water, Block.UPDATE_ALL);
         for (int z = n + 1; z <= n + 5; z++) world.setBlock(m.set(ex, G, z), air, Block.UPDATE_ALL);
-        world.setBlock(m.set(ex, G, n + 6), stone, Block.UPDATE_CLIENTS);
+        world.setBlock(m.set(ex, G, n + 6), stone, QUIET);
         T garden = new T(w, -3, ex + 1, G + 1, n);
         Block[] flowers = {Blocks.POPPY, Blocks.DANDELION, Blocks.CORNFLOWER, Blocks.ALLIUM, Blocks.OXEYE_DAISY};
         for (int x = 0; x < 16; x++)
@@ -1317,11 +1374,11 @@ public final class ShowcaseWorld {
             for (int z = lz0 - 2; z <= lz1 + 2; z++) {
                 double e = Math.pow((x - lcx) / rx, 2) + Math.pow((z - lcz) / rz, 2);
                 if (e <= 1.0D) {
-                    world.setBlock(m.set(x, G - 2, z), st(Blocks.SAND), Block.UPDATE_CLIENTS);
-                    world.setBlock(m.set(x, G - 1, z), water, Block.UPDATE_CLIENTS);
+                    world.setBlock(m.set(x, G - 2, z), st(Blocks.SAND), QUIET);
+                    world.setBlock(m.set(x, G - 1, z), water, QUIET);
                     world.setBlock(m.set(x, G, z), water, Block.UPDATE_ALL);
-                    for (int yy = G + 1; yy <= G + 3; yy++) world.setBlock(m.set(x, yy, z), air, Block.UPDATE_CLIENTS);
-                } else if (e <= 1.25D) world.setBlock(m.set(x, G, z), st(Blocks.SAND), Block.UPDATE_CLIENTS);
+                    for (int yy = G + 1; yy <= G + 3; yy++) world.setBlock(m.set(x, yy, z), air, QUIET);
+                } else if (e <= 1.25D) world.setBlock(m.set(x, G, z), st(Blocks.SAND), QUIET);
             }
         reserve(lx0 - 3, lz0 - 3, lx1 + 3, lz1 + 3);
         double[] bxs = {lx0 + 8, lx0 + 12, lx0 + 16, lx0 + 21, lx0 + 27, lx0 + 34};
@@ -1362,7 +1419,7 @@ public final class ShowcaseWorld {
         for (int x = x0 + 6; x <= x1 - 6; x += 15)
             for (int z = z0 + 6; z <= z1 - 6; z += 15) {
                 int tx = x + r.nextInt(9) - 4, tz = z + r.nextInt(9) - 4;
-                if (isReserved(tx, tz, 6) || Math.abs(tx - PX) < 6) continue;
+                if (isReserved(tx, tz, 6) || Math.abs(tx - PX) < 6 || inRowBand(tx, tz)) continue;
                 if (!world.getBlockState(m.set(tx, G, tz)).is(Blocks.GRASS_BLOCK)) continue;
                 if (r.nextDouble() < 0.35D) continue;
                 double v = r.nextDouble();
@@ -1377,15 +1434,22 @@ public final class ShowcaseWorld {
                 if (!world.getBlockState(m.set(x, G, z)).is(Blocks.GRASS_BLOCK) || !world.getBlockState(m.set(x, G + 1, z)).isAir()) continue;
                 if (isReserved(x, z, 1)) continue;
                 double v = r.nextDouble();
-                if (v < 0.22D) world.setBlock(m.set(x, G + 1, z), st(Blocks.SHORT_GRASS), Block.UPDATE_CLIENTS);
+                if (v < 0.22D) world.setBlock(m.set(x, G + 1, z), st(Blocks.SHORT_GRASS), QUIET);
                 else if (v < 0.25D && world.getBlockState(m.set(x, G + 2, z)).isAir()) {
-                    world.setBlock(m.set(x, G + 1, z), st(Blocks.TALL_GRASS).setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
-                    world.setBlock(m.set(x, G + 2, z), st(Blocks.TALL_GRASS).setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
-                } else if (v < 0.29D) world.setBlock(m.set(x, G + 1, z), st(flowers[r.nextInt(flowers.length)]), Block.UPDATE_CLIENTS);
+                    world.setBlock(m.set(x, G + 1, z), st(Blocks.TALL_GRASS).setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER), QUIET);
+                    world.setBlock(m.set(x, G + 2, z), st(Blocks.TALL_GRASS).setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), QUIET);
+                } else if (v < 0.29D) world.setBlock(m.set(x, G + 1, z), st(flowers[r.nextInt(flowers.length)]), QUIET);
                 else continue;
                 plants++;
             }
         report.add("decoration: " + trees + " trees, " + plants + " plants");
+    }
+
+    /** Inside a row's band (its builds, the space behind its small members, its path): no trees, they would hide the row. */
+    private static boolean inRowBand(int x, int z) {
+        for (Row r : rows)
+            if (x >= r.x0() - 4 && x <= r.x1() + 4 && z >= r.back() - 4 && z <= r.front() + 8) return true;
+        return false;
     }
 
     private static void spawnAll() {
@@ -1405,6 +1469,13 @@ public final class ShowcaseWorld {
             if (e instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat) boats++;
         }
         report.add("in the site now: " + living + " mobs, " + boats + " boats");
+        int items = 0;
+        for (Entity e : world.getEntities((Entity) null, new net.minecraft.world.phys.AABB(PX + SX0 - MARGIN - 4, world.getMinY(), PZ + SZ0 - MARGIN - 4,
+                PX + SX1 + MARGIN + 5, world.getMaxY(), PZ + SZ1 + MARGIN + 5), e -> e instanceof net.minecraft.world.entity.item.ItemEntity)) {
+            e.discard();
+            items++;
+        }
+        report.add("loose items removed at the end: " + items);
         SelfTest.forceArea(world, PX + SX0 - MARGIN - 8, PZ + SZ0 - MARGIN - 8, PX + SX1 + MARGIN + 8, PZ + SZ1 + MARGIN + 8, false);
         try {
             Files.write(server.getWorldPath(LevelResource.ROOT).resolve("showcase-shots.txt"), shots, StandardCharsets.UTF_8);
