@@ -2,7 +2,8 @@
 
 The third family of Gulliver Unbound's versions: Minecraft **1.21.1 on Fabric and NeoForge**, from the same source
 tree as 26.3 … 1.21.10 (D412). Decisions **D445–D459** (rows below; the integrator folds them into DESIGN.md section
-20). No new self-test part: every target runs the existing checks (1233 + 74 with R12 redstone merged). Forge 1.21.1
+20). No new self-test part: every target runs the existing checks (1290 + 79 with main's round-12 packages up to R12 water
+merged). Forge 1.21.1
 is not part of this package (Open).
 
 ## How the tree serves 1.21.1
@@ -59,7 +60,9 @@ is not part of this package (Open).
 - Main merged in while porting (each built and run on 1.21.1): R12 redstone (part 34; its sourceless neighbour
   update names the receiver on 1.21.1, D447), R12 boats (part 36; D459 for 1.21.1's exact positions and carts), R12
   fishline (its render-state mixins are 1.21.2+, see Open), the gallery tooling and the showcase world (26.3-only
-  files), the R12 redstone follow-up (D460; beside D457's tick drain).
+  files), the R12 redstone follow-up (D460; beside D457's tick drain), R12 water (part 33; on 1.21.1 a fine slice's
+  "only into owned cells" is asked at `canSpreadTo`, every spread's last gate, and at the path search's
+  `canPassThrough`, since 1.21.1 has no `canMaybePassThrough`).
 
 ## What had to be redesigned
 
@@ -102,7 +105,30 @@ is not part of this package (Open).
 
 ## Verified (this branch)
 
-VERIFIED
+Final code for every row below: 10ee04c (main 3fb7214 merged: R12 redstone with D460, boats, fishline, water, the
+gallery tooling and the showcase world). Counts are `selftest ok` lines of the place and verify logs.
+
+| Run | Result |
+|---|---|
+| `scripts/selftest.sh 1.21.1 fabric` | **1290 + 79**, 0 failures (PASS, PASS) |
+| `scripts/selftest.sh 1.21.1 neoforge` | **1290 + 79**, 0 failures (PASS, PASS) |
+| `./gradlew -p versions/1.21.1/fabric prodServer` (the shipped intermediary jar on a real Fabric 0.19.5 server, place phase; `run-prod/` with `eula.txt`, `server.properties` incl. D456's two lines, `config/gulliver_blocks.json`) | **1290**, 0 failures |
+| `scripts/golden.sh 1.21.1 fabric` | **PASS**, first run: 41 client checks, all 20 lattice pictures match lattice 0's (and the crumbling, transparency, OIT, animation and night stages) |
+| `scripts/golden.sh 1.21.1 neoforge` | **PASS** on the second run (41 + all pictures); the first failed the light reference check and the night pictures (see Open) |
+| `scripts/quickcheck.sh` (all twelve targets: build, JUnit, mixin checker; remapped-jar check on obfuscated Fabric) | QUICKCHECK |
+| Spot checks `selftest.sh 1.21.10 fabric` and `26.3 fabric` (at 37d0835, before main's boats/fishline/water merges; later changes to shared files are `//#if` guards only) | 1.21.10 Fabric **1233 + 74**, 26.3 Fabric **1233 + 74**, 0 failures (the counts of that main) |
+
+How the counts grew on this branch: 1219 + 14 FAIL / 73 + 1 FAIL at the first full 1.21.1 run (D452, D456–D458 and
+the bundle, painting and arrow fixes came from those failures); 1233 + 74 with R12 redstone; 1270 + 75 with R12 boats;
+1290 + 79 with R12 water. Earlier full passes: Fabric and NeoForge 1233 + 74 (0 failures) and 1270 + 75 (0 failures),
+the shipped Fabric jar 1270 (0 failures).
+
+Runtime failures found and fixed on the way (each read against the 1.21.1 source): the note block's `LevelAccessor`
+read (Fabric server crash), NeoForge 21.1's `getDigSpeed` and no-argument water update (server didn't start), NoAI
+still bodies without block effects (D457), 1.21.1's fall counting and arrows at rest (D452), the bundle experiment and
+command blocks (D456), the portal entry (D458), the painting's load order (D458), the cauldron content (D458), the
+scheduled-tick backlog of fresh chunks (D457; seen as 504 324 queued ticks), the client's fabulous switch (it needed the
+transparency targets and, with a full reload, stalled the lid check), the light check's empty sections (no region).
 
 ## Open
 
@@ -110,8 +136,14 @@ VERIFIED
   (Mojang names at runtime through ForgeGradle's reobfuscation; Forge's own patch names, e.g. `getDigSpeed`, the
   fluid-type heights D416 already reads, `ForgeHooks`/`ForgeEventFactory` instead of NeoForge's event classes).
 - **The player scenario, frame check and item check were not run on 1.21.1** (compiled and mixin-checked only): the
-  machine's load stayed between 50 and 140 during this package and other sessions held the client lock; the
-  scenario's 1/8 stations would also need Gulliver's 1.21.1 jar from main (built in a detached worktree, not done).
+  machine's load stayed between 50 and 450 during this package; the scenario's 1/8 stations would also need
+  Gulliver's 1.21.1 jar from main (a detached worktree build, not done).
+- **Golden light reference on NeoForge**: 4 of 6 NeoForge golden runs (1 of 4 Fabric) failed the light check and the
+  night pictures the same way: the world's BLOCK light around the lattice-0 scene, across the chunk border at x 1599,
+  read 0 where every lattice had 8–14 (the lantern's light hadn't reached the neighbour chunk on the client when the
+  reference was read), while all other pictures matched; the reruns passed. R11 saw the same on 1.21.10 NeoForge
+  under load. A fix belongs in the harness for every target: read the lattice-0 reference only once the client's
+  light engine has no work left.
 - The wand's 1.21.1 look (D455) is compiled and mixin-checked; only the golden run's pictures exercise item drawing
   generally, none of them shows the wand.
 - Not converted on 1.21.1: blocks whose `entityInside` reads the body's coordinates other than cauldrons (the end

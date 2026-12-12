@@ -22,20 +22,20 @@
 //$$  */
 //$$ @Mixin(LivingEntity.class)
 //$$ public abstract class MixinLivingEntityStillBodiesClassic {
-//$$     private static boolean still(LivingEntity self) {
+//$$     private static boolean gb$still(LivingEntity self) {
 //$$         return SelfTest.ENABLED && self instanceof Mob m && m.isNoAi() && !self.level().isClientSide();
 //$$     }
 //$$
 //$$     /** 1.21.2+ damps only the velocity of bodies that don't simulate their movement: a server-side NoAI mob keeps its pushes. */
 //$$     @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isEffectiveAi()Z", ordinal = 0))
 //$$     private boolean gb$stillBodyUndamped(LivingEntity self) {
-//$$         return self.isEffectiveAi() || still(self);
+//$$         return self.isEffectiveAi() || gb$still(self);
 //$$     }
 //$$
 //$$     @Inject(method = "aiStep", at = @At("TAIL"))
 //$$     private void gb$stillBodyBlockEffects(CallbackInfo ci) {
 //$$         LivingEntity self = (LivingEntity) (Object) this;
-//$$         if (!still(self) || self.isRemoved()) return;
+//$$         if (!gb$still(self) || self.isRemoved()) return;
 //$$         if (self.onGround()) {
 //$$             BlockPos pos = self.getOnPosLegacy();
 //$$             BlockState state = self.level().getBlockState(pos);
