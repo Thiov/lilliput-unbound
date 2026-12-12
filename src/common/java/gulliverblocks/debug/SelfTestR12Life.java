@@ -64,6 +64,9 @@ public final class SelfTestR12Life implements SelfTestPart {
     /** The frog's fine cell (lattice -3): it stands on a 1/8 stone with a 1/8 water source east of that stone. */
     private static final int FROG_X = ((OX + 50) << 3) + 3, FROG_Y = (OY << 3) + 1, FROG_Z = ((OZ + 28) << 3) + 3;
     private static final BlockPos CALF_AT = new BlockPos(OX + 2, OY, OZ + 20);
+    /** Grazing (play-test 8 showcase finding): normal grass blocks under a 1/8 and a normal sheep, a 1/8 grass block under another 1/8 one. */
+    private static final BlockPos GRAZE_NORMAL = new BlockPos(OX + 4, OY - 1, OZ + 36), GRAZE_CONTROL = new BlockPos(OX + 16, OY - 1, OZ + 36);
+    private static final int GRASS_X = ((OX + 10) << 3) + 3, GRASS_Y = OY << 3, GRASS_Z = ((OZ + 36) << 3) + 3;
     /** A 1/8 bed (foot; its head is east of it) on the normal floor, for the 1/8 villagers' child (D437). */
     private static final int BED_X = ((OX + 62) << 3) + 2, BED_Y = OY << 3, BED_Z = ((OZ + 20) << 3) + 4;
 
@@ -123,6 +126,9 @@ public final class SelfTestR12Life implements SelfTestPart {
                 b &= w.place(K, BED_X + 1, BED_Y, BED_Z, bed.setValue(net.minecraft.world.level.block.AbstractBedBlock.PART,
                         net.minecraft.world.level.block.state.properties.BedPart.HEAD), true) == null;
                 check(b, "place a 1/8 bed for the 1/8 villagers");
+                world.setBlock(GRAZE_NORMAL, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                world.setBlock(GRAZE_CONTROL, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                check(w.place(K, GRASS_X, GRASS_Y, GRASS_Z, Blocks.GRASS_BLOCK.defaultBlockState(), true) == null, "place a 1/8 grass block for a 1/8 sheep");
             } else if (tick == DROPS) {
                 cows(world);
                 blockDrop(world, w);
@@ -137,6 +143,7 @@ public final class SelfTestR12Life implements SelfTestPart {
                     frogspawn(world, w);
                     partners(world);
                     villagerBed(world, w);
+                    grazing(world, w);
                 } else if (tick == CLEAN) {
                     // the mobs go as soon as they are checked: 1/8 ones (home -3) count against lattice -3's caps,
                     // which P7 checks a little later (its natural passes must stop exactly at the cap)
@@ -502,6 +509,54 @@ public final class SelfTestR12Life implements SelfTestPart {
         check(ok, "two 1/8 villagers have their 1/8 child in a free 1/8 bed: its home is that bed (D437): child " + desc(child) + ", home "
                 + home.map(Object::toString).orElse("none") + ", bed " + (head == null ? "?" : head.level().dimension().toString() + " " + head.pos())
                 + " (" + before + " villagers before)");
+    }
+
+    /** A sheep's grazing ({@code EatBlockGoal}) run to the bite: start, then ticks until it ends. */
+    private static void graze(Mob sheep) {
+        net.minecraft.world.entity.ai.goal.EatBlockGoal goal = new net.minecraft.world.entity.ai.goal.EatBlockGoal(sheep);
+        goal.start();
+        for (int i = 0; i < 80 && goal.canContinueToUse(); i++) goal.tick();
+    }
+
+    private static boolean sheared(Mob sheep) {
+        return sheep instanceof net.minecraft.world.entity.animal.sheep.Sheep s && s.isSheared();
+    }
+
+    private static void shear(Mob sheep) {
+        if (sheep instanceof net.minecraft.world.entity.animal.sheep.Sheep s) s.setSheared(true);
+    }
+
+    /**
+     * Grazing at the sheep's size (D435): a sheared 1/8 sheep on a normal grass block grazes without turning the whole
+     * normal block to dirt; a sheared 1/8 sheep on a 1/8 grass block turns that 1/8 block to 1/8 dirt; a normal sheep
+     * turns a normal grass block to dirt (vanilla). Each regrows its wool.
+     */
+    private void grazing(ServerLevel world, LatticeWorld w) {
+        Mob onNormal = parent(world, EntityTypes.SHEEP, GRAZE_NORMAL.getX() + 0.5D, GRAZE_NORMAL.getZ() + 0.5D, K);
+        Mob onFine = mob(world, EntityTypes.SHEEP, (GRASS_X + 0.5D) / 8.0D, (GRASS_Y + 1) / 8.0D, (GRASS_Z + 0.5D) / 8.0D, null);
+        Mob normal = parent(world, EntityTypes.SHEEP, GRAZE_CONTROL.getX() + 0.5D, GRAZE_CONTROL.getZ() + 0.5D, 0);
+        if (onNormal == null || onFine == null || normal == null) {
+            check(false, "three sheep to graze");
+            return;
+        }
+        Exporter.bodyOfLattice(onFine, K);
+        onFine.refreshDimensions();
+        for (Mob m : new Mob[]{onNormal, onFine, normal}) {
+            shear(m);
+            m.setOnGround(true);
+            graze(m);
+        }
+        BlockState under = world.getBlockState(GRAZE_NORMAL);
+        check(under.is(Blocks.GRASS_BLOCK) && !sheared(onNormal), "a 1/8 sheep grazing on a normal grass block leaves it grass (its bite is a 512th of it) and regrows its wool (D435): "
+                + under + ", sheared " + sheared(onNormal));
+        LatticeWorld.At fine = w.at(new Cell(K, GRASS_X, GRASS_Y, GRASS_Z));
+        BlockState eaten = fine == null ? null : fine.level().getBlockState(fine.pos());
+        BlockState worldUnder = world.getBlockState(new BlockPos(OX + 10, OY - 1, OZ + 36));
+        check(eaten != null && eaten.is(Blocks.DIRT) && !sheared(onFine) && worldUnder.is(Blocks.STONE),
+                "a 1/8 sheep grazing on a 1/8 grass block turns it to 1/8 dirt and regrows its wool (D435): " + eaten + ", sheared " + sheared(onFine)
+                        + ", the normal block under it " + worldUnder);
+        BlockState control = world.getBlockState(GRAZE_CONTROL);
+        check(control.is(Blocks.DIRT) && !sheared(normal), "a normal sheep grazing on a normal grass block turns it to dirt (vanilla): " + control);
     }
 
     /** A pregnant 1/8 frog beside 1/8 water lays its spawn as a 1/8 block there (vanilla's behaviour in its frame, D434). */
