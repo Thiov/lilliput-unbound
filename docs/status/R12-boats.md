@@ -87,4 +87,20 @@ FILL
 
 ## Open
 
-FILL
+- **Living mounts on the client**: a click on a mount too small for you is refused by the server and the client never
+  shows you seated, but the client still answers the click with an arm swing (pigs, horses, striders, camels, happy
+  ghasts answer `SUCCESS` before the server decides; only boats and minecarts got the client-side refusal).
+- **Boats Gulliver resized** (a Gulliver size on a boat, no home lattice) keep vanilla's contact zone on the client,
+  vanilla's tracking and no standing tolerance; the server frames them by their size. Only lattice boats are covered.
+- **Framed bodies** (mobs moving in their Scale Frame) standing on a scaled boat get no standing tolerance (their
+  collision boxes are frame boxes); none of the stations has a framed mob on a boat.
+- **Vanilla boats keep vanilla's quantized tracking**: a player landing on a normal boat whose drawn top rounds below
+  the server's can meet the same correction loop as the 2x boat did; not seen in the stations (the reference stations
+  pass), and left as vanilla's.
+- A scaled boat sends a full-precision position each update interval even at rest (as vanilla's still happy ghast);
+  Gulliver-sized mobs are tracked at vanilla's threshold (the threshold change covers matter of a finer lattice: items,
+  falling blocks, carts).
+- A mob led to a boat on a lead is the boat's ordinary pickup (covered by the rule) but has no station of its own.
+- The R4 things spill station ("the destroyed box items spilled ...") counted an oak sapling from decaying leaves in its
+  area in both runs with part 36 (a changed random sequence) and never on main: it now ignores saplings, sticks and
+  apples (`SelfTestP6Rest.spilled`, another package's file).

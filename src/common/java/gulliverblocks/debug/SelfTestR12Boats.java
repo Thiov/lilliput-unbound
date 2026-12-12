@@ -301,7 +301,8 @@ public final class SelfTestR12Boats implements SelfTestPart {
             cart.setDeltaMovement(0.3D * s, 0.0D, 0.0D);
             world.addFreshEntity(cart);
             made.add(cart);
-            Mob zombie = mob(world, EntityTypes.ZOMBIE, cx + 2.0D * s, cz, size, null);
+            // the zombie just ahead, inside the cart's pickup zone (0.2 of its blocks) at the cart's first move
+            Mob zombie = mob(world, EntityTypes.ZOMBIE, cx + (0.49D + 0.1D) * s + 0.3D * size, cz, size, null);
             pickups.add(new Pickup("a " + size(s) + " minecart rolling into a " + size(size) + " zombie " + (cases[i][2] != 0 ? "picks it up" : "doesn't pick it up")
                     + (k == 0 && size == 2.0D ? " (vanilla would)" : ""), cart, zombie, cases[i][2] != 0));
         }
