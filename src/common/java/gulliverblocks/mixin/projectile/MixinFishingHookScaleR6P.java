@@ -95,5 +95,6 @@ public abstract class MixinFishingHookScaleR6P {
         }
         Vec3 v = ProjectileScale.catchVelocity(self, owner.getX() - self.getX(), owner.getY() - self.getY(), owner.getZ() - self.getZ());
         item.setDeltaMovement(v);
+        gulliverblocks.matter.DropVelocity.settled(item); // already vanilla's law in the hook's units (D436)
     }
 }

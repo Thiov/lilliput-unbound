@@ -81,9 +81,14 @@ public final class EntityItems {
         double y = e.getY() + (pos.getY() - own.getY() + 0.5D) * s + net.minecraft.util.Mth.nextDouble(r, -0.25D, 0.25D) * s
                 - net.minecraft.world.entity.EntityTypes.ITEM.getHeight() / 2.0D * s;
         double z = e.getZ() + (pos.getZ() - own.getZ()) * s + net.minecraft.util.Mth.nextDouble(r, -0.25D, 0.25D) * s;
-        net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(level, x, y, z, stack);
-        item.setDefaultPickUpDelay();
-        level.addFreshEntity(item);
+        DropVelocity.begin(e); // its speed in its units too (D436)
+        try {
+            net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(level, x, y, z, stack);
+            item.setDefaultPickUpDelay();
+            level.addFreshEntity(item);
+        } finally {
+            DropVelocity.end();
+        }
     }
 
     /** Self-test probe: the world power of the last end crystal explosion (D342). */

@@ -132,6 +132,11 @@ public final class Exporter implements EntityExport {
             kb = Carry.exportLattice(item, k);
             if (kb != k) item.removeTag(Carry.TAG + kb);
             item.setItem(gulliverblocks.item.Boundary.out(kb, item.getItem()));
+            // round 12 (D436): it popped at vanilla's speed in the lattice's units; an item smaller than the lattice's
+            // blocks (made for a smaller body, D247, or kept smaller in storage, D408) at vanilla's in its own
+            int ki = ItemScale.of(item.getItem());
+            if (ki < k) item.setDeltaMovement(v.scale(Math.scalb(1.0D, ki - k)));
+            DropVelocity.settled(item);
         }
         if (out instanceof PrimedTnt tnt) ((PrimedTntAccessor) tnt).gb$setPower((float) (((PrimedTntAccessor) tnt).gb$power() * s));
         if (kb != 0) {

@@ -221,3 +221,7 @@ BlockModelRotation.IDENTITY BlockModelRotation.X0_Y0
 mc.options.cutoutLeaves().get() (mc.options.graphicsMode().get()\s!=\snet.minecraft.client.GraphicsStatus.FAST)
 # the legacy move frame: the player knows whether its client has loaded
 !hasClientLoaded() !p.hasClientLoaded()
+# round 12 life: the frog's spawn-laying behaviour before 26.1; horses before 1.21.11
+TryLaySpawnOnFluidNearLand TryLaySpawnOnWaterNearLand
+net.minecraft.world.entity.animal.equine net.minecraft.world.entity.animal.horse
+net.minecraft.world.entity.animal.golem.CopperGolem net.minecraft.world.entity.animal.coppergolem.CopperGolem

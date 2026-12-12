@@ -119,9 +119,14 @@ public final class Carrying {
     /** Drops a stack at the body's feet (not thrown ahead from the eyes, as a dropped hand item is). */
     public static void dropAtFeet(LivingEntity body, ItemStack stack) {
         if (stack.isEmpty() || body.level().isClientSide()) return;
-        ItemEntity e = new ItemEntity(body.level(), body.getX(), body.getY() + 0.05D * Math.min(1.0D, body.getBbHeight()), body.getZ(), stack);
-        e.setDefaultPickUpDelay();
-        body.level().addFreshEntity(e);
+        gulliverblocks.matter.DropVelocity.begin(body); // let go of, at the body's speed (D436)
+        try {
+            ItemEntity e = new ItemEntity(body.level(), body.getX(), body.getY() + 0.05D * Math.min(1.0D, body.getBbHeight()), body.getZ(), stack);
+            e.setDefaultPickUpDelay();
+            body.level().addFreshEntity(e);
+        } finally {
+            gulliverblocks.matter.DropVelocity.end();
+        }
     }
 
     /** The action-bar line {@code key} with the stack's name, unless a hint went out less than {@code gap} ticks ago. */
