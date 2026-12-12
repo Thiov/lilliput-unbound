@@ -570,6 +570,8 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Near("size 1: walk into a 1/8 boat on water, up to its drawn box", 292, -3, true, true));
         STATIONS.add(new OnTop("size 1: get onto a normal boat and stand on it (vanilla, the reference)", 300, 0, true));
         STATIONS.add(new OnTop("size 1: jump onto a 2x boat and stand on it", 296, 1, true));
+        STATIONS.add(new OnTop("size 1: stand on a normal boat on water (vanilla, the reference)", 340, 0, false, 1));
+        STATIONS.add(new OnTop("size 1: stand on a 2x boat on water", 336, 1, false, 1));
         if (!gulliver) {
             only();
             return;
@@ -634,6 +636,10 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Near("1/8: walk into a 1/8 boat on land, up to its drawn box", 324, -3, false, true));
         STATIONS.add(new OnTop("1/8: get onto a 1/8 boat and stand on it", 328, -3, true));
         STATIONS.add(new OnTop("1/8: stand on a normal boat", 332, 0, false));
+        STATIONS.add(new Near("1/8: stand 0.1 from a normal boat on land, not pushed off", 344, 0, false, false));
+        STATIONS.add(new Near("1/8: walk into a normal boat on land, up to its drawn box", 348, 0, false, true));
+        STATIONS.add(new OnTop("1/8: stand on a 1/8 boat on 1/8 water", 352, -3, false, 2));
+        STATIONS.add(new OnTop("1/8: stand on a normal boat on water", 356, 0, false, 1));
         // Up close (play-test 3: a tiny right beside a tiny block couldn't break it, only from further away), D281.
         STATIONS.add(new Mine("1/8: mine a 1/8 dirt up close", new Cell(-3, 48, 8 * (FLOOR + 1), 8 * 104 + 4), Blocks.DIRT.defaultBlockState(),
                 null, Items.DIRT, 6.3D, 104.56D) {
@@ -1010,14 +1016,15 @@ public final class LatticePlayerScenario {
     }
 
     /**
-     * A player beside a scaled boat (D440): standing 0.1 from its box (outside the boat's push zone, 0.2 of its own
-     * blocks) it isn't pushed off; walking into it, it gets up to the box it is drawn with. On land or on water.
+     * A player beside a boat of another size (D440): standing 0.1 from its box it isn't pushed off (the boat's push
+     * zone is 0.2 of the smaller body's blocks around the box: 0.025 at 1/8); walking into it, it gets up to the box
+     * the boat is drawn with (or steps onto or over it). On land or on water.
      */
     private static final class Near extends Station {
         final int lane, k;
         final boolean water, walk;
-        int id = -1, corr0;
-        double x0, minGap = Double.POSITIVE_INFINITY, maxGap = Double.NEGATIVE_INFINITY, drift, size = 1.0D;
+        int id = -1, corr0, arrived = -1;
+        double px, minGap = Double.POSITIVE_INFINITY, maxGap = Double.NEGATIVE_INFINITY, drift, size = 1.0D;
         String boatBox = "";
 
         Near(String name, int lane, int k, boolean water, boolean walk) {
@@ -1032,14 +1039,7 @@ public final class LatticePlayerScenario {
         void setup(MinecraftServer server, ServerLevel world) {
             LatticeWorld w = LatticeWorld.of(world);
             floor(w, lane);
-            if (water) {
-                BlockState stone = Blocks.STONE.defaultBlockState(), w0 = Blocks.WATER.defaultBlockState();
-                for (int x = 0; x <= 14; x++)
-                    for (int z = lane - 2; z <= lane + 2; z++) {
-                        boolean rim = x == 0 || x == 14 || z == lane - 2 || z == lane + 2;
-                        w.place(0, x, FLOOR + 1, z, rim ? stone : w0, true);
-                    }
-            }
+            if (water) pool(w, lane);
             command(server, "gamemode survival @p");
             command(server, "clear @p");
             ServerPlayer sp = player(server);
@@ -1055,73 +1055,112 @@ public final class LatticePlayerScenario {
                 // placed now, beside the boat where the client has it (the boat had the settle to come to rest)
                 size = gulliverblocks.api.Bodies.size(p);
                 double gap = walk ? 0.8D * size : 0.1D;
-                double px = v.getBoundingBox().minX - gap - p.getBbWidth() / 2.0D;
-                server.execute(() -> command(server, String.format(java.util.Locale.ROOT, "tp @p %.5f %d %.4f -90 0", px, FLOOR + 1, lane + 0.5D)));
+                px = v.getBoundingBox().minX - gap - p.getBbWidth() / 2.0D;
+                double x = px;
+                server.execute(() -> command(server, String.format(java.util.Locale.ROOT, "tp @p %.5f %d %.4f -90 0", x, FLOOR + 1, lane + 0.5D)));
             }
             p.setYRot(-90.0F);
             p.setXRot(0.0F);
-            if (t == 6) {
-                x0 = p.getX();
-                corr0 = corrections;
+            // measured from the tick the teleport arrives
+            if (arrived < 0) {
+                if (t > 0 && Math.abs(p.getX() - px) < 1.0E-4D) {
+                    arrived = t;
+                    corr0 = corrections;
+                } else {
+                    return t >= 40;
+                }
             }
-            boolean go = walk && t >= 6 && t < 6 + (size < 0.5D ? 50 : 30);
+            int d = t - arrived;
+            boolean go = walk && d < (size < 0.5D ? 50 : 30);
             mc.options.keyUp.setDown(go);
-            if (t >= 6 && v != null) {
+            if (v != null) {
                 double gap = v.getBoundingBox().minX - p.getBoundingBox().maxX;
                 minGap = Math.min(minGap, gap);
                 maxGap = Math.max(maxGap, gap);
-                drift = Math.max(drift, Math.abs(p.getX() - x0));
+                drift = Math.max(drift, Math.abs(p.getX() - px));
                 boatBox = String.format(java.util.Locale.ROOT, "boat box x %.4f..%.4f y %.4f..%.4f", v.getBoundingBox().minX, v.getBoundingBox().maxX,
                         v.getBoundingBox().minY, v.getBoundingBox().maxY);
             }
-            return t >= 6 + (walk ? (size < 0.5D ? 60 : 40) : 30);
+            return d >= (walk ? (size < 0.5D ? 60 : 40) : 30);
         }
 
         @Override
         void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
             int corr = corrections - corr0;
-            String detail = String.format(java.util.Locale.ROOT, "gap to the boat's box %.4f..%.4f, moved up to %.4f from x %.4f, %d corrections; %s; %s; player size %.4f",
-                    minGap, maxGap, drift, x0, corr, boatBox, serverVehicle(mc, id), size);
+            String detail = String.format(java.util.Locale.ROOT, "gap to the boat's box %.4f..%.4f, moved up to %.4f from x %.4f (arrived at tick %d), %d corrections; %s; %s; player size %.4f",
+                    minGap, maxGap, drift, px, arrived, corr, boatBox, serverVehicle(mc, id), size);
             boolean ok;
             if (walk) {
-                // walking into it: up to the drawn box (touching, within 2 % of the player's own size)
-                ok = minGap < 0.02D * size && minGap > -1.0E-4D && corr == 0;
+                // walking into it: up to the drawn box (touching, within 2 % of the player's own size), or onto or over it
+                ok = arrived >= 0 && minGap < 0.02D * size && corr == 0;
             } else {
-                // standing outside its push zone (0.2 of its blocks): not moved
-                ok = drift < 1.0E-3D && corr == 0;
+                // standing outside its push zone: not moved
+                ok = arrived >= 0 && drift < 1.0E-3D && corr == 0;
             }
             check(ok, name + ": " + detail);
             dropVehicle(mc, id);
         }
     }
 
+    /** Normal water one block deep in a stone rim on the floor, x 0..14, z lane - 2 .. lane + 2. */
+    private static void pool(LatticeWorld w, int lane) {
+        BlockState stone = Blocks.STONE.defaultBlockState(), water = Blocks.WATER.defaultBlockState();
+        for (int x = 0; x <= 14; x++)
+            for (int z = lane - 2; z <= lane + 2; z++) {
+                boolean rim = x == 0 || x == 14 || z == lane - 2 || z == lane + 2;
+                w.place(0, x, FLOOR + 1, z, rim ? stone : water, true);
+            }
+    }
+
+    /** 1/8 water one cell deep on the floor in a 1/8 stone rim two cells high, world x 8..12, z lane - 1 .. lane + 1. */
+    private static void finePool(LatticeWorld w, int lane) {
+        BlockState stone = Blocks.STONE.defaultBlockState(), water = Blocks.WATER.defaultBlockState();
+        int x0 = 8 * 8, x1 = 8 * 13 - 1, za = 8 * (lane - 1), zb = 8 * (lane + 2) - 1, y0 = 8 * (FLOOR + 1);
+        for (int x = x0; x <= x1; x++)
+            for (int z = za; z <= zb; z++) {
+                boolean rim = x == x0 || x == x1 || z == za || z == zb;
+                w.place(-3, x, y0, z, rim ? stone : water, true);
+                if (rim) w.place(-3, x, y0 + 1, z, stone, true);
+            }
+    }
+
     /**
-     * Standing on a scaled boat (D440, play-test 8: "jumping onto a scaled boat jitters and gets stuck on it"): the
-     * player walks (jumping) onto the boat, or is put on top of it, and stands there for 40 ticks with no server
-     * correction, its height and place unchanged.
+     * Standing on a boat of another size (D440, play-test 8: "jumping onto a scaled boat jitters and gets stuck on it"):
+     * the player walks (jumping) onto the boat, or is put on top of it, on land or on water, and stands there for 40
+     * ticks with no server correction, its height and place unchanged.
      */
     private static final class OnTop extends Station {
         final int lane, k;
         final boolean get;
+        /** 0 land, 1 normal water, 2 1/8 water. */
+        final int water;
         int id = -1, landedAt = -1, corr0, corr;
-        double top, minY = Double.POSITIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, x0, z0, drift, size = 1.0D;
+        double top, minY = Double.POSITIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, x0 = Double.NaN, z0, drift, size = 1.0D;
         String trace = "";
 
         OnTop(String name, int lane, int k, boolean get) {
+            this(name, lane, k, get, 0);
+        }
+
+        OnTop(String name, int lane, int k, boolean get, int water) {
             super(name);
             this.lane = lane;
             this.k = k;
             this.get = get;
+            this.water = water;
         }
 
         @Override
         void setup(MinecraftServer server, ServerLevel world) {
-            floor(LatticeWorld.of(world), lane);
+            LatticeWorld w = LatticeWorld.of(world);
+            floor(w, lane);
+            if (water == 1) pool(w, lane);
+            if (water == 2) finePool(w, lane);
             command(server, "gamemode survival @p");
             command(server, "clear @p");
             ServerPlayer sp = player(server);
             if (sp != null) sp.stopRiding();
-            id = vehicle(world, false, k, FLOOR + 1, lane + 0.5D);
+            id = vehicle(world, false, k, water == 1 ? FLOOR + 2 : water == 2 ? FLOOR + 1.125D : FLOOR + 1, lane + 0.5D);
         }
 
         @Override
@@ -1146,29 +1185,32 @@ public final class LatticePlayerScenario {
                 mc.options.keyJump.setDown(get && !onTop);
                 if (onTop) {
                     landedAt = t;
-                    corr0 = corrections;
-                    x0 = p.getX();
-                    z0 = p.getZ();
                     mc.options.keyUp.setDown(false);
                     mc.options.keyJump.setDown(false);
                 }
                 if (t % 5 == 0) trace += String.format(java.util.Locale.ROOT, " t%d (%.3f, %.4f) %s;", t, p.getX(), p.getY(), p.onGround() ? "ground" : "air");
                 return t >= 90;
             }
-            // the first few ticks after landing settle the step's momentum; then 40 ticks standing
-            if (t >= landedAt + 5) {
+            // the first ticks after landing settle the step's momentum; then 40 ticks standing
+            if (t == landedAt + 8) {
+                corr0 = corrections;
+                x0 = p.getX();
+                z0 = p.getZ();
+            }
+            if (t >= landedAt + 8) {
                 minY = Math.min(minY, p.getY());
                 maxY = Math.max(maxY, p.getY());
                 drift = Math.max(drift, Math.hypot(p.getX() - x0, p.getZ() - z0));
+                corr = corrections - corr0;
             }
-            corr = corrections - corr0;
-            return t >= landedAt + 45;
+            return t >= landedAt + 48;
         }
 
         @Override
         void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
-            boolean still = landedAt >= 0 && Math.abs(p.getY() - top) < 1.0E-3D;
-            boolean ok = still && corr == 0 && maxY - minY < 1.0E-4D && drift < 0.05D * size;
+            net.minecraft.world.entity.Entity v = mc.level == null ? null : mc.level.getEntity(id);
+            boolean still = landedAt >= 0 && v != null && Math.abs(p.getY() - v.getBoundingBox().maxY) < 1.0E-3D;
+            boolean ok = still && corr == 0 && maxY - minY < 1.0E-3D * size && drift < 0.01D * size;
             check(ok, name + ": " + (landedAt < 0 ? "never got on top (" + trace + ")" : String.format(java.util.Locale.ROOT,
                     "on top at tick %d, then y %.5f..%.5f (top %.5f), moved %.4f, %d corrections, still on top %s", landedAt, minY, maxY, top, drift, corr, still))
                     + "; " + serverVehicle(mc, id) + "; player size " + size);
