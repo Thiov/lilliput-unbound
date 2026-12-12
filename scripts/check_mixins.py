@@ -575,14 +575,27 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                     pos = text.find(tm.group(0))
                     if pos >= 0 and "// loader patch" in text[max(0, pos - 200):pos]:
                         continue
-                    iname, idesc = tm.group(2), tm.group(3)
+                    iowner, iname, idesc = tm.group(1), tm.group(2), tm.group(3)
                     if vm.group(1) == "FIELD":
-                        pat = re.compile(r"//\s*Field\s+(?:[\w/$]+\.)?" + re.escape(iname) + re.escape(idesc) + r"\s*$")
+                        pat = re.compile(r"//\s*Field\s+(?:([\w/$]+)\.)?" + re.escape(iname) + re.escape(idesc) + r"\s*$")
                     else:
-                        pat = re.compile(r"//\s*(?:Interface)?Method\s+(?:[\w/$]+\.)?\"?" + re.escape(iname) + r"\"?" + re.escape(idesc[0] == ":" and idesc or ":" + idesc) + r"\s*$")
+                        pat = re.compile(r"//\s*(?:Interface)?Method\s+(?:([\w/$]+)\.)?\"?" + re.escape(iname) + r"\"?" + re.escape(idesc[0] == ":" and idesc or ":" + idesc) + r"\s*$")
                     checked += 1
-                    if not any(any(pat.search(ins) for ins in method_code(c).get((n, d), [])) for c, n, d, _ in cands):
-                        bad(f"{where}: {vm.group(1)} {iname}{idesc} is not called in {[n + d for _, n, d, _ in cands]}")
+
+                    # Mixin matches the call's owner exactly (javap omits it for the class's own members): a call
+                    # made through another type (LevelAccessor instead of LevelReader) finds no target at runtime.
+                    def called(c, n, d):
+                        for ins in method_code(c).get((n, d), []):
+                            m = pat.search(ins)
+                            if m and (m.group(1) or c.replace(".", "/")) == iowner:
+                                return True
+                        return False
+
+                    if not any(called(c, n, d) for c, n, d, _ in cands):
+                        others = sorted({(m.group(1) or c.replace(".", "/")) for c, n, d, _ in cands
+                                         for ins in method_code(c).get((n, d), []) for m in [pat.search(ins)] if m})
+                        why = f" (called on {others})" if others else ""
+                        bad(f"{where}: {vm.group(1)} {iowner}.{iname}{idesc} is not called in {[n + d for _, n, d, _ in cands]}{why}")
 
             if kind == "ModifyConstant":
                 for cm in re.finditer(r"(float|double|int)Value\s*=\s*(-?[\d.]+(?:[eE][+-]?\d+)?)[fFdD]?", ann):
