@@ -184,7 +184,7 @@ public final class SelfTestR12Water implements SelfTestPart {
 
     private void judgeChannel8(LatticeWorld w, int z, String what) {
         int wet = wet8(w, z, FluidTags.WATER), mouth = wetMouth8(w, z);
-        check(wet == 42 && mouth == 6, what + ": the 1/8 channel fills from the normal pond (" + wet + " of 42 cells wet, "
+        check(wet == 42 && mouth == 6, what + ": the 1/8 channel fills from the coarser water beside it (" + wet + " of 42 cells wet, "
                 + mouth + " of 6 at the mouth; " + row8(w, z) + ")");
     }
 
