@@ -385,14 +385,14 @@ public final class SelfTestP8Ship implements SelfTestPart {
      * doesn't know when it saves the chunk.)
      */
     private static boolean writeToDisk(ServerLevel world, BlockPos in, List<CompoundTag> blockEntities) {
-        net.minecraft.world.level.ChunkPos pos = net.minecraft.world.level.ChunkPos.containing(in);
-        if (world.getChunkSource().getChunkNow(pos.x(), pos.z()) != null) return false;
-        CompoundTag chunk = world.getChunkSource().chunkMap.read(pos).join().orElse(null);
+        net.minecraft.world.level.ChunkPos chunkPos = net.minecraft.world.level.ChunkPos.containing(in);
+        if (world.getChunkSource().getChunkNow(chunkPos.x(), chunkPos.z()) != null) return false;
+        CompoundTag chunk = world.getChunkSource().chunkMap.read(chunkPos).join().orElse(null);
         if (chunk == null) return false;
         ListTag list = chunk.getListOrEmpty("block_entities");
         for (CompoundTag be : blockEntities) list.add(list.size(), be);
         chunk.put("block_entities", list);
-        world.getChunkSource().chunkMap.write(pos, chunk).join();
+        world.getChunkSource().chunkMap.write(chunkPos, chunk).join();
         return true;
     }
 

@@ -61,8 +61,13 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
 
     LatticeLevel(MinecraftServer server, Executor executor, LevelStorageSource.LevelStorageAccess storage,
                  ServerLevel parent, ResourceKey<Level> key, LevelStem stem, LatticeIndex index) {
+        //#if MC >= 26.1
         super(server, executor, storage, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()),
                 key, stem, false, BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed()), List.of(), false);
+        //#else
+        //$$ super(server, executor, storage, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()),
+        //$$         key, stem, false, BiomeManager.obfuscateSeed(server.getWorldData().worldGenOptions().seed()), List.of(), false, null);
+        //#endif
         this.parent = parent;
         this.lattice = index.geometry().lattice();
         this.tiled = lattice < 0;
@@ -327,11 +332,13 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         Climate.run(this, () -> super.tickPrecipitation(pos));
     }
 
+    //#if MC >= 1.21.11
     /** Fire spreads where it would in the world: lattice levels have no players of their own (P5, D78). */
     @Override
     public boolean canSpreadFireAround(BlockPos pos) {
         return parent.canSpreadFireAround(Climate.toWorld(this, pos));
     }
+    //#endif
 
     // ------------------------------------------------------------------ sounds (DESIGN.md 6.7)
 

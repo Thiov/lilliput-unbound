@@ -9,7 +9,9 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.textures.FilterMode;
+//#if MC >= 1.21.11
 import com.mojang.renderpearl.api.textures.GpuSampler;
+//#endif
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import gulliverblocks.GulliverBlocks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -81,8 +83,10 @@ public final class LatticeRenderer {
     private static @Nullable LatticeSectionCompiler compiler;
     //#if MC >= 26.3
     private static @Nullable DynamicGpuDataStorageMapped<DynamicGpuData.ChunkSectionInfo> sectionInfos;
-    //#else
+    //#elif MC >= 1.21.11
     //$$ private static @Nullable DynamicUniformStorage<DynamicUniforms.ChunkSectionInfo> sectionInfos;
+    //#endif
+    //#if MC < 26.3
     //$$ /** The section uniforms written before the pass opens, in drawing order (D411). */
     //$$ private static final java.util.ArrayDeque<GpuBufferSlice> PREPARED = new java.util.ArrayDeque<>();
     //#endif
@@ -91,6 +95,14 @@ public final class LatticeRenderer {
     private static boolean drawingOff;
     /** The frame's camera (position and culling frustum), from the block-entity submission that precedes the terrain passes. */
     private static @Nullable CameraRenderState frameCamera;
+    //#if MC < 26.1
+    //$$ /** Before 26.1 the camera's render state has no frustum: the main pass's own (MixinLevelRendererLattice, D417). */
+    //$$ private static @Nullable Frustum frameFrustum;
+    //$$
+    //$$ public static void frameFrustum(@Nullable Frustum frustum) {
+    //$$     frameFrustum = frustum;
+    //$$ }
+    //#endif
     /** Frames drawn and sections drawn in the last frame (self-test, debug). */
     static int sectionsDrawn;
 
@@ -296,7 +308,9 @@ public final class LatticeRenderer {
     public static void beginFrame(Matrix4fc terrainModelView) {
         modelView = new Matrix4f(terrainModelView);
         frameCamera = null;
+        //#if MC >= 1.21.11
         if (sectionInfos != null) sectionInfos.endFrame();
+        //#endif
         sectionsDrawn = 0;
     }
 
@@ -329,7 +343,12 @@ public final class LatticeRenderer {
     //$$  * lattice layers of {@code group} are drawn in a pass of their own right after it, into the same target, with
     //$$  * the bindings vanilla's pass had (MixinChunkSectionsToRenderLattice).
     //$$  */
+    //#if MC >= 1.21.11
     //$$ public static void draw(ChunkSectionLayerGroup group, GpuSampler sampler) {
+    //#else
+    //$$ /** 1.21.10: the group has no sampler of its own; each layer binds its atlas view (D419). */
+    //$$ public static void draw(ChunkSectionLayerGroup group) {
+    //#endif
     //$$     if (MESHES.isEmpty() || drawingOff) return;
     //$$     com.mojang.blaze3d.pipeline.RenderTarget target = group.outputTarget();
     //$$     Minecraft mc = Minecraft.getInstance();
@@ -349,8 +368,12 @@ public final class LatticeRenderer {
     //$$             target.getColorTextureView(), java.util.OptionalInt.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
     //#endif
     //$$         RenderSystem.bindDefaultUniforms(pass);
+    //#if MC >= 1.21.11
     //$$         pass.bindTexture("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), sampler);
     //$$         pass.bindTexture("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+    //#else
+    //$$         pass.bindSampler("Sampler2", mc.gameRenderer.lightTexture().getTextureView());
+    //#endif
     //$$         drawLayers(group, pass);
     //$$     } catch (RuntimeException ex) {
     //$$         drawingOff = true;
@@ -388,9 +411,14 @@ public final class LatticeRenderer {
         Minecraft mc = Minecraft.getInstance();
         CameraRenderState frame = frameCamera;
         Vec3 cam = frame != null ? frame.pos : mc.gameRenderer.mainCamera().position();
+        //#if MC >= 26.1
         Frustum frustum = frame != null ? frame.cullFrustum : null;
+        //#else
+        //$$ Frustum frustum = frameFrustum;
+        //#endif
         BlockPos camBlock = BlockPos.containing(cam);
         GpuTextureView atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        //#if MC >= 1.21.11
         if (sectionInfos == null) {
             //#if MC >= 26.3
             sectionInfos = new DynamicGpuDataStorageMapped<>("Gulliver Blocks lattice sections", DynamicGpuData.CHUNK_SECTION_UBO_SIZE,
@@ -399,6 +427,7 @@ public final class LatticeRenderer {
             //$$ sectionInfos = new DynamicUniformStorage<>("Gulliver Blocks lattice sections", DynamicUniforms.CHUNK_SECTION_UBO_SIZE, 8);
             //#endif
         }
+        //#endif
         RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         for (Map.Entry<ClientLatticeLevel, Long2ObjectOpenHashMap<Mesh>> e : MESHES.entrySet()) {
             Long2ObjectOpenHashMap<Mesh> meshes = e.getValue();
@@ -422,8 +451,13 @@ public final class LatticeRenderer {
                         var pipeline = RenderSystem.getCompiledPipelineNullable(pipelines.apply(layer));
                         if (pipeline == null) throw new IllegalStateException("lattice pipeline for " + layer.label() + " didn't compile");
                         pass.setPipeline(pipeline);
-                        //#else
+                        //#elif MC >= 1.21.11
                         //$$ if (pass != null) pass.setPipeline(pipelines.apply(layer));
+                        //#else
+                        //$$ if (pass != null) {
+                        //$$     pass.setPipeline(pipelines.apply(layer));
+                        //$$     pass.bindSampler("Sampler0", layer.textureView()); // the layer's mipmap setting, as vanilla's renderGroup
+                        //$$ }
                         //#endif
                         pipelineSet = true;
                     }
@@ -440,17 +474,28 @@ public final class LatticeRenderer {
                             (float) t.scale()));
                     //#else
                     //$$ if (pass == null) {
+                    //#if MC >= 1.21.11
                     //$$     PREPARED.add(sectionInfos.writeUniform(new DynamicUniforms.ChunkSectionInfo(mv,
                     //$$             (SectionPos.x(node) << 4) - c.qx() + camBlock.getX(),
                     //$$             (SectionPos.y(node) << 4) - c.qy() + camBlock.getY(),
                     //$$             (SectionPos.z(node) << 4) - c.qz() + camBlock.getZ(),
                     //$$             1.0F, atlas.getWidth(0), atlas.getHeight(0))));
+                    //#else
+                    //$$     // 1.21.10 (D419): the section's transform UBO, its model offset the section origin minus the camera cell (lattice cells)
+                    //$$     PREPARED.add(RenderSystem.getDynamicUniforms().writeTransform(mv, new org.joml.Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
+                    //$$             new org.joml.Vector3f((SectionPos.x(node) << 4) - c.qx(), (SectionPos.y(node) << 4) - c.qy(), (SectionPos.z(node) << 4) - c.qz()),
+                    //$$             new Matrix4f(), 1.0F));
+                    //#endif
                     //$$     if (lm.indices() == null) quads.getBuffer(lm.indexCount());
                     //$$     continue;
                     //$$ }
                     //$$ GpuBufferSlice info = PREPARED.poll();
                     //#endif
+                    //#if MC >= 1.21.11
                     pass.setUniform("ChunkSection", info);
+                    //#else
+                    //$$ pass.setUniform("DynamicTransforms", info);
+                    //#endif
                     pass.setVertexBuffer(0, lm.vertices().slice());
                     if (lm.indices() != null) pass.setIndexBuffer(lm.indices(), lm.indexType());
                     else pass.setIndexBuffer(quads.getBuffer(lm.indexCount()), quads.type());
@@ -537,12 +582,38 @@ public final class LatticeRenderer {
             collector.submitBreakingBlockModel(poseStack, List.copyOf(parts), b.progress(), model.hasMaterialFlag(1));
             //#elif MC >= 26.2
             //$$ collector.submitBreakingBlockModel(poseStack, List.copyOf(parts), b.progress());
-            //#else
+            //#elif MC >= 26.1
             //$$ collector.submitBreakingBlockModel(poseStack, model, state.getSeed(p), b.progress());
+            //#else
+            //$$ submitBreakingLegacy(collector, poseStack, List.copyOf(parts), b.progress());
             //#endif
             poseStack.popPose();
         }
     }
+
+    //#if MC < 26.1
+    //$$ /**
+    //$$  * Before 26.1 the collector has no breaking model (vanilla draws crumbling straight into its buffers, D417): the
+    //$$  * crumbling texture over the model's quads as custom geometry of the progress's destroy type, projected in the
+    //$$  * block's own (scaled) space as vanilla's decal generator does.
+    //$$  */
+    //$$ private static void submitBreakingLegacy(SubmitNodeCollector collector, PoseStack poseStack, List<BlockStateModelPart> parts, int progress) {
+    //$$     collector.submitCustomGeometry(poseStack, net.minecraft.client.resources.model.ModelBakery.DESTROY_TYPES.get(progress), (pose, buffer) -> {
+    //$$         com.mojang.blaze3d.vertex.VertexConsumer decal = new com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator(buffer, pose, 1.0F);
+    //$$         for (BlockStateModelPart part : parts) {
+    //$$             for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) quads(decal, pose, part.getQuads(d));
+    //$$             quads(decal, pose, part.getQuads(null));
+    //$$         }
+    //$$     });
+    //$$ }
+    //$$
+    //$$ private static void quads(com.mojang.blaze3d.vertex.VertexConsumer decal, PoseStack.Pose pose,
+    //$$                           List<net.minecraft.client.renderer.block.model.BakedQuad> quads) {
+    //$$     for (net.minecraft.client.renderer.block.model.BakedQuad q : quads)
+    //$$         decal.putBulkData(pose, q, 1.0F, 1.0F, 1.0F, 1.0F, LightCoordsUtil.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+    //$$ }
+    //$$
+    //#endif
 
     /**
      * The renderer's own extraction, with the camera in lattice cells (where

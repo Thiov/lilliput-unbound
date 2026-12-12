@@ -1,3 +1,4 @@
+//#if MC >= 1.21.11
 package gulliverblocks.mixin;
 
 import gulliverblocks.frame.EntityWindow;
@@ -16,7 +17,8 @@ import java.util.Comparator;
  * A framed arrow that crosses several entities in one tick hits the nearest
  * first: vanilla sorts by the distance from the arrow to each entity's
  * position, which for a framed arrow would compare a frame point with world
- * points (P3 rest, D140).
+ * points (P3 rest, D140). Before 1.21.11 an arrow takes the one nearest
+ * hit per step (findHitEntity) and sorts nothing.
  */
 @Mixin(AbstractArrow.class)
 public abstract class MixinAbstractArrowFrame {
@@ -31,3 +33,4 @@ public abstract class MixinAbstractArrowFrame {
         hits.sort(Comparator.comparingDouble(h -> from.distanceToSqr(EntityWindow.framePosition(h.getEntity()))));
     }
 }
+//#endif

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds every target (which also runs the pure-Java tests) and runs the
-# static mixin checker on each (default: every target). Usage: scripts/quickcheck.sh [<mc>/<loader> ...]
+# static mixin checker on each, and on obfuscated Fabric targets the check
+# that the shipped jar renamed every mixin method (default: every target).
+# Usage: scripts/quickcheck.sh [<mc>/<loader> ...]
 set -u
 cd "$(dirname "$0")/.."
 export JAVA_HOME="${JAVA_HOME:-$HOME/.gradle/jdks/eclipse_adoptium-25-aarch64-os_x.2/jdk-25.0.3+9/Contents/Home}"
@@ -13,7 +15,7 @@ jar_for() {
     esac
 }
 targets=("$@")
-[ ${#targets[@]} -eq 0 ] && targets=(26.3/fabric 26.3/neoforge 26.2/fabric 26.2/neoforge 26.1.2/fabric 26.1.2/neoforge)
+[ ${#targets[@]} -eq 0 ] && targets=(26.3/fabric 26.3/neoforge 26.2/fabric 26.2/neoforge 26.1.2/fabric 26.1.2/neoforge 1.21.11/fabric 1.21.11/neoforge 1.21.10/fabric 1.21.10/neoforge)
 fail=0
 for t in "${targets[@]}"; do
     mc="${t%/*}"
@@ -21,10 +23,23 @@ for t in "${targets[@]}"; do
         echo "BUILD FAIL $t"; echo "$out" | grep -E 'error:|\.java:[0-9]+|FAILED|Test.*>' | head -40; fail=1; continue
     fi
     jar=$(jar_for "$mc")
+    # NeoForge targets are checked against NeoForge's own patched Minecraft (its fields and overloads), which moddev
+    # leaves next to the build; the plain Minecraft jar otherwise
+    case "$t" in */neoforge)
+        patched=$(ls "versions/$t/build/moddev/artifacts/"*-merged.jar 2>/dev/null | head -1)
+        [ -n "$patched" ] && jar="$patched" ;;
+    esac
     if [ -z "$jar" ]; then echo "SKIP mixin check $t (no mapped jar)"; continue; fi
     if ! res=$(python3 scripts/check_mixins.py "versions/$t/build/preprocessed/java" "$jar" 2>&1); then
         echo "MIXIN FAIL $t"; echo "$res" | tail -30; fail=1; continue
     fi
+    # obfuscated Fabric targets ship intermediary names: every mixin method must have been renamed (D418)
+    case "$t" in 26.*) ;; */fabric)
+        built=$(ls "versions/$t/build/libs/"*.jar 2>/dev/null | grep -v -- '-sources' | head -1)
+        if ! res=$(python3 scripts/check_remapped_jar.py "$built" 2>&1); then
+            echo "REMAP FAIL $t"; echo "$res" | tail -10; fail=1; continue
+        fi ;;
+    esac
     echo "OK $t"
 done
 exit $fail

@@ -109,8 +109,15 @@ public final class ItemCheck {
     /** Creates the check's world when --quickPlaySingleplayer names it and it doesn't exist (MixinQuickPlayItemCheckR5). */
     public static boolean createWorld(Minecraft mc, @Nullable String id) {
         if (!WORLD.equals(id) || mc.getLevelSource().levelExists(id)) return false;
+        //#if MC >= 26.1
         net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(id, GameType.CREATIVE,
                 net.minecraft.world.level.LevelSettings.DifficultySettings.DEFAULT, true, net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
+        //#else
+        //$$ net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(id, GameType.CREATIVE, false,
+        //$$         net.minecraft.world.Difficulty.NORMAL, true,
+        //$$         new net.minecraft.world.level.gamerules.GameRules(net.minecraft.world.level.WorldDataConfiguration.DEFAULT.enabledFeatures()),
+        //$$         net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
+        //#endif
         mc.createWorldOpenFlows().createFreshLevel(id, settings, new net.minecraft.world.level.levelgen.WorldOptions(0L, false, false),
                 ItemCheck::voidWorld, new net.minecraft.client.gui.screens.TitleScreen());
         return true;
@@ -368,10 +375,17 @@ public final class ItemCheck {
             check(BADGES.equals(want), "badges drawn " + BADGES + ", want " + want);
             // A 1/8 bundle's tooltip shows its (unstamped) contents at 1/8 (D263).
             ItemStack bundle = at(Items.BUNDLE, -3);
+            //#if MC >= 26.1
             bundle.set(DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(
                     List.of(new net.minecraft.world.item.ItemStackTemplate(Items.COBBLESTONE, 2))));
             boolean shown = Items.BUNDLE.getTooltipImage(bundle).map(t -> t instanceof net.minecraft.world.inventory.tooltip.BundleTooltip b
                     && b.contents().items().stream().allMatch(i -> ItemScale.of(i.create()) == -3)).orElse(false);
+            //#else
+            //$$ bundle.set(DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(
+            //$$         List.of(new ItemStack(Items.COBBLESTONE, 2))));
+            //$$ boolean shown = Items.BUNDLE.getTooltipImage(bundle).map(t -> t instanceof net.minecraft.world.inventory.tooltip.BundleTooltip b
+            //$$         && b.contents().itemCopyStream().allMatch(i -> ItemScale.of(i) == -3)).orElse(false);
+            //#endif
             check(shown, "a 1/8 bundle's tooltip shows its contents at 1/8");
             shot(mc, "hotbar");
             GBConfig.INSTANCE.scaleBadges = false;

@@ -1,0 +1,69 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.18.2'
+    id 'java'
+}
+
+version = "${project.mod_version}+fabric-${project.minecraft_version}"
+group = 'gulliverblocks'
+
+base {
+    archivesName = 'gulliver_blocks'
+}
+
+apply from: '../../../gradle/gulliverblocks.gradle'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // 1.21.11 brought JSpecify's annotations with Minecraft; 1.21.10 doesn't (compile only, as type annotations)
+    compileOnly 'org.jspecify:jspecify:1.0.0'
+    // Dev runtime only, off by default: Gulliver from a local jar (-PgulliverJar=/abs/path.jar, docs/status/R4-gulliver.md).
+    if (project.hasProperty('gulliverJar')) modRuntimeOnly files(project.gulliverJar)
+}
+
+loom {
+    runtimeOnlyLog4j = true
+    // before 26.2: the goal selector the self-tests use (see the file)
+    accessWidenerPath = file('src/resources/gulliver_blocks.accesswidener')
+    runs {
+        configureEach {
+            if (project.hasProperty('selftest')) vmArg '-Dgulliver_blocks.selftest=true'
+            if (project.hasProperty('selftestPhase')) vmArg "-Dgulliver_blocks.selftest.phase=${project.selftestPhase}"
+            if (project.hasProperty('golden')) vmArg '-Dgulliver_blocks.golden=true'
+            if (project.hasProperty('playtest')) vmArg '-Dgulliver_blocks.playtest=true'
+            if (project.hasProperty('itemcheck')) vmArg '-Dgulliver_blocks.itemcheck=true'
+            // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)
+            if (project.hasProperty('framecheck')) vmArg '-Dgulliver_blocks.framecheck=true'
+            if (project.hasProperty('framecheckSizes')) vmArg "-Dgulliver_blocks.framecheck.sizes=${project.framecheckSizes}"
+            if (project.hasProperty('clientFrames')) vmArg "-Dgulliver_blocks.clientFrames=${project.clientFrames}"
+        }
+        server {
+            programArgs '--nogui'
+        }
+        client {
+            if (project.hasProperty('selftest')) programArgs '--quickPlaySingleplayer', 'selftest'
+            // P1 golden images (docs/status/P1.md): only when the owner allows a client.
+            if (project.hasProperty('golden')) programArgs '--quickPlaySingleplayer', 'golden'
+            // Round 5 player scenario (scripts/playtest.sh, docs/status/R5-client.md).
+            if (project.hasProperty('playtest')) programArgs '--quickPlaySingleplayer', 'playtest'
+            // Round 5 item check (scripts/itemcheck.sh, docs/status/R5-items.md).
+            if (project.hasProperty('itemcheck')) programArgs '--quickPlaySingleplayer', 'itemcheck'
+            if (project.hasProperty('framecheck')) programArgs '--quickPlaySingleplayer', 'framecheck'
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}

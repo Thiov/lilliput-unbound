@@ -1,7 +1,9 @@
 package gulliverblocks.client;
 
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
+//#if MC >= 26.1
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+//#endif
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import gulliverblocks.GulliverBlocks;
 //#if MC >= 26.3
@@ -64,6 +66,7 @@ public final class LatticePipelines {
         RenderPipeline.Builder b = RenderPipeline.builder(RenderPipelines.TERRAIN_SNIPPET)
                 .withLocation(GulliverBlocks.id("pipeline/lattice_" + layer.name().toLowerCase(java.util.Locale.ROOT)))
                 .withVertexShader(GulliverBlocks.id("core/lattice_terrain"));
+        //#if MC >= 26.1
         return switch (layer) {
             case SOLID -> b.withColorTargetState(ColorTargetState.DEFAULT).build();
             case CUTOUT -> b.withShaderDefine("ALPHA_CUTOUT", 0.5F).withColorTargetState(ColorTargetState.DEFAULT).build();
@@ -73,5 +76,23 @@ public final class LatticePipelines {
             //$$ case TRANSLUCENT -> b.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).withShaderDefine("ALPHA_CUTOUT", 0.01F).build(); // vanilla's before 26.2
             //#endif
         };
+        //#elif MC >= 1.21.11
+        //$$ // before 26.1: blending is the pipeline's own, and tripwire has a layer (and a group) of its own (vanilla's pipelines)
+        //$$ return switch (layer) {
+        //$$     case SOLID -> b.build();
+        //$$     case CUTOUT -> b.withShaderDefine("ALPHA_CUTOUT", 0.5F).build();
+        //$$     case TRANSLUCENT -> b.withBlend(BlendFunction.TRANSLUCENT).withShaderDefine("ALPHA_CUTOUT", 0.01F).build();
+        //$$     case TRIPWIRE -> b.withShaderDefine("ALPHA_CUTOUT", 0.1F).withBlend(BlendFunction.TRANSLUCENT).build();
+        //$$ };
+        //#else
+        //$$ // 1.21.10: mipped and unmipped cutout are layers of their own, translucent cuts nothing (vanilla's pipelines, D419)
+        //$$ return switch (layer) {
+        //$$     case SOLID -> b.build();
+        //$$     case CUTOUT_MIPPED -> b.withShaderDefine("ALPHA_CUTOUT", 0.5F).build();
+        //$$     case CUTOUT -> b.withShaderDefine("ALPHA_CUTOUT", 0.1F).build();
+        //$$     case TRANSLUCENT -> b.withBlend(BlendFunction.TRANSLUCENT).build();
+        //$$     case TRIPWIRE -> b.withShaderDefine("ALPHA_CUTOUT", 0.1F).withBlend(BlendFunction.TRANSLUCENT).build();
+        //$$ };
+        //#endif
     }
 }

@@ -28,7 +28,8 @@
 // Pure renames don't need //#if blocks: sources are written against the
 // newest Minecraft names, and versions/<mc>/remap.txt lists "new old"
 // pairs applied to active Java code (whole words for names, literal text
-// for anything containing punctuation such as ".mainCamera()").
+// for anything containing punctuation such as ".mainCamera()"; "\s" is a
+// space on either side).
 
 import java.nio.file.Files
 
@@ -138,7 +139,8 @@ class GulliverPre {
             if (t.isEmpty() || t.startsWith('#')) return
             def parts = t.split(/\s+/)
             if (parts.length != 2) throw new GradleException("Bad remap line in $f: '$line'")
-            rules << [parts[0], parts[1]]
+            // "\s" stands for a space on either side ("ChunkPos.containing( new\sChunkPos(")
+            rules << [parts[0].replace('\\s', ' '), parts[1].replace('\\s', ' ')]
         }
         return rules
     }
@@ -380,7 +382,7 @@ tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn preprocess 
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.compilerArgs << '-Xlint:-options'
+    options.compilerArgs << '-Xlint:-options' << '-Xmaxerrs' << '10000'
 }
 
 ext.gulliverBlocksPreprocess = preprocess
@@ -432,7 +434,9 @@ def compatCatalog = [
         // name      : [Modrinth slug, [fabric: id, neoforge: id], version (for the reader), compile against it, needs]
         sodium    : ['sodium', [fabric: 'WpLMZKBh', neoforge: 'oDyChBjA'], 'mc26.3-0.9.4', false, []],
         iris      : ['iris', [fabric: 'fvZhQOqk', neoforge: 'FXnlSFOS'], '1.12.3+26.3', false, ['sodium']],
-        jade      : ['jade', [fabric: '71CTWqdE', neoforge: 'dVB8U7Td'], '26.3.5', true, []],
+        // ids keyed "<mc>/<loader>" pin another build for that Minecraft version (1.21.x: Jade 21.1.6/21.1.7, 20.1.0/20.0.5)
+        jade      : ['jade', [fabric: '71CTWqdE', neoforge: 'dVB8U7Td', '1.21.11/fabric': 'swJhAyak', '1.21.11/neoforge': 'LDFqgwEA',
+                              '1.21.10/fabric': 'nCbsPtPw', '1.21.10/neoforge': 'q7P6JKIH'], '26.3.5', true, []],
         wthit     : ['wthit', [fabric: 'egNmrjRn', neoforge: 'lE4vGbyf'], '21.1.0', false, ['badpackets']],
         jei       : ['jei', [fabric: 'E9rh5OqA', neoforge: 'h0ChCCm1'], '31.25.0.136', false, ['mezzconfig']],
         rei       : ['rei', [fabric: 'rKsAE6bX', neoforge: 'uwE0PJmc'], '26.3.824', false, ['architectury', 'clothconfig']],
@@ -454,10 +458,12 @@ repositories {
         filter { includeGroup 'maven.modrinth' }
     }
 }
+// The plain loader ids are 26.x builds; before 26.1 (obfuscated, other APIs) only "<mc>/<loader>" ids count.
+def compatPre26 = GulliverPre.cmp(GulliverPre.parseV(mc), GulliverPre.parseV('26.1')) < 0
 def compatNotation = { String name ->
     def entry = compatCatalog[name]
     if (entry == null) throw new GradleException("Unknown compat mod '$name' (known: ${compatTop.join(', ')}, all)")
-    def id = entry[1][loader]
+    def id = entry[1]["$mc/$loader".toString()] ?: (compatPre26 ? null : entry[1][loader])
     return id == null ? null : "maven.modrinth:${entry[0]}:${id}"
 }
 def compatCompileConf = configurations.findByName('modCompileOnly') ? 'modCompileOnly' : 'compileOnly'
@@ -481,6 +487,7 @@ dependencies {
     compatWanted.each { name ->
         def notation = compatNotation(name)
         if (notation != null) add(compatRunConf, notation) { transitive = false }
+        else if (compatPre26) logger.warn("Compat mod '$name' has no pinned build for $mc/$loader: left off the run classpath")
     }
 }
 if (!compatWanted.isEmpty()) logger.lifecycle("Compat mods on the run classpath: ${compatWanted.join(', ')}")

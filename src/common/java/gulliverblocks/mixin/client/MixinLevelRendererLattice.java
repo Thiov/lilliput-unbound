@@ -83,11 +83,26 @@ public abstract class MixinLevelRendererLattice {
     //$$ private void gb$latticeFrame(CallbackInfo ci) {
     //$$     LatticeRenderer.beginFrame(levelRenderState.cameraRenderState.viewRotationMatrix);
     //$$ }
-    //#else
+    //#elif MC >= 26.1
     //$$ /** Before 26.2 the chunk draws are prepared while the level is extracted, with the view rotation as their matrix. */
     //$$ @Inject(method = "prepareChunkRenders", at = @At("HEAD"))
     //$$ private void gb$latticeFrame(org.joml.Matrix4fc modelViewMatrix, CallbackInfoReturnable<?> cir) {
     //$$     LatticeRenderer.beginFrame(modelViewMatrix);
+    //$$ }
+    //#else
+    //$$ /** Before 26.1 the main pass prepares the chunk draws (with the view rotation and the camera) right before the opaque group. */
+    //$$ @Inject(method = "prepareChunkRenders", at = @At("HEAD"))
+    //$$ private void gb$latticeFrame(org.joml.Matrix4fc modelViewMatrix, double camX, double camY, double camZ, CallbackInfoReturnable<?> cir) {
+    //$$     LatticeRenderer.beginFrame(modelViewMatrix);
+    //$$ }
+    //$$
+    //$$ /** The main pass's culling frustum (the camera's render state has none before 26.1, D417). */
+    //$$ @Inject(method = "addMainPass", at = @At("HEAD"))
+    //$$ private void gb$latticeFrustum(com.mojang.blaze3d.framegraph.FrameGraphBuilder frameGraph, net.minecraft.client.renderer.culling.Frustum frustum,
+    //$$                               org.joml.Matrix4f modelView, com.mojang.blaze3d.buffers.GpuBufferSlice terrainFog, boolean renderOutline,
+    //$$                               LevelRenderState levelRenderState, net.minecraft.client.DeltaTracker deltaTracker,
+    //$$                               net.minecraft.util.profiling.ProfilerFiller profiler, CallbackInfo ci) {
+    //$$     LatticeRenderer.frameFrustum(frustum);
     //$$ }
     //#endif
 

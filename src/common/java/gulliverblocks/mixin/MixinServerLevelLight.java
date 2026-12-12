@@ -15,7 +15,13 @@ import org.spongepowered.asm.mixin.Mixin;
  * Lattice levels compose their own queries (LatticeLevel).
  */
 @Mixin(ServerLevel.class)
+//#if MC >= 26.1
 public abstract class MixinServerLevelLight {
+//#else
+//$$ // Before 26.1 Fabric ships intermediary names: these overrides of the getter's defaults are renamed with it only when
+//$$ // the mixin declares the interface they override (tiny-remapper follows the class hierarchy, not the mixin target; D418)
+//$$ public abstract class MixinServerLevelLight implements net.minecraft.world.level.BlockAndTintGetter {
+//#endif
     public int getBrightness(LightLayer layer, BlockPos pos) {
         ServerLevel self = (ServerLevel) (Object) this;
         LatticeWorld w = self instanceof LatticeLevel ? null : LatticeWorld.composing(self);

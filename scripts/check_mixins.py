@@ -428,14 +428,19 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                 if acc not in info.fields:
                     bad(f"accessor field {cls}.{acc} missing")
 
-        # multi-target mixins: each method must exist in at least one target
+        # multi-target mixins: Mixin applies the injector to each target on its own, so (unless it says
+        # require = 0) one of its listed methods must exist in every target
         if len(targets) > 1:
             for ann_m in re.finditer(INJECTORS, live):
                 ann = live[ann_m.start():balanced(live, ann_m.end() - 1)]
-                for spec in method_specs(ann):
-                    checked += 1
-                    if not any(members(c) and candidates(members(c), spec) for c in targets):
-                        bad(f"{spec} missing in every target {targets}")
+                specs = method_specs(ann)
+                checked += len(specs)
+                optional = re.search(r"require\s*=\s*0\b", ann) is not None
+                for c in targets:
+                    if not members(c):
+                        continue
+                    if specs and not any(candidates(members(c), spec) for spec in specs) and not optional:
+                        bad(f"{' / '.join(specs)} missing in target {c} (of {targets})")
 
         # INVOKE / FIELD targets, anywhere in the file
         for tgt in re.findall(r'target\s*=\s*"(L[^;"]+;[^"(:]+\([^"]*)"', live):

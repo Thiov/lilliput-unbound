@@ -1,3 +1,4 @@
+//#if MC >= 26.1
 package gulliverblocks.mixin;
 
 import net.minecraft.world.entity.EntityFluidInteraction;
@@ -18,3 +19,4 @@ public interface FluidInteractionFrameAccessor {
     //$$ java.util.Map<?, ?> gb$r5wTrackerMap();
     //#endif
 }
+//#endif

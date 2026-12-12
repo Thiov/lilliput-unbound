@@ -77,7 +77,13 @@ public final class Legacy {
     // ------------------------------------------------------------------ stacks
 
     private static @Nullable ScaledBlock data(DataComponentPatch patch) {
+        //#if MC >= 26.1
         return SCALED_BLOCK_DATA == null ? null : patch.get(DataComponentMap.EMPTY, SCALED_BLOCK_DATA);
+        //#else
+        //$$ if (SCALED_BLOCK_DATA == null) return null;
+        //$$ java.util.Optional<? extends ScaledBlock> data = patch.get(SCALED_BLOCK_DATA);
+        //$$ return data == null ? null : data.orElse(null);
+        //#endif
     }
 
     /** The item a decoded stack really is: 1.x items become their 2.x item, everything else stays. */

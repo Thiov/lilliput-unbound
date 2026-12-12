@@ -281,6 +281,12 @@ public final class ScaleFrame {
         return Thread.currentThread() == clientThread ? currentClient : current;
     }
 
+    /** Whether the body is in its fluid frame now ({@link #enterFluid}; before 26.1 the fluid scan's loaded check asks, D416). */
+    public static boolean inFluidFrame(Entity e) {
+        State s = ((Body) e).gb$frame();
+        return s != null && s.fluid && s.depth > 0;
+    }
+
     /** The body's frame state (lattice of its last frame, exact frame position), or null if it never had one. */
     public static @Nullable State state(Entity e) {
         return ((Body) e).gb$frame();
@@ -406,9 +412,11 @@ public final class ScaleFrame {
         e.moveDist *= (float) inv;
         e.flyDist *= (float) inv;
         a.gb$setNextStep(a.gb$nextStep() * (float) inv);
+        //#if MC >= 1.21.11
         Vec3 known = a.gb$lastKnownPosition();
         if (known != null) a.gb$setLastKnownPosition(carry && s.carryW.equals(known) ? s.carryF : toFrame(space, known));
         a.gb$setLastKnownSpeed(a.gb$lastKnownSpeed().scale(inv));
+        //#endif
         e.mainSupportingBlockPos = carry && s.carrySupportW.equals(s.wSupport) ? s.carrySupportF : Optional.empty();
         a.gb$setInBlockState(null);
 
@@ -474,9 +482,11 @@ public final class ScaleFrame {
         e.moveDist *= (float) f;
         e.flyDist *= (float) f;
         a.gb$setNextStep(a.gb$nextStep() * (float) f);
+        //#if MC >= 1.21.11
         Vec3 known = a.gb$lastKnownPosition();
         if (known != null) a.gb$setLastKnownPosition(known.equals(fPos) ? wPos : toWorld(level, known));
         a.gb$setLastKnownSpeed(a.gb$lastKnownSpeed().scale(f));
+        //#endif
         Optional<BlockPos> support = e.mainSupportingBlockPos;
         Optional<BlockPos> supportW = support.equals(s.carrySupportF) && s.carryLevel == frameLevel ? s.carrySupportW
                 : support.map(p -> BlockPos.containing(toWorld(level, Vec3.atCenterOf(p))));

@@ -53,8 +53,10 @@
 //$$     @Shadow
 //$$     public abstract void handleMovePlayer(ServerboundMovePlayerPacket packet);
 //$$
+//#if MC >= 1.21.11
 //$$     @Shadow
 //$$     public abstract boolean hasClientLoaded();
+//#endif
 //$$
 //$$     @Shadow
 //$$     public abstract void teleport(double x, double y, double z, float yRot, float xRot);

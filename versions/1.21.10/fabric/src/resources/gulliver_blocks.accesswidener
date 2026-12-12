@@ -1,0 +1,3 @@
+accessWidener v2 named
+# before 26.2 (26.2 has Mob.getGoalSelector(); NeoForge makes the field public itself). The self-tests clear and read goals.
+accessible field net/minecraft/world/entity/Mob goalSelector Lnet/minecraft/world/entity/ai/goal/GoalSelector;

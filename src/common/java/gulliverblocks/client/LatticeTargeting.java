@@ -227,7 +227,12 @@ public final class LatticeTargeting {
                 placed = Outlines.cube(taken);
             }
             if (placed == null) return true;
+            //#if MC >= 26.1
             boolean translucent = mc.getModelManager().getBlockStateModelSet().get(state).hasMaterialFlag(1);
+            //#else
+            //$$ boolean translucent = net.minecraft.client.renderer.ItemBlockRenderTypes.getChunkRenderType(state)
+            //$$         == net.minecraft.client.renderer.chunk.ChunkSectionLayer.TRANSLUCENT;
+            //#endif
             out.blockOutlineRenderState = new BlockOutlineRenderState(placed.base(), translucent, mc.options.highContrastBlockOutline().get(),
                     placed.shape());
         } catch (RuntimeException e) {

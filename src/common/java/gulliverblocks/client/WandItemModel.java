@@ -12,10 +12,15 @@ import gulliverblocks.item.WandState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+//#if MC >= 26.1
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.BlockModelResolver;
 import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
+//#else
+//$$ import net.minecraft.client.renderer.Sheets;
+//$$ import net.minecraft.client.resources.model.BlockModelRotation;
+//#endif
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemModels;
@@ -120,7 +125,9 @@ public final class WandItemModel implements ItemModel {
         // The floating layer first: the GUI lights an item by its first layer, and the block reads best lit like a block icon.
         ItemStackRenderState.LayerRenderState layer = output.newLayer();
         properties.applyToLayer(layer, context);
+        //#if MC >= 26.1
         layer.setLocalTransform(transformation);
+        //#endif
         layer.setupSpecialModel(floating, look);
         output.appendModelIdentityElement(look);
         (look.charged() ? charged : recharging).update(output, item, resolver, context, level, owner, seed);
@@ -167,10 +174,12 @@ public final class WandItemModel implements ItemModel {
 
     /** Draws a {@link Look} in the wand's model space (0..1 = the model's 16 pixels, after its display transform). */
     private static final class Floating implements SpecialModelRenderer<Look> {
+        //#if MC >= 26.1
         private static final BlockDisplayContext BLOCK_CONTEXT = BlockDisplayContext.create();
-        private final ItemQuads sparkle, glow;
         private final BlockModelRenderState block = new BlockModelRenderState();
         private @Nullable BlockModelResolver resolver;
+        //#endif
+        private final ItemQuads sparkle, glow;
 
         Floating(ItemQuads sparkle, ItemQuads glow) {
             this.sparkle = sparkle;
@@ -178,7 +187,12 @@ public final class WandItemModel implements ItemModel {
         }
 
         @Override
+        //#if MC >= 26.1
         public void submit(@Nullable Look look, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay, boolean foil, int outline) {
+        //#else
+        //$$ public void submit(@Nullable Look look, ItemDisplayContext displayContext, PoseStack poseStack, SubmitNodeCollector collector, int light,
+        //$$                    int overlay, boolean foil, int outline) {
+        //#endif
             if (look == null) return;
             if (ItemCheck.ENABLED) ItemCheck.wandDrawn(look.context(), look.block(), look.edge(), look.charged());
             if (look.context() == ItemDisplayContext.GUI) {
@@ -243,13 +257,19 @@ public final class WandItemModel implements ItemModel {
         }
 
         private void submitBlock(BlockState state, float edge, PoseStack poseStack, SubmitNodeCollector collector, int light, int outline) {
+            //#if MC >= 26.1
             if (resolver == null) resolver = new BlockModelResolver(Minecraft.getInstance().getModelManager());
             resolver.update(block, state, BLOCK_CONTEXT);
             if (block.isEmpty()) return;
+            //#endif
             float e = edge / 16.0F;
             poseStack.scale(e, e, e);
             poseStack.translate(-0.5F, -0.5F, -0.5F);
+            //#if MC >= 26.1
             block.submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, outline);
+            //#else
+            //$$ collector.submitBlock(poseStack, state, light, OverlayTexture.NO_OVERLAY, outline);
+            //#endif
         }
 
         private static void submitQuads(PoseStack poseStack, SubmitNodeCollector collector, ItemDisplayContext context, ItemQuads quads, int[] tint) {
@@ -258,8 +278,10 @@ public final class WandItemModel implements ItemModel {
             collector.submitItem(poseStack, context, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0, tint,
                     //#if MC >= 26.3
                     quads, ItemStackRenderState.FoilType.NONE);
-                    //#else
+                    //#elif MC >= 26.1
                     //$$ quads.all(), ItemStackRenderState.FoilType.NONE);
+                    //#else
+                    //$$ quads.all(), Sheets.translucentItemSheet(), ItemStackRenderState.FoilType.NONE);
                     //#endif
         }
 
@@ -269,7 +291,11 @@ public final class WandItemModel implements ItemModel {
         }
 
         @Override
+        //#if MC >= 1.21.11
         public void getExtents(Consumer<Vector3fc> output) {
+        //#else
+        //$$ public void getExtents(java.util.Set<Vector3f> output) {
+        //#endif
         }
 
         @Override
@@ -308,6 +334,7 @@ public final class WandItemModel implements ItemModel {
             resolver.markDependency(glow);
         }
 
+        //#if MC >= 26.1
         @Override
         public ItemModel bake(ItemModel.BakingContext context, Matrix4fc transformation) {
             ModelBaker baker = context.blockModelBaker();
@@ -316,6 +343,17 @@ public final class WandItemModel implements ItemModel {
             return new WandItemModel(charged.bake(context, transformation), recharging.bake(context, transformation), properties,
                     transformation, quads(baker, sparkle), quads(baker, glow));
         }
+        //#else
+        //$$ /** Before 26.1 an item model has no transformation of its own: the display transforms are the models'. */
+        //$$ @Override
+        //$$ public ItemModel bake(ItemModel.BakingContext context) {
+        //$$     ModelBaker baker = context.blockModelBaker();
+        //$$     ResolvedModel model = baker.getModel(base);
+        //$$     ModelRenderProperties properties = ModelRenderProperties.fromResolvedModel(baker, model, model.getTopTextureSlots());
+        //$$     return new WandItemModel(charged.bake(context), recharging.bake(context), properties,
+        //$$             new Matrix4f(), quads(baker, sparkle), quads(baker, glow));
+        //$$ }
+        //#endif
 
         private static ItemQuads quads(ModelBaker baker, Identifier id) {
             ResolvedModel model = baker.getModel(id);

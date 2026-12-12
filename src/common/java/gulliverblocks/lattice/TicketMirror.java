@@ -27,7 +27,7 @@ public final class TicketMirror {
     }
 
     /** A world chunk changed its full status (called from ChunkMap on the server thread). */
-    public static void onWorldChunkStatus(ServerLevel level, ChunkPos pos, FullChunkStatus status) {
+    public static void onWorldChunkStatus(ServerLevel level, ChunkPos chunkPos, FullChunkStatus status) {
         if (level instanceof LatticeLevel) return;
         LatticeWorld world = LatticeWorld.existing(level);
         if (world == null) return;
@@ -36,13 +36,13 @@ public final class TicketMirror {
             if (k < 0) {
                 // Lattice chunks over this world chunk, in the tile's own chunk coordinates (bands included).
                 int sh = -k, edge = LatticeLevel.HALF_CHUNKS;
-                int cx0 = Math.max(l.toLocalChunkX(pos.x() << sh), -edge - 1), cx1 = Math.min(l.toLocalChunkX(((pos.x() + 1) << sh) - 1), edge);
-                int cz0 = Math.max(l.toLocalChunkZ(pos.z() << sh), -edge - 1), cz1 = Math.min(l.toLocalChunkZ(((pos.z() + 1) << sh) - 1), edge);
+                int cx0 = Math.max(l.toLocalChunkX(chunkPos.x() << sh), -edge - 1), cx1 = Math.min(l.toLocalChunkX(((chunkPos.x() + 1) << sh) - 1), edge);
+                int cz0 = Math.max(l.toLocalChunkZ(chunkPos.z() << sh), -edge - 1), cz1 = Math.min(l.toLocalChunkZ(((chunkPos.z() + 1) << sh) - 1), edge);
                 for (int cx = cx0; cx <= cx1; cx++)
                     for (int cz = cz0; cz <= cz1; cz++)
                         if (l.index().has(cx, cz)) apply(l, cx, cz, radiusFor(status));
             } else {
-                int cx = pos.x() >> k, cz = pos.z() >> k;
+                int cx = chunkPos.x() >> k, cz = chunkPos.z() >> k;
                 if (l.index().has(cx, cz)) refresh(l, cx, cz);
             }
         }

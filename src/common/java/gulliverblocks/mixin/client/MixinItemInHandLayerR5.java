@@ -21,10 +21,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ItemInHandLayer.class)
 public abstract class MixinItemInHandLayerR5 {
+    //#if MC >= 1.21.11
     @Inject(method = "submitArmWithItem(Lnet/minecraft/client/renderer/entity/state/ArmedEntityRenderState;Lnet/minecraft/client/renderer/item/ItemStackRenderState;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V",
             at = @At("HEAD"))
     private void gb$r5iUndoGulliver(ArmedEntityRenderState state, ItemStackRenderState item, ItemStack stack, HumanoidArm arm, PoseStack poseStack,
                                     SubmitNodeCollector collector, int light, CallbackInfo ci) {
         ((ScaledItems.State) item).gb$r5iSetUndo(ScaledItems.thirdPersonUndo(state));
     }
+    //#else
+    //$$ /** 1.21.10: the arm's item comes without its stack. */
+    //$$ @Inject(method = "submitArmWithItem(Lnet/minecraft/client/renderer/entity/state/ArmedEntityRenderState;Lnet/minecraft/client/renderer/item/ItemStackRenderState;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V",
+    //$$         at = @At("HEAD"))
+    //$$ private void gb$r5iUndoGulliver(ArmedEntityRenderState state, ItemStackRenderState item, HumanoidArm arm, PoseStack poseStack,
+    //$$                                 SubmitNodeCollector collector, int light, CallbackInfo ci) {
+    //$$     ((ScaledItems.State) item).gb$r5iSetUndo(ScaledItems.thirdPersonUndo(state));
+    //$$ }
+    //#endif
 }

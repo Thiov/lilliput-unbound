@@ -122,10 +122,12 @@ public final class FrameBehaviors {
             return inFrame(level, body, l -> inner.trigger(l, body, timestamp));
         }
 
+        //#if MC >= 26.1
         @Override
         public Set<MemoryModuleType<?>> getRequiredMemories() {
             return inner.getRequiredMemories();
         }
+        //#endif
 
         @Override
         public String debugString() {

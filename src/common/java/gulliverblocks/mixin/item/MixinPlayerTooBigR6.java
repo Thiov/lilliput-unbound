@@ -36,12 +36,21 @@ public abstract class MixinPlayerTooBigR6 {
     }
 
     // Not a HEAD cancel: interactOn is bracketed by Carry.begin/end (MixinPlayerCarry), whose end a cancel would skip.
+    //#if MC >= 26.1
     @Redirect(method = "interactOn", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Entity;interact(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/InteractionResult;"))
     private InteractionResult gb$r6iInteract(Entity entity, Player player, InteractionHand hand, Vec3 location) {
         if (!ItemLaws.canHold(player, player.getItemInHand(hand))) return InteractionResult.PASS;
         return entity.interact(player, hand, location);
     }
+    //#else
+    //$$ @Redirect(method = "interactOn", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/entity/Entity;interact(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"))
+    //$$ private InteractionResult gb$r6iInteract(Entity entity, Player player, InteractionHand hand) {
+    //$$     if (!ItemLaws.canHold(player, player.getItemInHand(hand))) return InteractionResult.PASS;
+    //$$     return entity.interact(player, hand);
+    //$$ }
+    //#endif
 
     @Redirect(method = "interactOn", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/item/ItemStack;interactLivingEntity(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"))

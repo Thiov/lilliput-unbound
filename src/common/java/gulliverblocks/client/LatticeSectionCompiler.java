@@ -29,9 +29,12 @@ public final class LatticeSectionCompiler {
             //#if MC >= 26.2
             compiler = new SectionCompiler(ao, cutoutLeaves, mc.getModelManager().getBlockStateModelSet(),
                     mc.getModelManager().getFluidStateModelSet(), mc.getBlockColors());
-            //#else
+            //#elif MC >= 26.1
             //$$ compiler = new SectionCompiler(ao, cutoutLeaves, mc.getModelManager().getBlockStateModelSet(),
             //$$         mc.getModelManager().getFluidStateModelSet(), mc.getBlockColors(), mc.getBlockEntityRenderDispatcher());
+            //#else
+            //$$ // before 26.1 the block renderer reads both options itself
+            //$$ compiler = new SectionCompiler(mc.getBlockRenderer(), mc.getBlockEntityRenderDispatcher());
             //#endif
         }
         buffers.clearAll();
