@@ -77,7 +77,21 @@ is not part of this package (Open).
 
 | D | decision | why |
 |---|---|---|
-DECISIONS
+| D445 | Before 1.21.2 the block update flags "skip block-entity side effects" (256) and "skip onPlace" (512) don't exist: the server's Level.setBlock leaves its flags in version/SideEffects for the chunk write, which removes a leaving block entity before onRemove and skips onPlace when they are set | mirror copies and structure writes must stay inert (no spills, no onPlace) as on the newer versions; removing the block entity first keeps onRemove's neighbour updates |
+| D446 | Before 1.21.5 random ticks need a player in spawning range: lattice levels' ticking chunks tick blocks anyway (ServerChunkCache.tickChunks), never spawn naturally | lattice levels have no players; newer versions tick blocks in every ticking chunk and spawn only near players |
+| D447 | Before 1.21.2 a neighbour update names the changed block's position, not an orientation: a split marker takes the side the change came from from it when that block touches it; Lilliput's own updates with no known source name the receiver itself | the position is more exact than 26.x's orientation (null outside experimental redstone); naming the receiver makes the "side unknown" path the same as 26.x's null orientation (vanilla 1.21.1 blocks only pass the position on to their debug packet) |
+| D448 | Before 1.21.2 a scaled body's own drops (shearing, eggs, scutes, gifts) are stamped with its lattice in Entity.spawnAtLocation (leads excluded), as the newer versions stamp them in their loot-table call | 1.21.1 has no loot-table call for these drops; spawnAtLocation is where they all pass; stamping is idempotent, so death loot and gear (already stamped) are unchanged |
+| D449 | Before 1.21.2 a primed TNT has no explosion power of its own: a mixin gives it one (default 4, saved as "explosion_power" like the newer versions), and the exporter and self-tests reach it through version/TntPower | an exported scaled TNT must blow with its world power (P5); the newer field and its save key are the model |
+| D450 | Before 1.21.2 projectiles are born at their item's scale where they are made from it (the arrow constructor with its pickup item, a thrown item's `setItem`, the firework's item constructor, the fishing rod's bobber where it is added, a thrown wind charge before its shot), before they are shot; a drowned's thrown trident takes its held trident's scale; a mob's shot with a weapon too big for it is refused at `addFreshEntity` | 1.21.1 has no `Projectile.spawnProjectile`; these are the points every item-made projectile passes before its velocity is set (the bobber's speed is set when it is made and scaled where it is added, as `spawnProjectile` does), so the shot power is scaled as on the newer versions |
+| D451 | Before 1.21.2 a bite (portions, 10.3) is taken around ItemStack.finishUsingItem: food through LivingEntity/Player.eat (effects only for a whole bite, the item consumed only when nothing is left, the food data fed the bite's share), potions by the share of their effects' durations; the returned or stowed bowl, bottle or bucket keeps the consumed item's scale | 1.21.1 has no consumable or use-remainder components; finishUsingItem is where every consumption runs, and these calls are where 1.21.1 applies what the newer components do |
+| D452 | Self-test stations of features or rules 1.21.1 doesn't have run the same law on what it has, keeping the count: the shelf insertion steps use a jukebox and a cake; the experimental wire evaluator's steps (R7, R12) run the default wire's own update; the ticket-type registration check checks the (unregistered) type's name; an arrow at rest is read by its in-ground flag (it keeps a velocity); a fall counts up to its landing move (P3's player fall: 2.5 of 4 blocks, P3's anvil: the drops of the ticks before it lands); the bundle station clicks with the right button and drops by use; a shulker box lists its contents as "name xN" | the self-test count must match 26.3's; the laws (insertion at scale, dust across a split cell, falls counted in world blocks, bundles at scale) are the same and must hold on 1.21.1 too; only vanilla's own mechanics differ |
+| D453 | Before 1.21.2 lattice meshes are scaled to world blocks when uploaded (vertex positions x 2^k) into vertex buffers of their own and drawn after vanilla's sections of each terrain layer with vanilla's own shader and render state, each at its world offset from the camera (CHUNK_OFFSET); block entities by their renderers with the lattice pose into vanilla's buffers, crumbling with vanilla's decal; the classic renderer is LatticeRendererClassic, which the remap names for LatticeRenderer | 1.21.1 has no GPU device, render passes or submit nodes; scaling the mesh makes fog, light and every layer's shader setting vanilla's with no shader of our own (the newer versions need a lattice vertex shader because their meshes stay in cells); section offsets relative to the camera keep float precision |
+| D454 | Before 1.21.2 a lattice level's level events (sounds, particles, jukebox songs) run in the world's level renderer with the lattice level swapped in as its level for the call | 1.21.1's ClientLevel hands every event to the one level renderer, which plays it in its own level at the event's (lattice) coordinates; the newer versions give each level its own event handler, so the lattice level's overrides map them to the world |
+| D455 | Before 1.21.2 the Lattice Wand is drawn by ItemRenderer: its shaft model chosen by context and state (the GUI and recharging models loaded as extra models by each loader), then its floating layer (block, sparkle, glow) drawn in its model space before the item's pose ends, with WandItemModel's look | 1.21.1 has no item model types or special model renderers; ItemRenderer.render is where every item is drawn, with its display transform applied |
+| D456 | The 1.21.1 self-test server turns on the bundle experiment and command blocks (`initial-enabled-packs=vanilla,bundle`, `enable-command-block=true` in the server.properties `scripts/selftest.sh` writes for 1.21.1) | 1.21.1's bundles are an experimental feature (a disabled item takes no clicks) and its dedicated server runs command blocks only when the property says so; the laws for both are tested as on 26.3 (bundles and command blocks are on by default there) |
+| D457 | Self-test runs on 1.21.1 run two rules of 1.21.2+'s server tick: a server-side NoAI mob gets the effects of the blocks it stands on and in every tick without moving (`stepOn` on the ground, Lilliput's contacts, the blocks inside its box), and the scheduled block and fluid ticks that are due all run in their tick (no budget of 65536); ordinary play keeps 1.21.1's rules | the self-test's still bodies are NoAI mobs that must touch blocks (cacti, magma, cobwebs, plates, cauldrons): on 1.21.2+ they get their block effects without travelling, on 1.21.1 a body gets them only inside a move (letting NoAI mobs travel instead gave them a gravity they don't have on 26.x); the self-test forces dozens of freshly generated areas at once, and 1.21.1's generation left about 500 000 leaf, sand and gravel ticks due within a few ticks, so a comparator or repeater placed then still waited ten ticks later (R7, R12 stations; seen in the log: the comparator's tick still pending with 504 324 ticks queued) |
+| D458 | Before 1.21.2 a framed body's lattice portal is the last portal block it touched in the tick, not the first | vanilla 1.21.1 updates its portal entry with every portal block of the tick, and the lattice destination is taken only when the recorded block maps to that entry; a 2x body touches two blocks of a lattice-1 portal and went through vanilla's portal instead |
+| D459 | Before 1.21.5 a cauldron's content test across scales gets the body's box in the cauldron's units (`MixinCauldronContentClassic`, set by `Contact.inside`); a saved scaled painting's block position is checked against its saved position, not the one its variant moved it to while loading | 1.21.1's cauldrons test the body's coordinates in `entityInside` (no entity-inside shape); 1.21.1 reads a painting's variant before its block position, and the box recalculated in between moved the 1/8 painting off by a factor of 8, so the load dropped its position |
 
 ## Verified (this branch)
 
@@ -85,8 +99,51 @@ VERIFIED
 
 ## Open
 
-OPEN
+- **Forge 1.21.1** (Gulliver ships one): not part of this package. The NeoForge 21.1 code paths are the nearest start
+  (Mojang names at runtime through ForgeGradle's reobfuscation; Forge's own patch names, e.g. `getDigSpeed`, the
+  fluid-type heights D416 already reads, `ForgeHooks`/`ForgeEventFactory` instead of NeoForge's event classes).
+- **The player scenario, frame check and item check were not run on 1.21.1** (compiled and mixin-checked only): the
+  machine's load stayed between 50 and 140 during this package and other sessions held the client lock; the
+  scenario's 1/8 stations would also need Gulliver's 1.21.1 jar from main (built in a detached worktree, not done).
+- The wand's 1.21.1 look (D455) is compiled and mixin-checked; only the golden run's pictures exercise item drawing
+  generally, none of them shows the wand.
+- Not converted on 1.21.1: blocks whose `entityInside` reads the body's coordinates other than cauldrons (the end
+  portal's shape test, sweet berry bushes' movement test read the body's own units across scales); explosions draw no
+  block particles on 1.21.1 (vanilla has none either); instant potion effects are not portion-scaled (D451 scales
+  durations); the horse/llama menu's saddle and armour slots keep 1.21.1's rules (`version/Equip` covers equipping,
+  not the menu).
+- Gulliver's third-person held-item correction (26.x render states) has no 1.21.1 counterpart yet.
+- D457 is a self-test rule: ordinary 1.21.1 play keeps vanilla's frozen NoAI mobs and the 65536 tick budget. A world
+  that forces many fresh chunks at once sees the same delay of scheduled ticks in play (vanilla behaviour).
+- The R7 comparator stations failed on 26.3 once under load before (R12 redstone note) with the same cause as here
+  (scheduled ticks queued behind freshly generated chunks' leaf ticks); D457's drain is 1.21.1-only, the newer
+  targets keep the occasional flake.
 
 ## For 1.20.1
 
-FOR1201
+- **Start from 1.21.1, not 1.21.10.** The classic renderer (D453: `VertexBuffer`, `ShaderInstance`'s `CHUNK_OFFSET`,
+  renderers into `MultiBufferSource`s, `SheetedDecalTextureGenerator`), the classic item path (D455 `ItemRenderer`,
+  `MixinItemRendererScaleClassic`), the level-event swap (D454), the side-effect flags (D445), random ticks without
+  players (D446), the neighbour source position (D447), loot in `spawnAtLocation` (D448), the TNT power field
+  (D449), consumption around `finishUsingItem` (D451) and the self-test harness rules (D456, D457) all apply to 1.20.1
+  too. Remap 1.20.1 from `versions/1.21.1/remap.txt` and add a `1.21.1 -> 1.20.1` section.
+- **No item components**: everything that reads or writes `DataComponents` (the scale stamp in `api/ItemScale`,
+  bundle contents, containers, food, potions, block entity data, custom data) needs an NBT path; put it behind a
+  `version/` helper (`version/Nbt` is the start) rather than blocks in every caller. Bundles are an experimental NBT
+  item on 1.20.1 too (D456's pack is `bundle` there as well).
+- **Java 17**: `List.getFirst/getLast`, `reversed()`, pattern-matching `switch` and record patterns are Java 21; the
+  1.21.1 port didn't need to avoid them (1.21.1 runs Java 21).
+- **1.20.1 has no** `SectionCompiler` (compile with `BlockRenderDispatcher.renderBatched` per `RenderType` into a
+  `BufferBuilder`, `RenderedBuffer` instead of `MeshData`), `DimensionTransition` (Forge's `ITeleporter` and
+  `PortalInfo`), `BlockAttachedEntity` (only `HangingEntity`), `SignalGetter.getControlInputSignal` with
+  `diodesOnly` (check), wind charges, breezes, trial spawners, crafters, vaults, armadillos (the self-test parts that
+  use them need version guards or D452-style substitutions), and arrows don't carry their item (born point: the bow's
+  `ArrowItem.createArrow`).
+- **Forge is the main loader**: ForgeGradle on SRG with a refmap (`gulliver_refmap`), as Gulliver's 1.20.1. A mixin
+  method that overrides a supertype's default keeps its Mojang name in the reobfuscated jar unless the mixin declares
+  the interface (D418): run `scripts/check_remapped_jar.py`'s idea on the reobfuscated jar and a production server.
+- **Check what this port found the hard way**: a call's owner (1.21.1's note block reads through `LevelAccessor`),
+  targets kept in string constants, loader patches checked against the loader's patched jar (all three are in
+  `scripts/check_mixins.py` now); vanilla's own rules that changed between versions (NoAI mobs and block effects, fall
+  counting up to the landing move, arrows at rest keeping a velocity, a painting's load order, the portal entry of a
+  tick) only show at runtime: run the server self-test early and read each failure against the old source.

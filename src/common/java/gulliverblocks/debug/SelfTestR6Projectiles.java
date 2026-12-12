@@ -357,7 +357,13 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
         pig(world, base.add(0, 0, 9), null);
         launch(world, base.add(-0.5D, 0.45D, 0), at(Items.ARROW, 1, K), 1.5F);
         launch(world, base.add(-0.1D, 0.05D, 3), at(Items.ARROW, 1, K), 1.5F);
+        //#if MC >= 1.21.2
         launch(world, base.add(-0.5D, 0.45D, 6), at(Items.ARROW, 1, 0), 1.5F);
+        //#else
+        //$$ // before 1.21.2 an arrow whose step starts inside a body's box inflated by 0.3 passes through it (vanilla's
+        //$$ // tunnelling, as D421's on 1.21.10): the normal arrow starts outside the normal pig's (D452)
+        //$$ launch(world, base.add(-1.0D, 0.45D, 6), at(Items.ARROW, 1, 0), 1.5F);
+        //#endif
         ServerPlayer owner = player(server, world, "r6p_owner", S);
         owner.snapTo(base.x - 3.0D, base.y, base.z + 9, -90.0F, 0.0F);
         Arrow owned = launch(world, base.add(-0.5D, 0.45D, 9), at(Items.ARROW, 1, K), 1.5F);
