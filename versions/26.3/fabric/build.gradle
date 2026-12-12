@@ -39,6 +39,10 @@ loom {
             if (project.hasProperty('framecheck')) vmArg '-Dgulliver_blocks.framecheck=true'
             if (project.hasProperty('framecheckSizes')) vmArg "-Dgulliver_blocks.framecheck.sizes=${project.framecheckSizes}"
             if (project.hasProperty('clientFrames')) vmArg "-Dgulliver_blocks.clientFrames=${project.clientFrames}"
+            // Showcase video tour (scripts/showcase.sh, docs/status/R9-showcase.md)
+            if (project.hasProperty('showcase')) vmArg '-Dgulliver_blocks.showcase=true'
+            if (project.hasProperty('showcaseOnly')) vmArg "-Dgulliver_blocks.showcase.only=${project.showcaseOnly}"
+            if (project.hasProperty('showcaseRate')) vmArg "-Dgulliver_blocks.showcase.rate=${project.showcaseRate}"
         }
         server {
             programArgs '--nogui'
@@ -53,6 +57,7 @@ loom {
             // Round 5 item check (scripts/itemcheck.sh, docs/status/R5-items.md).
             if (project.hasProperty('itemcheck')) programArgs '--quickPlaySingleplayer', 'itemcheck'
             if (project.hasProperty('framecheck')) programArgs '--quickPlaySingleplayer', 'framecheck'
+            if (project.hasProperty('showcase')) programArgs '--quickPlaySingleplayer', 'showcase'
         }
     }
 }

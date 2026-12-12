@@ -39,6 +39,7 @@ neoForge {
             // Round 5 item check (scripts/itemcheck.sh, docs/status/R5-items.md).
             if (project.hasProperty('itemcheck')) programArguments.addAll('--quickPlaySingleplayer', 'itemcheck')
             if (project.hasProperty('framecheck')) programArguments.addAll('--quickPlaySingleplayer', 'framecheck')
+            if (project.hasProperty('showcase')) programArguments.addAll('--quickPlaySingleplayer', 'showcase')
         }
         server {
             server()
@@ -54,6 +55,10 @@ neoForge {
             if (project.hasProperty('framecheck')) systemProperty 'gulliver_blocks.framecheck', 'true'
             if (project.hasProperty('framecheckSizes')) systemProperty 'gulliver_blocks.framecheck.sizes', project.framecheckSizes.toString()
             if (project.hasProperty('clientFrames')) systemProperty 'gulliver_blocks.clientFrames', project.clientFrames.toString()
+            // Showcase video tour (scripts/showcase.sh, docs/status/R9-showcase.md)
+            if (project.hasProperty('showcase')) systemProperty 'gulliver_blocks.showcase', 'true'
+            if (project.hasProperty('showcaseOnly')) systemProperty 'gulliver_blocks.showcase.only', project.showcaseOnly.toString()
+            if (project.hasProperty('showcaseRate')) systemProperty 'gulliver_blocks.showcase.rate', project.showcaseRate.toString()
             logLevel = org.slf4j.event.Level.INFO
         }
     }

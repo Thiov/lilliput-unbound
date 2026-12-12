@@ -90,7 +90,7 @@ public final class LatticeGoldenImages {
         net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(id, GameType.SPECTATOR,
                 net.minecraft.world.level.LevelSettings.DifficultySettings.DEFAULT, true, net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(id, settings, new net.minecraft.world.level.levelgen.WorldOptions(0L, false, false),
-                LatticeGoldenImages::voidWorld, new net.minecraft.client.gui.screens.TitleScreen());
+                "showcase".equals(id) ? LatticeGoldenImages::grassWorld : LatticeGoldenImages::voidWorld, new net.minecraft.client.gui.screens.TitleScreen());
         return true;
     }
 
@@ -100,6 +100,25 @@ public final class LatticeGoldenImages {
                 .lookupOrThrow(net.minecraft.core.registries.Registries.FLAT_LEVEL_GENERATOR_PRESET)
                 .getOrThrow(net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorPresets.THE_VOID).value().settings();
         // Vanilla nether and end: flat ones would make the world "experimental" (a confirmation screen on every load).
+        return net.minecraft.world.level.levelgen.presets.WorldPresets.createNormalWorldDimensions(registries)
+                .replaceOverworldGenerator(registries, new net.minecraft.world.level.levelgen.FlatLevelSource(flat));
+    }
+
+    /**
+     * The showcase tour's world (ShowcaseTour): superflat plains whose grass top is y 99, the floor height of the
+     * client checks, so the scenes stand on real grass under a real horizon. No structures, vanilla nether and end.
+     */
+    private static net.minecraft.world.level.levelgen.WorldDimensions grassWorld(net.minecraft.core.HolderLookup.Provider registries) {
+        net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings base = registries
+                .lookupOrThrow(net.minecraft.core.registries.Registries.FLAT_LEVEL_GENERATOR_PRESET)
+                .getOrThrow(net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorPresets.THE_VOID).value().settings();
+        java.util.List<net.minecraft.world.level.levelgen.flat.FlatLayerInfo> layers = java.util.List.of(
+                new net.minecraft.world.level.levelgen.flat.FlatLayerInfo(1, Blocks.BEDROCK),
+                new net.minecraft.world.level.levelgen.flat.FlatLayerInfo(159, Blocks.STONE),
+                new net.minecraft.world.level.levelgen.flat.FlatLayerInfo(3, Blocks.DIRT),
+                new net.minecraft.world.level.levelgen.flat.FlatLayerInfo(1, Blocks.GRASS_BLOCK));
+        net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings flat = base.withBiomeAndLayers(layers, java.util.Optional.empty(),
+                registries.lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS));
         return net.minecraft.world.level.levelgen.presets.WorldPresets.createNormalWorldDimensions(registries)
                 .replaceOverworldGenerator(registries, new net.minecraft.world.level.levelgen.FlatLevelSource(flat));
     }
