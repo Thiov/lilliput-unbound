@@ -146,6 +146,16 @@ slice under it (the pig appears at y 104.75, 6/8 into the pond); at R7's eye hei
 1.21.11, and found the one real break: since D422 a 1/8 lily pad (and frogspawn) could no longer be placed on normal
 water (D425, fixed).
 
+Verification after the merge (main 3fb7214 + station J + D425):
+
+| Check | Result |
+|---|---|
+| station J without D425 (23fa2c9 with J's final eye heights, 26.3 Fabric) | the lily pad fails (Fail[], 0 pads); egg, bucket, boat pass |
+| `scripts/selftest.sh 26.3 fabric` (5fec7de) | place **1295** PASS, verify **79** PASS, 0 `selftest FAIL` (the pad at 1/8 y 8, on top of the pond's cell) |
+| `scripts/selftest.sh 26.3 neoforge` (5fec7de) | place **1295** PASS, verify **79** PASS, 0 `selftest FAIL` |
+| `scripts/selftest.sh 1.21.11 fabric` (5fec7de) | place **1295** PASS, verify **79** PASS, 0 `selftest FAIL` (the pad at 1/8 y 8; 1.21.x's `WaterlilyBlock`) |
+| `scripts/quickcheck.sh` (5fec7de, ten targets) | **OK** on all ten |
+
 ## Open
 
 - **The coarse side of the junction is drawn by vanilla's renderer against the split cell's aggregate.** The pond's
