@@ -1,36 +1,54 @@
+<p align="center"><img src="src/common/resources/assets/gulliver_blocks/icon.png" width="128" alt="Lilliput Unbound"></p>
+
 # Lilliput Unbound
 
-*(formerly Gulliver Blocks; 2.0 is a complete rewrite)*
+**Build at every scale.** Any block, fluid or item, from vanilla or any mod, can exist at ⅛, ¼, ½, 2, 4 or 8 times its size, right next to normal blocks in the same build. Whatever size you are, the world works exactly like Minecraft.
 
-> **Build at every scale.** Any block, fluid or item, from vanilla or any mod, can
-> exist at ⅛, ¼, ½, 2, 4 or 8 times its size, right next to normal blocks in the same
-> build — and at whatever size you are, the world works exactly like Minecraft.
+A ⅛ furnace smelts, ⅛ wheat grows, ⅛ redstone runs and ⅛ water flows, because every scale runs as real vanilla in a level of its own, laid over the world. Modded blocks behave the way their mod intends. Scales touch each other: redstone, water, pistons, light, pressure plates and hazards work across sizes, and items, mobs, boats and projectiles have sizes too.
 
-Each scale runs as **real vanilla content in a level of its own lattice**, laid over the
-world by an ownership octree, so a ⅛ furnace smelts, ⅛ wheat grows, ⅛ redstone runs and
-modded machines behave as their mod intends. Scales touch each other: redstone, water,
-pistons, light, pressure plates and contact blocks work across sizes. Items, mobs, boats,
-carts and projectiles have sizes too, and what you can hold and use depends on your own.
-It is the building companion of [Gulliver Unbound](https://github.com/Thiov/gulliver-unbound),
-which resizes players and mobs; each works without the other.
+Lilliput Unbound is the building companion of [Gulliver Unbound](https://github.com/Thiov/gulliver-unbound), which resizes players and mobs. Each works on its own; together, a ⅛ player lives in a ⅛ world.
 
-The feature list for players is [docs/store/lilliput-unbound.md](docs/store/lilliput-unbound.md)
-(it only names what is built and verified). The design is [docs/DESIGN.md](docs/DESIGN.md):
-its [Status](docs/DESIGN.md#status) table says what is built, section 20 logs every
-decision, section 24 is the start-tiny game being built towards.
+## Features
 
-## State
+- **Every block at every size**, from ⅛× to 8× (16× and 32× as an experimental option): stone, chests, furnaces, doors, redstone, crops and modded machines.
+- **Real Minecraft at every scale**: nothing is faked, each scale runs as vanilla, so every block keeps its own behaviour.
+- **Scales touch each other**:
+  - Redstone crosses sizes, and a source reaches as far as its own size allows: a ⅛ lever right beside a normal door opens it, one on the far side of a normal block can't. ⅛ dust joins normal dust, comparators read scaled chests, repeaters lock and observers watch across sizes.
+  - Water flows across sizes: a normal pond runs into a ⅛ channel dug beside it, and ⅛ water meets the pond at its own surface.
+  - Pistons push across sizes, light shines through everything, and pressure plates are pressed by anything heavy enough for them.
+- **Your size matters**: you use blocks close to your own size, and you hold and carry items up to 8 times your size. Anything bigger is too heavy to lift. Armor fits only at your own size.
+- **Bodies, items and vehicles at scale**: tiny mobs walk, swim and fight like normal ones, just smaller; scaled animals breed true and drop scaled loot. Boats, carts, arrows, potions and fishing rods work at the size of the item that made them, and you ride only a boat, cart or mount of your own size or bigger.
+- **Sounds at your size**: a ⅛ player hears ⅛ chests and doors like normal ones, a giant hears them small and quiet.
+- **Living tiny worlds**: tiny caves spawn tiny monsters, tiny villagers claim tiny beds and work at tiny workstations, and you can sleep and respawn in a bed of your own size.
+- **Conserved matter**: one block is eight blocks one size smaller, never more. Lava and other non-renewable fluids stay non-renewable at every scale.
 
-**Alpha for Minecraft 26.3, 26.2, 26.1.2, 1.21.11 and 1.21.10, Fabric and NeoForge**, not released yet. The owner play-tests
-builds from `_built-jars/lilliput-unbound` (see `docs/PLAYTEST.md`); the latest round's notes
-are in [docs/status/](docs/status/) (round 9: `R9-playtest7.md`). Playing small yourself
-needs Gulliver Unbound's main branch (its Scale Frame and Item Scale APIs aren't in a
-release yet). 26.2 and 26.1.2 are ported (round 10, `docs/status/R10-ports.md`), 1.21.11 and 1.21.10 too (round 11,
-`docs/status/R11-ports.md`); 1.21.1 and 1.20.1 follow (`docs/SESSION_PROMPT.md`, "Ports").
+## Getting scaled things
 
-Debug commands (operators):
+- **Mine at your own size**: scaled blocks drop scaled items.
+- **Lattice Wand**: holds blocks as volume. Load it with a stack, set the size with sneak + scroll, and place one block of that size at a time (one normal block makes eight ½ blocks or 512 ⅛ ones). With Gulliver Unbound it also resizes you and mobs. Crafted from one dirt.
+- **Gulliver Press**: turns any item stack into the next size up or down at the same volume (1 item ↔ 8 smaller ones).
+- **Creative**: the Lilliput Unbound tab lists every block and item at every enabled size.
 
-| Command | Does |
+## Versions
+
+| Minecraft | Fabric | NeoForge |
+|-----------|:------:|:--------:|
+| 26.3      | ✓ | ✓ |
+| 26.2      | ✓ | ✓ |
+| 26.1.2    | ✓ | ✓ |
+| 1.21.11   | ✓ | ✓ |
+| 1.21.10   | ✓ | ✓ |
+| 1.21.1    | ✓ | ✓ |
+
+Alpha, not released yet. Minecraft 1.20.1 and Forge are in progress.
+
+**Requirements**: Fabric API on Fabric; nothing on NeoForge. Install on the server and on every client. Optional: [Gulliver Unbound](https://github.com/Thiov/gulliver-unbound) 1.7.0 or newer to play at other sizes yourself, Mod Menu for the settings button on Fabric.
+
+## Configuration and commands
+
+Settings are in game (Mods → Lilliput Unbound) and in `config/gulliver_blocks.json`.
+
+| Command (operators) | Does |
 |---|---|
 | `/gulliver_blocks place <lattice> <x y z> <block> [force]` | puts a block of lattice k (−3 = ⅛ … 3 = 8×) into the cell containing the point |
 | `/gulliver_blocks remove <lattice> <x y z>` | empties that cell |
@@ -38,20 +56,15 @@ Debug commands (operators):
 | `/gulliver_blocks verify [radius]` | checks the ownership invariant around you |
 | `/gulliver_blocks stats [radius]` | lattice levels, chunks with data, cells around you |
 
-## Building and testing
+## Building
 
-One shared source tree (`src/common`, `src/fabric`, `src/neoforge`) builds every target
-through Gulliver's preprocessor (`gradle/gulliverblocks.gradle`); each
-`versions/<mc>/<loader>` is a standalone Gradle build. Gradle runs on JDK 25.
+One source tree (`src/common`, `src/fabric`, `src/neoforge`) builds every target through a preprocessor (`gradle/gulliverblocks.gradle`: `//#if MC >= …` blocks, whole-file conditions and `versions/<mc>/remap.txt` renames); each `versions/<mc>/<loader>` folder is a standalone Gradle build. Gradle runs on JDK 25; jars land in `versions/<mc>/<loader>/build/libs/`.
 
 ```bash
-scripts/quickcheck.sh                 # both loaders: build, JUnit, static mixin checker
-scripts/selftest.sh 26.3 fabric       # dedicated server self-test: place, restart, verify
-GB_GULLIVER_JAR=/abs/gulliver.jar scripts/playtest.sh 26.3 fabric   # a client drives a real player (sizes 1 and 1/8)
-scripts/golden.sh 26.3 fabric         # client golden images
+./gradlew -p versions/26.3/fabric build   # one target
+scripts/quickcheck.sh                     # every target: build, unit tests, static mixin checks
+scripts/selftest.sh 26.3 fabric           # dedicated-server self-test: place, restart, verify
+scripts/golden.sh 26.3 fabric             # client golden images of scaled blocks
 ```
 
-The full list of checks (frame prediction, item drawing, compat runs, wider size ranges)
-is in `docs/SESSION_PROMPT.md`. Jars land in `versions/<mc>/<loader>/build/libs/`. Never
-run two builds or self-tests in one checkout at once (the self-test stops the JVMs it
-started).
+The self-test builds stations for every feature in a fresh world, restarts the server and checks them again (more than 1,300 checks). The design, with every decision and the reasons for it, is in [docs/DESIGN.md](docs/DESIGN.md).
