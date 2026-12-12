@@ -83,7 +83,16 @@ normal boat, on a 1/8 boat on 1/8 water, on a normal boat on water.
 
 ## Verification
 
-FILL
+Each station was run on the unfixed code first (the stations' commits, then the final stations on a tree with the fix
+removed: `MixinBoatFrame` and `MixinMinecartBehaviorFrame` as on main, the five new mixins deleted).
+
+| Run | Place | Verify | Result |
+|---|---|---|---|
+| Unfixed, part 36 (final stations), `selftest.sh 26.3 fabric place` | 1208 ok / 15 FAIL | | FAIL: every rule station (normal player into a 1/8 and a 1/2 boat, 2x player into a normal boat, the 1/8 chest boat seats instead of opening, 1/8 cart, 1/8 pig, the outgrown zombie stays, 1/2 boat and normal boat take normal/2x zombies, normal cart takes a 2x zombie, a 1/8 cart picks up nothing, the 1/8 boat's packets aren't exact) |
+| Unfixed, player scenario boat stations (`GB_PLAYTEST_ONLY=boat,minecart`, Gulliver c288869, Fabric) | | | FAIL, 27 checks, 14 failed: boarding (normal into 1/8 boat and cart, 2x into normal boat); size 1 stood 0.1 from a 1/8 boat: pushed 0.18 away; walking into a 1/8 boat on water: stopped 0.086 short of it; standing on a 2x boat on water: **20 corrections in 40 ticks**, bouncing 0.015; 1/8: pushed 0.36 from a 1/8 boat and 0.38 from a normal one, out of reach to click either (crosshair MISS), stopped 0.23 and 0.20 short walking into them; standing on a 1/8 boat on 1/8 water: a 0.002 hop |
+| Fixed, the same boat stations | | | **PASS 27/27**, 0 corrections in every station |
+| Fixed, `selftest.sh 26.3 fabric` (before the contact checks and the spill fix) | 1219 ok / 1 FAIL | 75 / 0 | the one failure: R4 things' spill station counted an oak sapling (in the unfixed run too; passes on main): now ignored |
+| PENDING |
 
 ## Open
 

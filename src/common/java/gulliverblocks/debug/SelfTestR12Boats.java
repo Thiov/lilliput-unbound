@@ -297,12 +297,13 @@ public final class SelfTestR12Boats implements SelfTestPart {
             cart.snapTo(cx, OY, cz, 0.0F, 0.0F);
             if (k != 0) cart.addTag(Exporter.HOME + k);
             cart.addTag(TAG);
-            // 0.3 of its own blocks a tick along the rail (pickup needs at least 0.1)
-            cart.setDeltaMovement(0.3D * s, 0.0D, 0.0D);
+            // 0.18 of its own blocks a tick along the rail: fast enough to pick up (0.1), slower than its pickup zone is wide
+            // (0.2), so it is inside the zone for a tick before it touches the mob (a cart that bumps into a mob stops)
+            cart.setDeltaMovement(0.18D * s, 0.0D, 0.0D);
             world.addFreshEntity(cart);
             made.add(cart);
-            // the zombie just ahead, inside the cart's pickup zone (0.2 of its blocks) at the cart's first move
-            Mob zombie = mob(world, EntityTypes.ZOMBIE, cx + (0.49D + 0.1D) * s + 0.3D * size, cz, size, null);
+            // the zombie one of the cart's blocks ahead of it
+            Mob zombie = mob(world, EntityTypes.ZOMBIE, cx + (0.49D + 1.0D) * s + 0.3D * size, cz, size, null);
             pickups.add(new Pickup("a " + size(s) + " minecart rolling into a " + size(size) + " zombie " + (cases[i][2] != 0 ? "picks it up" : "doesn't pick it up")
                     + (k == 0 && size == 2.0D ? " (vanilla would)" : ""), cart, zombie, cases[i][2] != 0));
         }
