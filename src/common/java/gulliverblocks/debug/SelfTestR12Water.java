@@ -41,7 +41,7 @@ public final class SelfTestR12Water implements SelfTestPart {
     /** The pond is world x O+1 .. O+3 around the row; the channel starts at world x O+4. */
     private static final int PX = O + 1, CX = O + 4;
     private static final int PREPARE = 1, PONDS = 2, CHANNELS = 4, OWNER_BUCKET = 6, LATE_POND = 12, FALL = 14;
-    private static final int CHECK = 110, LAVA_CHECK = 300, CLEAR_BUILD = 466, PENDING_BUILD = 476, END = 479;
+    private static final int CHECK = 110, LAVA_CHECK = 300, PENDING_BUILD = 476, CLEAR_BUILD = 477, END = 479;
     private static final int VERIFY_CHECK = 80;
 
     @Override
@@ -276,9 +276,15 @@ public final class SelfTestR12Water implements SelfTestPart {
                 fill(world, ZG, WATER);
                 channel8(w, ZG);
             } else if (tick == END) {
-                int wet = wet8(w, ZF, FluidTags.WATER);
-                check(wet == 0, "F: a channel left as an older version saved it (no fluid tick pending) is still dry before the restart ("
-                        + wet + " cells wet; " + row8(w, ZF) + ")");
+                // F is saved as an older version left it: dry, and no fluid tick pending at the pond's 1/8 cells beside the mouth
+                int wet = wet8(w, ZF, FluidTags.WATER), pending = 0;
+                Cell m = sub(-3, CX - 1, OY, ZF, 7, 0, 0);
+                LatticeLevel l = w.tileAt(-3, m.x(), m.y(), m.z());
+                for (int y = 1; y <= 7 && l != null; y++)
+                    for (int dz = 1; dz <= 6; dz++)
+                        if (l.getFluidTicks().hasScheduledTick(l.levelPos(m.x(), m.y() + y, m.z() + dz), Fluids.WATER)) pending++;
+                check(wet == 0 && pending == 0, "F: a channel left as an older version saved it is dry before the restart, no fluid tick pending ("
+                        + wet + " cells wet, " + pending + " of the pond's 1/8 cells beside the mouth with a tick; " + row8(w, ZF) + ")");
                 SelfTest.forceArea(world, AREA.minX() - 16, AREA.minZ() - 16, AREA.maxX() + 16, AREA.maxZ() + 16, false);
             }
         } catch (RuntimeException | LinkageError e) {
