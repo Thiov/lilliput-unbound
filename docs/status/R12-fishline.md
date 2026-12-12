@@ -109,7 +109,8 @@ offset, rod at 1.000). Pictures: `docs/status/items/fishline_*.png` (854x480 cop
 itemcheck_fish_*.png`. The bobber end (D444) is checked by the pictures: the line ends on the 1/8 bobber and at the top
 of the 2x one.
 
-- `scripts/quickcheck.sh` (all ten targets; `ScaledFishingLineTest`: 5 tests): see the round's report.
+- `scripts/quickcheck.sh`: **OK on all ten targets** (26.3, 26.2, 26.1.2, 1.21.11, 1.21.10, Fabric and NeoForge: build,
+  JUnit with the new `ScaledFishingLineTest` (5 tests), mixin checker, remapped jars), commit 7c2a6a3.
 - `scripts/selftest.sh 26.3 fabric` (fix commit af4fd31, a scratch worktree): **1233 + 74, 0 failures**. The first run
   under a machine load of about 65 had 1229 + 4: the two R7 "a normal comparator in subtract mode takes a 1/8 ... at its
   side" checks and two R12 redstone comparator/torch checks, the load flake `R12-redstone.md` describes (server code,
