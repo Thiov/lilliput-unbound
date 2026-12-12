@@ -121,6 +121,8 @@ final class LevelCellStore implements CellStore<BlockState> {
             Trusted.write(w, pos, () -> w.setBlock(pos, state, flags));
             return;
         }
+        // a split's air children are owned cells even where nothing is stored for them: the shell around them is due (D423)
+        if (state.isAir() && kind == Write.STRUCTURE) world.structureWritten(k, x, y, z);
         LatticeLevel l = state.isAir() ? world.tileAt(k, x, y, z) : world.levelOrCreate(k, x, y, z);
         if (l == null) return;
         BlockPos pos = l.levelPos(x, y, z);

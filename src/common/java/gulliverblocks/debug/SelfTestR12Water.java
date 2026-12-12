@@ -220,6 +220,14 @@ public final class SelfTestR12Water implements SelfTestPart {
                 check(channel2(w, ZC), "C: build a 1/2 channel beside a normal pond");
                 check(channel8(w, ZD), "D: build a 1/8 channel beside a normal lava pond");
                 check(dugBank(w, ZE), "E: dig a 1/8 channel through the normal pond's bank");
+                // F's 1/8 chunks exist (and tick) long before F is built: its channel then gets no fresh chunk's wake (D424)
+                boolean pre = true;
+                for (int x : new int[]{PX, PX + 2, CX})
+                    for (int z : new int[]{ZF - 1, ZF + 1}) {
+                        Cell c = sub(-3, x, OY + 3, z, 0, 0, 0);
+                        pre &= w.place(-3, c.x(), c.y(), c.z(), STONE, true) == null;
+                    }
+                check(pre, "F: its 1/8 chunks are made early (a 1/8 stone in each, high above the station)");
             } else if (tick == OWNER_BUCKET) {
                 Cell src = sub(-3, CX + 1, OY, ZE, 6, 1, 3);
                 check(w.place(-3, src.x(), src.y(), src.z(), WATER, false) == null, "E: a 1/8 water source at the channel's far end (the owner's bucket)");
@@ -227,7 +235,7 @@ public final class SelfTestR12Water implements SelfTestPart {
                 fill(world, ZB, WATER);
             } else if (tick == FALL) {
                 Cell src = sub(-3, PX + 1, OY + 1, ZH, 3, 4, 3);
-                check(w.place(-3, src.x(), src.y(), src.z(), WATER, false) == null, "H: a 1/8 water source above the middle of a normal pond");
+                check(w.place(-3, src.x(), src.y(), src.z(), WATER, false) == null, "H: a 1/8 water source in the air above the middle of a normal pond");
             } else if (tick == CHECK) {
                 judgeChannel8(w, ZA, "A (pond first)");
                 judgeChannel8(w, ZB, "B (channel first, the pond filled beside it)");
@@ -241,12 +249,13 @@ public final class SelfTestR12Water implements SelfTestPart {
                 fill(world, ZF, WATER);
                 channel8(w, ZF);
                 SelfTest.settle(w);
-                // as an older version saved it: no fluid tick pending anywhere at the pond or in the channel
-                Cell lo = sub(-3, PX, OY, ZF - 1, 0, 0, 0), hi = sub(-3, CX, OY, ZF + 1, 7, 7, 7);
-                LatticeLevel l = w.tileAt(-3, lo.x(), lo.y(), lo.z());
-                if (l != null) {
-                    BlockPos a = l.levelPos(lo.x(), lo.y(), lo.z()), b = l.levelPos(hi.x(), hi.y(), hi.z());
-                    l.getFluidTicks().clearArea(BoundingBox.fromCorners(a, b));
+                // as an older version saved it: no fluid tick pending anywhere at the pond or in the channel, at any fine lattice
+                // (the pond's 1/2 and 1/4 slices flow into the parts of the channel those lattices own)
+                for (int k = -1; k >= -3; k--) {
+                    int n = (1 << -k) - 1;
+                    Cell lo = sub(k, PX, OY, ZF - 1, 0, 0, 0), hi = sub(k, CX, OY, ZF + 1, n, n, n);
+                    LatticeLevel l = w.tileAt(k, lo.x(), lo.y(), lo.z());
+                    if (l != null) l.getFluidTicks().clearArea(BoundingBox.fromCorners(l.levelPos(lo.x(), lo.y(), lo.z()), l.levelPos(hi.x(), hi.y(), hi.z())));
                 }
             } else if (tick == PENDING_BUILD) {
                 pond(world, ZG, WATER, STONE, 1, OY + 1);
@@ -255,7 +264,7 @@ public final class SelfTestR12Water implements SelfTestPart {
             } else if (tick == END) {
                 int wet = wet8(w, ZF, FluidTags.WATER);
                 check(wet == 0, "F: a channel left as an older version saved it (no fluid tick pending) is still dry before the restart ("
-                        + wet + " cells wet)");
+                        + wet + " cells wet; " + row8(w, ZF) + ")");
                 SelfTest.forceArea(world, AREA.minX() - 16, AREA.minZ() - 16, AREA.maxX() + 16, AREA.maxZ() + 16, false);
             }
         } catch (RuntimeException | LinkageError e) {
@@ -296,23 +305,26 @@ public final class SelfTestR12Water implements SelfTestPart {
         check(pondSources(world, ZE, Fluids.WATER) == 9, "E: the normal pond stays nine normal water sources (" + pondSources(world, ZE, Fluids.WATER) + ")");
     }
 
-    /** H: the 1/8 water falls onto the pond and ends at its surface: no 1/8 water spreads over the pond. */
+    /**
+     * H: 1/8 water poured above a normal pond falls onto it and ends at its surface. A source in the air spreads one
+     * cell to each side before it falls (vanilla's plus), so five 1/8 columns come down; every 1/8 water cell just
+     * above the pond is part of a fall, none lies on the pond as a flowing sheet, and the pond stays nine normal sources.
+     */
     private static void judgeFall(ServerLevel world, LatticeWorld w) {
-        int sheet = 0;
+        int falls = 0, sheet = 0;
         StringBuilder s = new StringBuilder();
         for (int x = 0; x < 8; x++)
             for (int dz = 0; dz < 8; dz++) {
-                if (x == 3 && dz == 3) continue;
-                Cell c = sub(-3, PX + 1, OY + 1, ZH, x, 0, dz);
-                if (!fluid(w, c).isEmpty()) {
-                    sheet++;
-                    if (s.length() < 300) s.append(" (").append(x).append(",").append(dz).append(") ").append(state(w, c));
-                }
+                FluidState f = fluid(w, sub(-3, PX + 1, OY + 1, ZH, x, 0, dz));
+                if (f.isEmpty()) continue;
+                boolean falling = !f.isSource() && f.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING);
+                if (falling) falls++;
+                else sheet++;
+                s.append(" (").append(x).append(",").append(dz).append(")").append(falling ? "f" : f.isSource() ? "S" : Integer.toString(f.getAmount()));
             }
-        FluidState column = fluid(w, sub(-3, PX + 1, OY + 1, ZH, 3, 0, 3));
-        check(column.is(FluidTags.WATER) && sheet == 0 && pondSources(world, ZH, Fluids.WATER) == 9,
-                "H: a 1/8 water source falling onto a normal pond ends at its surface (column " + column + ", " + sheet
-                        + " other 1/8 cells wet just above the pond" + s + ", " + pondSources(world, ZH, Fluids.WATER) + " of 9 pond sources)");
+        int pond = pondSources(world, ZH, Fluids.WATER);
+        check(falls == 5 && sheet == 0 && pond == 9, "H: 1/8 water poured above a normal pond falls onto it and ends at its surface (" + falls
+                + " falling 1/8 cells just above it, " + sheet + " lying on it;" + s + "; " + pond + " of 9 pond sources)");
     }
 
     private static void judgeLava(ServerLevel world, LatticeWorld w, boolean restarted) {

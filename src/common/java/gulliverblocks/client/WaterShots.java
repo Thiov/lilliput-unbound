@@ -46,7 +46,7 @@ public final class WaterShots {
     /** Viewpoints: eye x, y, z and the point looked at. */
     private static final double[][] VIEWS = {
             {CX + 0.55, Y + 1.85, Z0 - 0.55, CX, Y + 0.85, Z0 + 0.5},
-            {CX + 2.6, Y + 1.35, Z0 + 0.5, CX - 1.2, Y + 0.8, Z0 + 0.5},
+            {CX + 3.2, Y + 1.6, Z0 + 0.5, CX - 1.0, Y + 0.85, Z0 + 0.5},
             {CX - 0.2, Y + 3.2, Z0 + 0.6, CX, Y + 0.85, Z0 + 0.5}};
     private static int ticks = -1, shot;
     private static boolean done;
@@ -104,18 +104,36 @@ public final class WaterShots {
         for (int x = X0; x < CX; x++)
             for (int z = Z0 - 1; z <= Z0 + 1; z++) world.setBlock(new BlockPos(x, Y, z), water, Block.UPDATE_ALL);
         int placed = 0, refused = 0;
+        String why = null;
+        // no tall plants in the pictures
+        for (int x = X0 - 6; x <= CX + 8; x++)
+            for (int z = Z0 - 6; z <= Z0 + 6; z++)
+                for (int y = Y + 1; y <= Y + 3; y++) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    if (!world.getBlockState(p).isAir()) world.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+        // the bank's two grass blocks go; 1/8 grass and dirt take their place, the channel left open
+        for (int cx = CX; cx < CX + 2; cx++) world.setBlock(new BlockPos(cx, Y, Z0), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         for (int cx = CX; cx < CX + 2; cx++)
             for (int x = 0; x < 8; x++)
                 for (int y = 0; y < 8; y++)
                     for (int z = 0; z < 8; z++) {
                         if (y >= 1 && (z == 3 || z == 4)) continue;
                         Cell c = sub(cx, Y, Z0, x, y, z);
-                        if (w.place(-3, c.x(), c.y(), c.z(), y == 7 ? grass : dirt, true) == null) placed++;
-                        else refused++;
+                        String err = w.place(-3, c.x(), c.y(), c.z(), y == 7 ? grass : dirt, true);
+                        if (err == null) placed++;
+                        else {
+                            refused++;
+                            why = err;
+                        }
                     }
         Cell src = sub(CX + 1, Y, Z0, 6, 1, 3);
-        if (w.place(-3, src.x(), src.y(), src.z(), water, false) != null) refused++;
-        GulliverBlocks.LOGGER.info("water shots: the scene is built ({} 1/8 blocks, {} refused)", placed, refused);
+        String err = w.place(-3, src.x(), src.y(), src.z(), water, false);
+        if (err != null) {
+            refused++;
+            why = err;
+        }
+        GulliverBlocks.LOGGER.info("water shots: the scene is built ({} 1/8 blocks, {} refused{})", placed, refused, why == null ? "" : ": " + why);
         if (refused > 0) FAILS.add(refused + " placements refused");
     }
 
