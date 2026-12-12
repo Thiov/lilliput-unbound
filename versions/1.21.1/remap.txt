@@ -158,6 +158,7 @@ net.minecraft.world.entity.vehicle.minecart.MinecartHopper net.minecraft.world.e
 net.minecraft.world.entity.vehicle.minecart.MinecartTNT net.minecraft.world.entity.vehicle.MinecartTNT
 net.minecraft.world.entity.vehicle.minecart.NewMinecartBehavior net.minecraft.world.entity.vehicle.NewMinecartBehavior
 net.minecraft.world.entity.vehicle.minecart.OldMinecartBehavior net.minecraft.world.entity.vehicle.OldMinecartBehavior
+net.minecraft.world.entity.vehicle.minecart.Minecart; net.minecraft.world.entity.vehicle.Minecart;
 net/minecraft/util/BlockUtil; net/minecraft/BlockUtil;
 net/minecraft/util/Util; net/minecraft/Util;
 net/minecraft/world/entity/animal/chicken/Chicken; net/minecraft/world/entity/animal/Chicken;
@@ -429,3 +430,8 @@ used.onUseTick(world,\sp,\sused.getUseDuration(p)) used.use(world,\sp,\sInteract
 # the client checks' transparency switch (the fabulous mode's translucent target, version/Screens)
 mc.options.graphicsMode().set(net.minecraft.client.GraphicsStatus.FABULOUS) gulliverblocks.version.Screens.transparency(mc,\strue)
 mc.options.graphicsMode().set(net.minecraft.client.GraphicsStatus.FANCY) gulliverblocks.version.Screens.transparency(mc,\sfalse)
+# R12 boats: the precise-position flag (version/Precise, MixinServerEntityPreciseClassic), the three-argument ride
+self.setRequiresPrecisePosition(true) gulliverblocks.version.Precise.set(self,\strue)
+pushFine.getRequiresPrecisePosition() gulliverblocks.version.Precise.get(pushFine)
+pushNormal.getRequiresPrecisePosition() gulliverblocks.version.Precise.get(pushNormal)
+forcedRider.startRiding(forcedBoat,\strue,\sfalse) forcedRider.startRiding(forcedBoat,\strue)
