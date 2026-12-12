@@ -117,3 +117,5 @@ mc.getModelManager().getBlockStateModelSet().get(state) mc.getModelManager().get
 # NeoForge before 26.1
 net.neoforged.neoforge.event.level.block.BreakBlockEvent net.neoforged.neoforge.event.level.BlockEvent
 BreakBlockEvent BlockEvent.BreakEvent
+# round 12 life: the frog's spawn-laying behaviour before 26.1
+TryLaySpawnOnFluidNearLand TryLaySpawnOnWaterNearLand
