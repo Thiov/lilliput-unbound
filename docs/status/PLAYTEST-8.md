@@ -18,9 +18,17 @@ Reported after the round-9/10 stop; nothing below is fixed yet. Each needs a sel
   door?" Options: (A) keep: redstone is signal (D7), a tiny switch on a big block powers the block like a light switch;
   (B) scale-local: a source reaches only what is within its own scale's neighbourhood (a 1/8 lever powers 1/8
   neighbours; a coarser block only if the source sits on the face cell next to the consumer). The same question covers
-  every cross-scale signal: buttons, pressure plates (D403 presses only; the plate's output), dust stepping across
+  every cross-scale signal (see the owner's follow-up below): buttons, pressure plates (D403 presses only; the plate's output), dust stepping across
   scales (D381), comparators reading scaled containers, observers and repeaters across seams (D370s), pistons driven by
   tiny redstone, lightning rods, sculk across scales (D385). Store text currently claims (A).
+
+**Owner's follow-up (same day):** "why would a tiny be able to control the normal world? That's what tools and the
+stick are for": with Gulliver a tiny already uses normal-sized levers, buttons and doors while holding a stick or
+another pointy item (Gulliver's pointy-item use privilege, `GulliverEnvoy`/`InteractEventHandler`), so cross-scale
+redstone isn't needed for that. Recommendation is now **(B) scale-local** redstone. Confirm with the owner at the start
+of the next round, then design which signals stay scale-local (all of the list above) and check the store text, the
+self-test stations that assume (A) (R6/R7/R8 redstone parts) and that the stick privilege works on normal blocks with
+Lilliput loaded (a scenario station).
 
 ## New findings to fix
 
