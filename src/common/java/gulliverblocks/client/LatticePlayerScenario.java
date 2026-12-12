@@ -558,6 +558,18 @@ public final class LatticePlayerScenario {
                 super.setup(server, world);
             }
         }.world(0, 1.0D));
+        // Round 12 boats (play-test 8, D438-D441): a body rides only a vehicle of its own size or bigger; a scaled boat
+        // touches bodies in its own units (its push zone is its box plus 0.2 of its blocks, not 0.2 world blocks).
+        STATIONS.add(new Board("size 1: click a 1/8 boat, stay out", 264, false, -3, false));
+        STATIONS.add(new Board("size 1: click a normal boat, board it", 268, false, 0, true));
+        STATIONS.add(new Board("size 1: click a 2x boat, board it", 272, false, 1, true));
+        STATIONS.add(new Board("size 1: click a 1/8 minecart, stay out", 276, true, -3, false));
+        STATIONS.add(new Board("size 1: click a normal minecart, board it", 280, true, 0, true));
+        STATIONS.add(new Near("size 1: stand 0.1 from a 1/8 boat on land, not pushed off", 284, -3, false, false));
+        STATIONS.add(new Near("size 1: walk into a 1/8 boat on land, up to its drawn box", 288, -3, false, true));
+        STATIONS.add(new Near("size 1: walk into a 1/8 boat on water, up to its drawn box", 292, -3, true, true));
+        STATIONS.add(new OnTop("size 1: get onto a normal boat and stand on it (vanilla, the reference)", 300, 0, true));
+        STATIONS.add(new OnTop("size 1: jump onto a 2x boat and stand on it", 296, 1, true));
         if (!gulliver) {
             only();
             return;
@@ -571,6 +583,10 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Shot("size 1: shoot a 1/8 bow", 228, -3, "bow"));
         // play-test 7: a 1/8 arrow and then a normal one stuck in the player keep their sizes (D406)
         STATIONS.add(new Stuck("size 1: a 1/8 arrow, then a normal one, stick at their sizes", 220, new int[]{-3, 0}, new float[]{0.125F, 1.0F}));
+        // Round 12 boats at 2x (Gulliver): a giant doesn't fit a normal boat, a 2x boat it does (D438).
+        STATIONS.add(new Command("become 2x", "basesize 2 @p", 100));
+        STATIONS.add(new Board("2x: click a normal boat, stay out", 304, false, 0, false));
+        STATIONS.add(new Board("2x: click a 2x boat, board it", 308, false, 1, true));
         STATIONS.add(new Command("become 1/8", "basesize 0.125 @p", 120));
         STATIONS.add(new Walk("1/8: walk into a wall of 1/4 blocks", 3.5D, FLOOR + 1, 56.5D, 40, -1, -1, w -> {
             floor(w, 56);
@@ -610,6 +626,14 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Boat("1/8: steer a 1/8 boat on normal water (baseline, unpredicted)", 248, false).asBaseline());
         STATIONS.add(new Boat("1/8: steer a 1/8 boat on 1/8 water", 240, true));
         STATIONS.add(new Boat("1/8: steer a 1/8 boat on normal water", 248, false));
+        // Round 12 boats at 1/8 (D438-D441): a tiny boards a normal and a 1/8 boat, gets as close to a 1/8 boat as it is
+        // drawn, steps or jumps onto it and stands on it and on a normal boat without the server correcting it.
+        STATIONS.add(new Board("1/8: click a normal boat, board it", 312, false, 0, true));
+        STATIONS.add(new Board("1/8: click a 1/8 boat, board it", 316, false, -3, true));
+        STATIONS.add(new Near("1/8: stand 0.1 from a 1/8 boat on land, not pushed off", 320, -3, false, false));
+        STATIONS.add(new Near("1/8: walk into a 1/8 boat on land, up to its drawn box", 324, -3, false, true));
+        STATIONS.add(new OnTop("1/8: get onto a 1/8 boat and stand on it", 328, -3, true));
+        STATIONS.add(new OnTop("1/8: stand on a normal boat", 332, 0, false));
         // Up close (play-test 3: a tiny right beside a tiny block couldn't break it, only from further away), D281.
         STATIONS.add(new Mine("1/8: mine a 1/8 dirt up close", new Cell(-3, 48, 8 * (FLOOR + 1), 8 * 104 + 4), Blocks.DIRT.defaultBlockState(),
                 null, Items.DIRT, 6.3D, 104.56D) {
@@ -858,6 +882,297 @@ public final class LatticePlayerScenario {
             boolean afloat = minY > surface - 0.1D && maxY < surface + 0.1D;
             boolean ok = boat != null && boardedAt >= 0 && predicted > 0 && vehicleCorrections == 0 && corrections == 0 && afloat && moved > 0.5D && diff < 0.02D;
             check(ok, name + ": " + detail);
+        }
+    }
+
+
+    // ------------------------------------------------------------------ round 12 boats (play-test 8, D438-D441)
+
+    /** The x of the vehicle in the round-12 boat stations (lane z + 0.5). */
+    private static final double VX = 10.5D;
+
+    /** A vehicle of lattice k made on the server for a station, on the floor or water at (VX, y, z); its id, the client's too. */
+    private static int vehicle(ServerLevel world, boolean cart, int k, double y, double z) {
+        net.minecraft.world.entity.Entity e = (cart ? net.minecraft.world.entity.EntityTypes.MINECART : net.minecraft.world.entity.EntityTypes.OAK_BOAT)
+                .create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (e == null) return -1;
+        e.snapTo(VX, y, z, -90.0F, 0.0F);
+        if (k != 0) e.addTag(gulliverblocks.matter.Exporter.HOME + k);
+        world.addFreshEntity(e);
+        e.refreshDimensions();
+        return e.getId();
+    }
+
+    /** Half the width of a vehicle of lattice k. */
+    private static double half(boolean cart, int k) {
+        return Math.scalb(cart ? 0.98D : 1.375D, k) / 2.0D;
+    }
+
+    private static @Nullable ServerPlayer player(MinecraftServer server) {
+        return server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
+    }
+
+    /** Ends a vehicle station on the server: the player gets off, the vehicle goes. */
+    private static void dropVehicle(Minecraft mc, int id) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> {
+            ServerPlayer s = player(server);
+            if (s != null) s.stopRiding();
+            net.minecraft.world.entity.Entity v = server.overworld().getEntity(id);
+            if (v != null) v.discard();
+        });
+    }
+
+    /** What the server has of a station's vehicle, read on the server thread (a read from this thread can land inside its frame). */
+    private static String serverVehicle(Minecraft mc, int id) {
+        MinecraftServer srv = mc.getSingleplayerServer();
+        if (srv == null) return "no server";
+        try {
+            return srv.submit(() -> {
+                net.minecraft.world.entity.Entity v = srv.overworld().getEntity(id);
+                ServerPlayer s = player(srv);
+                return v == null ? "server: no vehicle" : String.format(java.util.Locale.ROOT, "server: vehicle at (%.4f, %.4f, %.4f) width %.4f, player riding %s",
+                        v.getX(), v.getY(), v.getZ(), v.getBbWidth(), s != null && s.getVehicle() == v);
+            }).get(2L, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            return "server: " + e;
+        }
+    }
+
+    private static void look(LocalPlayer p, Vec3 target) {
+        Vec3 d = target.subtract(p.getEyePosition());
+        float yaw = (float) (Math.atan2(-d.x, d.z) * 180.0D / Math.PI), pitch = (float) (-Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * 180.0D / Math.PI);
+        p.setYRot(yaw);
+        p.setXRot(pitch);
+        p.yRotO = yaw;
+        p.xRotO = pitch;
+    }
+
+    /**
+     * Clicking a boat or a minecart (D438): the player stands half its own height from the vehicle, aims at it and
+     * clicks the use key once. A vehicle of the player's own size or bigger seats it; a smaller one doesn't, and the
+     * client never shows the player in it (no predicted boarding).
+     */
+    private static final class Board extends Station {
+        final int lane, k;
+        final boolean cart, want;
+        int id = -1, rodeAt = -1;
+        boolean aimed;
+        String aim = "";
+
+        Board(String name, int lane, boolean cart, int k, boolean want) {
+            super(name);
+            this.lane = lane;
+            this.cart = cart;
+            this.k = k;
+            this.want = want;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            floor(LatticeWorld.of(world), lane);
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            ServerPlayer sp = player(server);
+            if (sp == null) return;
+            sp.stopRiding();
+            id = vehicle(world, cart, k, FLOOR + 1, lane + 0.5D);
+            double size = gulliverblocks.api.Bodies.size(sp);
+            double px = VX - half(cart, k) - sp.getBbWidth() / 2.0D - 0.5D * size;
+            command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f -90 0", px, FLOOR + 1, lane + 0.5D));
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            net.minecraft.world.entity.Entity v = mc.level == null ? null : mc.level.getEntity(id);
+            if (p.getVehicle() != null && rodeAt < 0) rodeAt = t;
+            if (v != null && t <= 12) look(p, v.getBoundingBox().getCenter());
+            if (t == 12) {
+                aimed = v != null && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult eh && eh.getEntity() == v;
+                aim = describe(mc) + (v == null ? ", the client has no vehicle" : String.format(java.util.Locale.ROOT, ", vehicle width %.4f", v.getBbWidth()));
+                KeyMapping.click(mc.options.keyUse.getDefaultKey());
+            }
+            return t >= 45;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            boolean rides = p.getVehicle() != null && p.getVehicle().getId() == id;
+            String server = serverVehicle(mc, id);
+            boolean serverRides = server.endsWith("riding true");
+            // refused: the client never showed the player in a vehicle (nothing predicted), the server didn't seat it
+            boolean ok = aimed && rides == want && serverRides == want && (want || rodeAt < 0);
+            check(ok, name + ": " + (rides ? "riding" : "not riding") + (rodeAt >= 0 ? " (seated on the client at tick " + rodeAt + ")" : "")
+                    + "; aim " + aim + "; " + server + "; size " + gulliverblocks.api.Bodies.size(p));
+            dropVehicle(mc, id);
+        }
+    }
+
+    /**
+     * A player beside a scaled boat (D440): standing 0.1 from its box (outside the boat's push zone, 0.2 of its own
+     * blocks) it isn't pushed off; walking into it, it gets up to the box it is drawn with. On land or on water.
+     */
+    private static final class Near extends Station {
+        final int lane, k;
+        final boolean water, walk;
+        int id = -1, corr0;
+        double x0, minGap = Double.POSITIVE_INFINITY, maxGap = Double.NEGATIVE_INFINITY, drift, size = 1.0D;
+        String boatBox = "";
+
+        Near(String name, int lane, int k, boolean water, boolean walk) {
+            super(name);
+            this.lane = lane;
+            this.k = k;
+            this.water = water;
+            this.walk = walk;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            LatticeWorld w = LatticeWorld.of(world);
+            floor(w, lane);
+            if (water) {
+                BlockState stone = Blocks.STONE.defaultBlockState(), w0 = Blocks.WATER.defaultBlockState();
+                for (int x = 0; x <= 14; x++)
+                    for (int z = lane - 2; z <= lane + 2; z++) {
+                        boolean rim = x == 0 || x == 14 || z == lane - 2 || z == lane + 2;
+                        w.place(0, x, FLOOR + 1, z, rim ? stone : w0, true);
+                    }
+            }
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            ServerPlayer sp = player(server);
+            if (sp != null) sp.stopRiding();
+            id = vehicle(world, false, k, water ? FLOOR + 2 : FLOOR + 1, lane + 0.5D);
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            net.minecraft.world.entity.Entity v = mc.level == null ? null : mc.level.getEntity(id);
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (t == 0 && server != null && v != null) {
+                // placed now, beside the boat where the client has it (the boat had the settle to come to rest)
+                size = gulliverblocks.api.Bodies.size(p);
+                double gap = walk ? 0.8D * size : 0.1D;
+                double px = v.getBoundingBox().minX - gap - p.getBbWidth() / 2.0D;
+                server.execute(() -> command(server, String.format(java.util.Locale.ROOT, "tp @p %.5f %d %.4f -90 0", px, FLOOR + 1, lane + 0.5D)));
+            }
+            p.setYRot(-90.0F);
+            p.setXRot(0.0F);
+            if (t == 6) {
+                x0 = p.getX();
+                corr0 = corrections;
+            }
+            boolean go = walk && t >= 6 && t < 6 + (size < 0.5D ? 50 : 30);
+            mc.options.keyUp.setDown(go);
+            if (t >= 6 && v != null) {
+                double gap = v.getBoundingBox().minX - p.getBoundingBox().maxX;
+                minGap = Math.min(minGap, gap);
+                maxGap = Math.max(maxGap, gap);
+                drift = Math.max(drift, Math.abs(p.getX() - x0));
+                boatBox = String.format(java.util.Locale.ROOT, "boat box x %.4f..%.4f y %.4f..%.4f", v.getBoundingBox().minX, v.getBoundingBox().maxX,
+                        v.getBoundingBox().minY, v.getBoundingBox().maxY);
+            }
+            return t >= 6 + (walk ? (size < 0.5D ? 60 : 40) : 30);
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            int corr = corrections - corr0;
+            String detail = String.format(java.util.Locale.ROOT, "gap to the boat's box %.4f..%.4f, moved up to %.4f from x %.4f, %d corrections; %s; %s; player size %.4f",
+                    minGap, maxGap, drift, x0, corr, boatBox, serverVehicle(mc, id), size);
+            boolean ok;
+            if (walk) {
+                // walking into it: up to the drawn box (touching, within 2 % of the player's own size)
+                ok = minGap < 0.02D * size && minGap > -1.0E-4D && corr == 0;
+            } else {
+                // standing outside its push zone (0.2 of its blocks): not moved
+                ok = drift < 1.0E-3D && corr == 0;
+            }
+            check(ok, name + ": " + detail);
+            dropVehicle(mc, id);
+        }
+    }
+
+    /**
+     * Standing on a scaled boat (D440, play-test 8: "jumping onto a scaled boat jitters and gets stuck on it"): the
+     * player walks (jumping) onto the boat, or is put on top of it, and stands there for 40 ticks with no server
+     * correction, its height and place unchanged.
+     */
+    private static final class OnTop extends Station {
+        final int lane, k;
+        final boolean get;
+        int id = -1, landedAt = -1, corr0, corr;
+        double top, minY = Double.POSITIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, x0, z0, drift, size = 1.0D;
+        String trace = "";
+
+        OnTop(String name, int lane, int k, boolean get) {
+            super(name);
+            this.lane = lane;
+            this.k = k;
+            this.get = get;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            floor(LatticeWorld.of(world), lane);
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            ServerPlayer sp = player(server);
+            if (sp != null) sp.stopRiding();
+            id = vehicle(world, false, k, FLOOR + 1, lane + 0.5D);
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            net.minecraft.world.entity.Entity v = mc.level == null ? null : mc.level.getEntity(id);
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (v == null) return t >= 20;
+            AABB b = v.getBoundingBox();
+            if (t == 0 && server != null) {
+                size = gulliverblocks.api.Bodies.size(p);
+                double px = get ? b.minX - 0.8D * size - p.getBbWidth() / 2.0D : VX;
+                double py = get ? FLOOR + 1 : b.maxY;
+                server.execute(() -> command(server, String.format(java.util.Locale.ROOT, "tp @p %.5f %.5f %.4f -90 0", px, py, lane + 0.5D)));
+            }
+            p.setYRot(-90.0F);
+            p.setXRot(0.0F);
+            if (t < 6) return false;
+            top = b.maxY;
+            boolean onTop = p.onGround() && Math.abs(p.getY() - top) < 1.0E-3D && p.getX() > b.minX && p.getX() < b.maxX;
+            if (landedAt < 0) {
+                mc.options.keyUp.setDown(get && !onTop);
+                mc.options.keyJump.setDown(get && !onTop);
+                if (onTop) {
+                    landedAt = t;
+                    corr0 = corrections;
+                    x0 = p.getX();
+                    z0 = p.getZ();
+                    mc.options.keyUp.setDown(false);
+                    mc.options.keyJump.setDown(false);
+                }
+                if (t % 5 == 0) trace += String.format(java.util.Locale.ROOT, " t%d (%.3f, %.4f) %s;", t, p.getX(), p.getY(), p.onGround() ? "ground" : "air");
+                return t >= 90;
+            }
+            // the first few ticks after landing settle the step's momentum; then 40 ticks standing
+            if (t >= landedAt + 5) {
+                minY = Math.min(minY, p.getY());
+                maxY = Math.max(maxY, p.getY());
+                drift = Math.max(drift, Math.hypot(p.getX() - x0, p.getZ() - z0));
+            }
+            corr = corrections - corr0;
+            return t >= landedAt + 45;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            boolean still = landedAt >= 0 && Math.abs(p.getY() - top) < 1.0E-3D;
+            boolean ok = still && corr == 0 && maxY - minY < 1.0E-4D && drift < 0.05D * size;
+            check(ok, name + ": " + (landedAt < 0 ? "never got on top (" + trace + ")" : String.format(java.util.Locale.ROOT,
+                    "on top at tick %d, then y %.5f..%.5f (top %.5f), moved %.4f, %d corrections, still on top %s", landedAt, minY, maxY, top, drift, corr, still))
+                    + "; " + serverVehicle(mc, id) + "; player size " + size);
+            dropVehicle(mc, id);
         }
     }
 
