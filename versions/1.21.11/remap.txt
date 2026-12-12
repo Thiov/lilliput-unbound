@@ -114,3 +114,6 @@ BlockStateModelPart BlockModelPart
 net.minecraft.client.renderer.block.dispatch.BlockStateModel net.minecraft.client.renderer.block.model.BlockStateModel
 RandomSource.createThreadLocalInstance() RandomSource.createNewThreadLocalInstance()
 mc.getModelManager().getBlockStateModelSet().get(state) mc.getModelManager().getBlockModelShaper().getBlockModel(state)
+# NeoForge before 26.1
+net.neoforged.neoforge.event.level.block.BreakBlockEvent net.neoforged.neoforge.event.level.BlockEvent
+BreakBlockEvent BlockEvent.BreakEvent
