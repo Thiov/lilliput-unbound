@@ -163,7 +163,9 @@ public final class SelfTestR7Redstone implements SelfTestPart {
                     world.getControlInputSignal(K1_COMP.east(), Direction.EAST, false),
                     gulliverblocks.seam.SeamRedstone.sideInput(world, K1_COMP, Direction.SOUTH, false), world.getSignal(K1_INPUT, Direction.SOUTH),
                     world.getBlockState(K1_COMP), output(world, K1_COMP), world.getBlockTicks().hasScheduledTick(K1_COMP, Blocks.COMPARATOR),
-                    world.getBlockState(K3_CELL), world.getControlInputSignal(K3_CELL, Direction.WEST, false),
+                    world.getBlockState(K3_CELL) + " entities loaded " + world.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(K1_COMP))
+                            + " block ticking " + world.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(K1_COMP))
+                            + " entity ticking " + world.isPositionEntityTicking(K1_COMP), world.getControlInputSignal(K3_CELL, Direction.WEST, false),
                     gulliverblocks.seam.SeamRedstone.sideInput(world, K3_COMP, Direction.SOUTH, false), output(world, K3_COMP));
             k1Before = output(world, K1_COMP);
             k2Before = output(w, k2Comp());
