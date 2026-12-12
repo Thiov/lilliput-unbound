@@ -600,7 +600,7 @@ public final class SelfTest {
             BlockState wheat = w.classify(-3, wx, wy, wz).state();
             check(wheat.getBlock() == Blocks.WHEAT, "the 1/8 wheat survived the restart");
             noViolations(w, new Box(FX - 1, FY - 1, FZ - 1, FX + 120, FY + 16, FZ + 16), "the restored tree is valid");
-            server.getGameRules().set(GameRules.RANDOM_TICK_SPEED, 10_000, server);
+            server.overworld().getGameRules().set(GameRules.RANDOM_TICK_SPEED, 10_000, server);
             forceArea(world, FX, FZ, FX + 16, FZ + 16, true);
             forceArea(world, (SEAM >> 3) - 16, OZ, (SEAM >> 3) + 15, OZ + 1, true);
         } else if (t == 100) {
@@ -610,7 +610,7 @@ public final class SelfTest {
             BlockState wheat = w.classify(-3, wx, wy, wz).state();
             check(wheat.getBlock() == Blocks.WHEAT && wheat.getValue(CropBlock.AGE) > 0,
                     "1/8 wheat random-ticks and grows in its lattice (" + wheat + ")");
-            server.getGameRules().set(GameRules.RANDOM_TICK_SPEED, 3, server);
+            server.overworld().getGameRules().set(GameRules.RANDOM_TICK_SPEED, 3, server);
             forceArea(world, FX, FZ, FX + 16, FZ + 16, false);
             forceArea(world, (SEAM >> 3) - 16, OZ, (SEAM >> 3) + 15, OZ + 1, false);
             finish(server);

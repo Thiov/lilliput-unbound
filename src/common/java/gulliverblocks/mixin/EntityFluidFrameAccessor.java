@@ -1,3 +1,4 @@
+//#if MC >= 26.1
 package gulliverblocks.mixin;
 
 import net.minecraft.world.entity.Entity;
@@ -11,3 +12,4 @@ public interface EntityFluidFrameAccessor {
     @Accessor("fluidInteraction")
     EntityFluidInteraction gb$r5wFluidInteraction();
 }
+//#endif

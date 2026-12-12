@@ -87,8 +87,15 @@ public final class LatticeGoldenImages {
      */
     public static boolean createWorld(Minecraft mc, String id) {
         if (id == null || id.isBlank() || mc.getLevelSource().levelExists(id)) return false;
+        //#if MC >= 26.1
         net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(id, GameType.SPECTATOR,
                 net.minecraft.world.level.LevelSettings.DifficultySettings.DEFAULT, true, net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
+        //#else
+        //$$ net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(id, GameType.SPECTATOR, false,
+        //$$         net.minecraft.world.Difficulty.NORMAL, true,
+        //$$         new net.minecraft.world.level.gamerules.GameRules(net.minecraft.world.level.WorldDataConfiguration.DEFAULT.enabledFeatures()),
+        //$$         net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
+        //#endif
         mc.createWorldOpenFlows().createFreshLevel(id, settings, new net.minecraft.world.level.levelgen.WorldOptions(0L, false, false),
                 LatticeGoldenImages::voidWorld, new net.minecraft.client.gui.screens.TitleScreen());
         return true;

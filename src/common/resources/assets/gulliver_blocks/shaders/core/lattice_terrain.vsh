@@ -59,7 +59,9 @@ void main() {
 //$$ #moj_import <minecraft:globals.glsl>
 //$$ #moj_import <minecraft:chunksection.glsl>
 //$$ #moj_import <minecraft:projection.glsl>
+//#if MC >= 26.1
 //$$ #moj_import <minecraft:sample_lightmap.glsl>
+//#endif
 //$$
 //$$ in vec3 Position;
 //$$ in vec4 Color;
@@ -73,6 +75,13 @@ void main() {
 //$$ out vec4 vertexColor;
 //$$ out vec2 texCoord0;
 //$$
+//#if MC < 26.1
+//$$ // before 26.1 the terrain shader has the lightmap lookup inline (no include)
+//$$ vec4 sample_lightmap(sampler2D lightMap, ivec2 uv) {
+//$$     return texture(lightMap, clamp((uv / 256.0) + 0.5 / 16.0, vec2(0.5 / 16.0), vec2(15.5 / 16.0)));
+//$$ }
+//$$
+//#endif
 //$$ void main() {
 //$$     vec3 cells = Position + vec3(ChunkPosition - CameraBlockPos);
 //$$     gl_Position = ProjMat * ModelViewMat * vec4(cells, 1.0);

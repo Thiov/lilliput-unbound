@@ -281,6 +281,12 @@ public final class ScaleFrame {
         return Thread.currentThread() == clientThread ? currentClient : current;
     }
 
+    /** Whether the body is in its fluid frame now ({@link #enterFluid}; before 26.1 the fluid scan's loaded check asks, D416). */
+    public static boolean inFluidFrame(Entity e) {
+        State s = ((Body) e).gb$frame();
+        return s != null && s.fluid && s.depth > 0;
+    }
+
     /** The body's frame state (lattice of its last frame, exact frame position), or null if it never had one. */
     public static @Nullable State state(Entity e) {
         return ((Body) e).gb$frame();

@@ -1,0 +1,69 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.147'
+}
+
+version = "${project.mod_version}+neoforge-${project.minecraft_version}"
+group = 'gulliverblocks'
+
+base {
+    archivesName = 'gulliver_blocks'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+apply from: '../../../gradle/gulliverblocks.gradle'
+
+repositories {
+    mavenCentral()
+}
+
+// Dev runtime only, off by default: Gulliver from a local jar (-PgulliverJar=/abs/path.jar, docs/status/R4-gulliver.md).
+if (project.hasProperty('gulliverJar')) {
+    dependencies {
+        runtimeOnly files(project.gulliverJar)
+    }
+}
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            if (project.hasProperty('selftest')) programArguments.addAll('--quickPlaySingleplayer', 'selftest')
+            // P1 golden images (docs/status/P1.md): only when the owner allows a client.
+            if (project.hasProperty('golden')) programArguments.addAll('--quickPlaySingleplayer', 'golden')
+            // Round 5 player scenario (scripts/playtest.sh, docs/status/R5-client.md).
+            if (project.hasProperty('playtest')) programArguments.addAll('--quickPlaySingleplayer', 'playtest')
+            // Round 5 item check (scripts/itemcheck.sh, docs/status/R5-items.md).
+            if (project.hasProperty('itemcheck')) programArguments.addAll('--quickPlaySingleplayer', 'itemcheck')
+            if (project.hasProperty('framecheck')) programArguments.addAll('--quickPlaySingleplayer', 'framecheck')
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        configureEach {
+            if (project.hasProperty('selftest')) systemProperty 'gulliver_blocks.selftest', 'true'
+            if (project.hasProperty('selftestPhase')) systemProperty 'gulliver_blocks.selftest.phase', project.selftestPhase.toString()
+            if (project.hasProperty('golden')) systemProperty 'gulliver_blocks.golden', 'true'
+            if (project.hasProperty('playtest')) systemProperty 'gulliver_blocks.playtest', 'true'
+            if (project.hasProperty('itemcheck')) systemProperty 'gulliver_blocks.itemcheck', 'true'
+            // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)
+            if (project.hasProperty('framecheck')) systemProperty 'gulliver_blocks.framecheck', 'true'
+            if (project.hasProperty('framecheckSizes')) systemProperty 'gulliver_blocks.framecheck.sizes', project.framecheckSizes.toString()
+            if (project.hasProperty('clientFrames')) systemProperty 'gulliver_blocks.clientFrames', project.clientFrames.toString()
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        gulliver_blocks {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+// The lattice packet round-trip tests (src/test/java) use Minecraft's byte buffers and NBT, as on Fabric.
+neoForge.addModdingDependenciesTo(sourceSets.test)

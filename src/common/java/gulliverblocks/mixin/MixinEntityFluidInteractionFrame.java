@@ -1,3 +1,4 @@
+//#if MC >= 26.1
 package gulliverblocks.mixin;
 
 import gulliverblocks.frame.FrameSpace;
@@ -29,3 +30,4 @@ public abstract class MixinEntityFluidInteractionFrame {
         if (framed != null && framed.level() == level) cir.setReturnValue(true);
     }
 }
+//#endif

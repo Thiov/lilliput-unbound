@@ -1,3 +1,4 @@
+//#if MC >= 26.1
 package gulliverblocks.mixin;
 
 import gulliverblocks.frame.ScaleFrame;
@@ -45,3 +46,4 @@ public abstract class MixinEntityFluidFrame {
         }
     }
 }
+//#endif

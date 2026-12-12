@@ -27,10 +27,12 @@ public abstract class MixinMinecraftTargeting {
     @Shadow
     public @Nullable HitResult hitResult;
 
+    //#if MC >= 26.1
     @Inject(method = "pick", at = @At("TAIL"))
     private void gb$p4bLatticePick(float partialTicks, CallbackInfo ci) {
         this.hitResult = LatticeTargeting.refine(this.hitResult, partialTicks);
     }
+    //#endif
 
     @Redirect(method = {"startAttack", "continueAttack"}, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/multiplayer/ClientLevel;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))

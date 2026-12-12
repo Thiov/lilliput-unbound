@@ -1,0 +1,116 @@
+# Sources use 26.3 names. First the 26.3 -> 26.2 -> 26.1.2 renames (as versions/26.1.2/remap.txt), then 26.1 -> 1.21.11 ("new old", applied in order).
+RedstoneWireBlock RedStoneWireBlock
+AbstractBedBlock BedBlock
+PushReaction.PUSH_PULL PushReaction.NORMAL
+PushReaction.IMMOVEABLE PushReaction.BLOCK
+PushReaction.POPPED PushReaction.DESTROY
+# light and chunk packets: getters, not record accessors
+.chunkData() .getChunkData()
+.lightData() .getLightData()
+.skyYMask() .getSkyYMask()
+.emptySkyYMask() .getEmptySkyYMask()
+.skyUpdates() .getSkyUpdates()
+.blockYMask() .getBlockYMask()
+.emptyBlockYMask() .getEmptyBlockYMask()
+.blockUpdates() .getBlockUpdates()
+# entities
+setPermanentlyInvulnerable setInvulnerable
+.isSwinging() .swinging
+# client
+poseStack.rotate( poseStack.mulPose(
+.itemCopies() .itemCopyStream()
+# self-tests: particle packets have getters, sounds without holders
+.packet().x() .packet().getX()
+.packet().y() .packet().getY()
+.packet().z() .packet().getZ()
+.packet().xDist() .packet().getXDist()
+SoundEvents.AXE_STRIP.value() SoundEvents.AXE_STRIP
+# 26.3 moved the GPU API to com.mojang.renderpearl (same classes before)
+com.mojang.renderpearl.api.pipeline.IndexType com.mojang.blaze3d.IndexType
+com.mojang.renderpearl.api.pipeline.PrimitiveTopology com.mojang.blaze3d.PrimitiveTopology
+com.mojang.renderpearl.api.pipeline com.mojang.blaze3d.pipeline
+com.mojang.renderpearl.api.buffers com.mojang.blaze3d.buffers
+com.mojang.renderpearl.api.commands com.mojang.blaze3d.systems
+com.mojang.renderpearl.api.textures com.mojang.blaze3d.textures
+# a thrown potion's water splash
+affectEntitiesAround onHitAsWater
+# ---- 26.2 -> 26.1.2
+EntityTypes EntityType
+BlockEntityTypes BlockEntityType
+SpeleothemThickness DripstoneThickness
+Blocks.LIGHTNING_ROD.weathering().unaffected() Blocks.LIGHTNING_ROD
+Blocks.LIGHTNING_ROD.weathering().exposed() Blocks.EXPOSED_LIGHTNING_ROD
+# colour families (26.2) are single blocks and items in 26.1: version/Dyed picks them by colour
+Blocks.WOOL.pick( gulliverblocks.version.Dyed.wool(
+Blocks.STAINED_GLASS.pick( gulliverblocks.version.Dyed.stainedGlass(
+Blocks.BED.pick( gulliverblocks.version.Dyed.bed(
+Items.BANNER.pick( gulliverblocks.version.Dyed.banner(
+Items.DYE.pick( gulliverblocks.version.Dyed.dye(
+# client (as Gulliver's versions/26.1.2/remap.txt)
+.gui.screen() .screen
+.gui.setScreen( .setScreen(
+.mainCamera() .getMainCamera()
+.gameRenderer.mainRenderTarget() .getMainRenderTarget()
+.levelRenderer.blockEntityRenderDispatcher() .getBlockEntityRenderDispatcher()
+.gui.toastManager() .getToastManager()
+.gui.hud.getChat() .gui.getChat()
+mc.gui.hud.isHidden() gulliverblocks.version.Hud.hidden()
+mc.gui.hud.toggle() gulliverblocks.version.Hud.toggle()
+# 26.2 extracted the level's render state in a class of its own; before, LevelRenderer did it
+net.minecraft.client.renderer.extract.LevelExtractor net.minecraft.client.renderer.LevelRenderer
+LevelExtractor LevelRenderer
+levelExtractor levelRenderer
+# entities
+.getGoalSelector() .goalSelector
+# the GPU API before 26.2: index and primitive types are VertexFormat's, a vertex buffer is bound whole
+com.mojang.blaze3d.IndexType com.mojang.blaze3d.vertex.VertexFormat.IndexType
+com.mojang.blaze3d.PrimitiveTopology com.mojang.blaze3d.vertex.VertexFormat
+PrimitiveTopology.QUADS VertexFormat.Mode.QUADS
+lm.vertices().slice() lm.vertices()
+# ---- 26.1 -> 1.21.11 (as Gulliver's versions/1.21.11/remap.txt where they overlap)
+net.minecraft.client.renderer.state.level net.minecraft.client.renderer.state
+net/minecraft/client/renderer/state/level/ net/minecraft/client/renderer/state/
+FarmlandBlock FarmBlock
+ContainerInput ClickType
+getLightDampening getLightBlock
+entityTags getTags
+# ChunkPos is a class with fields before 26.1
+ChunkPos.pack( ChunkPos.asLong(
+net.minecraft.world.level.ChunkPos.containing( new\snet.minecraft.world.level.ChunkPos(
+ChunkPos.containing( new\sChunkPos(
+ChunkPos.unpack( new\sChunkPos(
+chunkPos.x() chunkPos.x
+chunkPos.z() chunkPos.z
+getPos().x() getPos().x
+getPos().z() getPos().z
+# the GUI's graphics before 26.1
+GuiGraphicsExtractor GuiGraphics
+"itemDecorations(Lnet/minecraft/client/gui/Font; "renderItemDecorations(Lnet/minecraft/client/gui/Font;
+g.text( g.drawString(
+# Fabric API before 26.1
+ServerLevelEvents ServerWorldEvents
+onLevelLoad onWorldLoad
+serverboundPlay playC2S
+clientboundPlay playS2C
+# entity interaction has no hit location before 26.1 (self-tests)
+InteractionHand.MAIN_HAND,\ssheep.position()) InteractionHand.MAIN_HAND)
+InteractionHand.MAIN_HAND,\sb.position()) InteractionHand.MAIN_HAND)
+InteractionHand.MAIN_HAND,\ssmall.position()) InteractionHand.MAIN_HAND)
+InteractionHand.MAIN_HAND,\sbig.position()) InteractionHand.MAIN_HAND)
+InteractionHand\shand,\sVec3\slocation,\sCallbackInfoReturnable InteractionHand\shand,\sCallbackInfoReturnable
+# the action bar message before 26.1 (version/Overlay)
+player.sendOverlayMessage( gulliverblocks.version.Overlay.send(player,\s
+p.sendOverlayMessage( gulliverblocks.version.Overlay.send(p,\s
+# containers and recipes before 26.1
+.nonEmptyItemCopyStream() .nonEmptyStream()
+r.value().assemble(one) r.value().assemble(one,\sworld.registryAccess())
+# client before 26.1: light packing, the GPU lightmap, models, random
+net.minecraft.util.LightCoordsUtil net.minecraft.client.renderer.LightTexture
+LightCoordsUtil LightTexture
+mc.gameRenderer.lightmap() mc.gameRenderer.lightTexture().getTextureView()
+net.minecraft.client.resources.model.geometry.BakedQuad net.minecraft.client.renderer.block.model.BakedQuad
+net.minecraft.client.renderer.block.dispatch.BlockStateModelPart net.minecraft.client.renderer.block.model.BlockModelPart
+BlockStateModelPart BlockModelPart
+net.minecraft.client.renderer.block.dispatch.BlockStateModel net.minecraft.client.renderer.block.model.BlockStateModel
+RandomSource.createThreadLocalInstance() RandomSource.createNewThreadLocalInstance()
+mc.getModelManager().getBlockStateModelSet().get(state) mc.getModelManager().getBlockModelShaper().getBlockModel(state)

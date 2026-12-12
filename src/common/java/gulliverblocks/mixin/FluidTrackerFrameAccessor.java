@@ -1,3 +1,4 @@
+//#if MC >= 26.1
 package gulliverblocks.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,3 +13,4 @@ public interface FluidTrackerFrameAccessor {
     @Accessor("height")
     void gb$r5wSetHeight(double height);
 }
+//#endif

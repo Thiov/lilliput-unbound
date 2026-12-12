@@ -396,8 +396,8 @@ public final class LatticeChunkTracker {
     public static LatticePayloads.@Nullable Chunk chunkPayload(LatticeLevel l, LevelChunk chunk, int radius) {
         try {
             byte[] data = ChunkCodec.encode(chunk, l.getLightEngine(), l.registryAccess());
-            ChunkPos pos = chunk.getPos();
-            return new LatticePayloads.Chunk(keyOf(l), shapeOf(l), radius, pos.x(), pos.z(), l.isBandChunk(pos.x(), pos.z()), data);
+            ChunkPos chunkPos = chunk.getPos();
+            return new LatticePayloads.Chunk(keyOf(l), shapeOf(l), radius, chunkPos.x(), chunkPos.z(), l.isBandChunk(chunkPos.x(), chunkPos.z()), data);
         } catch (RuntimeException e) {
             GulliverBlocks.LOGGER.warn("Couldn't encode lattice chunk {} of {}: {}", chunk.getPos(), l.dimension().identifier(), e.toString());
             return null;

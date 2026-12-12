@@ -91,6 +91,14 @@ public final class LatticeRenderer {
     private static boolean drawingOff;
     /** The frame's camera (position and culling frustum), from the block-entity submission that precedes the terrain passes. */
     private static @Nullable CameraRenderState frameCamera;
+    //#if MC < 26.1
+    //$$ /** Before 26.1 the camera's render state has no frustum: the main pass's own (MixinLevelRendererLattice, D417). */
+    //$$ private static @Nullable Frustum frameFrustum;
+    //$$
+    //$$ public static void frameFrustum(@Nullable Frustum frustum) {
+    //$$     frameFrustum = frustum;
+    //$$ }
+    //#endif
     /** Frames drawn and sections drawn in the last frame (self-test, debug). */
     static int sectionsDrawn;
 
@@ -388,7 +396,11 @@ public final class LatticeRenderer {
         Minecraft mc = Minecraft.getInstance();
         CameraRenderState frame = frameCamera;
         Vec3 cam = frame != null ? frame.pos : mc.gameRenderer.mainCamera().position();
+        //#if MC >= 26.1
         Frustum frustum = frame != null ? frame.cullFrustum : null;
+        //#else
+        //$$ Frustum frustum = frameFrustum;
+        //#endif
         BlockPos camBlock = BlockPos.containing(cam);
         GpuTextureView atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
         if (sectionInfos == null) {
@@ -537,12 +549,38 @@ public final class LatticeRenderer {
             collector.submitBreakingBlockModel(poseStack, List.copyOf(parts), b.progress(), model.hasMaterialFlag(1));
             //#elif MC >= 26.2
             //$$ collector.submitBreakingBlockModel(poseStack, List.copyOf(parts), b.progress());
-            //#else
+            //#elif MC >= 26.1
             //$$ collector.submitBreakingBlockModel(poseStack, model, state.getSeed(p), b.progress());
+            //#else
+            //$$ submitBreakingLegacy(collector, poseStack, List.copyOf(parts), b.progress());
             //#endif
             poseStack.popPose();
         }
     }
+
+    //#if MC < 26.1
+    //$$ /**
+    //$$  * Before 26.1 the collector has no breaking model (vanilla draws crumbling straight into its buffers, D417): the
+    //$$  * crumbling texture over the model's quads as custom geometry of the progress's destroy type, projected in the
+    //$$  * block's own (scaled) space as vanilla's decal generator does.
+    //$$  */
+    //$$ private static void submitBreakingLegacy(SubmitNodeCollector collector, PoseStack poseStack, List<BlockStateModelPart> parts, int progress) {
+    //$$     collector.submitCustomGeometry(poseStack, net.minecraft.client.resources.model.ModelBakery.DESTROY_TYPES.get(progress), (pose, buffer) -> {
+    //$$         com.mojang.blaze3d.vertex.VertexConsumer decal = new com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator(buffer, pose, 1.0F);
+    //$$         for (BlockStateModelPart part : parts) {
+    //$$             for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) quads(decal, pose, part.getQuads(d));
+    //$$             quads(decal, pose, part.getQuads(null));
+    //$$         }
+    //$$     });
+    //$$ }
+    //$$
+    //$$ private static void quads(com.mojang.blaze3d.vertex.VertexConsumer decal, PoseStack.Pose pose,
+    //$$                           List<net.minecraft.client.renderer.block.model.BakedQuad> quads) {
+    //$$     for (net.minecraft.client.renderer.block.model.BakedQuad q : quads)
+    //$$         decal.putBulkData(pose, q, 1.0F, 1.0F, 1.0F, 1.0F, LightCoordsUtil.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+    //$$ }
+    //$$
+    //#endif
 
     /**
      * The renderer's own extraction, with the camera in lattice cells (where

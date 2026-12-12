@@ -61,8 +61,13 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
 
     LatticeLevel(MinecraftServer server, Executor executor, LevelStorageSource.LevelStorageAccess storage,
                  ServerLevel parent, ResourceKey<Level> key, LevelStem stem, LatticeIndex index) {
+        //#if MC >= 26.1
         super(server, executor, storage, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()),
                 key, stem, false, BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed()), List.of(), false);
+        //#else
+        //$$ super(server, executor, storage, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()),
+        //$$         key, stem, false, BiomeManager.obfuscateSeed(server.getWorldData().worldGenOptions().seed()), List.of(), false, null);
+        //#endif
         this.parent = parent;
         this.lattice = index.geometry().lattice();
         this.tiled = lattice < 0;

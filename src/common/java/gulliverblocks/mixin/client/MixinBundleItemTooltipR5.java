@@ -5,7 +5,9 @@ import net.minecraft.world.inventory.tooltip.BundleTooltip;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.ItemStack;
+//#if MC >= 26.1
 import net.minecraft.world.item.ItemStackTemplate;
+//#endif
 import net.minecraft.world.item.component.BundleContents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,8 +33,14 @@ public abstract class MixinBundleItemTooltipR5 {
         Optional<TooltipComponent> image = cir.getReturnValue();
         if (k == 0 || image == null || image.isEmpty() || !(image.get() instanceof BundleTooltip tooltip)) return;
         BundleContents contents = tooltip.contents();
+        //#if MC >= 26.1
         List<ItemStackTemplate> stamped = new ArrayList<>(contents.items().size());
         for (ItemStackTemplate t : contents.items()) stamped.add(ItemStackTemplate.fromNonEmptyStack(ItemScale.with(t.create(), k)));
         cir.setReturnValue(Optional.of(new BundleTooltip(BundleContentsInvokerR5.gb$r5iNewContents(stamped, contents.getSelectedItemIndex()))));
+        //#else
+        //$$ List<ItemStack> stamped = new ArrayList<>(contents.size());
+        //$$ for (ItemStack t : contents.items()) stamped.add(ItemScale.with(t.copy(), k));
+        //$$ cir.setReturnValue(Optional.of(new BundleTooltip(BundleContentsInvokerR5.gb$r5iNewContents(stamped, contents.weight(), contents.getSelectedItem()))));
+        //#endif
     }
 }
