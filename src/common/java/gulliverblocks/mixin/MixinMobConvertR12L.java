@@ -31,6 +31,10 @@ public abstract class MixinMobConvertR12L {
     //$$ @Inject(method = "convertTo(Lnet/minecraft/world/entity/EntityType;Z)Lnet/minecraft/world/entity/Mob;", at = @At("RETURN"))
     //$$ private <T extends Mob> void gb$r12lKeepTestSize(EntityType<T> type, boolean equipment, CallbackInfoReturnable<T> cir) {
     //#endif
+        //#if MC < 1.21.2
+        //$$ // before 1.21.2 a conversion keeps no tags: Lilliput's home tag goes along, as the newer conversions keep it (D459)
+        //$$ gulliverblocks.version.Lineage.keepHome((Mob) (Object) this, cir.getReturnValue());
+        //#endif
         Double size = Bodies.testSize((Mob) (Object) this);
         T to = cir.getReturnValue();
         if (size == null || to == null || Bodies.testSize(to) != null) return;
