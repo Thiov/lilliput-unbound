@@ -420,3 +420,5 @@ net.neoforged.neoforge.client.network.ClientPacketDistributor net.neoforged.neof
 ClientPacketDistributor PacketDistributor
 FMLEnvironment.getDist() FMLEnvironment.dist
 e.canTrample(h.level(),\s e.canTrample(
+# R12 redstone's self-test: an update with no source names the receiver (D447)
+world.neighborChanged(consumer(Use.QC_PISTON,\sedge),\sBlocks.STONE,\snull) world.neighborChanged(consumer(Use.QC_PISTON,\sedge),\sBlocks.STONE,\sconsumer(Use.QC_PISTON,\sedge))

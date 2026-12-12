@@ -103,7 +103,12 @@ public abstract class MixinEntityFrame implements ScaleFrame.Body {
         ScaleFrame.State s = ScaleFrame.activeFrame((Entity) (Object) this);
         if (s == null || s.frameLevel() == null) return pos;
         // the portal block itself, for a portal of the body's lattice (P3 rest, D143): the one the portal step takes (the first of a tick)
+        //#if MC >= 1.21.2
         if (portalProcess == null || !portalProcess.isInsidePortalThisTick()) ScaleFrame.recordPortal((Entity) (Object) this, pos);
+        //#else
+        //$$ // before 1.21.2 the portal step takes the last portal block of the tick (vanilla updates its entry every time)
+        //$$ ScaleFrame.recordPortal((Entity) (Object) this, pos);
+        //#endif
         return BlockPos.containing(ScaleFrame.toWorld(s.frameLevel(), Vec3.atCenterOf(pos)));
     }
 
