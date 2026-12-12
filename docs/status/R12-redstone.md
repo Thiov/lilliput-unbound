@@ -1,4 +1,4 @@
-# R12 redstone — a source's reach counts in its own scale (play-test 8, owner's decision; D427–D430, part 34)
+# R12 redstone — a source's reach counts in its own scale (play-test 8, owner's decision; D427–D430, D460, part 34)
 
 Round 12 package from `PLAYTEST-8.md`, "Design question" and the owner's decision below it: cross-scale power stays (a
 1/8 lever may still power normal things), only its **reach** was wrong — "it should need to be right next to it, just
@@ -68,6 +68,7 @@ default, which no mixin could hook.
 | D428 | **The reach is applied where a consumer reads a conductor.** The world and every lattice level run SignalGetter's `getSignal` themselves (a mixin adds the override to `ServerLevel`, the same computation as vanilla's default with each loader's conductor test; before 26.1 the mixin declares `SignalGetter`, D418); while a conductor's strong power is collected the asker's side (and, through a cover, the cover's cell) is known, and a split cell's strong signal into the conductor counts only the finer sources whose powered cell (vanilla's `getDirectSignal` toward it) touches the asker. A read that doesn't pass `getSignal` (a direct `getDirectSignalTo`) keeps the whole face | Every consumer of vanilla and of mods reads power through `getSignal` (`hasNeighborSignal`, `hasSignal`, `getBestNeighborSignal`, diode inputs, quasi-connectivity, both dust evaluators), and only that read knows the side it asks from; the split cell's own answer can't. Using vanilla's `getDirectSignal` to find the powered cell covers modded sources without per-block code. The notifications (D330, D331, D372, D373) stay as they are: a consumer told for nothing reads again and finds no power, and none that should switch is missed |
 | D429 | **What stays.** A source of the conductor's own or a coarser scale powers it whole: a normal lever on a normal stone powers every 1/8 door, lamp or dust touching any face of it. Weak signals (a source, or a finer block it powers, touching the consumer's face) were already local. The contact rules don't change: dust to dust and its steps (D333, D381), diode side inputs and locks (D370), comparators reading containers directly or through one conductor of their own scale (D334, D335), observers watching (D371, D382), plates pressed by weight (D403), contact and sculk (D385), rods struck in their lattice (D387). Target blocks, daylight detectors and redstone blocks give only weak power | each of these already acts only on what touches it, measured in the acting thing's own units; only a finer source's strong power into a coarser block reached further than the source does at its own scale |
 | D430 | **The stations that assumed the long reach are moved, not dropped.** Part 21's 1/8 lever (on the stone's top, five 1/8 blocks from the door's face) becomes a wall lever on the stone's side at the door's edge, where still only the path through the stone (D330) reaches the door in the same tick; part 21's 1/8 repeater, torch and dust now check that the lamp on the stone's far side stays dark (each powers a 1/8 block that doesn't touch it). The test park shows two 1/8 levers on the block by the door (by the door: opens; far side: doesn't); the showcase's 1/8 lever stands on the stone's edge right beside the door; the store text says a 1/8 lever right beside a normal door opens it and one on the far side of a normal block can't | the D330 notification is still what opens the door in the same tick; the new behaviour has its own stations (part 34) |
+| D460 | (integration follow-up) **Self-test stations whose world consumers switch by a scheduled tick wait for that tick to have run**, not for a fixed number of ticks: part 34's normal repeater, comparator and redstone torch checks run once none of them has a scheduled tick pending (from 5 ticks after the levers on, at most 200), and part 26's comparators (K1–K3) take their "before" output and are checked the same way | A freshly generated self-test world queues about 271,000 worldgen block ticks (oak, jungle, birch, dark oak leaves, sand, gravel, cave air) in its ~1,500 forced and neighbouring chunks; they can't run until those chunks tick (game ticks 41–49 on 26.2, nothing ran), then vanilla drains at most 65,536 a game tick in order of trigger time and priority. A normal-priority tick scheduled in the place phase's first ticks (comparator, torch) waits behind them several ticks, a repeater's higher-priority tick doesn't: measured on 26.2 NeoForge, the comparator and torch due at game tick 50 still pending at 53 while the repeater ran at 51; part 26's comparator due at 44 ran at 54. The signal each consumer read was 15 throughout; what the stations check (does it switch, to what) is unchanged |
 
 ## Stations
 
@@ -122,6 +123,41 @@ ten ticks after its normal redstone block input was placed (`output 0 -> 0`, `0 
 check); the same two checks failed in the same minute on another round-12 worktree's Fabric run whose code doesn't
 have this change (machine load about 38 on 14 cores), so it is a load flake of part 26's first scheduled comparator
 tick, not this package; the rerun passed.
+
+## Follow-up after integration: late consumer ticks on 26.2 (D460)
+
+The integrator's runs of main (23210b8) on 26.2 failed intermittently (NeoForge twice, Fabric once of two):
+"R12 redstone: a normal comparator reading a normal stone with a 1/8 lever on the stone's edge by it: output 0" and
+"... a normal redstone torch ... goes out (... lit=true)", plus part 26's "a normal comparator in subtract mode takes a
+1/8 redstone block / 1/8 dust at its side" (also seen on 26.3 at high load, on a branch without this package).
+
+Cause, found with per-tick logging on 26.2 NeoForge (the failing run reproduced; logs of the debug runs in the
+scratchpad, debug code not committed): the read was right all along — `getSignal(stone, WEST)` was 15 for the
+repeater, comparator and torch from the tick the lever was pulled — but their scheduled ticks ran late. The world
+then held about 271,000 due worldgen block ticks (oak 86k, jungle 40k, birch 15k, dark oak 15k, spruce 8k leaves,
+sand 6k, cave air 5k, gravel...) in ~1,500 chunks; none ran from game tick 41 to 49 (their chunks not yet ticking),
+then 26–35k a tick were drained in trigger-time and priority order (vanilla's cap is 65,536 a tick). The repeater's
+tick (priority HIGH, due at 50) ran at 51; the comparator's and torch's (NORMAL, due at 50) were still pending at 53,
+when part 34 checked; part 26's comparator (due at 44) ran at 54, after its "before" output had been taken at 52.
+Nothing of Lilliput's: vanilla's block-tick queue in a world that is still loading its forced chunks, slower the
+higher the machine's load.
+
+Fix: the stations wait for the consumers' own scheduled ticks (D460) — part 34's consumer checks run at the first
+tick from 5 ticks after the levers at which none of the six repeaters, comparators and torches has a tick pending (at
+most 200 ticks; the log says when it waited), its area is released after that; part 26's K stations take their
+"before" outputs once no comparator of the three has a tick pending, place the side inputs then, and check six ticks
+later once none is pending again.
+
+Verified on main ba3b704 + D460 (4ccaa17), machine load high (other agents' runs), both phases each:
+
+| Target | runs | place + verify | part 34 consumers' ticks ran by |
+|---|---|---|---|
+| 26.2 NeoForge | 3 | 1233 + 74, 0 failures, each run | 13 (no wait), 14, 14 (the old fixed check was at 13) |
+| 26.2 Fabric | 3 | 1233 + 74, 0 failures, each run | tick 14, 14, 15 |
+| 26.3 NeoForge | 1 | 1233 + 74, 0 failures | 13 (no wait) |
+| 26.3 Fabric | 1 | 1233 + 74, 0 failures | 14 |
+
+Part 26's K stations passed in all eight. `scripts/quickcheck.sh` on the final code: OK on all ten targets.
 
 ## Open
 
