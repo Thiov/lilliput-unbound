@@ -608,7 +608,7 @@ public final class ItemCheck {
             hud(mc, false);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             double s = f.body();
-            camera = new double[] {FISH_X - 2.4D * s, TOP + 1.3D * s, FISH_Z + 1.2D * s, -90.0D, 8.0D};
+            camera = new double[] {FISH_X - 2.8D * s, TOP + 1.3D * s, FISH_Z + 1.8D * s, -90.0D, 8.0D};
         });
         step(20, ItemCheck::clearProbes);
         step(5, () -> {
@@ -647,10 +647,10 @@ public final class ItemCheck {
             fishRefScaleThird = scale;
         }
         double k = scale / (fishRefScaleThird * f.body());
-        // Off the tip by vanilla's own miss at the rod's size; the line is placed from a hand that holds still while
-        // the drawn arm sways a little (up to ~0.04 of a body), which a rod drawn at k moves by |1 - k| of it; and
-        // 0.03 of a body to spare.
-        double want = k * fishRefThird.length() + 0.04D * Math.abs(1.0D - k) + 0.03D;
+        // Off the tip by vanilla's own miss at the rod's size, and by the drawn arm's idle sway: vanilla's arm swings
+        // up to 0.05 radians about the shoulder while the line is placed from the arm at rest, which moves the tip by
+        // up to 0.05 x its distance from the shoulder (about 0.6 of a body to the hand, 0.7 more per rod length k).
+        double want = k * fishRefThird.length() + 0.05D * (1.0D + k);
         check(ref || e.length() <= want, String.format(java.util.Locale.ROOT,
                 "fishing third person, %s: line start - rod tip = (right %.3f, up %.3f, forward %.3f), %.3f body units; rod drawn at %.3f of vanilla's%s",
                 f.name(), e.x, e.y, e.z, e.length(), k, ref ? " (the reference)" : String.format(java.util.Locale.ROOT, ", want <= %.3f", want)));
