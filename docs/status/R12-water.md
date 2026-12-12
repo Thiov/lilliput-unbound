@@ -106,8 +106,8 @@ stored on the client and presenting water). Pictures in `docs/status/water/`:
 | `GB_SELFTEST_GULLIVER_JAR=…c288869…fabric-26.3.jar scripts/selftest.sh 26.3 fabric` (c5efccd) | place **1248** PASS, verify **78** PASS, 0 `selftest FAIL` (bf57f1d: the same on the second run) |
 | `scripts/selftest.sh 1.21.11 fabric` (c5efccd) | place **1206** PASS, verify **78** PASS, 0 `selftest FAIL` (rerun; the first run, under a load of ~110, failed only R7 redstone's two comparators) |
 | `scripts/selftest.sh 1.21.10 neoforge` (c5efccd) | place **1206** PASS, verify **78** PASS, 0 `selftest FAIL` (also on f52b371; on bf57f1d station F's first form failed, see below) |
-| `scripts/quickcheck.sh` (all ten targets: build, JUnit incl. `SliceFillTest`, mixin checker, remapped jars) | **OK** on all ten (37b9cc5, the final fix code; later commits change only part 33's timing, station F and wording, and comments) QUICK2 |
-| `scripts/watershots.sh 26.3 fabric` (client) | before (8dedf60 + the station): FAIL (channel 17 of 32 wet, the pond's cells beside the mouth 0 of 14 on the client); after (2c1b814): **PASS** (32 of 32, 14 of 14), pictures checked by eye (`docs/status/water/`) |
+| `scripts/quickcheck.sh` (all ten targets: build, JUnit incl. `SliceFillTest`, mixin checker, remapped jars) | **OK** on all ten on 37b9cc5 (the final fix code) and on c5efccd (final code), where 1.21.11 NeoForge's mixin checker first reported `ArmorStand` (R6's armor-stand mixin) not found while checking only 1332 references under a load of ~75 (javap reads failing; the class is in the patched jar); run again by itself it checked all 1338 and passed |
+| `scripts/watershots.sh 26.3 fabric` (client) | before (8dedf60 + the station): FAIL (channel 17 of 32 wet, the pond's cells beside the mouth 0 of 14 on the client); after (2c1b814): **PASS** (32 of 32, 14 of 14), pictures checked by eye (`docs/status/water/`); `scripts/watershots.sh 26.3 neoforge` (25f809a): **PASS** (32 of 32, 14 of 14), the same pictures |
 
 The stations that guard 6.5's other rules pass unchanged in every run above: P5's normal lava that 1/8 lava flows out of
 but never multiplies, 1/8 water between two normal sources becoming a source, the taken 1/8 lava never coming back,
@@ -149,8 +149,6 @@ without).
   above the drawn surface, as before. At 1/8 the top slice is now the film: the round-5 open item "cover water surfaces
   present a full-height top slice" is fixed for 1/8 and finer on the server and in the client's frame view; the player
   scenario's normal-water stations (swimming, the 1/8 boat) were not run.
-- Not run: the client pictures on NeoForge and on 1.21.x; the player scenario; `GB_SELFTEST_MIN_LATTICE=-5` (1/16 and
+- Not run: the client pictures on 1.21.x and the older 26.x targets; the player scenario; `GB_SELFTEST_MIN_LATTICE=-5` (1/16 and
   1/32: D423's face scans grow with the number of fine lattices, 1364 cells a world face at −5).
 - Freezing of 1/8 water in cold biomes is not covered by a station here (the stations are roofed, as the gotcha says).
-- The temporary worktree used for the before pictures and the parallel checks (`r12water-before` in the scratchpad) is
-  to be removed.
