@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayDeque;
 
 /**
- * Breeding at scale (round 12, owner's play-test 8; D434, D435).
+ * Breeding at scale (round 12, owner's play-test 8; D434).
  *
  * <p>A scaled animal is a world entity whose size is a lattice size (its home lattice's, through Gulliver or the
  * self-test; D71, D341). Its lattice for breeding is the one its loot has (D341): the lattice of its size when that
@@ -27,7 +27,7 @@ import java.util.ArrayDeque;
  * used on a mob makes its baby of the egg's lattice, as the egg is its matter (D340).
  *
  * <p>Distances an animal measures while breeding (its partner search, how close it must come) count in its size
- * (D435), as melee reach does (D404).
+ * (D434), as melee reach does (D404).
  */
 public final class Breeding {
     private static final ThreadLocal<ArrayDeque<Integer>> AT = ThreadLocal.withInitial(ArrayDeque::new);
@@ -77,7 +77,7 @@ public final class Breeding {
         }
     }
 
-    /** A distance an animal measures while breeding, in its size (D435): vanilla's d x its size. */
+    /** A distance an animal measures while breeding, in its size (D434): vanilla's d x its size. */
     public static double reach(Entity animal, double d) {
         double s = Bodies.size(animal);
         return s > 0.0D && s != 1.0D && Double.isFinite(s) ? d * s : d;

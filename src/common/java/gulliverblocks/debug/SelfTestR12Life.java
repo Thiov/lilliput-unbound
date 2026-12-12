@@ -43,11 +43,12 @@ import java.util.Locale;
  * smaller of its and the item's units; a 1/8 sheep's wool comes off its back, not a block above it; a normal chest's
  * 1/8 contents spill at 1/8 of vanilla's speed; a broken 1/8 dirt hops at 1/8 (D293's export, unchanged).
  *
- * <p>Breeding (D434, D435, D437): two 1/8 cows make a 1/8 calf, two normal cows a normal one; a normal and a 1/8 animal
+ * <p>Breeding (D434, D437): two 1/8 cows make a 1/8 calf, two normal cows a normal one; a normal and a 1/8 animal
  * don't mate (cows, horses, wolves); two 1/8 sniffers lay a 1/8 egg; a 1/8 spawn egg on a normal cow makes a 1/8 calf;
  * two 1/8 villagers have a 1/8 child; a 1/8 slime splits into 1/8 slimes; a cured 1/8 zombie villager stays 1/8; a 1/8
  * frog lays its spawn as a 1/8 block on 1/8 water; a 1/8 cow in love looks for a partner within 8 of its own blocks.
- * After the restart the 1/8 calf is still of lattice -3.
+ * After the restart the 1/8 calf is still of lattice -3. Grazing (D435): a 1/8 sheep on a normal grass block leaves it grass,
+ * on a 1/8 grass block turns that to 1/8 dirt; both regrow their wool.
  */
 public final class SelfTestR12Life implements SelfTestPart {
     private static final int K = -3;
@@ -350,7 +351,7 @@ public final class SelfTestR12Life implements SelfTestPart {
         check(ok, "a normal chest's 1/8 contents spill at vanilla's speed x 1/8, its normal ones at vanilla's (D436): " + sb);
     }
 
-    // ------------------------------------------------------------------ breeding (D434, D435, D437)
+    // ------------------------------------------------------------------ breeding (D434, D437)
 
     /** An animal of lattice k (its home tag and its size: Gulliver's, or the self-test's), in love. */
     private <T extends Mob> T parent(ServerLevel world, net.minecraft.world.entity.EntityType<T> type, double x, double z, int k) {
@@ -583,7 +584,7 @@ public final class SelfTestR12Life implements SelfTestPart {
                 + (world0 ? ", and a normal one in the world" : ""));
     }
 
-    /** A 1/8 cow in love looks for a partner within 8 of its own blocks (vanilla's 8, D435); a normal cow within 8 blocks. */
+    /** A 1/8 cow in love looks for a partner within 8 of its own blocks (vanilla's 8, D434); a normal cow within 8 blocks. */
     private void partners(ServerLevel world) {
         double z0 = OZ + 32.5D;
         double[][] cases = {{K, 2.0D, 0}, {K, 0.5D, 1}, {0, 2.0D, 1}};
@@ -595,7 +596,7 @@ public final class SelfTestR12Life implements SelfTestPart {
             Mob a = parent(world, EntityTypes.COW, x, z0, k), b = parent(world, EntityTypes.COW, x + cases[i][1], z0, k);
             if (!(a instanceof Animal pa) || b == null) continue;
             boolean found = new BreedGoal(pa, 1.0D).canUse();
-            check(found == (cases[i][2] == 1), what[i] + " (D435): found " + found);
+            check(found == (cases[i][2] == 1), what[i] + " (D434): found " + found);
         }
     }
 

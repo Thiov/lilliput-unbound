@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * The brains' love-making (goats, axolotls, frogs, camels, armadillos, sniffers, hoglins) in the animal's size (round
- * 12, D435): the two walk to each other until vanilla's 2 of their own blocks apart and mate within 3 of them.
+ * 12, D434): the two walk to each other until vanilla's 2 of their own blocks apart and mate within 3 of them.
  */
 @Mixin(AnimalMakeLove.class)
 public abstract class MixinAnimalMakeLoveReachR12L {
