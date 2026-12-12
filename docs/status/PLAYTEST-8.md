@@ -18,17 +18,19 @@ Reported after the round-9/10 stop; nothing below is fixed yet. Each needs a sel
   door?" Options: (A) keep: redstone is signal (D7), a tiny switch on a big block powers the block like a light switch;
   (B) scale-local: a source reaches only what is within its own scale's neighbourhood (a 1/8 lever powers 1/8
   neighbours; a coarser block only if the source sits on the face cell next to the consumer). The same question covers
-  every cross-scale signal (see the owner's follow-up below): buttons, pressure plates (D403 presses only; the plate's output), dust stepping across
+  every cross-scale signal (see the owner's decision below): buttons, pressure plates (D403 presses only; the plate's output), dust stepping across
   scales (D381), comparators reading scaled containers, observers and repeaters across seams (D370s), pistons driven by
   tiny redstone, lightning rods, sculk across scales (D385). Store text currently claims (A).
 
-**Owner's follow-up (same day):** "why would a tiny be able to control the normal world? That's what tools and the
-stick are for": with Gulliver a tiny already uses normal-sized levers, buttons and doors while holding a stick or
-another pointy item (Gulliver's pointy-item use privilege, `GulliverEnvoy`/`InteractEventHandler`), so cross-scale
-redstone isn't needed for that. Recommendation is now **(B) scale-local** redstone. Confirm with the owner at the start
-of the next round, then design which signals stay scale-local (all of the list above) and check the store text, the
-self-test stations that assume (A) (R6/R7/R8 redstone parts) and that the stick privilege works on normal blocks with
-Lilliput loaded (a scenario station).
+**Owner's decision (same day, clarified):** cross-scale power stays (a 1/8 lever may still power normal things);
+only its **reach** is wrong: "it should need to be right next to it, just like a size 1 lever has to be right next to a
+size 1 door". Today a 1/8 lever on a normal block powers that whole block, so it opens a door up to a normal block
+(eight 1/8 blocks) away. Rule to design and build: **a source's reach is measured in its own scale** - a 1/8 lever
+(button, plate, dust end, torch...) powers a coarser consumer only when it is within its own vanilla reach of it at
+1/8, i.e. the source (or the 1/8 block it strongly powers) touches the consumer's face; it no longer powers the whole
+coarser block it sits on. Apply to every cross-scale signal in the list above, update the stations that assume the
+long reach (R6/R7/R8 redstone parts, the test park's redstone station, the showcase's lever scene) and the store text
+("a 1/8 lever on a normal block opens the door beside it").
 
 ## New findings to fix
 
