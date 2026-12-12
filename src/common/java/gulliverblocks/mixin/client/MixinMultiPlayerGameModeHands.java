@@ -53,10 +53,14 @@ public abstract class MixinMultiPlayerGameModeHands {
     }
 
     /** Pick block on a lattice hit: the hit's position is a lattice position, not a world block (pick with scale: open, 14.5). */
+    //#if MC >= 1.21.2
     @Inject(method = "handlePickItemFromBlock", at = @At("HEAD"), cancellable = true)
     private void gb$p4bPickItem(BlockPos pos, boolean includeData, CallbackInfo ci) {
         if (Minecraft.getInstance().hitResult instanceof LatticeBlockHitResult) ci.cancel();
     }
+    //#else
+    //$$ // (before 1.21.4 pick block is the client's own: MixinMinecraftTargeting)
+    //#endif
 
     /**
      * A scaled item used on a block of the world isn't predicted with vanilla's normal-size result (D282): the
@@ -80,10 +84,18 @@ public abstract class MixinMultiPlayerGameModeHands {
         return InteractionResult.SUCCESS; // the place sound is the server's (D397)
     }
 
+    //#if MC >= 1.21.2
     @Redirect(method = "performUseItemOn", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/state/BlockState;useItemOn(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"))
     private InteractionResult gb$p4bOperate(BlockState state, ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!Hands.mayOperate(player, state, 0)) return InteractionResult.PASS;
+    //#else
+    //$$ @Redirect(method = "performUseItemOn", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/level/block/state/BlockState;useItemOn(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/ItemInteractionResult;"))
+    //$$ private net.minecraft.world.ItemInteractionResult gb$p4bOperate(BlockState state, ItemStack stack, Level level, Player player, InteractionHand hand,
+    //$$                                                                  BlockHitResult hit) {
+    //$$     if (!Hands.mayOperate(player, state, 0)) return net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    //#endif
         return state.useItemOn(stack, level, player, hand, hit);
     }
 }

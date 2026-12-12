@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -38,3 +39,4 @@ public abstract class MixinStuckInBodyLayerR9 {
         if (f != 1.0F) pose.scale(f, f, f);
     }
 }
+//#endif

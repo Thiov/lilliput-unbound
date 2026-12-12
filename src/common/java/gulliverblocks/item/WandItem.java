@@ -28,7 +28,11 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+//#if MC >= 1.21.2
 import net.minecraft.world.item.component.TooltipDisplay;
+//#else
+//$$
+//#endif
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -127,12 +131,22 @@ public final class WandItem extends Item {
         return Wand.place(p, LatticeWorld.of(world), context.getItemInHand(), hit);
     }
 
+    //#if MC >= 1.21.2
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!player.isSecondaryUseActive()) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer p) || !(level instanceof ServerLevel world)) return InteractionResult.SUCCESS;
         return Wand.resizeSelf(p, LatticeWorld.of(world), player.getItemInHand(hand));
     }
+    //#else
+    //$$ @Override
+    //$$ public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    //$$     ItemStack stack = player.getItemInHand(hand);
+    //$$     if (!player.isSecondaryUseActive()) return net.minecraft.world.InteractionResultHolder.pass(stack);
+    //$$     if (!(player instanceof ServerPlayer p) || !(level instanceof ServerLevel world)) return net.minecraft.world.InteractionResultHolder.success(stack);
+    //$$     return new net.minecraft.world.InteractionResultHolder<>(Wand.resizeSelf(p, LatticeWorld.of(world), stack), stack);
+    //$$ }
+    //#endif
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
@@ -140,9 +154,15 @@ public final class WandItem extends Item {
         return Wand.resizeMob(p, LatticeWorld.of(world), player.getItemInHand(hand), target);
     }
 
+    //#if MC >= 1.21.2
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
         if (!(owner instanceof Player p) || level.getGameTime() % 20L != 0L) return;
+    //#else
+    //$$ @Override
+    //$$ public void inventoryTick(ItemStack stack, Level level, Entity owner, int slot, boolean selected) {
+    //$$     if (level.isClientSide() || !(owner instanceof Player p) || level.getGameTime() % 20L != 0L) return;
+    //#endif
         WandState s = state(stack), t = s.carried(p.getUUID(), 20L);
         if (!t.equals(s)) stack.set(GBComponents.WAND, t);
     }
@@ -192,7 +212,12 @@ public final class WandItem extends Item {
     }
 
     @Override
+    //#if MC >= 1.21.2
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    //#else
+    //$$ public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> lines, TooltipFlag flag) {
+    //$$     Consumer<Component> builder = lines::add;
+    //#endif
         WandState s = state(stack);
         if (s.block().isEmpty()) {
             builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.empty_hint").withStyle(ChatFormatting.GRAY));

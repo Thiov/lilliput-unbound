@@ -168,11 +168,15 @@ public final class StampedView implements Container {
         inner.stopOpen(user);
     }
 
+    //#if MC >= 1.21.2
     @Override
     public java.util.List<ContainerUser> getEntitiesWithContainerOpen() {
         return inner.getEntitiesWithContainerOpen();
     }
 
+    //#else
+    //$$
+    //#endif
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         return Boundary.menuTakes(this, k, stack) && inner.canPlaceItem(slot, Boundary.in(k, stack));

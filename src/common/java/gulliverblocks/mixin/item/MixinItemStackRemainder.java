@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.api.ItemScale;
@@ -36,3 +37,4 @@ public abstract class MixinItemStackRemainder {
         return out == used ? out : ItemScale.with(out, k);
     }
 }
+//#endif

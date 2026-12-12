@@ -29,7 +29,11 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
+//#if MC >= 1.21.2
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
+//#else
+//$$
+//#endif
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -212,7 +216,13 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
     private Arrow launch(ServerLevel world, Vec3 at, ItemStack stack, float pow) {
         Arrow a = new Arrow(world, at.x, at.y, at.z, stack, null);
         a.pickup = AbstractArrow.Pickup.ALLOWED;
+        //#if MC >= 1.21.2
         Projectile.spawnProjectile(a, world, stack, p -> p.shoot(1.0D, 0.0D, 0.0D, pow, 0.0F));
+        //#else
+        //$$ // before 1.21.2 the arrow was born at its item's scale when it was made (D450): shot and added as vanilla does
+        //$$ a.shoot(1.0D, 0.0D, 0.0D, pow, 0.0F);
+        //$$ world.addFreshEntity(a);
+        //#endif
         spawned.add(a);
         return a;
     }
@@ -235,8 +245,14 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
         else if (va.x != vb.x || va.y != vb.y || va.z != vb.z) mismatch = "tick " + t + ": velocity " + va + " vs " + vb;
         if (mismatch != null) return;
         same++;
+        //#if MC >= 1.21.2
         if (stuckA < 0 && va.equals(Vec3.ZERO)) stuckA = t;
         if (stuckB < 0 && vb.equals(Vec3.ZERO)) stuckB = t;
+        //#else
+        //$$ // before 1.21.2 an arrow at rest keeps a velocity: its in-ground flag says it stuck (D452)
+        //$$ if (stuckA < 0 && ((gulliverblocks.mixin.projectile.AbstractArrowGroundAccessorClassic) a).gb$inGround()) stuckA = t;
+        //$$ if (stuckB < 0 && ((gulliverblocks.mixin.projectile.AbstractArrowGroundAccessorClassic) b).gb$inGround()) stuckB = t;
+        //#endif
     }
 
     private void arcResult(MinecraftServer server, ServerLevel world, LatticeWorld w) {
@@ -341,7 +357,13 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
         pig(world, base.add(0, 0, 9), null);
         launch(world, base.add(-0.5D, 0.45D, 0), at(Items.ARROW, 1, K), 1.5F);
         launch(world, base.add(-0.1D, 0.05D, 3), at(Items.ARROW, 1, K), 1.5F);
+        //#if MC >= 1.21.2
         launch(world, base.add(-0.5D, 0.45D, 6), at(Items.ARROW, 1, 0), 1.5F);
+        //#else
+        //$$ // before 1.21.2 an arrow whose step starts inside a body's box inflated by 0.3 passes through it (vanilla's
+        //$$ // tunnelling, as D421's on 1.21.10): the normal arrow starts outside the normal pig's (D452)
+        //$$ launch(world, base.add(-1.0D, 0.45D, 6), at(Items.ARROW, 1, 0), 1.5F);
+        //#endif
         ServerPlayer owner = player(server, world, "r6p_owner", S);
         owner.snapTo(base.x - 3.0D, base.y, base.z + 9, -90.0F, 0.0F);
         Arrow owned = launch(world, base.add(-0.5D, 0.45D, 9), at(Items.ARROW, 1, K), 1.5F);
@@ -405,8 +427,15 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
             Vec3 at = (i == 0 ? c : c2).add(0, 0.2D, 0);
             ItemStack stack = at(Items.SPLASH_POTION, 1, i == 0 ? K : 0);
             stack.set(net.minecraft.core.component.DataComponents.POTION_CONTENTS, new PotionContents(Potions.SLOWNESS));
+            //#if MC >= 1.21.2
             ThrownSplashPotion pot = new ThrownSplashPotion(world, at.x, at.y, at.z, stack);
             Projectile.spawnProjectile(pot, world, stack, p -> p.shoot(0.0D, -1.0D, 0.0D, 0.5F, 0.0F));
+            //#else
+            //$$ net.minecraft.world.entity.projectile.ThrownPotion pot = new net.minecraft.world.entity.projectile.ThrownPotion(world, at.x, at.y, at.z);
+            //$$ pot.setItem(stack);
+            //$$ pot.shoot(0.0D, -1.0D, 0.0D, 0.5F, 0.0F);
+            //$$ world.addFreshEntity(pot);
+            //#endif
             spawned.add(pot);
         }
     }

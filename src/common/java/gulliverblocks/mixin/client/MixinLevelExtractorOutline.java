@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.client.LatticeTargeting;
@@ -20,3 +21,4 @@ public abstract class MixinLevelExtractorOutline {
         if (LatticeTargeting.extractOutline(camera, levelRenderState)) ci.cancel();
     }
 }
+//#endif

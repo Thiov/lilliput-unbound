@@ -190,7 +190,12 @@ public final class SelfTest {
         check(true, "mixin audit");
         check(BuiltInRegistries.BLOCK.getKey(GBBlocks.SPLIT).equals(GulliverBlocks.id("split")), "split marker registered");
         check(BuiltInRegistries.BLOCK.getKey(GBBlocks.COVER).equals(GulliverBlocks.id("cover")), "cover marker registered");
+        //#if MC >= 1.21.2
         check(GulliverBlocks.id("lattice").equals(BuiltInRegistries.TICKET_TYPE.getKey(GBTickets.LATTICE)), "lattice ticket type registered");
+        //#else
+        //$$ // ticket types aren't registered before 1.21.5: the lattice's own one exists under its name
+        //$$ check(GBTickets.LATTICE != null && GBTickets.LATTICE.toString().equals(GulliverBlocks.id("lattice").toString()), "lattice ticket type registered");
+        //#endif
 
         // Geometry: pure scale where it fits, shifted where the 1/8 Overworld would leave the level limits.
         LatticeGeometry g3 = w.geometry(-3), g1 = w.geometry(-1), c1 = w.geometry(1), c3 = w.geometry(3);

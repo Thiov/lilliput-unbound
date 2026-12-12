@@ -94,11 +94,20 @@ public final class LatticeRenderRegion extends RenderSectionRegion {
 //$$ public final class LatticeRenderRegion {
 //$$     private LatticeRenderRegion() {}
 //$$
+//#if MC >= 1.21.2
 //$$     public static RenderSectionRegion create(ClientLatticeLevel level, SectionPos centre) {
 //$$         RenderSectionRegion region = new RenderRegionCache().createRegion(level, centre.asLong());
 //$$         ((LatticeRegionAccess) region).gb$setLattice(level);
 //$$         return region;
 //$$     }
+//#else
+//$$     /** Before 1.21.2 the region is vanilla's chunk region, null for an empty section. */
+//$$     public static @org.jspecify.annotations.Nullable RenderSectionRegion create(ClientLatticeLevel level, SectionPos centre) {
+//$$         RenderSectionRegion region = new RenderRegionCache().createRegion(level, centre);
+//$$         if (region != null) ((LatticeRegionAccess) region).gb$setLattice(level);
+//$$         return region;
+//$$     }
+//#endif
 //$$
 //$$     private static BlockPos worldPos(ClientLatticeLevel lattice, BlockPos pos) {
 //$$         double[] c = lattice.transform().cellCentre(pos.getX(), pos.getY(), pos.getZ());
@@ -106,13 +115,24 @@ public final class LatticeRenderRegion extends RenderSectionRegion {
 //$$     }
 //$$
 //$$     /** The light of a lattice region's cell (26.2's LatticeRenderRegion.getBrightness). */
+//#if MC >= 1.21.2
 //$$     public static int brightness(RenderSectionRegion region, ClientLatticeLevel lattice, LightLayer layer, BlockPos pos) {
+//#else
+//$$     public static int brightness(net.minecraft.world.level.BlockAndTintGetter region, ClientLatticeLevel lattice, LightLayer layer, BlockPos pos) {
+//#endif
 //$$         ClientLevel world = lattice.parent();
 //$$         int there = world.getBrightness(layer, worldPos(lattice, pos));
+//#if MC >= 1.21.2
 //$$         if (!region.getLightEngine().lightOnInColumn(SectionPos.getZeroNode(SectionPos.blockToSectionCoord(pos.getX()),
 //$$                 SectionPos.blockToSectionCoord(pos.getZ())))) return there;
 //$$         int own = region.getLightEngine().getLayerListener(layer).getLightValue(pos);
 //$$         if (region.getBlockState(pos).isSolidRender()) return own;
+//#else
+//$$         // before 1.21.2 the column's light is asked through any section of it
+//$$         if (!region.getLightEngine().lightOnInSection(SectionPos.of(pos))) return there;
+//$$         int own = region.getLightEngine().getLayerListener(layer).getLightValue(pos);
+//$$         if (region.getBlockState(pos).isSolidRender(region, pos)) return own;
+//#endif
 //$$         return layer == LightLayer.BLOCK ? ComposedLight.block(own, there) : ComposedLight.sky(own, there);
 //$$     }
 //$$

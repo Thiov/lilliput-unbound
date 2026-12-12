@@ -7,11 +7,19 @@ import gulliverblocks.lattice.LatticeWorld;
 import gulliverblocks.lattice.octree.LatticeOctree.Cell;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+//#if MC >= 1.21.2
 import net.minecraft.core.particles.ExplosionParticleInfo;
+//#else
+//$$
+//#endif
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+//#if MC >= 1.21.2
 import net.minecraft.util.random.WeightedList;
+//#else
+//$$
+//#endif
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
@@ -52,9 +60,16 @@ public final class Explosions {
     }
 
     /** After vanilla ran an explosion in {@code level} (world or lattice level). */
+    //#if MC >= 1.21.2
     public static void after(ServerLevel level, @Nullable Entity source, @Nullable DamageSource damage, @Nullable ExplosionDamageCalculator calc,
                              double x, double y, double z, float r, boolean fire, Level.ExplosionInteraction interaction,
                              ParticleOptions small, ParticleOptions large, WeightedList<ExplosionParticleInfo> particles, Holder<SoundEvent> sound) {
+    //#else
+    //$$ // (no block particles before 1.21.9)
+    //$$ public static void after(ServerLevel level, @Nullable Entity source, @Nullable DamageSource damage, @Nullable ExplosionDamageCalculator calc,
+    //$$                          double x, double y, double z, float r, boolean fire, Level.ExplosionInteraction interaction,
+    //$$                          ParticleOptions small, ParticleOptions large, Holder<SoundEvent> sound) {
+    //#endif
         if (nested) return;
         LatticeWorld w = LatticeWorld.of(level);
         int origin = level instanceof LatticeLevel l ? l.lattice() : 0;
@@ -70,12 +85,20 @@ public final class Explosions {
                 if (p < MIN_POWER) continue;
                 if (k == 0) {
                     gulliverblocks.projectile.ScaledEffects.worldPass(origin); // its particles at the origin's size (D379)
+                    //#if MC >= 1.21.2
                     w.level().explode(source, damage, calc, c.x, c.y, c.z, p, fire, interaction, small, large, particles, sound);
+                    //#else
+                    //$$ w.level().explode(source, damage, calc, c.x, c.y, c.z, p, fire, interaction, small, large, sound);
+                    //#endif
                     continue;
                 }
                 for (LatticeLevel l : withContent(w, k, c, reach)) {
                     Vec3 at = Exporter.toLevel(l, c);
+                    //#if MC >= 1.21.2
                     l.explode(null, null, null, at.x, at.y, at.z, p, fire, interaction, small, large, particles, sound);
+                    //#else
+                    //$$ l.explode(null, null, null, at.x, at.y, at.z, p, fire, interaction, small, large, sound);
+                    //#endif
                 }
             }
         } finally {

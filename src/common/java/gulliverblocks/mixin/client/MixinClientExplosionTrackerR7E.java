@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.client.ScaledParticles;
@@ -24,3 +25,4 @@ public abstract class MixinClientExplosionTrackerR7E {
         ScaledParticles.tickTrackers((ClientExplosionTracker) (Object) this, level);
     }
 }
+//#endif

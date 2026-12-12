@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.item.Portions;
@@ -44,3 +45,4 @@ public abstract class MixinConsumable {
         if (Portions.finish(stack)) stack.consume(amount, owner);
     }
 }
+//#endif

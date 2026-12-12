@@ -11,8 +11,12 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+//#if MC >= 1.21.2
 import net.minecraft.client.renderer.state.level.BlockOutlineRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+//#else
+//$$
+//#endif
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
@@ -192,6 +196,7 @@ public final class LatticeTargeting {
 
     // ------------------------------------------------------------------ the outline (9.1, 14.5)
 
+    //#if MC >= 1.21.2
     /**
      * LevelExtractor.extractBlockOutline: sets the outline of a lattice hit
      * (or of the cell an action on a world block would take) and
@@ -241,4 +246,81 @@ public final class LatticeTargeting {
         }
         return true;
     }
+    //#else
+    //$$ /** Whether this frame's outline is a lattice one (the world block's outline is then skipped, MixinLevelRendererLatticeClassic). */
+    //$$ private static boolean taken;
+    //$$
+    //$$ public static boolean outlineTaken() {
+    //$$     return taken;
+    //$$ }
+    //$$
+    //$$ /**
+    //$$  * The outline of the current lattice hit (or of the cell an action on a world block would take) before 1.21.2, in
+    //$$  * world units; null when vanilla's outline stands (or there is none). Sets {@link #outlineTaken()}.
+    //$$  */
+    //$$ public static Outlines.@Nullable Placed outline() {
+    //$$     taken = false;
+    //$$     if (failed) return null;
+    //$$     Minecraft mc = Minecraft.getInstance();
+    //$$     HitResult hit = mc.hitResult;
+    //$$     LatticeBlockHitResult h;
+    //$$     if (hit instanceof LatticeBlockHitResult l) {
+    //$$         h = l;
+    //$$     } else if (hit instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK && mc.player != null && mc.level != null) {
+    //$$         if (mc.level.getBlockState(b.getBlockPos()).isAir()) return null;
+    //$$         h = ofWorld(b);
+    //$$         if (taken(h).equals(h.cell())) return null;
+    //$$     } else {
+    //$$         return null;
+    //$$     }
+    //$$     taken = true;
+    //$$     try {
+    //$$         Where w = where(h.cell());
+    //$$         if (w == null) return null;
+    //$$         BlockState state = w.state();
+    //$$         if (state.isAir()) return null;
+    //$$         Cell cell = taken(h);
+    //$$         double scale = Math.scalb(1.0D, h.lattice());
+    //$$         if (cell.equals(h.cell())) {
+    //$$             VoxelShape shape = state.getShape(w.level(), w.pos(), CollisionContext.empty());
+    //$$             return Outlines.place(shape, scale, h.cell().x() * scale, h.cell().y() * scale, h.cell().z() * scale);
+    //$$         }
+    //$$         return Outlines.cube(cell);
+    //$$     } catch (RuntimeException e) {
+    //$$         failed = true;
+    //$$         gulliverblocks.GulliverBlocks.LOGGER.error("Lattice outline failed and is off for this session", e);
+    //$$         return null;
+    //$$     }
+    //$$ }
+    //$$
+    //$$ /**
+    //$$  * Before 1.21.2 (D453): the outline of a lattice hit (or of the cell an action on a world block would take), drawn
+    //$$  * as vanilla's hit outline into its line buffer; vanilla's own outline of the world block is skipped then.
+    //$$  */
+    //$$ public static void renderOutline(Camera camera) {
+    //$$     Outlines.Placed placed = outline();
+    //$$     if (placed == null) return;
+    //$$     Minecraft mc = Minecraft.getInstance();
+    //$$     try {
+    //$$         Vec3 cam = camera.getPosition();
+    //$$         com.mojang.blaze3d.vertex.PoseStack pose = new com.mojang.blaze3d.vertex.PoseStack();
+    //$$         com.mojang.blaze3d.vertex.PoseStack.Pose last = pose.last();
+    //$$         com.mojang.blaze3d.vertex.VertexConsumer lines = mc.renderBuffers().bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.lines());
+    //$$         double ox = placed.base().getX() - cam.x, oy = placed.base().getY() - cam.y, oz = placed.base().getZ() - cam.z;
+    //$$         // vanilla 1.21.1's hit outline: black, 40 % alpha
+    //$$         placed.shape().forAllEdges((x0, y0, z0, x1, y1, z1) -> {
+    //$$             float dx = (float) (x1 - x0), dy = (float) (y1 - y0), dz = (float) (z1 - z0);
+    //$$             float len = net.minecraft.util.Mth.sqrt(dx * dx + dy * dy + dz * dz);
+    //$$             dx /= len;
+    //$$             dy /= len;
+    //$$             dz /= len;
+    //$$             lines.addVertex(last, (float) (x0 + ox), (float) (y0 + oy), (float) (z0 + oz)).setColor(0.0F, 0.0F, 0.0F, 0.4F).setNormal(last, dx, dy, dz);
+    //$$             lines.addVertex(last, (float) (x1 + ox), (float) (y1 + oy), (float) (z1 + oz)).setColor(0.0F, 0.0F, 0.0F, 0.4F).setNormal(last, dx, dy, dz);
+    //$$         });
+    //$$     } catch (RuntimeException e) {
+    //$$         failed = true;
+    //$$         gulliverblocks.GulliverBlocks.LOGGER.error("Lattice outline failed and is off for this session", e);
+    //$$     }
+    //$$ }
+    //#endif
 }

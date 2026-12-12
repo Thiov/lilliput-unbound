@@ -59,7 +59,11 @@ public abstract class MixinEntityFrame implements ScaleFrame.Body {
      * their own before this is reached).
      */
     @Inject(method = "causeFallDamage", at = @At("HEAD"), cancellable = true)
+    //#if MC >= 1.21.2
     private void gb$p3bDeferFall(double fallDistance, float damageModifier, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+    //#else
+    //$$ private void gb$p3bDeferFall(float fallDistance, float damageModifier, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+    //#endif
         if (ScaleFrame.deferFall((Entity) (Object) this, fallDistance, damageModifier, source)) cir.setReturnValue(false);
     }
 
@@ -99,7 +103,12 @@ public abstract class MixinEntityFrame implements ScaleFrame.Body {
         ScaleFrame.State s = ScaleFrame.activeFrame((Entity) (Object) this);
         if (s == null || s.frameLevel() == null) return pos;
         // the portal block itself, for a portal of the body's lattice (P3 rest, D143): the one the portal step takes (the first of a tick)
+        //#if MC >= 1.21.2
         if (portalProcess == null || !portalProcess.isInsidePortalThisTick()) ScaleFrame.recordPortal((Entity) (Object) this, pos);
+        //#else
+        //$$ // before 1.21.2 the portal step takes the last portal block of the tick (vanilla updates its entry every time)
+        //$$ ScaleFrame.recordPortal((Entity) (Object) this, pos);
+        //#endif
         return BlockPos.containing(ScaleFrame.toWorld(s.frameLevel(), Vec3.atCenterOf(pos)));
     }
 

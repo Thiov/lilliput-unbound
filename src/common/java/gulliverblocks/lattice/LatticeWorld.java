@@ -802,7 +802,11 @@ public final class LatticeWorld {
                     Trusted.write(at.level(), at.pos(), () -> at.level().setBlock(at.pos(), next, net.minecraft.world.level.block.Block.UPDATE_ALL));
                 } else {
                     // Same properties, but the shape may have changed: tell the neighbours.
+                    //#if MC >= 1.21.2
                     at.level().updateNeighborsAt(at.pos(), GBBlocks.SPLIT, null);
+                    //#else
+                    //$$ at.level().updateNeighborsAt(at.pos(), GBBlocks.SPLIT);
+                    //#endif
                     next.updateNeighbourShapes(at.level(), at.pos(), net.minecraft.world.level.block.Block.UPDATE_ALL);
                 }
                 if (c.k() < 0) splitDirty.add(c.ancestor(c.k() + 1));

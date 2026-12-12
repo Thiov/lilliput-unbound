@@ -13,7 +13,9 @@ For every mixin class in a preprocessed source tree:
     @ModifyConstant constants actually present in the target's bytecode.
 
 A target on the line after a "// loader patch" comment (a method Forge or
-NeoForge patch into vanilla) may be missing from the vanilla jar.
+NeoForge patch into vanilla) may be missing from the vanilla jar; checked
+against NeoForge's patched jar (a jar named *neoforge*) it must be there
+(NeoForge 21.1 names its overload getDigSpeed, not getDestroySpeed).
 
 Usage: check_mixins.py <preprocessed-java-dir> <minecraft.jar> [more.jar...]
 Exit code 1 when something is wrong. Uses the JDK's javap (JAVAP env var).
@@ -28,6 +30,8 @@ JAVAP = os.environ.get("JAVAP", "javap")
 
 src, jars = sys.argv[1], sys.argv[2:]
 cp = os.pathsep.join(jars)
+# a loader's patched jar has its loader patches: "// loader patch" targets are checked like any other
+LOADER_JAR = any("neoforge" in os.path.basename(j).lower() for j in jars)
 
 PRIMS = {"void": "V", "boolean": "Z", "byte": "B", "char": "C", "short": "S",
          "int": "I", "long": "J", "float": "F", "double": "D"}
@@ -373,6 +377,11 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
         live = "\n".join(l for l in text.splitlines() if not l.strip().startswith("//"))
         # fully qualified annotations (@org.spongepowered.asm.mixin.Shadow) read as short ones
         live = re.sub(r"@org\.spongepowered\.asm\.mixin\.(?:\w+\.)*(\w+)", r"@\1", live)
+        # string constants named in annotations (method = RENDER, target = GB_WATER_STATE) read as their values: a
+        # target kept in a constant was otherwise never checked (NeoForge 21.1's checkFallDamage calls the no-argument
+        # water update, and the server didn't start)
+        for cname, cval in re.findall(r'static\s+final\s+String\s+(\w+)\s*=\s*("(?:[^"\\\n]|\\.)*")\s*;', live):
+            live = re.sub(r'(?<![\w$"])' + re.escape(cname) + r'(?![\w$"])', lambda _m, v=cval: v, live)
         m = re.search(r"@Mixin\((?:value\s*=\s*)?\{?([^)}]*)\}?\)", live)
         if not m:
             continue
@@ -410,7 +419,7 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                                 notes.append(f"{f}: listed method {cls}.{spec} is not in this jar (an alternative?)")
                     if specs and not any(candidates(info, spec) for spec in specs):
                         # a loader's own overload of a vanilla method, marked like INVOKE targets
-                        if all("// loader patch" in text[max(0, text.find(spec) - 160):max(0, text.find(spec))] for spec in specs):
+                        if not LOADER_JAR and all("// loader patch" in text[max(0, text.find(spec) - 160):max(0, text.find(spec))] for spec in specs):
                             continue
                         for spec in specs:
                             have = sorted(d for n, d in info.methods if n == spec.split("(")[0])
@@ -454,7 +463,7 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                 # A loader's own patch of a vanilla method isn't in the vanilla
                 # jar: the source marks those targets "// loader patch".
                 at = text.find(tgt)
-                if at >= 0 and "// loader patch" in text[text.rfind("\n", 0, at - 1) - 120 if at > 120 else 0:at]:
+                if not LOADER_JAR and at >= 0 and "// loader patch" in text[text.rfind("\n", 0, at - 1) - 120 if at > 120 else 0:at]:
                     continue
                 bad(f"INVOKE {oc}.{name}({desc} not found on the owner or its supertypes")
         for tgt in re.findall(r'target\s*=\s*"(L[^;"]+;[\w$]+:[^"]+)"', live):
@@ -573,16 +582,29 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                     if not vm or not tm:
                         continue
                     pos = text.find(tm.group(0))
-                    if pos >= 0 and "// loader patch" in text[max(0, pos - 200):pos]:
+                    if not LOADER_JAR and pos >= 0 and "// loader patch" in text[max(0, pos - 200):pos]:
                         continue
-                    iname, idesc = tm.group(2), tm.group(3)
+                    iowner, iname, idesc = tm.group(1), tm.group(2), tm.group(3)
                     if vm.group(1) == "FIELD":
-                        pat = re.compile(r"//\s*Field\s+(?:[\w/$]+\.)?" + re.escape(iname) + re.escape(idesc) + r"\s*$")
+                        pat = re.compile(r"//\s*Field\s+(?:([\w/$]+)\.)?" + re.escape(iname) + re.escape(idesc) + r"\s*$")
                     else:
-                        pat = re.compile(r"//\s*(?:Interface)?Method\s+(?:[\w/$]+\.)?\"?" + re.escape(iname) + r"\"?" + re.escape(idesc[0] == ":" and idesc or ":" + idesc) + r"\s*$")
+                        pat = re.compile(r"//\s*(?:Interface)?Method\s+(?:([\w/$]+)\.)?\"?" + re.escape(iname) + r"\"?" + re.escape(idesc[0] == ":" and idesc or ":" + idesc) + r"\s*$")
                     checked += 1
-                    if not any(any(pat.search(ins) for ins in method_code(c).get((n, d), [])) for c, n, d, _ in cands):
-                        bad(f"{where}: {vm.group(1)} {iname}{idesc} is not called in {[n + d for _, n, d, _ in cands]}")
+
+                    # Mixin matches the call's owner exactly (javap omits it for the class's own members): a call
+                    # made through another type (LevelAccessor instead of LevelReader) finds no target at runtime.
+                    def called(c, n, d):
+                        for ins in method_code(c).get((n, d), []):
+                            m = pat.search(ins)
+                            if m and (m.group(1) or c.replace(".", "/")) == iowner:
+                                return True
+                        return False
+
+                    if not any(called(c, n, d) for c, n, d, _ in cands):
+                        others = sorted({(m.group(1) or c.replace(".", "/")) for c, n, d, _ in cands
+                                         for ins in method_code(c).get((n, d), []) for m in [pat.search(ins)] if m})
+                        why = f" (called on {others})" if others else ""
+                        bad(f"{where}: {vm.group(1)} {iowner}.{iname}{idesc} is not called in {[n + d for _, n, d, _ in cands]}{why}")
 
             if kind == "ModifyConstant":
                 for cm in re.finditer(r"(float|double|int)Value\s*=\s*(-?[\d.]+(?:[eE][+-]?\d+)?)[fFdD]?", ann):

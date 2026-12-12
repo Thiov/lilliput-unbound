@@ -41,7 +41,13 @@ public final class LatticeSectionCompiler {
         // Translucent quads are sorted back to front from the camera, in the section's own cells.
         VertexSorting sorting = VertexSorting.byDistance((float) (camLevelX - pos.minBlockX()), (float) (camLevelY - pos.minBlockY()),
                 (float) (camLevelZ - pos.minBlockZ()));
+        //#if MC >= 1.21.2
         return compiler.compile(pos, LatticeRenderRegion.create(level, pos), sorting, buffers);
+        //#else
+        //$$ // before 1.21.2 vanilla's region of an empty section is null: nothing to mesh
+        //$$ net.minecraft.client.renderer.chunk.RenderChunkRegion region = LatticeRenderRegion.create(level, pos);
+        //$$ return region == null ? null : compiler.compile(pos, region, sorting, buffers);
+        //#endif
     }
 
     /** Models or options changed (resource reload): build a new vanilla compiler next time. */

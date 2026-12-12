@@ -1,4 +1,4 @@
-//#if MC < 26.3
+//#if MC < 26.3 && MC >= 1.21.2
 //$$ package gulliverblocks.mixin.client;
 //$$
 //#if MC >= 1.21.11

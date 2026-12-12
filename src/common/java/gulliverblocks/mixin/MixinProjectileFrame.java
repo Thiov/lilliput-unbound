@@ -36,10 +36,17 @@ public abstract class MixinProjectileFrame {
     @Shadow
     protected abstract void onHit(HitResult hitResult);
 
+    //#if MC >= 1.21.2
     @Shadow
     private boolean isOutsideOwnerCollisionRange() {
         return false;
     }
+    //#else
+    //$$ @Shadow
+    //$$ private boolean checkLeftOwner() {
+    //$$     return false;
+    //$$ }
+    //#endif
 
     /** The entity half of a hit: damage, knockback, effects, the arrow left in the body. World units. */
     @Redirect(method = "onHit", at = @At(value = "INVOKE",
@@ -78,12 +85,21 @@ public abstract class MixinProjectileFrame {
     }
 
     /** Whether the projectile has left its owner compares its box with the owner's: both in world units. */
+    //#if MC >= 1.21.2
     @Inject(method = "isOutsideOwnerCollisionRange", at = @At("HEAD"), cancellable = true)
     private void gb$p3cLeftOwnerInWorld(CallbackInfoReturnable<Boolean> cir) {
         Projectile self = (Projectile) (Object) this;
         if (ScaleFrame.activeFrame(self) == null) return;
         boolean[] out = new boolean[1];
         ScaleFrame.outside(self, () -> out[0] = isOutsideOwnerCollisionRange());
+    //#else
+    //$$ @Inject(method = "checkLeftOwner", at = @At("HEAD"), cancellable = true)
+    //$$ private void gb$p3cLeftOwnerInWorld(CallbackInfoReturnable<Boolean> cir) {
+    //$$     Projectile self = (Projectile) (Object) this;
+    //$$     if (ScaleFrame.activeFrame(self) == null) return;
+    //$$     boolean[] out = new boolean[1];
+    //$$     ScaleFrame.outside(self, () -> out[0] = checkLeftOwner());
+    //#endif
         cir.setReturnValue(out[0]);
     }
 }

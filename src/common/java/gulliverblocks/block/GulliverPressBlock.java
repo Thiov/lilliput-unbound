@@ -17,7 +17,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+//#if MC >= 1.21.2
 import net.minecraft.world.level.redstone.Orientation;
+//#else
+//$$
+//#endif
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.particles.ParticleTypes;
@@ -98,7 +102,11 @@ public final class GulliverPressBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    //#if MC >= 1.21.2
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean moved) {
+    //#else
+    //$$ protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
+    //#endif
         boolean powered = level.hasNeighborSignal(pos);
         if (powered == state.getValue(POWERED)) return;
         level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_CLIENTS);

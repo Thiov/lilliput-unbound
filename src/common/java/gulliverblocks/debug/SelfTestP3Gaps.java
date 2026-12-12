@@ -490,6 +490,7 @@ final class SelfTestP3Gaps {
             }
             case FALL: {
                 ServerPlayer a = (ServerPlayer) p.a, b = (ServerPlayer) p.b;
+                //#if MC >= 1.21.2
                 double fell = Math.scalb(4.0D, p.k);
                 float expect = 20.0F - Math.max(0, (int) Math.floor(fell + 1.0E-6D - 3.0D));
                 int sa = a.getStats().getValue(Stats.CUSTOM.get(Stats.FALL_ONE_CM)), sb = b.getStats().getValue(Stats.CUSTOM.get(Stats.FALL_ONE_CM));
@@ -497,6 +498,17 @@ final class SelfTestP3Gaps {
                 return p.ground && p.endY == 0.0D && p.healthA == 19.0F && p.healthB == expect && sa == 400 && sb == stat ? null
                         : "landed at " + p.endY + ", health " + p.healthA + " (19) and " + p.healthB + " (" + expect + "), fall statistic " + sa
                         + " (400) and " + sb + " (" + stat + ")";
+                //#else
+                //$$ // before 1.21.2 vanilla counts a fall up to its landing move (whose own drop isn't added): 2.5 of the 4 blocks,
+                //$$ // no damage at size 1; the lattice body's count is the same 2.5 of its blocks (D452)
+                //$$ double fell = Math.scalb(2.5D, p.k);
+                //$$ float expect = 20.0F - Math.max(0, (int) Math.floor(fell + 1.0E-6D - 3.0D));
+                //$$ int sa = a.getStats().getValue(Stats.CUSTOM.get(Stats.FALL_ONE_CM)), sb = b.getStats().getValue(Stats.CUSTOM.get(Stats.FALL_ONE_CM));
+                //$$ int stat = fell >= 2.0D ? (int) Math.round(fell * 100.0D) : 0;
+                //$$ return p.ground && p.endY == 0.0D && p.healthA == 20.0F && p.healthB == expect && sa == 250 && sb == stat ? null
+                //$$         : "landed at " + p.endY + ", health " + p.healthA + " (20) and " + p.healthB + " (" + expect + "), fall statistic " + sa
+                //$$         + " (250) and " + sb + " (" + stat + ")";
+                //#endif
             }
             case COVERS:
                 return p.maxX == 5.0D && p.ground && !p.floating ? null

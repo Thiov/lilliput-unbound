@@ -15,8 +15,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(ServerLevel.class)
 public abstract class MixinServerLevelProjectileR6P {
+    //#if MC >= 1.21.2
     @Inject(method = "addFreshEntity", at = @At("HEAD"))
     private void gb$r6pMobProjectile(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+    //#else
+    //$$ @Inject(method = "addFreshEntity", at = @At("HEAD"), cancellable = true)
+    //$$ private void gb$r6pMobProjectile(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+    //$$     // before 1.21.2: a mob's shot with a weapon too big for it never flies (MixinProjectileHoldingR7E's rule, D450)
+    //$$     if (entity instanceof net.minecraft.world.entity.projectile.AbstractArrow a && entity.tickCount == 0
+    //$$             && gulliverblocks.matter.MobGear.shotRefused(a, a.getPickupItemStackOrigin())) {
+    //$$         cir.setReturnValue(false);
+    //$$         return;
+    //$$     }
+    //#endif
         ProjectileScale.added((ServerLevel) (Object) this, entity);
     }
 }

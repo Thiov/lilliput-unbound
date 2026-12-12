@@ -26,7 +26,11 @@ public final class GBBlocks {
         COVER = marker("cover", false, registrar);
         Identifier press = GulliverBlocks.id("press");
         PRESS = new gulliverblocks.block.GulliverPressBlock(BlockBehaviour.Properties.of()
+                //#if MC >= 1.21.2
                 .setId(ResourceKey.create(Registries.BLOCK, press))
+                //#else
+                //$$
+                //#endif
                 .mapColor(net.minecraft.world.level.material.MapColor.METAL)
                 .strength(3.5F)
                 .requiresCorrectToolForDrops()
@@ -37,7 +41,11 @@ public final class GBBlocks {
     private static Block marker(String name, boolean split, BiConsumer<Identifier, Block> registrar) {
         Identifier id = GulliverBlocks.id(name);
         Block block = new LatticeMarkerBlock(BlockBehaviour.Properties.of()
+                //#if MC >= 1.21.2
                 .setId(ResourceKey.create(Registries.BLOCK, id))
+                //#else
+                //$$
+                //#endif
                 .strength(-1.0F, 3600000.8F)
                 .noLootTable()
                 .noOcclusion()

@@ -37,6 +37,7 @@ public abstract class MixinBundleItem {
         Containers.bundleEnd();
     }
 
+    //#if MC >= 1.21.2
     @Inject(method = "dropContent(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)Z", at = @At("HEAD"))
     private void gb$r3tDrop(ItemStack bundle, Player player, CallbackInfoReturnable<Boolean> cir) {
         Containers.bundleStart(bundle);
@@ -46,4 +47,24 @@ public abstract class MixinBundleItem {
     private void gb$r3tDropEnd(ItemStack bundle, Player player, CallbackInfoReturnable<Boolean> cir) {
         Containers.bundleEnd();
     }
+    //#else
+    //$$ @Inject(method = "dropContents(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)Z", at = @At("HEAD"))
+    //$$ private static void gb$r3tDrop(ItemStack bundle, Player player, CallbackInfoReturnable<Boolean> cir) {
+    //$$     Containers.bundleStart(bundle);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "dropContents(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)Z", at = @At("RETURN"))
+    //$$ private static void gb$r3tDropEnd(ItemStack bundle, Player player, CallbackInfoReturnable<Boolean> cir) {
+    //$$     Containers.bundleEnd();
+    //$$ }
+    //$$
+    //$$ /** Before 1.21.2 the bundle drops copies of all its contents at once, not one removed stack: each copy is stamped. */
+    //$$ @org.spongepowered.asm.mixin.injection.Redirect(method = "dropContents(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)Z",
+    //$$         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/component/BundleContents;itemsCopy()Ljava/lang/Iterable;"))
+    //$$ private static Iterable<ItemStack> gb$r3tDropStamped(net.minecraft.world.item.component.BundleContents contents) {
+    //$$     java.util.List<ItemStack> out = new java.util.ArrayList<>();
+    //$$     for (ItemStack s : contents.itemsCopy()) out.add(Containers.bundleOut(s));
+    //$$     return out;
+    //$$ }
+    //#endif
 }

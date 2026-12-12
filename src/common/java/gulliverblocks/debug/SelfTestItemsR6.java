@@ -198,13 +198,22 @@ public final class SelfTestItemsR6 implements SelfTestPart {
         check(bigBucket.use(world, p, InteractionHand.MAIN_HAND) == InteractionResult.FAIL, "a 1/8 body can't use a 2x bucket");
         BlockState cauldron = world.getBlockState(CAULDRON);
         BlockHitResult cHit = new BlockHitResult(Vec3.atCenterOf(CAULDRON), Direction.UP, CAULDRON, false);
+        //#if MC >= 1.21.2
         InteractionResult c = cauldron.useItemOn(bigBucket, world, p, InteractionHand.MAIN_HAND, cHit);
         check(c instanceof InteractionResult.TryEmptyHandInteraction && world.getBlockState(CAULDRON).is(Blocks.WATER_CAULDRON)
+        //#else
+        //$$ net.minecraft.world.ItemInteractionResult c = cauldron.useItemOn(bigBucket, world, p, InteractionHand.MAIN_HAND, cHit);
+        //$$ check(c == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && world.getBlockState(CAULDRON).is(Blocks.WATER_CAULDRON)
+        //#endif
                         && p.getMainHandItem().is(Items.BUCKET),
                 "... nor fill a 2x bucket from a cauldron (" + c + ")");
         ItemStack bucket = new ItemStack(Items.BUCKET);
         hold(p, bucket, ItemStack.EMPTY);
+        //#if MC >= 1.21.2
         InteractionResult c2 = world.getBlockState(CAULDRON).useItemOn(bucket, world, p, InteractionHand.MAIN_HAND, cHit);
+        //#else
+        //$$ net.minecraft.world.ItemInteractionResult c2 = world.getBlockState(CAULDRON).useItemOn(bucket, world, p, InteractionHand.MAIN_HAND, cHit);
+        //#endif
         check(c2.consumesAction() && world.getBlockState(CAULDRON).is(Blocks.CAULDRON),
                 "... but fills a normal bucket from it (" + c2 + ", " + world.getBlockState(CAULDRON) + ")");
         p.getInventory().clearContent();

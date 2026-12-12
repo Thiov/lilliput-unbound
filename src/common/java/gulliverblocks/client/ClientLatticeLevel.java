@@ -38,9 +38,15 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
 
     private ClientLatticeLevel(ClientPacketListener connection, ClientLevel parent, LatticeKey key, LatticeGeometry geometry,
                                int radius) {
+        //#if MC >= 1.21.2
         super(connection, new ClientLevel.ClientLevelData(parent.getDifficulty(), parent.getLevelData().isHardcore(), false),
                 levelKey(key), Holder.direct(geometry.dimensionType(parent.dimensionType())), radius, radius,
                 Minecraft.getInstance().levelExtractor, false, 0L, parent.getSeaLevel());
+        //#else
+        //$$ super(connection, new ClientLevel.ClientLevelData(parent.getDifficulty(), parent.getLevelData().isHardcore(), false),
+        //$$         levelKey(key), Holder.direct(geometry.dimensionType(parent.dimensionType())), radius, radius,
+        //$$         Minecraft.getInstance()::getProfiler, Minecraft.getInstance().levelRenderer, false, 0L);
+        //#endif
         this.parent = parent;
         this.key = key;
         this.geometry = geometry;
@@ -237,6 +243,30 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
         LatticeRenderer.blockChanged(this, pos);
     }
 
+    //#if MC < 1.21.2
+    //$$ /**
+    //$$  * Before 1.21.2 level events are played by the world's level renderer in its own level: with this level swapped in
+    //$$  * for the call they play here, through this level's sounds and particles, like the newer versions' own handler (D454).
+    //$$  */
+    //$$ @Override
+    //$$ public void levelEvent(net.minecraft.world.entity.player.@Nullable Player except, int type, BlockPos pos, int data) {
+    //$$     gulliverblocks.mixin.client.LevelRendererLevelAccessorClassic r = (gulliverblocks.mixin.client.LevelRendererLevelAccessorClassic) Minecraft.getInstance().levelRenderer;
+    //$$     ClientLevel before = r.gb$level();
+    //$$     r.gb$setLevel(this);
+    //$$     try {
+    //$$         super.levelEvent(except, type, pos, data);
+    //$$     } finally {
+    //$$         r.gb$setLevel(before);
+    //$$     }
+    //$$ }
+    //$$
+    //$$ /** Lilliput ticks a lattice level's block entities itself (ClientLattices): protected before 1.21.2. */
+    //$$ @Override
+    //$$ public void tickBlockEntities() {
+    //$$     super.tickBlockEntities();
+    //$$ }
+    //$$
+    //#endif
     @Override
     public void setBlocksDirty(BlockPos pos, BlockState oldState, BlockState newState) {
         LatticeRenderer.blockChanged(this, pos);
@@ -247,8 +277,13 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
         LatticeRenderer.sectionsDirty(this, chunkX - 1, chunkY - 1, chunkZ - 1, chunkX + 1, chunkY + 1, chunkZ + 1);
     }
 
+    //#if MC >= 1.21.2
     @Override
     public void setSectionRangeDirty(int minSectionX, int minSectionY, int minSectionZ, int maxSectionX, int maxSectionY, int maxSectionZ) {
+    //#else
+    //$$ // (the level has no section range of its own before 1.21.2: Lilliput's own calls)
+    //$$ public void setSectionRangeDirty(int minSectionX, int minSectionY, int minSectionZ, int maxSectionX, int maxSectionY, int maxSectionZ) {
+    //#endif
         LatticeRenderer.sectionsDirty(this, minSectionX, minSectionY, minSectionZ, maxSectionX, maxSectionY, maxSectionZ);
     }
 
@@ -279,9 +314,15 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
                 distanceDelay);
     }
 
+    //#if MC >= 1.21.2
     @Override
     public void playSeededSound(@Nullable Entity except, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source,
                                 float volume, float pitch, long seed) {
+    //#else
+    //$$ @Override
+    //$$ public void playSeededSound(net.minecraft.world.entity.player.@Nullable Player except, double x, double y, double z, Holder<SoundEvent> sound,
+    //$$                             SoundSource source, float volume, float pitch, long seed) {
+    //#endif
         // a block used by the (unframed) local player that plays at the player (beehive bottle fill): already a world position
         if (except != null && except == Minecraft.getInstance().player && x == except.getX() && y == except.getY() && z == except.getZ()) {
             parent.playSeededSound(except, x, y, z, sound, source, volume, pitch, seed);
@@ -315,6 +356,7 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
         }
     }
 
+    //#if MC >= 1.21.2
     @Override
     public void addParticle(ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z,
                             double xd, double yd, double zd) {
@@ -327,6 +369,18 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
             particleScale = 1.0F;
         }
     }
+    //#else
+    //$$ @Override
+    //$$ public void addParticle(ParticleOptions particle, boolean overrideLimiter, double x, double y, double z, double xd, double yd, double zd) {
+    //$$     double s = transform.scale();
+    //$$     particleScale = (float) s;
+    //$$     try {
+    //$$         parent.addParticle(particle, overrideLimiter, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd * s, yd * s, zd * s);
+    //$$     } finally {
+    //$$         particleScale = 1.0F;
+    //$$     }
+    //$$ }
+    //#endif
 
     @Override
     public void addAlwaysVisibleParticle(ParticleOptions particle, double x, double y, double z, double xd, double yd, double zd) {

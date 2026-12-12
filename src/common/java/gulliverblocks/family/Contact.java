@@ -14,7 +14,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+//#if MC >= 1.21.2
 import net.minecraft.world.entity.InsideBlockEffectApplier;
+//#else
+//$$
+//#endif
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -203,7 +207,11 @@ public final class Contact {
     // ------------------------------------------------------------------ the three contacts
 
     /** {@code LatticeMarkerBlock.entityInside}: the body's box is inside a marker cell. */
+    //#if MC >= 1.21.2
     public static void inside(Level level, BlockPos pos, Entity e, InsideBlockEffectApplier applier, boolean precise) {
+    //#else
+    //$$ public static void inside(Level level, BlockPos pos, Entity e) {
+    //#endif
         if (!(level instanceof ServerLevel sl) || !e.isAlive()) return;
         LatticeWorld w = worldOf(sl);
         if (w == null) return;
@@ -241,9 +249,28 @@ public final class Contact {
                 }
                 continue;
             }
+            //#if MC >= 1.21.2
             h.state().entityInside(h.level(), h.pos(), e, applier, precise);
+            //#else
+            //$$ // a block that tests the body's coordinates (a cauldron's content) gets its box in the block's units
+            //$$ INSIDE_BOX.set(toLevel(h.level(), box));
+            //$$ try {
+            //$$     h.state().entityInside(h.level(), h.pos(), e);
+            //$$ } finally {
+            //$$     INSIDE_BOX.remove();
+            //$$ }
+            //#endif
         }
     }
+    //#if MC < 1.21.2
+    //$$
+    //$$ private static final ThreadLocal<AABB> INSIDE_BOX = new ThreadLocal<>();
+    //$$
+    //$$ /** Before 1.21.5, during a contact across scales: the body's box in the touched block's units (MixinCauldronContentClassic). */
+    //$$ public static @Nullable AABB insideBox() {
+    //$$     return INSIDE_BOX.get();
+    //$$ }
+    //#endif
 
     private static final ThreadLocal<Boolean> PRICKING = new ThreadLocal<>();
 
@@ -256,6 +283,7 @@ public final class Contact {
     }
 
     /** Vanilla's entity-inside test (D385): the block's entity-inside shape, not its whole cell (a cauldron's content). */
+    //#if MC >= 1.21.2
     private static boolean inShape(Hit h, Entity e, AABB worldBox) {
         VoxelShape shape = h.state().getEntityInsideCollisionShape(h.level(), h.pos(), e);
         if (shape == Shapes.block()) return true;
@@ -263,6 +291,11 @@ public final class Contact {
         for (AABB a : shape.move(h.pos()).toAabbs()) if (a.intersects(local)) return true;
         return false;
     }
+    //#else
+    //$$ private static boolean inShape(Hit h, Entity e, AABB worldBox) {
+    //$$     return true; // before 1.21.5 the whole cell: a block that cares tests its own content (a cauldron), as in vanilla
+    //$$ }
+    //#endif
 
     /** A world box in the units of a block's level. */
     private static AABB toLevel(Level level, AABB box) {

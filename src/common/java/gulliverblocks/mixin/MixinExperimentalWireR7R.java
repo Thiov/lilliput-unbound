@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -28,3 +29,4 @@ public abstract class MixinExperimentalWireR7R {
         for (BlockPos wire : new java.util.ArrayList<>(this.updatedWires.keySet())) gulliverblocks.seam.SeamRedstone.wireUpdated(level, wire);
     }
 }
+//#endif

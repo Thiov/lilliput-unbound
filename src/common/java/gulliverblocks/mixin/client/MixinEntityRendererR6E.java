@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.client.ScaledThings;
@@ -25,3 +26,4 @@ public abstract class MixinEntityRendererR6E {
         if (s != 1.0F) cir.setReturnValue(cir.getReturnValueF() * s);
     }
 }
+//#endif

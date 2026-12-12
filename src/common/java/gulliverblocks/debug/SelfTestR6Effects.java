@@ -410,7 +410,12 @@ public final class SelfTestR6Effects implements SelfTestPart {
         if (l == null) return;
         packets.clear();
         BlockPos pos = l.levelPos(TNT.x(), TNT.y(), TNT.z());
+        //#if MC >= 1.21.2
         boolean primed = TntBlock.prime(l, pos);
+        //#else
+        //$$ TntBlock.explode(l, pos); // before 1.21.2 priming always spawns the TNT
+        //$$ boolean primed = true;
+        //#endif
         Vec3 want = new Vec3((TNT.x() + 0.5D) / 8.0D, TNT.y() / 8.0D, (TNT.z() + 0.5D) / 8.0D);
         ClientboundSoundPacket s = firstSound(listener, SoundEvents.TNT_PRIMED);
         boolean placed = s != null && new Vec3(s.getX(), s.getY(), s.getZ()).distanceTo(want) < 0.2D; // sound packets carry 1/8-block positions

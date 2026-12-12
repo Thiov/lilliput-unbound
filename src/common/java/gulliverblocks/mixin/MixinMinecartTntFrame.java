@@ -37,17 +37,30 @@ public abstract class MixinMinecartTntFrame {
         return k == 0 ? speedSqr : Math.scalb(speedSqr, -2 * k);
     }
 
+    //#if MC >= 1.21.2
     @ModifyArg(method = "explode(Lnet/minecraft/world/damagesource/DamageSource;D)V", index = 6, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/level/ServerLevel;explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)V"))
+    //#else
+    //$$ @ModifyArg(method = "explode(Lnet/minecraft/world/damagesource/DamageSource;D)V", index = 6, at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/level/Level;explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)Lnet/minecraft/world/level/Explosion;"))
+    //#endif
     private float gb$p3cPowerInWorldUnits(float power) {
         int k = gb$p3cOutsideLattice();
         return k == 0 ? power : (float) Math.scalb((double) power, k);
     }
 
     /** Whether a fall sets the cart off was decided in its frame (3 of its own blocks); the fall replayed in world blocks only reaches the riders. */
+    //#if MC >= 1.21.2
     @Redirect(method = "causeFallDamage", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/vehicle/minecart/MinecartTNT;explode(Lnet/minecraft/world/damagesource/DamageSource;D)V"))
     private void gb$p3cNoSecondBlast(MinecartTNT self, DamageSource source, double speedSqr) {
         if (!ScaleFrame.replayingFall()) explode(source, speedSqr);
     }
+    //#else
+    //$$ @Redirect(method = "causeFallDamage", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/entity/vehicle/minecart/MinecartTNT;explode(D)V"))
+    //$$ private void gb$p3cNoSecondBlast(MinecartTNT self, double speedSqr) {
+    //$$     if (!ScaleFrame.replayingFall()) explode(null, speedSqr);
+    //$$ }
+    //#endif
 }

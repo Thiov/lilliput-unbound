@@ -67,10 +67,14 @@ public abstract class MixinServerGamePacketListenerVehicle {
     @Shadow
     public abstract void handleMoveVehicle(ServerboundMoveVehiclePacket packet);
 
+    //#if MC >= 1.21.2
     @Shadow
     private void handlePlayerKnownMovement(Vec3 movement) {
     }
 
+    //#else
+    //$$
+    //#endif
     @Inject(method = "handleMoveVehicle", at = @At("HEAD"), cancellable = true)
     private void gb$p3cVehicleMoveInFrame(ServerboundMoveVehiclePacket packet, CallbackInfo ci) {
         if (gb$p3cInVehicleMove) return;
@@ -82,9 +86,12 @@ public abstract class MixinServerGamePacketListenerVehicle {
         //#if MC >= 26.3
         PositionAndRotation to = packet.movingTo();
         Vec3 pos = to.position();
-        //#else
+        //#elif MC >= 1.21.2
         //$$ ServerboundMoveVehiclePacket to = packet;
         //$$ Vec3 pos = packet.position();
+        //#else
+        //$$ ServerboundMoveVehiclePacket to = packet;
+        //$$ Vec3 pos = new Vec3(packet.getX(), packet.getY(), packet.getZ());
         //#endif
         if (Double.isNaN(pos.x) || Double.isNaN(pos.y) || Double.isNaN(pos.z)) return;
         if (!(vehicle instanceof LivingEntity ? ScaleFrame.enter(vehicle) : ScaleFrame.enterBody(vehicle))) return;
@@ -123,8 +130,17 @@ public abstract class MixinServerGamePacketListenerVehicle {
             vehicleLastGoodZ = fLast.z;
             //#if MC >= 26.3
             handleMoveVehicle(new ServerboundMoveVehiclePacket(PositionAndRotation.of(fTarget, to.yRot(), to.xRot()), packet.onGround()));
-            //#else
+            //#elif MC >= 1.21.2
             //$$ handleMoveVehicle(new ServerboundMoveVehiclePacket(fTarget, to.yRot(), to.xRot(), packet.onGround()));
+            //#else
+            //$$ // before 1.21.2 the packet is made from an entity only (and has no ground flag): its own codec makes it
+            //$$ net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            //$$ buf.writeDouble(fTarget.x);
+            //$$ buf.writeDouble(fTarget.y);
+            //$$ buf.writeDouble(fTarget.z);
+            //$$ buf.writeFloat(to.getYRot());
+            //$$ buf.writeFloat(to.getXRot());
+            //$$ handleMoveVehicle(ServerboundMoveVehiclePacket.STREAM_CODEC.decode(buf));
             //#endif
         } finally {
             gb$p3cInVehicleMove = false;
@@ -148,16 +164,30 @@ public abstract class MixinServerGamePacketListenerVehicle {
     }
 
     /** The collision checks of the move read the level the vehicle moves in: its frame's while it is framed. */
+    //#if MC >= 1.21.2
     @Redirect(method = "handleMoveVehicle", at = @At(value = "INVOKE", ordinal = 1,
             target = "Lnet/minecraft/server/level/ServerPlayer;level()Lnet/minecraft/server/level/ServerLevel;"))
     private ServerLevel gb$p3cVehicleLevel(ServerPlayer p) {
         Entity vehicle = p.getRootVehicle();
         return ScaleFrame.activeFrame(vehicle) != null && vehicle.level() instanceof ServerLevel l ? l : p.level();
     }
+    //#else
+    //$$ @Redirect(method = "handleMoveVehicle", at = @At(value = "INVOKE", ordinal = 1,
+    //$$         target = "Lnet/minecraft/server/level/ServerPlayer;serverLevel()Lnet/minecraft/server/level/ServerLevel;"))
+    //$$ private ServerLevel gb$p3cVehicleLevel(ServerPlayer p) {
+    //$$     Entity vehicle = p.getRootVehicle();
+    //$$     return ScaleFrame.activeFrame(vehicle) != null && vehicle.level() instanceof ServerLevel l ? l : p.serverLevel();
+    //$$ }
+    //#endif
 
     /** Packets that send the vehicle back tell the client world coordinates. */
+    //#if MC >= 1.21.2
     @Redirect(method = "handleMoveVehicle", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/network/protocol/game/ClientboundMoveVehiclePacket;fromEntity(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/network/protocol/game/ClientboundMoveVehiclePacket;"))
+    //#else
+    //$$ @Redirect(method = "handleMoveVehicle", at = @At(value = "NEW",
+    //$$         target = "(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/network/protocol/game/ClientboundMoveVehiclePacket;"))
+    //#endif
     private ClientboundMoveVehiclePacket gb$p3cVehiclePacketInWorld(Entity vehicle) {
         if (ScaleFrame.activeFrame(vehicle) == null) return ClientboundMoveVehiclePacket.fromEntity(vehicle);
         ClientboundMoveVehiclePacket[] out = new ClientboundMoveVehiclePacket[1];
@@ -166,12 +196,21 @@ public abstract class MixinServerGamePacketListenerVehicle {
     }
 
     /** The rider's known movement is the vehicle's move in world units. */
+    //#if MC >= 1.21.2
     @Redirect(method = "handleMoveVehicle", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;handlePlayerKnownMovement(Lnet/minecraft/world/phys/Vec3;)V"))
     private void gb$p3cKnownMovementInWorld(ServerGamePacketListenerImpl self, Vec3 movement) {
         ScaleFrame.State s = ScaleFrame.activeFrame(this.player.getRootVehicle());
         handlePlayerKnownMovement(s == null ? movement : movement.scale(Math.scalb(1.0D, s.lattice())));
     }
+    //#else
+    //$$ @Redirect(method = "handleMoveVehicle", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/server/level/ServerPlayer;setKnownMovement(Lnet/minecraft/world/phys/Vec3;)V"))
+    //$$ private void gb$p3cKnownMovementInWorld(ServerPlayer p, Vec3 movement) {
+    //$$     ScaleFrame.State s = ScaleFrame.activeFrame(this.player.getRootVehicle());
+    //$$     p.setKnownMovement(s == null ? movement : movement.scale(Math.scalb(1.0D, s.lattice())));
+    //$$ }
+    //#endif
 
     /**
      * A player that is not in its level's entity sections (a connectionless self-test player) has no chunk tracking to

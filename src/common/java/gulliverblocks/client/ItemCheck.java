@@ -10,7 +10,11 @@ import gulliverblocks.lattice.octree.LatticeOctree;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+//#if MC >= 1.21.2
 import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+//#else
+//$$
+//#endif
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
@@ -85,8 +89,17 @@ public final class ItemCheck {
     }
 
     /** A drop was drawn at this size (MixinItemEntityRendererR5), with its extracted shadow. */
+    //#if MC >= 1.21.2
     public static void dropSubmitted(ItemEntityRenderState state, float size) {
+    //#else
+    //$$ public static void dropSubmitted(Object state, float size) {
+    //#endif
+        //#if MC >= 1.21.2
         DROPS.put(size, state.shadowRadius);
+        //#else
+        //$$ // before 1.21.2 the shadow is the renderer's 0.15 times the drop's size (MixinEntityRendererShadowClassic)
+        //$$ DROPS.put(size, 0.15F * size);
+        //#endif
     }
 
     /** A slot badge was drawn (ScaledItems.badge). */
@@ -448,7 +461,11 @@ public final class ItemCheck {
                 GulliverBlocks.LOGGER.info("item check: mined drop on the client: {} scale {} at {} light block {} sky {} model {}",
                         net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()), ItemScale.of(e.getItem()), e.position(),
                         mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at), mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, at),
+                        //#if MC >= 1.21.2
                         e.getItem().get(DataComponents.ITEM_MODEL));
+                        //#else
+                        //$$ "(no item model component before 1.21.4)");
+                        //#endif
             }
             check(seen.size() == 1 && ItemScale.of(seen.getFirst().getItem()) == -1, "the client sees the drop as 1/2 cobblestone");
             check(DROPS.containsKey(0.5F), "the mined drop is drawn at 1/2: " + DROPS.keySet());

@@ -18,13 +18,19 @@ public abstract class MixinScaledPaintingDropsR6E {
     private ItemStack gb$r6ePaintingItem(ItemStack stack) {
         return EntityItems.stamp((Entity) (Object) this, stack);
     }
-    //#else
+    //#elif MC >= 1.21.2
     //$$ /** Before 26.3 the painting drops its item by its item type: the stack is made here. */
     //$$ @org.spongepowered.asm.mixin.injection.Redirect(method = "dropItem", at = @At(value = "INVOKE",
     //$$         target = "Lnet/minecraft/world/entity/decoration/painting/Painting;spawnAtLocation(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/entity/item/ItemEntity;"))
     //$$ private net.minecraft.world.entity.item.ItemEntity gb$r6ePaintingItem(Painting self, net.minecraft.server.level.ServerLevel level,
     //$$                                                                      net.minecraft.world.level.ItemLike item) {
     //$$     return self.spawnAtLocation(level, EntityItems.stamp(self, new ItemStack(item)));
+    //$$ }
+    //#else
+    //$$ @org.spongepowered.asm.mixin.injection.Redirect(method = "dropItem", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/entity/decoration/painting/Painting;spawnAtLocation(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/entity/item/ItemEntity;"))
+    //$$ private net.minecraft.world.entity.item.ItemEntity gb$r6ePaintingItem(Painting self, net.minecraft.world.level.ItemLike item) {
+    //$$     return self.spawnAtLocation(EntityItems.stamp(self, new ItemStack(item)));
     //$$ }
     //#endif
 }

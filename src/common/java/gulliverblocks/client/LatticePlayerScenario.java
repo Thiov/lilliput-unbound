@@ -9,7 +9,11 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.player.LocalPlayer;
+//#if MC >= 1.21.2
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+//#else
+//$$
+//#endif
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -347,9 +351,15 @@ public final class LatticePlayerScenario {
                             + (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b ? " at " + b.getBlockPos()
                             + " " + mc.level.getBlockState(b.getBlockPos()) : ""));
                 }
+                //#if MC >= 1.21.2
                 LevelRenderState rs = new LevelRenderState();
                 if (LatticeTargeting.extractOutline(mc.gameRenderer.mainCamera(), rs) && rs.blockOutlineRenderState != null) {
                     VoxelShape sh = rs.blockOutlineRenderState.shape();
+                //#else
+                //$$ Outlines.Placed placed = LatticeTargeting.outline();
+                //$$ if (placed != null) {
+                //$$     VoxelShape sh = placed.shape();
+                //#endif
                     outline = sh.max(Direction.Axis.X) - sh.min(Direction.Axis.X);
                 } else if (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b) {
                     // vanilla's own outline: the world block's shape

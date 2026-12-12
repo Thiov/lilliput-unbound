@@ -21,8 +21,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class MixinBlockStateTooBigR6 {
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
+    //#if MC >= 1.21.2
     private void gb$r6iUseItemOn(ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit,
                                  CallbackInfoReturnable<InteractionResult> cir) {
         if (player != null && !gulliverblocks.family.Insertion.stripped(stack) && !ItemLaws.canHold(player, stack)) cir.setReturnValue(InteractionResult.TRY_WITH_EMPTY_HAND);
+    //#else
+    //$$ private void gb$r6iUseItemOn(ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit,
+    //$$                              CallbackInfoReturnable<net.minecraft.world.ItemInteractionResult> cir) {
+    //$$     if (player != null && !gulliverblocks.family.Insertion.stripped(stack) && !ItemLaws.canHold(player, stack))
+    //$$         cir.setReturnValue(net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION);
+    //#endif
     }
 }

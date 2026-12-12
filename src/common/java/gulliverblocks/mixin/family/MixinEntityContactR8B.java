@@ -26,6 +26,7 @@ public abstract class MixinEntityContactR8B {
     @Shadow
     public abstract boolean onGround();
 
+    //#if MC >= 1.21.2
     @Shadow
     protected abstract boolean isAffectedByBlocks();
 
@@ -39,6 +40,18 @@ public abstract class MixinEntityContactR8B {
     private void gb$r8bSlimeStep(List<?> movements, CallbackInfo ci) {
         if (isAffectedByBlocks() && onGround()) Contact.slimeStep((Entity) (Object) this);
     }
+    //#else
+    //$$ @Redirect(method = "checkFallDamage", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/level/block/Block;fallOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;F)V"))
+    //$$ private void gb$r8bLand(Block block, Level level, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
+    //$$     Contact.land(block, level, state, pos, entity, fallDistance);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;tryCheckInsideBlocks()V"))
+    //$$ private void gb$r8bSlimeStep(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 movement, CallbackInfo ci) {
+    //$$     if (!((Entity) (Object) this).isRemoved() && onGround()) Contact.slimeStep((Entity) (Object) this);
+    //$$ }
+    //#endif
 
     //#if MC >= 26.2
     @ModifyVariable(method = "restituteMovementAfterCollisions", at = @At("HEAD"), argsOnly = true)

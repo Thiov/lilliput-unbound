@@ -15,7 +15,7 @@ jar_for() {
     esac
 }
 targets=("$@")
-[ ${#targets[@]} -eq 0 ] && targets=(26.3/fabric 26.3/neoforge 26.2/fabric 26.2/neoforge 26.1.2/fabric 26.1.2/neoforge 1.21.11/fabric 1.21.11/neoforge 1.21.10/fabric 1.21.10/neoforge)
+[ ${#targets[@]} -eq 0 ] && targets=(26.3/fabric 26.3/neoforge 26.2/fabric 26.2/neoforge 26.1.2/fabric 26.1.2/neoforge 1.21.11/fabric 1.21.11/neoforge 1.21.10/fabric 1.21.10/neoforge 1.21.1/fabric 1.21.1/neoforge)
 fail=0
 for t in "${targets[@]}"; do
     mc="${t%/*}"

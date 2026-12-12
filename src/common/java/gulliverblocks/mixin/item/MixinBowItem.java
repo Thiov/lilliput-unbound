@@ -20,7 +20,11 @@ public abstract class MixinBowItem {
     private static final ThreadLocal<Double> gb$draw = ThreadLocal.withInitial(() -> 1.0D);
 
     @Inject(method = "releaseUsing", at = @At("HEAD"))
+    //#if MC >= 1.21.2
     private void gb$drawStart(ItemStack stack, Level level, LivingEntity entity, int remaining, CallbackInfoReturnable<Boolean> cir) {
+    //#else
+    //$$ private void gb$drawStart(ItemStack stack, Level level, LivingEntity entity, int remaining, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+    //#endif
         gb$draw.set(ItemLaws.drawTime(entity, stack));
     }
 

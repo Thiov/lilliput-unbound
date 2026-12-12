@@ -239,9 +239,15 @@ public final class LatticeSpawner {
         double despawn = type.getCategory().getDespawnDistance() * l.scale();
         if (nearest != null && !type.canSpawnFarFromPlayer() && nearest.distanceToSqr(at) > despawn * despawn) return false;
         // the world's spawn point, 24 lattice blocks around it
+        //#if MC >= 1.21.2
         LevelData.RespawnData respawn = world.getRespawnData();
         double keep = MIN_DISTANCE * l.scale();
         if (respawn.dimension() == world.dimension() && Vec3.atBottomCenterOf(respawn.pos()).distanceToSqr(at) < keep * keep) return false;
+        //#else
+        //$$ // before 1.21.9 every level's spawn point is the overworld's shared one, and vanilla keeps away from it in every level
+        //$$ double keep = MIN_DISTANCE * l.scale();
+        //$$ if (Vec3.atBottomCenterOf(world.getSharedSpawnPos()).distanceToSqr(at) < keep * keep) return false;
+        //#endif
         return free(l, type.getSpawnAABB(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D));
     }
 

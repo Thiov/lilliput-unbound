@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 import com.mojang.serialization.MapCodec;
@@ -19,3 +20,4 @@ public interface ItemModelsAccessorR6W {
         throw new AssertionError();
     }
 }
+//#endif

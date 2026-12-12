@@ -22,9 +22,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class MixinInsertionR7B {
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
+    //#if MC >= 1.21.2
     private void gb$r7bInsertion(ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit,
                                  CallbackInfoReturnable<InteractionResult> cir) {
         if (Insertion.refuses((BlockBehaviour.BlockStateBase) (Object) this, stack, Boundary.latticeOf(level), player))
             cir.setReturnValue(InteractionResult.TRY_WITH_EMPTY_HAND);
+    //#else
+    //$$ private void gb$r7bInsertion(ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit,
+    //$$                              CallbackInfoReturnable<net.minecraft.world.ItemInteractionResult> cir) {
+    //$$     if (Insertion.refuses((BlockBehaviour.BlockStateBase) (Object) this, stack, Boundary.latticeOf(level), player))
+    //$$         cir.setReturnValue(net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION);
+    //#endif
     }
 }

@@ -37,6 +37,7 @@ public abstract class MixinConduitSightR6B {
         return Sight.blockPosition(p);
     }
 
+    //#if MC >= 1.21.2
     @Inject(method = "updateAndAttackTarget", at = @At("HEAD"))
     private static void gb$r6bHunt(ServerLevel level, BlockPos pos, BlockState state, ConduitBlockEntity entity, boolean active, CallbackInfo ci) {
         Sight.open(level, Sight.ANY);
@@ -46,6 +47,18 @@ public abstract class MixinConduitSightR6B {
     private static void gb$r6bHunted(ServerLevel level, BlockPos pos, BlockState state, ConduitBlockEntity entity, boolean active, CallbackInfo ci) {
         Sight.close(level);
     }
+    //#else
+    //$$ // before 1.21.2 the hunt and its attack are updateDestroyTarget's
+    //$$ @Inject(method = "updateDestroyTarget", at = @At("HEAD"))
+    //$$ private static void gb$r6bHunt(Level level, BlockPos pos, BlockState state, List<BlockPos> effectBlocks, ConduitBlockEntity entity, CallbackInfo ci) {
+    //$$     Sight.open(level, Sight.ANY);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "updateDestroyTarget", at = @At("RETURN"))
+    //$$ private static void gb$r6bHunted(Level level, BlockPos pos, BlockState state, List<BlockPos> effectBlocks, ConduitBlockEntity entity, CallbackInfo ci) {
+    //$$     Sight.close(level);
+    //$$ }
+    //#endif
 
     @Redirect(method = "updateDestroyTarget", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;blockPosition()Lnet/minecraft/core/BlockPos;"))
     private static BlockPos gb$r6bTargetAt(LivingEntity e) {

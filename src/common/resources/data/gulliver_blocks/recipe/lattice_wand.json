@@ -2,7 +2,11 @@
   "type": "minecraft:crafting_shapeless",
   "category": "equipment",
   "ingredients": [
+//#if MC >= 1.21.2
     "minecraft:dirt"
+//#else
+    { "item": "minecraft:dirt" }
+//#endif
   ],
   "result": {
     "id": "gulliver_blocks:lattice_wand"

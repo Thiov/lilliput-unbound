@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.projectile;
 
 import gulliverblocks.projectile.ProjectileScale;
@@ -32,3 +33,4 @@ public abstract class MixinThrownLingeringPotionScaleR6P {
         return k == 0 ? onUse : onUse * (float) ProjectileScale.size(k);
     }
 }
+//#endif

@@ -83,9 +83,17 @@ public final class TicketMirror {
         int old = l.mirror.radius.get(key);
         if (old == radius) return;
         ChunkPos pos = new ChunkPos(cx, cz);
+        //#if MC >= 1.21.2
         if (old >= 0) l.getChunkSource().removeTicketWithRadius(GBTickets.LATTICE, pos, old);
+        //#else
+        //$$ if (old >= 0) l.getChunkSource().removeRegionTicket(GBTickets.LATTICE, pos, old, pos);
+        //#endif
         if (radius >= 0) {
+            //#if MC >= 1.21.2
             l.getChunkSource().addTicketWithRadius(GBTickets.LATTICE, pos, radius);
+            //#else
+            //$$ l.getChunkSource().addRegionTicket(GBTickets.LATTICE, pos, radius, pos);
+            //#endif
             l.mirror.radius.put(key, radius);
         } else {
             l.mirror.radius.remove(key);

@@ -286,6 +286,7 @@ public final class SelfTestR12Life implements SelfTestPart {
         for (int i = 0; i < cases.length; i++) {
             double size = cases[i][0];
             int k = (int) cases[i][1];
+            //#if MC >= 1.21.2
             Mob z = mob(world, EntityTypes.ZOMBIE, OX + 2.5D + 6.0D * i, OY, OZ + 10.5D, size == 1.0D ? null : size);
             if (z == null) continue;
             z.setYRot(0.0F);
@@ -298,6 +299,23 @@ public final class SelfTestR12Life implements SelfTestPart {
             double hand = z.getEyeY() - it.getY();
             world.addFreshEntity(it);
             others.add(it);
+            //#else
+            //$$ // before 1.21.2 only a player drops from its hand (Player.drop, which adds the item itself): the body is a
+            //$$ // player of that size (D452)
+            //$$ com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(("r12l_hand" + i).getBytes()), "r12l_hand" + i);
+            //$$ net.minecraft.server.level.ServerPlayer z = new net.minecraft.server.level.ServerPlayer(world.getServer(), world, profile,
+            //$$         net.minecraft.server.level.ClientInformation.createDefault());
+            //$$ if (size != 1.0D) Bodies.setTestSize(z, size);
+            //$$ z.refreshDimensions();
+            //$$ z.moveTo(OX + 2.5D + 6.0D * i, OY, OZ + 10.5D, 0.0F, 0.0F);
+            //$$ ItemEntity it = z.drop(at(Items.DIRT, 1, k), false, true);
+            //$$ if (it == null) {
+            //$$     check(false, what[i] + ": no drop");
+            //$$     continue;
+            //$$ }
+            //$$ double hand = z.getEyeY() - it.getY();
+            //$$ others.add(it);
+            //#endif
             Vec3 v0 = it.getDeltaMovement();
             double s = Math.min(Math.scalb(1.0D, k), size);
             boolean ok = Math.abs(hand - 0.3D * size) < 1.0E-4D && v0.z >= 0.28D * s - 1.0E-6D && v0.z <= 0.32D * s + 1.0E-6D

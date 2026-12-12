@@ -63,7 +63,11 @@ public final class Legacy {
 
     private static Item item(String name, BiConsumer<Identifier, Item> registrar) {
         Identifier id = id(name);
+        //#if MC >= 1.21.2
         Item item = new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)));
+        //#else
+        //$$ Item item = new Item(new Item.Properties());
+        //#endif
         registrar.accept(id, item);
         return item;
     }

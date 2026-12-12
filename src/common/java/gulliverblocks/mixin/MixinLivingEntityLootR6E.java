@@ -20,7 +20,11 @@ import java.util.function.Consumer;
  */
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntityLootR6E {
+    //#if MC >= 1.21.2
     @ModifyArg(method = "dropFromLootTable(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;ZLnet/minecraft/resources/ResourceKey;Ljava/util/function/Consumer;)V",
+    //#else
+    //$$ @ModifyArg(method = "dropFromLootTable(Lnet/minecraft/world/damagesource/DamageSource;Z)V",
+    //#endif
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/storage/loot/LootTable;getRandomItems(Lnet/minecraft/world/level/storage/loot/LootParams;JLjava/util/function/Consumer;)V"),
             index = 2)
@@ -29,10 +33,14 @@ public abstract class MixinLivingEntityLootR6E {
         return k == 0 ? drops : stack -> drops.accept(EntityItems.loot(k, stack));
     }
 
+    //#if MC >= 1.21.2
     @ModifyVariable(method = "dropFromLootTable(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/resources/ResourceKey;Ljava/util/function/Function;Ljava/util/function/BiConsumer;)Z",
             at = @At("HEAD"), argsOnly = true)
     private BiConsumer<ServerLevel, ItemStack> gb$r6eOwnLoot(BiConsumer<ServerLevel, ItemStack> drops) {
         int k = EntityItems.lootLattice((LivingEntity) (Object) this);
         return k == 0 ? drops : (level, stack) -> drops.accept(level, EntityItems.loot(k, stack));
     }
+    //#else
+    //$$ // (a body's own drops, shearing and gifts, have no loot table call before 1.21.2: MixinEntityOwnLootClassicR6E)
+    //#endif
 }

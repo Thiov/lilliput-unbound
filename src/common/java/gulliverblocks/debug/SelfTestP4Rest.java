@@ -176,7 +176,11 @@ final class SelfTestP4Rest {
             check(false, "rest: the 1/8 bed is back after the restart (" + state(w, BED_HEAD) + ")");
             return;
         }
+        //#if MC >= 1.21.2
         p.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(l.dimension(), head.pos(), 0.0F, 0.0F), false), false);
+        //#else
+        //$$ p.setRespawnPosition(l.dimension(), head.pos(), 0.0F, false, false);
+        //#endif
         TeleportTransition t = p.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
         check(t.newLevel() == world && !t.missingRespawnBlock() && t.position().distanceTo(center(BED_HEAD, Direction.UP)) < 1.0D,
                 "rest: a respawn point stored as a lattice position resolves after the restart, in the world beside the 1/8 bed (" + t.newLevel() + " "
@@ -382,16 +386,28 @@ final class SelfTestP4Rest {
 
         Bodies.setTestSize(p, null);
         InteractionResult r = Hands.use(p, InteractionHand.MAIN_HAND, hit(BED_HEAD, Direction.UP));
+        //#if MC >= 1.21.2
         check(!r.consumesAction() && p.getRespawnConfig() == null && !Hands.mayOperate(p, state(w, BED_HEAD), -3),
+        //#else
+        //$$ check(!r.consumesAction() && p.getRespawnPosition() == null && !Hands.mayOperate(p, state(w, BED_HEAD), -3),
+        //#endif
                 "rest: a normal body can't sleep in a 1/8 bed (same lattice only; " + r + ")");
 
         Bodies.setTestSize(p, 0.125D);
         r = Hands.use(p, InteractionHand.MAIN_HAND, hit(BED_HEAD, Direction.UP));
         if (p.isSleeping()) p.stopSleeping();
+        //#if MC >= 1.21.2
         ServerPlayer.RespawnConfig cfg = p.getRespawnConfig();
         check(r.consumesAction() && cfg != null && LatticeLevels.isLatticeKey(cfg.respawnData().dimension())
                         && cfg.respawnData().dimension() == level.dimension() && cfg.respawnData().pos().equals(head.pos()),
                 "rest: a 1/8 body using the 1/8 bed stores its respawn point as a lattice position (" + r + ", " + cfg + ")");
+        //#else
+        //$$ // before 1.21.9 the respawn point is a dimension and a position of the player's own
+        //$$ BlockPos cfg = p.getRespawnPosition();
+        //$$ check(r.consumesAction() && cfg != null && LatticeLevels.isLatticeKey(p.getRespawnDimension())
+        //$$                 && p.getRespawnDimension() == level.dimension() && cfg.equals(head.pos()),
+        //$$         "rest: a 1/8 body using the 1/8 bed stores its respawn point as a lattice position (" + r + ", " + p.getRespawnDimension() + " " + cfg + ")");
+        //#endif
         TeleportTransition t = p.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
         check(t.newLevel() == world && !t.missingRespawnBlock() && t.position().distanceTo(bed) < 1.0D,
                 "rest: respawning from it puts the body in the world beside the 1/8 bed (" + t.newLevel() + " " + t.position()

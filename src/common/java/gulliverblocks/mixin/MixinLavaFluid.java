@@ -16,7 +16,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LavaFluid.class)
 public abstract class MixinLavaFluid {
     @Inject(method = "randomTick", at = @At("HEAD"))
+    //#if MC >= 1.21.2
     private void gb$r3mIgnite(ServerLevel level, BlockPos pos, FluidState fluidState, RandomSource random, CallbackInfo ci) {
         if ((!(level instanceof LatticeLevel l) || l.lattice() < 0) && level.canSpreadFireAround(pos)) Escalation.lavaTick(level, pos, Escalation.LAVA_RANDOM);
+    //#else
+    //$$ private void gb$r3mIgnite(net.minecraft.world.level.Level lvl, BlockPos pos, FluidState fluidState, RandomSource random, CallbackInfo ci) {
+    //$$     if (!(lvl instanceof ServerLevel level)) return;
+    //$$     if ((!(level instanceof LatticeLevel l) || l.lattice() < 0) && level.canSpreadFireAround(pos)) Escalation.lavaTick(level, pos, Escalation.LAVA_RANDOM);
+    //#endif
     }
 }

@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 //#if MC >= 26.3
 #version 330
 #extension GL_ARB_separate_shader_objects : require
@@ -101,4 +102,5 @@ void main() {
 //$$     vertexColor = Color * sample_lightmap(Sampler2, UV2);
 //$$     texCoord0 = UV0;
 //$$ }
+//#endif
 //#endif

@@ -175,7 +175,13 @@ public final class LatticeGoldenImages {
                     region = LatticeRenderRegion.create(level, section);
                 }
                 for (net.minecraft.world.level.LightLayer layer : net.minecraft.world.level.LightLayer.values()) {
+                    //#if MC >= 1.21.2
                     int got = region.getBrightness(layer, p), want = REFERENCE_LIGHT[n++];
+                    //#else
+                    //$$ // before 1.21.2 an empty section has no region: the lattice level answers by the region's rules
+                    //$$ int got = region != null ? region.getBrightness(layer, p) : LatticeRenderRegion.brightness(level, level, layer, p),
+                    //$$         want = REFERENCE_LIGHT[n++];
+                    //#endif
                     cells++;
                     if (got != want && k > 0 && layer == net.minecraft.world.level.LightLayer.SKY && got < want) {
                         // Known, by design (D38, D166): sky light is the darker of the lattice's and the world's,
@@ -399,16 +405,26 @@ public final class LatticeGoldenImages {
         CHECKS.add(new String[]{cellOk && pointOk ? "ok" : "FAIL", name + "crosshair on cell " + hit.cell() + " face " + hit.getDirection()
                 + " at y " + hit.getLocation().y + " (lantern " + want + ", top at y " + topY + ")"});
 
+        //#if MC >= 1.21.2
         net.minecraft.client.renderer.state.level.LevelRenderState state = new net.minecraft.client.renderer.state.level.LevelRenderState();
         boolean handled = LatticeTargeting.extractOutline(mc.gameRenderer.mainCamera(), state);
         net.minecraft.client.renderer.state.level.BlockOutlineRenderState outline = state.blockOutlineRenderState;
+        //#else
+        //$$ // before 1.21.2 the outline is drawn straight from the hit (D453): the same shape, in world units from its base
+        //$$ Outlines.Placed outline = LatticeTargeting.outline();
+        //$$ boolean handled = LatticeTargeting.outlineTaken();
+        //#endif
         if (!handled || outline == null) {
             CHECKS.add(new String[]{"FAIL", "outline lattice " + k + ": no outline for the lattice hit"});
             return;
         }
         gulliverblocks.lattice.octree.LatticeOctree.Cell taken = LatticeTargeting.taken(hit);
         boolean whole = taken.equals(hit.cell());
+        //#if MC >= 1.21.2
         net.minecraft.world.phys.AABB got = outline.shape().bounds().move(outline.pos());
+        //#else
+        //$$ net.minecraft.world.phys.AABB got = outline.shape().bounds().move(outline.base());
+        //#endif
         net.minecraft.world.phys.AABB expected;
         if (whole) {
             net.minecraft.world.phys.AABB shape = Blocks.LANTERN.defaultBlockState()

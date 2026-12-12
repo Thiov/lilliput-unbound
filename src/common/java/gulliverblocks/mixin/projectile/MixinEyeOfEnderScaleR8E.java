@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.projectile;
 
 import gulliverblocks.api.ItemScale;
@@ -68,3 +69,4 @@ public abstract class MixinEyeOfEnderScaleR8E {
         return s == 1.0D ? v : v.scale(s);
     }
 }
+//#endif

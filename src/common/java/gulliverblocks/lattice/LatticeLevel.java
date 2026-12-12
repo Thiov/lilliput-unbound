@@ -40,8 +40,14 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
     public static final int HALF = 1 << (TILE_BITS - 1);
     static final int HALF_CHUNKS = HALF >> 4;
     /** Mirror copies are inert: no onPlace, no drops, no block-entity side effects; their neighbours are told. */
+    //#if MC >= 1.21.2
     private static final int MIRROR_FLAGS = Block.UPDATE_NEIGHBORS | Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS
             | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS | Block.UPDATE_SKIP_ON_PLACE;
+    //#else
+    //$$ // the chunk write takes these two flags from version/SideEffects before 1.21.2 (D445)
+    //$$ private static final int MIRROR_FLAGS = Block.UPDATE_NEIGHBORS | Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS
+    //$$         | gulliverblocks.version.SideEffects.SKIP_BLOCK_ENTITY_SIDEEFFECTS | gulliverblocks.version.SideEffects.SKIP_ON_PLACE;
+    //#endif
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
     private final ServerLevel parent;
@@ -64,9 +70,12 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         //#if MC >= 26.1
         super(server, executor, storage, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()),
                 key, stem, false, BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed()), List.of(), false);
-        //#else
+        //#elif MC >= 1.21.2
         //$$ super(server, executor, storage, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()),
         //$$         key, stem, false, BiomeManager.obfuscateSeed(server.getWorldData().worldGenOptions().seed()), List.of(), false, null);
+        //#else
+        //$$ super(server, executor, storage, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()),
+        //$$         key, stem, NO_PROGRESS, false, BiomeManager.obfuscateSeed(server.getWorldData().worldGenOptions().seed()), List.of(), false, null);
         //#endif
         this.parent = parent;
         this.lattice = index.geometry().lattice();
@@ -80,6 +89,27 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         this.dimensionDir = storage.getDimensionPath(key);
     }
 
+    //#if MC < 1.21.2
+    //$$ /** Before 1.21.2 a server level reports its spawn chunks' progress: a lattice level has nobody to tell. */
+    //$$ private static final net.minecraft.server.level.progress.ChunkProgressListener NO_PROGRESS = new net.minecraft.server.level.progress.ChunkProgressListener() {
+    //$$     @Override
+    //$$     public void updateSpawnPos(ChunkPos center) {
+    //$$     }
+    //$$
+    //$$     @Override
+    //$$     public void onStatusChange(ChunkPos pos, net.minecraft.world.level.chunk.status.@Nullable ChunkStatus status) {
+    //$$     }
+    //$$
+    //$$     @Override
+    //$$     public void start() {
+    //$$     }
+    //$$
+    //$$     @Override
+    //$$     public void stop() {
+    //$$     }
+    //$$ };
+    //$$
+    //#endif
     public ServerLevel parent() {
         return parent;
     }
@@ -332,6 +362,19 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         Climate.run(this, () -> super.tickPrecipitation(pos));
     }
 
+    //#if MC < 1.21.2
+    //$$ /**
+    //$$  * Before 1.21.5 a level without players stops ticking its entities and block entities after 300 ticks; the
+    //$$  * newer lattice ticket keeps its dimension active. Here a lattice level with mirrored tickets stays awake (D446).
+    //$$  */
+    //$$ @Override
+    //$$ public void tick(java.util.function.BooleanSupplier hasTimeLeft) {
+    //$$     if (!mirror.radius.isEmpty()) resetEmptyTime();
+    //$$     super.tick(hasTimeLeft);
+    //$$ }
+    //$$
+    //#endif
+
     //#if MC >= 1.21.11
     /** Fire spreads where it would in the world: lattice levels have no players of their own (P5, D78). */
     @Override
@@ -348,15 +391,27 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
      * player hears normal ones (they used to come at 1/8 volume and twice the pitch: "missing").
      */
     @Override
+    //#if MC >= 1.21.2
     public void playSeededSound(@Nullable Entity except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
                                 net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {
+    //#else
+    //$$ public void playSeededSound(net.minecraft.world.entity.player.@Nullable Player except, double x, double y, double z,
+    //$$                             net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound, net.minecraft.sounds.SoundSource source,
+    //$$                             float volume, float pitch, long seed) {
+    //#endif
         LatticeEffects.sound(this, except, x, y, z, sound, source, volume, pitch, seed);
     }
 
     /** A sound following an entity (a framed body's): to the world's listeners around it (D326), not into the lattice dimension. */
     @Override
+    //#if MC >= 1.21.2
     public void playSeededSound(@Nullable Entity except, Entity sourceEntity, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
                                 net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {
+    //#else
+    //$$ public void playSeededSound(net.minecraft.world.entity.player.@Nullable Player except, Entity sourceEntity,
+    //$$                             net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound, net.minecraft.sounds.SoundSource source,
+    //$$                             float volume, float pitch, long seed) {
+    //#endif
         LatticeEffects.entitySound(this, except, sourceEntity, sound, source, volume, pitch, seed);
     }
 
@@ -376,11 +431,18 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         return LatticeEffects.particles(this, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, xSpeed, ySpeed, zSpeed,
                 randomizationType);
     }
-    //#else
+    //#elif MC >= 1.21.2
     //$$ @Override
     //$$ public <T extends net.minecraft.core.particles.ParticleOptions> int sendParticles(T particle, boolean overrideLimiter, boolean alwaysShow,
     //$$         double x, double y, double z, int count, double xDist, double yDist, double zDist, double speed) {
     //$$     return LatticeEffects.particles(this, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, speed);
+    //$$ }
+    //#else
+    //$$ // before 1.21.2 the server's particles have no limiter override (its packet carries it, false here)
+    //$$ @Override
+    //$$ public <T extends net.minecraft.core.particles.ParticleOptions> int sendParticles(T particle, double x, double y, double z, int count,
+    //$$         double xDist, double yDist, double zDist, double speed) {
+    //$$     return LatticeEffects.particles(this, particle, false, false, x, y, z, count, xDist, yDist, zDist, speed);
     //$$ }
     //#endif
 
@@ -514,6 +576,7 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
      * entities are hit once and in world units; P5's passes then bring it
      * back to every lattice, this one included, at its own power.
      */
+    //#if MC >= 1.21.2
     @Override
     public void explode(@Nullable Entity source, net.minecraft.world.damagesource.@Nullable DamageSource damageSource,
                         net.minecraft.world.level.@Nullable ExplosionDamageCalculator damageCalculator, double x, double y, double z, float r, boolean fire,
@@ -533,6 +596,26 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         gulliverblocks.frame.ScaleFrame.outside(framed, () -> parent.explode(source, damageSource, damageCalculator, at.x, at.y, at.z, power, fire,
                 interactionType, smallExplosionParticles, largeExplosionParticles, blockParticles, explosionSound));
     }
+    //#else
+    //$$ @Override
+    //$$ public net.minecraft.world.level.Explosion explode(@Nullable Entity source, net.minecraft.world.damagesource.@Nullable DamageSource damageSource,
+    //$$         net.minecraft.world.level.@Nullable ExplosionDamageCalculator damageCalculator, double x, double y, double z, float r, boolean fire,
+    //$$         Level.ExplosionInteraction interactionType, net.minecraft.core.particles.ParticleOptions smallExplosionParticles,
+    //$$         net.minecraft.core.particles.ParticleOptions largeExplosionParticles, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> explosionSound) {
+    //$$     Entity framed = gulliverblocks.frame.ScaleFrame.framedIn(this);
+    //$$     if (framed == null || gulliverblocks.matter.Explosions.inPass()) {
+    //$$         return super.explode(source, damageSource, damageCalculator, x, y, z, r, fire, interactionType, smallExplosionParticles,
+    //$$                 largeExplosionParticles, explosionSound);
+    //$$     }
+    //$$     net.minecraft.world.phys.Vec3 at = gulliverblocks.frame.ScaleFrame.toWorld(this, new net.minecraft.world.phys.Vec3(x, y, z));
+    //$$     float power = (float) (r * scale());
+    //$$     if (blastProbe != null && source != null) blastProbe.accept(source, power);
+    //$$     net.minecraft.world.level.Explosion[] out = new net.minecraft.world.level.Explosion[1];
+    //$$     gulliverblocks.frame.ScaleFrame.outside(framed, () -> out[0] = parent.explode(source, damageSource, damageCalculator, at.x, at.y, at.z, power,
+    //$$             fire, interactionType, smallExplosionParticles, largeExplosionParticles, explosionSound));
+    //$$     return out[0];
+    //$$ }
+    //#endif
 
     /** Self-test probe: the source and world power of an explosion passed on to the world. */
     public static java.util.function.BiConsumer<Entity, Float> blastProbe;

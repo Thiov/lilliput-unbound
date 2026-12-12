@@ -434,9 +434,9 @@ def compatCatalog = [
         // name      : [Modrinth slug, [fabric: id, neoforge: id], version (for the reader), compile against it, needs]
         sodium    : ['sodium', [fabric: 'WpLMZKBh', neoforge: 'oDyChBjA'], 'mc26.3-0.9.4', false, []],
         iris      : ['iris', [fabric: 'fvZhQOqk', neoforge: 'FXnlSFOS'], '1.12.3+26.3', false, ['sodium']],
-        // ids keyed "<mc>/<loader>" pin another build for that Minecraft version (1.21.x: Jade 21.1.6/21.1.7, 20.1.0/20.0.5)
+        // ids keyed "<mc>/<loader>" pin another build for that Minecraft version (1.21.x: Jade 21.1.6/21.1.7, 20.1.0/20.0.5, 15.11.1/15.11.0)
         jade      : ['jade', [fabric: '71CTWqdE', neoforge: 'dVB8U7Td', '1.21.11/fabric': 'swJhAyak', '1.21.11/neoforge': 'LDFqgwEA',
-                              '1.21.10/fabric': 'nCbsPtPw', '1.21.10/neoforge': 'q7P6JKIH'], '26.3.5', true, []],
+                              '1.21.10/fabric': 'nCbsPtPw', '1.21.10/neoforge': 'q7P6JKIH', '1.21.1/fabric': 'UyQM9mfd', '1.21.1/neoforge': 'j3kLnyzH'], '26.3.5', true, []],
         wthit     : ['wthit', [fabric: 'egNmrjRn', neoforge: 'lE4vGbyf'], '21.1.0', false, ['badpackets']],
         jei       : ['jei', [fabric: 'E9rh5OqA', neoforge: 'h0ChCCm1'], '31.25.0.136', false, ['mezzconfig']],
         rei       : ['rei', [fabric: 'rKsAE6bX', neoforge: 'uwE0PJmc'], '26.3.824', false, ['architectury', 'clothconfig']],

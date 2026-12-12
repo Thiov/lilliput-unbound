@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.client;
 
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
@@ -96,3 +97,4 @@ public final class LatticePipelines {
         //#endif
     }
 }
+//#endif

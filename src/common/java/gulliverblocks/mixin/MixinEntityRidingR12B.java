@@ -22,15 +22,26 @@ public abstract class MixinEntityRidingR12B {
     @Unique
     private boolean gb$r12bForcedRide;
 
+    //#if MC >= 1.21.2
     @Inject(method = "startRiding(Lnet/minecraft/world/entity/Entity;ZZ)Z", at = @At("HEAD"), cancellable = true)
     private void gb$r12bRideBySize(Entity vehicle, boolean force, boolean sendEvents, CallbackInfoReturnable<Boolean> cir) {
+    //#else
+    //$$ // before 1.21.2 a ride is started with the force flag alone
+    //$$ @Inject(method = "startRiding(Lnet/minecraft/world/entity/Entity;Z)Z", at = @At("HEAD"), cancellable = true)
+    //$$ private void gb$r12bRideBySize(Entity vehicle, boolean force, CallbackInfoReturnable<Boolean> cir) {
+    //#endif
         if (force || Riding.fits((Entity) (Object) this, vehicle)) return;
         Riding.refused++;
         cir.setReturnValue(false);
     }
 
+    //#if MC >= 1.21.2
     @Inject(method = "startRiding(Lnet/minecraft/world/entity/Entity;ZZ)Z", at = @At("RETURN"))
     private void gb$r12bNoteForced(Entity vehicle, boolean force, boolean sendEvents, CallbackInfoReturnable<Boolean> cir) {
+    //#else
+    //$$ @Inject(method = "startRiding(Lnet/minecraft/world/entity/Entity;Z)Z", at = @At("RETURN"))
+    //$$ private void gb$r12bNoteForced(Entity vehicle, boolean force, CallbackInfoReturnable<Boolean> cir) {
+    //#endif
         if (cir.getReturnValueZ()) gb$r12bForcedRide = force;
     }
 

@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -33,3 +34,4 @@ public abstract class MixinFishingHookRendererR6P {
         poseStack.scale(x * f, y * f, z * f);
     }
 }
+//#endif

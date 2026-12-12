@@ -47,12 +47,24 @@ public abstract class MixinBlockAttachedEntityR6E {
 
     @Redirect(method = "readAdditionalSaveData", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;closerThan(Lnet/minecraft/core/Vec3i;D)Z"))
+    //#if MC >= 1.21.2
     private boolean gb$r6eSavedPosNear(BlockPos stored, Vec3i at, double distance) {
         BlockAttachedEntity self = (BlockAttachedEntity) (Object) this;
         int k = EntityItems.home(self);
         if (k == 0) return stored.closerThan(at, distance);
         return stored.closerThan(Hanging.latticePos(k, self.getX(), self.getY(), self.getZ()), distance);
     }
+    //#else
+    //$$ private boolean gb$r6eSavedPosNear(BlockPos stored, Vec3i at, double distance, net.minecraft.nbt.CompoundTag tag) {
+    //$$     BlockAttachedEntity self = (BlockAttachedEntity) (Object) this;
+    //$$     int k = EntityItems.home(self);
+    //$$     if (k == 0) return stored.closerThan(at, distance);
+    //$$     // before 1.21.2 a painting's variant is read first and moves it with its block position not yet read: the saved
+    //$$     // position decides
+    //$$     net.minecraft.nbt.ListTag p = tag.getList("Pos", net.minecraft.nbt.Tag.TAG_DOUBLE);
+    //$$     return stored.closerThan(Hanging.latticePos(k, p.getDouble(0), p.getDouble(1), p.getDouble(2)), distance);
+    //$$ }
+    //#endif
 
     @Inject(method = "readAdditionalSaveData", at = @At("RETURN"))
     private void gb$r6eBoxAfterLoad(ValueInput input, CallbackInfo ci) {

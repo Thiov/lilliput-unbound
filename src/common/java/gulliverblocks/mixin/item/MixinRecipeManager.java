@@ -38,4 +38,19 @@ public abstract class MixinRecipeManager {
     private RecipeInput gb$strip(RecipeInput input) {
         return ScaledRecipes.strip(input);
     }
+    //#if MC < 1.21.2
+    //$$
+    //$$ /** Before 1.21.2 the smithing table asks for every matching recipe: none for mixed scales either. */
+    //$$ private static final String ALL = "getRecipesFor(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;)Ljava/util/List;";
+    //$$
+    //$$ @Inject(method = {ALL}, at = @At("HEAD"), cancellable = true)
+    //$$ private void gb$mixedAll(RecipeType<?> type, RecipeInput input, Level level, CallbackInfoReturnable<java.util.List<?>> cir) {
+    //$$     if (ScaledRecipes.scaleOf(input) == ScaledRecipes.MIXED) cir.setReturnValue(java.util.List.of());
+    //$$ }
+    //$$
+    //$$ @ModifyVariable(method = {ALL}, at = @At("HEAD"), argsOnly = true)
+    //$$ private RecipeInput gb$stripAll(RecipeInput input) {
+    //$$     return ScaledRecipes.strip(input);
+    //$$ }
+    //#endif
 }

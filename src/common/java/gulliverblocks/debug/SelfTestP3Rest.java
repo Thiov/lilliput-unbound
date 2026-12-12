@@ -405,7 +405,15 @@ final class SelfTestP3Rest {
         p.lastVa = p.a.getDeltaMovement();
         p.lastVb = p.b.getDeltaMovement();
         p.endA = p.a.position();
+        //#if MC >= 1.21.2
         p.stuck = p.a.getDeltaMovement().equals(Vec3.ZERO) && p.b.getDeltaMovement().equals(Vec3.ZERO);
+        //#else
+        //$$ // before 1.21.2 an arrow at rest keeps a velocity: its in-ground flag says it stuck (D452)
+        //$$ p.stuck = (p.a.getDeltaMovement().equals(Vec3.ZERO) || p.a instanceof net.minecraft.world.entity.projectile.AbstractArrow aa
+        //$$         && ((gulliverblocks.mixin.projectile.AbstractArrowGroundAccessorClassic) aa).gb$inGround())
+        //$$         && (p.b.getDeltaMovement().equals(Vec3.ZERO) || p.b instanceof net.minecraft.world.entity.projectile.AbstractArrow ab
+        //$$         && ((gulliverblocks.mixin.projectile.AbstractArrowGroundAccessorClassic) ab).gb$inGround());
+        //#endif
     }
 
     /** The plate or rail under the body: powered alike every tick; the bodies leave at {@link #LEAVE}. */
@@ -605,8 +613,16 @@ final class SelfTestP3Rest {
                         : "floor under the cart gone: world " + a + ", lattice " + b + "; world power " + p.cartPower + " (expected " + lo + " to " + hi + ")";
             }
             case ANVIL: {
+                //#if MC >= 1.21.2
                 // vanilla: 2 per block beyond the first, counted in world blocks: the anvil of lattice k fell 3.625 x 2^k
                 float eb = 2.0F * Math.max(0, net.minecraft.util.Mth.ceil(3.625D * f - 1.0D));
+                //#else
+                //$$ // vanilla: 2 per block beyond the first, counted in world blocks; before 1.21.2 a fall counts up to the landing
+                //$$ // move (gravity 0.04, drag 0.98 a tick): the drops before it, the same in the anvil's frame (D452)
+                //$$ double v = 0.0D, counted = 0.0D;
+                //$$ while (counted + (v = v * 0.98D + 0.04D) < 3.625D) counted += v;
+                //$$ float eb = 2.0F * Math.max(0, net.minecraft.util.Mth.ceil(counted * f - 1.0D));
+                //#endif
                 boolean a = stateA(world, p, 1, 0, 1).is(net.minecraft.tags.BlockTags.ANVIL);
                 boolean b = infoB(w, p, 1, 0, 1).kind() == LatticeOctree.Kind.REAL && infoB(w, p, 1, 0, 1).state().is(net.minecraft.tags.BlockTags.ANVIL);
                 return la == 6.0F && lb == eb && a && b ? null

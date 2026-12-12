@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.client.ScaledItems;
@@ -26,3 +27,4 @@ public abstract class MixinItemModelResolverR5 {
         ((ScaledItems.State) output).gb$r5iSetScale(ScaledItems.factor(displayContext, item, owner));
     }
 }
+//#endif

@@ -74,7 +74,11 @@ public final class Beds {
     public static TeleportTransition respawn(ServerPlayer p, TeleportTransition t) {
         if (!(t.newLevel() instanceof LatticeLevel l)) return t;
         ServerLevel world = l.parent();
+        //#if MC >= 1.21.2
         Vec3 at = ScaleFrame.toWorld(l, t.position());
+        //#else
+        //$$ Vec3 at = ScaleFrame.toWorld(l, t.pos());
+        //#endif
         if (Bodies.latticeFor(Bodies.size(p)) != l.lattice()) {
             double w = p.getBbWidth() * 0.5D;
             AABB box = new AABB(at.x - w, at.y, at.z - w, at.x + w, at.y + p.getBbHeight(), at.z + w);
@@ -83,7 +87,11 @@ public final class Beds {
                 if (top.getY() > at.y) at = new Vec3(at.x, top.getY(), at.z);
             }
         }
+        //#if MC >= 1.21.2
         return new TeleportTransition(world, at, t.deltaMovement(), t.yRot(), t.xRot(), t.missingRespawnBlock(), t.asPassenger(), t.relatives(),
                 t.postTeleportTransition());
+        //#else
+        //$$ return new TeleportTransition(world, at, t.speed(), t.yRot(), t.xRot(), t.missingRespawnBlock(), t.postTeleportTransition());
+        //#endif
     }
 }

@@ -514,11 +514,20 @@ public final class SelfTestP6Rest implements SelfTestPart {
             ItemStack box = boxItem(K, new ItemStack(Items.DIAMOND, 5));
             List<Component> lines = box.getTooltipLines(Item.TooltipContext.EMPTY, null, TooltipFlag.NORMAL);
             boolean scale = false, listed = false;
+            //#if MC >= 1.21.2
             for (Component line : lines) {
                 if (!(line.getContents() instanceof TranslatableContents t)) continue;
                 scale |= t.getKey().equals("tooltip.gulliver_blocks.scale");
                 listed |= t.getKey().equals("item.container.item_count");
             }
+            //#else
+            //$$ for (Component line : lines) {
+            //$$     // before 1.21.2 the box lists its contents as "<name> x<count>"
+            //$$     listed |= line.getString().endsWith(" x5");
+            //$$     if (!(line.getContents() instanceof TranslatableContents t)) continue;
+            //$$     scale |= t.getKey().equals("tooltip.gulliver_blocks.scale");
+            //$$ }
+            //#endif
             check(scale && listed, "a 1/8 shulker box item's tooltip lists its contents and its scale (" + lines.size() + " lines)");
         } catch (RuntimeException e) {
             check(false, "a 1/8 shulker box item's tooltip (" + e + ")");

@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 /** A body landing on scaled content kicks up the block it lands on, not the marker standing for it (D329). Only the particle: fallOn stays the marker's. */
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntityLandingR6 {
-    //#if NEOFORGE
+    //#if NEOFORGE && MC >= 1.21.2
     @ModifyArg(method = "checkFallDamage", at = @At(value = "INVOKE",
             // loader patch: NeoForge's particle carries the block position
             target = "Lnet/minecraft/core/particles/BlockParticleOption;<init>(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V"),

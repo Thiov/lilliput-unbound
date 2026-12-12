@@ -29,7 +29,11 @@ public abstract class MixinStonecutterMenu {
     public Container container;
 
     @Inject(method = "setupResultSlot", at = @At("TAIL"))
+    //#if MC >= 1.21.2
     private void gb$stampResult(int index, CallbackInfo ci) {
+    //#else
+    //$$ private void gb$stampResult(CallbackInfo ci) {
+    //#endif
         ItemStack result = this.resultSlot.getItem();
         int k = ItemScale.of(this.container.getItem(0));
         if (!result.isEmpty() && k != 0 && ItemScale.of(result) != k) this.resultSlot.set(ScaledRecipes.stamp(k, result));

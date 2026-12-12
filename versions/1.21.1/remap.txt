@@ -1,0 +1,454 @@
+# Sources use 26.3 names. First the 26.3 -> 26.2 -> 26.1.2 -> 1.21.11 -> 1.21.10 renames (as versions/1.21.10/remap.txt), then 1.21.10 -> 1.21.1 ("new old", applied in order).
+RedstoneWireBlock RedStoneWireBlock
+AbstractBedBlock BedBlock
+PushReaction.PUSH_PULL PushReaction.NORMAL
+PushReaction.IMMOVEABLE PushReaction.BLOCK
+PushReaction.POPPED PushReaction.DESTROY
+# light and chunk packets: getters, not record accessors
+.chunkData() .getChunkData()
+.lightData() .getLightData()
+.skyYMask() .getSkyYMask()
+.emptySkyYMask() .getEmptySkyYMask()
+.skyUpdates() .getSkyUpdates()
+.blockYMask() .getBlockYMask()
+.emptyBlockYMask() .getEmptyBlockYMask()
+.blockUpdates() .getBlockUpdates()
+# entities
+setPermanentlyInvulnerable setInvulnerable
+.isSwinging() .swinging
+# client
+poseStack.rotate( poseStack.mulPose(
+.itemCopies() .itemCopyStream()
+# self-tests: particle packets have getters, sounds without holders
+.packet().x() .packet().getX()
+.packet().y() .packet().getY()
+.packet().z() .packet().getZ()
+.packet().xDist() .packet().getXDist()
+SoundEvents.AXE_STRIP.value() SoundEvents.AXE_STRIP
+# 26.3 moved the GPU API to com.mojang.renderpearl (same classes before)
+com.mojang.renderpearl.api.pipeline.IndexType com.mojang.blaze3d.IndexType
+com.mojang.renderpearl.api.pipeline.PrimitiveTopology com.mojang.blaze3d.PrimitiveTopology
+com.mojang.renderpearl.api.pipeline com.mojang.blaze3d.pipeline
+com.mojang.renderpearl.api.buffers com.mojang.blaze3d.buffers
+com.mojang.renderpearl.api.commands com.mojang.blaze3d.systems
+com.mojang.renderpearl.api.textures com.mojang.blaze3d.textures
+# a thrown potion's water splash
+affectEntitiesAround onHitAsWater
+# ---- 26.2 -> 26.1.2
+EntityTypes EntityType
+BlockEntityTypes BlockEntityType
+SpeleothemThickness DripstoneThickness
+Blocks.LIGHTNING_ROD.weathering().unaffected() Blocks.LIGHTNING_ROD
+Blocks.LIGHTNING_ROD.weathering().exposed() Blocks.EXPOSED_LIGHTNING_ROD
+# colour families (26.2) are single blocks and items in 26.1: version/Dyed picks them by colour
+Blocks.WOOL.pick( gulliverblocks.version.Dyed.wool(
+Blocks.STAINED_GLASS.pick( gulliverblocks.version.Dyed.stainedGlass(
+Blocks.BED.pick( gulliverblocks.version.Dyed.bed(
+Items.BANNER.pick( gulliverblocks.version.Dyed.banner(
+Items.DYE.pick( gulliverblocks.version.Dyed.dye(
+# client (as Gulliver's versions/26.1.2/remap.txt)
+.gui.screen() .screen
+.gui.setScreen( .setScreen(
+.mainCamera() .getMainCamera()
+.gameRenderer.mainRenderTarget() .getMainRenderTarget()
+.levelRenderer.blockEntityRenderDispatcher() .getBlockEntityRenderDispatcher()
+.gui.toastManager() .getToastManager()
+.gui.hud.getChat() .gui.getChat()
+mc.gui.hud.isHidden() gulliverblocks.version.Hud.hidden()
+mc.gui.hud.toggle() gulliverblocks.version.Hud.toggle()
+# 26.2 extracted the level's render state in a class of its own; before, LevelRenderer did it
+net.minecraft.client.renderer.extract.LevelExtractor net.minecraft.client.renderer.LevelRenderer
+LevelExtractor LevelRenderer
+levelExtractor levelRenderer
+# entities
+.getGoalSelector() .goalSelector
+# the GPU API before 26.2: index and primitive types are VertexFormat's, a vertex buffer is bound whole
+com.mojang.blaze3d.IndexType com.mojang.blaze3d.vertex.VertexFormat.IndexType
+com.mojang.blaze3d.PrimitiveTopology com.mojang.blaze3d.vertex.VertexFormat
+PrimitiveTopology.QUADS VertexFormat.Mode.QUADS
+lm.vertices().slice() lm.vertices()
+# ---- 26.1 -> 1.21.11 (as Gulliver's versions/1.21.11/remap.txt where they overlap)
+net.minecraft.client.renderer.state.level net.minecraft.client.renderer.state
+net/minecraft/client/renderer/state/level/ net/minecraft/client/renderer/state/
+FarmlandBlock FarmBlock
+ContainerInput ClickType
+getLightDampening getLightBlock
+entityTags getTags
+# ChunkPos is a class with fields before 26.1
+ChunkPos.pack( ChunkPos.asLong(
+net.minecraft.world.level.ChunkPos.containing( new\snet.minecraft.world.level.ChunkPos(
+ChunkPos.containing( new\sChunkPos(
+ChunkPos.unpack( new\sChunkPos(
+chunkPos.x() chunkPos.x
+chunkPos.z() chunkPos.z
+getPos().x() getPos().x
+getPos().z() getPos().z
+# the GUI's graphics before 26.1
+GuiGraphicsExtractor GuiGraphics
+"itemDecorations(Lnet/minecraft/client/gui/Font; "renderItemDecorations(Lnet/minecraft/client/gui/Font;
+g.text( g.drawString(
+# Fabric API before 26.1
+ServerLevelEvents ServerWorldEvents
+onLevelLoad onWorldLoad
+serverboundPlay playC2S
+clientboundPlay playS2C
+# entity interaction has no hit location before 26.1 (self-tests)
+InteractionHand.MAIN_HAND,\ssheep.position()) InteractionHand.MAIN_HAND)
+InteractionHand.MAIN_HAND,\sb.position()) InteractionHand.MAIN_HAND)
+InteractionHand.MAIN_HAND,\ssmall.position()) InteractionHand.MAIN_HAND)
+InteractionHand.MAIN_HAND,\sbig.position()) InteractionHand.MAIN_HAND)
+InteractionHand\shand,\sVec3\slocation,\sCallbackInfoReturnable InteractionHand\shand,\sCallbackInfoReturnable
+# the action bar message before 26.1 (version/Overlay)
+player.sendOverlayMessage( gulliverblocks.version.Overlay.send(player,\s
+p.sendOverlayMessage( gulliverblocks.version.Overlay.send(p,\s
+# containers and recipes before 26.1
+.nonEmptyItemCopyStream() .nonEmptyStream()
+r.value().assemble(one) r.value().assemble(one,\sworld.registryAccess())
+# client before 26.1: light packing, the GPU lightmap, models, random
+net.minecraft.util.LightCoordsUtil net.minecraft.client.renderer.LightTexture
+LightCoordsUtil LightTexture
+mc.gameRenderer.lightmap() mc.gameRenderer.lightTexture().getTextureView()
+net.minecraft.client.resources.model.geometry.BakedQuad net.minecraft.client.renderer.block.model.BakedQuad
+net.minecraft.client.renderer.block.dispatch.BlockStateModelPart net.minecraft.client.renderer.block.model.BlockModelPart
+BlockStateModelPart BlockModelPart
+net.minecraft.client.renderer.block.dispatch.BlockStateModel net.minecraft.client.renderer.block.model.BlockStateModel
+RandomSource.createThreadLocalInstance() RandomSource.createNewThreadLocalInstance()
+mc.getModelManager().getBlockStateModelSet().get(state) mc.getModelManager().getBlockModelShaper().getBlockModel(state)
+# NeoForge before 26.1
+net.neoforged.neoforge.event.level.block.BreakBlockEvent net.neoforged.neoforge.event.level.BlockEvent
+BreakBlockEvent BlockEvent.BreakEvent
+# round 12 life: the frog's spawn-laying behaviour before 26.1
+TryLaySpawnOnFluidNearLand TryLaySpawnOnWaterNearLand
+
+# ---- 1.21.11 -> 1.21.10 (as Gulliver's versions/1.21.10/remap.txt where they overlap)
+net.minecraft.resources.Identifier net.minecraft.resources.ResourceLocation
+Identifier ResourceLocation
+net/minecraft/resources/Identifier; net/minecraft/resources/ResourceLocation;
+.identifier() .location()
+# entities and utilities that 1.21.11 moved into packages of their own
+net.minecraft.util.BlockUtil net.minecraft.BlockUtil
+net.minecraft.util.Util net.minecraft.Util
+net.minecraft.world.entity.animal.chicken.Chicken net.minecraft.world.entity.animal.Chicken
+net.minecraft.world.entity.animal.equine.Horse net.minecraft.world.entity.animal.horse.Horse
+net.minecraft.world.entity.animal.feline.Cat net.minecraft.world.entity.animal.Cat
+net.minecraft.world.entity.animal.fox.Fox net.minecraft.world.entity.animal.Fox
+net.minecraft.world.entity.animal.golem.IronGolem net.minecraft.world.entity.animal.IronGolem
+net.minecraft.world.entity.animal.panda.Panda net.minecraft.world.entity.animal.Panda
+net.minecraft.world.entity.animal.pig.Pig net.minecraft.world.entity.animal.Pig
+net.minecraft.world.entity.decoration.painting.Painting net.minecraft.world.entity.decoration.Painting
+net.minecraft.world.entity.monster.skeleton.AbstractSkeleton net.minecraft.world.entity.monster.AbstractSkeleton
+net.minecraft.world.entity.monster.zombie.Drowned net.minecraft.world.entity.monster.Drowned
+net.minecraft.world.entity.monster.zombie.Zombie net.minecraft.world.entity.monster.Zombie
+net.minecraft.world.entity.npc.villager.Villager net.minecraft.world.entity.npc.Villager
+net.minecraft.world.entity.npc.villager.VillagerProfession net.minecraft.world.entity.npc.VillagerProfession
+net.minecraft.world.entity.projectile.arrow.AbstractArrow net.minecraft.world.entity.projectile.AbstractArrow
+net.minecraft.world.entity.projectile.arrow.Arrow net.minecraft.world.entity.projectile.Arrow
+net.minecraft.world.entity.projectile.arrow.ThrownTrident net.minecraft.world.entity.projectile.ThrownTrident
+net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile net.minecraft.world.entity.projectile.AbstractHurtingProjectile
+net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball net.minecraft.world.entity.projectile.DragonFireball
+net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.BreezeWindCharge net.minecraft.world.entity.projectile.windcharge.BreezeWindCharge
+net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.WindCharge net.minecraft.world.entity.projectile.windcharge.WindCharge
+net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion net.minecraft.world.entity.projectile.AbstractThrownPotion
+net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile net.minecraft.world.entity.projectile.ThrowableItemProjectile
+net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl net.minecraft.world.entity.projectile.ThrownEnderpearl
+net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownLingeringPotion net.minecraft.world.entity.projectile.ThrownLingeringPotion
+net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion net.minecraft.world.entity.projectile.ThrownSplashPotion
+net.minecraft.world.entity.vehicle.boat.AbstractBoat net.minecraft.world.entity.vehicle.AbstractBoat
+net.minecraft.world.entity.vehicle.boat.AbstractChestBoat net.minecraft.world.entity.vehicle.AbstractChestBoat
+net.minecraft.world.entity.vehicle.minecart.AbstractMinecart net.minecraft.world.entity.vehicle.AbstractMinecart
+net.minecraft.world.entity.vehicle.minecart.MinecartBehavior net.minecraft.world.entity.vehicle.MinecartBehavior
+net.minecraft.world.entity.vehicle.minecart.MinecartHopper net.minecraft.world.entity.vehicle.MinecartHopper
+net.minecraft.world.entity.vehicle.minecart.MinecartTNT net.minecraft.world.entity.vehicle.MinecartTNT
+net.minecraft.world.entity.vehicle.minecart.NewMinecartBehavior net.minecraft.world.entity.vehicle.NewMinecartBehavior
+net.minecraft.world.entity.vehicle.minecart.OldMinecartBehavior net.minecraft.world.entity.vehicle.OldMinecartBehavior
+net.minecraft.world.entity.vehicle.minecart.Minecart; net.minecraft.world.entity.vehicle.Minecart;
+net/minecraft/util/BlockUtil; net/minecraft/BlockUtil;
+net/minecraft/util/Util; net/minecraft/Util;
+net/minecraft/world/entity/animal/chicken/Chicken; net/minecraft/world/entity/animal/Chicken;
+net/minecraft/world/entity/animal/equine/Horse; net/minecraft/world/entity/animal/horse/Horse;
+net/minecraft/world/entity/animal/feline/Cat; net/minecraft/world/entity/animal/Cat;
+net/minecraft/world/entity/animal/fox/Fox; net/minecraft/world/entity/animal/Fox;
+net/minecraft/world/entity/animal/golem/IronGolem; net/minecraft/world/entity/animal/IronGolem;
+net/minecraft/world/entity/animal/panda/Panda; net/minecraft/world/entity/animal/Panda;
+net/minecraft/world/entity/animal/pig/Pig; net/minecraft/world/entity/animal/Pig;
+net/minecraft/world/entity/decoration/painting/Painting; net/minecraft/world/entity/decoration/Painting;
+net/minecraft/world/entity/monster/skeleton/AbstractSkeleton; net/minecraft/world/entity/monster/AbstractSkeleton;
+net/minecraft/world/entity/monster/zombie/Drowned; net/minecraft/world/entity/monster/Drowned;
+net/minecraft/world/entity/monster/zombie/Zombie; net/minecraft/world/entity/monster/Zombie;
+net/minecraft/world/entity/npc/villager/Villager; net/minecraft/world/entity/npc/Villager;
+net/minecraft/world/entity/npc/villager/VillagerProfession; net/minecraft/world/entity/npc/VillagerProfession;
+net/minecraft/world/entity/projectile/arrow/AbstractArrow; net/minecraft/world/entity/projectile/AbstractArrow;
+net/minecraft/world/entity/projectile/arrow/Arrow; net/minecraft/world/entity/projectile/Arrow;
+net/minecraft/world/entity/projectile/arrow/ThrownTrident; net/minecraft/world/entity/projectile/ThrownTrident;
+net/minecraft/world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile; net/minecraft/world/entity/projectile/AbstractHurtingProjectile;
+net/minecraft/world/entity/projectile/hurtingprojectile/DragonFireball; net/minecraft/world/entity/projectile/DragonFireball;
+net/minecraft/world/entity/projectile/hurtingprojectile/windcharge/BreezeWindCharge; net/minecraft/world/entity/projectile/windcharge/BreezeWindCharge;
+net/minecraft/world/entity/projectile/hurtingprojectile/windcharge/WindCharge; net/minecraft/world/entity/projectile/windcharge/WindCharge;
+net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion; net/minecraft/world/entity/projectile/AbstractThrownPotion;
+net/minecraft/world/entity/projectile/throwableitemprojectile/ThrowableItemProjectile; net/minecraft/world/entity/projectile/ThrowableItemProjectile;
+net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl; net/minecraft/world/entity/projectile/ThrownEnderpearl;
+net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion; net/minecraft/world/entity/projectile/ThrownLingeringPotion;
+net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion; net/minecraft/world/entity/projectile/ThrownSplashPotion;
+net/minecraft/world/entity/vehicle/boat/AbstractBoat; net/minecraft/world/entity/vehicle/AbstractBoat;
+net/minecraft/world/entity/vehicle/boat/AbstractChestBoat; net/minecraft/world/entity/vehicle/AbstractChestBoat;
+net/minecraft/world/entity/vehicle/minecart/AbstractMinecart; net/minecraft/world/entity/vehicle/AbstractMinecart;
+net/minecraft/world/entity/vehicle/minecart/MinecartBehavior; net/minecraft/world/entity/vehicle/MinecartBehavior;
+net/minecraft/world/entity/vehicle/minecart/MinecartHopper; net/minecraft/world/entity/vehicle/MinecartHopper;
+net/minecraft/world/entity/vehicle/minecart/MinecartTNT; net/minecraft/world/entity/vehicle/MinecartTNT;
+net/minecraft/world/entity/vehicle/minecart/NewMinecartBehavior; net/minecraft/world/entity/vehicle/NewMinecartBehavior;
+net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior; net/minecraft/world/entity/vehicle/OldMinecartBehavior;
+# whole packages 1.21.11 split off (type-annotated names too)
+net.minecraft.world.entity.animal.chicken net.minecraft.world.entity.animal
+# game rules before 1.21.11 (keys, typed getters)
+getGameRules().get(net.minecraft.world.level.gamerules.GameRules.GLOBAL_SOUND_EVENTS) getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_GLOBAL_SOUND_EVENTS)
+getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS) getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)
+getGameRules().get(GameRules.SPAWN_MOBS) getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
+getGameRules().get(GameRules.SPAWN_MONSTERS) getGameRules().getBoolean(GameRules.RULE_SPAWN_MONSTERS)
+getGameRules().get(GameRules.MOB_GRIEFING) getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
+getGameRules().set(GameRules.RANDOM_TICK_SPEED,\s getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(
+net.minecraft.world.level.gamerules.GameRules net.minecraft.world.level.GameRules
+# fire ticks by its game rule before 1.21.11 (version/Fire)
+level.canSpreadFireAround(pos) gulliverblocks.version.Fire.canSpread(level,\spos)
+l.canSpreadFireAround(at) gulliverblocks.version.Fire.canSpread(l,\sat)
+# entities and players
+self.needsSync self.hasImpulse
+.isWithinBlockInteractionRange( .canInteractWithBlock(
+@Block.UpdateFlags\sint int
+# chunk storage writes take a supplier (self-test)
+.write(chunkPos,\schunk) .write(chunkPos,\s()\s->\schunk)
+# graphics: "improved transparency" is the fabulous mode
+mc.options.improvedTransparency().set(false) mc.options.graphicsMode().set(net.minecraft.client.GraphicsStatus.FANCY)
+mc.options.improvedTransparency().set(true) mc.options.graphicsMode().set(net.minecraft.client.GraphicsStatus.FABULOUS)
+# item models
+BlockModelRotation.IDENTITY BlockModelRotation.X0_Y0
+mc.options.cutoutLeaves().get() (mc.options.graphicsMode().get()\s!=\snet.minecraft.client.GraphicsStatus.FAST)
+# the legacy move frame: the player knows whether its client has loaded
+!hasClientLoaded() !p.hasClientLoaded()
+# round 12 life: the frog's spawn-laying behaviour before 26.1; horses before 1.21.11
+TryLaySpawnOnFluidNearLand TryLaySpawnOnWaterNearLand
+net.minecraft.world.entity.animal.equine net.minecraft.world.entity.animal.horse
+net.minecraft.world.entity.animal.golem.CopperGolem net.minecraft.world.entity.animal.coppergolem.CopperGolem
+
+# ---- 1.21.10 -> 1.21.1
+net.minecraft.world.entity.animal.sheep.Sheep net.minecraft.world.entity.animal.Sheep
+net/minecraft/world/entity/animal/sheep/Sheep; net/minecraft/world/entity/animal/Sheep;
+# spawn reasons: MobSpawnType, and EntityType.create(level) takes none
+.create(world,\sEntitySpawnReason.COMMAND) .create(world)
+.create(world,\snet.minecraft.world.entity.EntitySpawnReason.COMMAND) .create(world)
+.create(world,\sEntitySpawnReason.DIMENSION_TRAVEL) .create(world)
+.create(fine,\sEntitySpawnReason.SPAWNER) .create(fine)
+.create(l,\sEntitySpawnReason.NATURAL) .create(l)
+.create(level,\sEntitySpawnReason.COMMAND) .create(level)
+.create(w,\snet.minecraft.world.entity.EntitySpawnReason.COMMAND) .create(w)
+net.minecraft.world.entity.EntitySpawnReason net.minecraft.world.entity.MobSpawnType
+net/minecraft/world/entity/EntitySpawnReason; net/minecraft/world/entity/MobSpawnType;
+EntitySpawnReason MobSpawnType
+# boats are one class with a wood type before 1.21.2
+net.minecraft.world.entity.vehicle.AbstractBoat net.minecraft.world.entity.vehicle.Boat
+net.minecraft.world.entity.vehicle.AbstractChestBoat net.minecraft.world.entity.vehicle.ChestBoat
+net/minecraft/world/entity/vehicle/AbstractBoat; net/minecraft/world/entity/vehicle/Boat;
+AbstractBoat Boat
+AbstractChestBoat ChestBoat
+EntityType.OAK_BOAT EntityType.BOAT
+EntityType.OAK_CHEST_BOAT EntityType.CHEST_BOAT
+# entities
+.snapTo( .moveTo(
+.hurtServer(world,\s .hurt(
+.hurtServer(sl,\s .hurt(
+.dropLeash() .dropLeash(true,\strue)
+.startRiding(out,\strue,\sfalse) .startRiding(out,\strue)
+.startRiding(boat,\strue,\sfalse) .startRiding(boat,\strue)
+.startRiding(b,\strue,\sfalse) .startRiding(b,\strue)
+.startRiding(b,\strue,\strue) .startRiding(b,\strue)
+Set.of(),\s0.0F,\s90.0F,\strue) Set.of(),\s0.0F,\s90.0F)
+Set.of(),\s-45.0F,\s30.0F,\strue) Set.of(),\s-45.0F,\s30.0F)
+Set.of(),\syaw,\spitch,\strue) Set.of(),\syaw,\spitch)
+e.oldPosition() new\snet.minecraft.world.phys.Vec3(e.xOld,\se.yOld,\se.zOld)
+# registries: get, not getValue
+BuiltInRegistries.BLOCK.getValue( BuiltInRegistries.BLOCK.get(
+BuiltInRegistries.ITEM.getValue( BuiltInRegistries.ITEM.get(
+# heights: the build limits (exclusive top) before 1.21.2; every use is a comparison or a sum
+getMinSectionY getMinSection
+.getMaxSectionY() .getMaxSection()\s-\s1
+.getMaxY() .getMaxBuildHeight()\s-\s1
+getMinY getMinBuildHeight
+# compound tag readers with defaults (version/Nbt); Optional readers
+tag.getLongArray("chunks").orElse(new\slong[0]) tag.getLongArray("chunks")
+e.getCompound("guest").orElse(null) gulliverblocks.version.Nbt.compoundOrNull(e,\s"guest")
+tag.getCompound("guest").orElse(null) gulliverblocks.version.Nbt.compoundOrNull(tag,\s"guest")
+tag.getIntArray("water").orElse(null) gulliverblocks.version.Nbt.intArrayOrNull(tag,\s"water")
+tag.getIntArray("lava").orElse(null) gulliverblocks.version.Nbt.intArrayOrNull(tag,\s"lava")
+tag.getIntOr( gulliverblocks.version.Nbt.intOr(tag,\s
+tag.getStringOr( gulliverblocks.version.Nbt.stringOr(tag,\s
+tag.getCompoundOrEmpty( gulliverblocks.version.Nbt.compoundOrEmpty(tag,\s
+tag.getListOrEmpty( gulliverblocks.version.Nbt.listOrEmpty(tag,\s
+e.getByteOr( gulliverblocks.version.Nbt.byteOr(e,\s
+blockEntity.getStringOr( gulliverblocks.version.Nbt.stringOr(blockEntity,\s
+properties.getStringOr( gulliverblocks.version.Nbt.stringOr(properties,\s
+list.getCompoundOrEmpty( gulliverblocks.version.Nbt.compoundOrEmpty(list,\s
+chunk.getListOrEmpty( gulliverblocks.version.Nbt.listOrEmpty(chunk,\s
+# a server player's level is a Level before 1.21.2 (its server level is serverLevel())
+ServerLevel\sworld\s=\splayer.level(); ServerLevel\sworld\s=\splayer.serverLevel();
+l.parent()\s:\sp.level(); l.parent()\s:\sp.serverLevel();
+# neighbour updates name the changed block before 1.21.2 (no orientation): where none is known, the receiver itself (D447)
+.neighborChanged(at.pos(),\sblock,\snull) .neighborChanged(at.pos(),\sblock,\sat.pos())
+o.level().neighborChanged(o.pos(),\sblock,\snull) o.level().neighborChanged(o.pos(),\sblock,\so.pos())
+level.neighborChanged(state,\spos,\sblock,\snull,\sfalse) level.neighborChanged(state,\spos,\sblock,\spos,\sfalse)
+level.neighborChanged(c,\sp,\sblock,\snull,\sfalse) level.neighborChanged(c,\sp,\sblock,\spos,\sfalse)
+# fall distances are floats before 1.21.5
+e.causeFallDamage(fd,\s1.0F, e.causeFallDamage((float)\sfd,\s1.0F,
+.fallOn(h.level(),\sh.state(),\sh.pos(),\se,\sfd) .fallOn(h.level(),\sh.state(),\sh.pos(),\se,\s(float)\sfd)
+block.fallOn(level,\sstate,\spos,\se,\sfd) block.fallOn(level,\sstate,\spos,\se,\s(float)\sfd)
+# contact: entityInside has no effect applier before 1.21.5
+.entityInside(h.level(),\sh.pos(),\se,\sapplier,\sprecise) .entityInside(h.level(),\sh.pos(),\se)
+# block state calls: the light block reads a level before 1.21.2 (a state constant for these callers), updateShape's
+# argument order, the comparator's output without the side asked from
+.getLightBlock() .getLightBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,\snet.minecraft.core.BlockPos.ZERO)
+st.updateShape(l,\sl,\sp,\stoward,\snp,\sl.getBlockState(np),\sl.getRandom()) st.updateShape(toward,\sl.getBlockState(np),\sl,\sp,\snp)
+ns.updateShape(nl,\snl,\snp,\sd.getOpposite(),\sat.pos(),\sat.state(),\snl.getRandom()) ns.updateShape(d.getOpposite(),\sat.state(),\snl,\snp,\sat.pos())
+os.updateShape(ol,\sol,\sop,\stoNeighbour,\snp,\sol.getBlockState(np),\sol.getRandom()) os.updateShape(toNeighbour,\sol.getBlockState(np),\sol,\sop,\snp)
+st.updateShape(fl,\sfl,\sfp,\stoNeighbour,\snp,\sfl.getBlockState(np),\sfl.getRandom()) st.updateShape(toNeighbour,\sfl.getBlockState(np),\sfl,\sfp,\snp)
+.getAnalogOutputSignal(o.at().level(),\so.at().pos(),\sback) .getAnalogOutputSignal(o.at().level(),\so.at().pos())
+.getAnalogOutputSignal(at.level(),\sat.pos(),\sback) .getAnalogOutputSignal(at.level(),\sat.pos())
+# teleports: DimensionTransition before 1.21.2 (no relative flags, no passenger flag; speed and pos)
+net.minecraft.world.level.portal.TeleportTransition net.minecraft.world.level.portal.DimensionTransition
+TeleportTransition.PostTeleportTransition DimensionTransition.PostDimensionTransition
+net/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition; net/minecraft/world/level/portal/DimensionTransition$PostDimensionTransition;
+net/minecraft/world/level/portal/TeleportTransition; net/minecraft/world/level/portal/DimensionTransition;
+TeleportTransition DimensionTransition
+postTeleportTransition postDimensionTransition
+e.causeFallDamage(world,\smultiplier,\ssource) e.causeFallDamage((float)\sworld,\smultiplier,\ssource)
+# interaction results: a server success swings (SUCCESS_SERVER's swing); cooldowns by item; breaking as 1.21.1's game mode
+InteractionResult.SUCCESS_SERVER InteractionResult.SUCCESS
+.getCooldowns().isOnCooldown(stack) .getCooldowns().isOnCooldown(stack.getItem())
+.getMainHandItem().canDestroyBlock(state,\slevel,\spos,\sp) .getMainHandItem().getItem().canAttackBlock(state,\slevel,\spos,\sp)
+p.preventsBlockDrops() p.isCreative()
+EquipmentSlot.VALUES EquipmentSlot.values()
+LatticeWorld\sw\s=\sLatticeWorld.of(player.level()); LatticeWorld\sw\s=\sLatticeWorld.of(player.serverLevel());
+# no "spawn monsters" game rule before 1.21.9: peaceful alone decides
+\s&&\sworld.getGameRules().getBoolean(GameRules.RULE_SPAWN_MONSTERS); ;
+# a container's users are players before 1.21.9
+net.minecraft.world.entity.ContainerUser net.minecraft.world.entity.player.Player
+net/minecraft/world/entity/ContainerUser; net/minecraft/world/entity/player/Player;
+ContainerUser Player
+# saved data before 1.21.6 (CompoundTag loading), chunks, item block-entity data before 1.21.9
+.markUnsaved() .setUnsaved(true)
+properties.keySet() properties.getAllKeys()
+be.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING,\sworld.registryAccess(),\sguest)) be.loadCustomOnly(guest,\sworld.registryAccess())
+stack.set(DataComponents.BLOCK_ENTITY_DATA,\sTypedEntityData.of(be.getType(),\sguest.copy())) net.minecraft.world.item.BlockItem.setBlockEntityData(stack,\sbe.getType(),\sguest.copy())
+# entity and block entity data are compound tags before 1.21.6
+net.minecraft.world.level.storage.ValueInput net.minecraft.nbt.CompoundTag
+net.minecraft.world.level.storage.TagValueInput net.minecraft.nbt.CompoundTag
+ValueInput\sinput CompoundTag\sinput
+be.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING,\slevel.registryAccess(),\sp.tag())) be.loadWithComponents(p.tag(),\slevel.registryAccess())
+be.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING,\sworld.registryAccess(),\stag)) be.loadWithComponents(tag,\sworld.registryAccess())
+# the chunk write takes "moved by a piston", not flags, before 1.21.2
+BlockState\sstate,\sint\sflags,\sCallbackInfoReturnable<BlockState>\scir) BlockState\sstate,\sboolean\smoving,\sCallbackInfoReturnable<BlockState>\scir)
+# one thrown potion class before 1.21.5
+net.minecraft.world.entity.projectile.AbstractThrownPotion net.minecraft.world.entity.projectile.ThrownPotion
+net/minecraft/world/entity/projectile/AbstractThrownPotion; net/minecraft/world/entity/projectile/ThrownPotion;
+AbstractThrownPotion ThrownPotion
+# the shipped jar's other spellings
+gulliverblocks.mixin.PrimedTntAccessor gulliverblocks.version.TntPower
+PrimedTntAccessor TntPower
+ClientboundMoveVehiclePacket.fromEntity( new\sClientboundMoveVehiclePacket(
+# renamed classes: the bush (1.21.5's vegetation block), the trial spawner's data
+net.minecraft.world.level.block.VegetationBlock net.minecraft.world.level.block.BushBlock
+VegetationBlock BushBlock
+net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerStateData net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerData
+TrialSpawnerStateData TrialSpawnerData
+updateEntityMovementAfterFallOn updateEntityAfterFallOn
+# LivingEntity.isEquippableInSlot and the saddle slot are 1.21.2's and 1.21.5's (version/Equip)
+p.isEquippableInSlot( gulliverblocks.version.Equip.isEquippableInSlot(p,\s
+horse.isEquippableInSlot( gulliverblocks.version.Equip.isEquippableInSlot(horse,\s
+EquipmentSlot.SADDLE gulliverblocks.version.Equip.SADDLE
+net.minecraft.util.random.WeightedList net.minecraft.util.random.WeightedRandomList
+WeightedList WeightedRandomList
+# ---- self-tests: calls whose shape changed after 1.21.1
+.use(world,\sp,\sInteractionHand.MAIN_HAND) .use(world,\sp,\sInteractionHand.MAIN_HAND).getResult()
+.use(world,\sp,\sInteractionHand.OFF_HAND) .use(world,\sp,\sInteractionHand.OFF_HAND).getResult()
+.use(world,\snormal,\sInteractionHand.MAIN_HAND) .use(world,\snormal,\sInteractionHand.MAIN_HAND).getResult()
+.setSelectedSlot(0); .selected\s=\s0;
+.setSelectedSlot(6); .selected\s=\s6;
+world.areEntitiesActuallyLoadedAndTicking( gulliverblocks.version.Chunks.entitiesTicking(world,\s
+.doHurtTarget(world,\s .doHurtTarget(
+listener.handleAcceptPlayerLoad(new\snet.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket()); {}
+a.connection.handleClientTickEnd(net.minecraft.network.protocol.game.ServerboundClientTickEndPacket.INSTANCE); {}
+b.connection.handleClientTickEnd(net.minecraft.network.protocol.game.ServerboundClientTickEndPacket.INSTANCE); {}
+new\sServerboundMoveVehiclePacket( gulliverblocks.version.Packets.moveVehicle(
+,\ssc[3]\s==\s1,\sfalse)) ,\ssc[3]\s==\s1))
+.signalTo(a.add(far)) .signalTo(BlockPos.containing(a.add(far)))
+.signalTo(b.add(far)) .signalTo(BlockPos.containing(b.add(far)))
+causeFallDamage(Math.scalb(DROP,\s1), causeFallDamage((float)\sMath.scalb(DROP,\s1),
+new\sLevelChunkSection(l.palettedContainerFactory()) new\sLevelChunkSection(l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME))
+.hurtServer((ServerLevel)\sb.level(),\s .hurt(
+\st.position() \st.pos()
+.value().location().getPath() .value().getLocation().getPath()
+.getVillagerData().profession().is(VillagerProfession.FLETCHER) .getVillagerData().getProfession().equals(VillagerProfession.FLETCHER)
+.getVillagerData().profession().getRegisteredName() .getVillagerData().getProfession().name()
+.withProfession(world.registryAccess(),\sVillagerProfession.FARMER) .setProfession(VillagerProfession.FARMER)
+.write(chunkPos,\s()\s->\schunk) .write(chunkPos,\schunk)
+.getAnalogOutputSignal(near.level(),\snear.pos(),\sDirection.EAST) .getAnalogOutputSignal(near.level(),\snear.pos())
+.getAnalogOutputSignal(world,\sE3_CHEST,\sDirection.EAST) .getAnalogOutputSignal(world,\sE3_CHEST)
+.getAnalogOutputSignal(world,\sE1_CELL,\sDirection.EAST) .getAnalogOutputSignal(world,\sE1_CELL)
+p.fallDistance\s=\sfd; p.fallDistance\s=\s(float)\sfd;
+# mob effects' 1.21.1 names
+MobEffects.SPEED MobEffects.MOVEMENT_SPEED
+MobEffects.SLOWNESS MobEffects.MOVEMENT_SLOWDOWN
+# copper lightning rods are 1.21.9's: the one rod
+Blocks.EXPOSED_LIGHTNING_ROD Blocks.LIGHTNING_ROD
+# ---- client: the renderer generation without GPU device and submit nodes (D453)
+LatticeRenderer LatticeRendererClassic
+net.minecraft.client.renderer.chunk.RenderSectionRegion net.minecraft.client.renderer.chunk.RenderChunkRegion
+RenderSectionRegion RenderChunkRegion
+.getMainCamera().position() .getMainCamera().getPosition()
+Direction.getApproximateNearest( Direction.getNearest(
+# a level's events and its particle group are the level renderer's and the particle engine's before 1.21.9
+net.minecraft.client.renderer.LevelEventHandler net.minecraft.client.renderer.LevelRenderer
+LevelEventHandler LevelRenderer
+net.minecraft.client.particle.ParticleGroup net.minecraft.client.particle.ParticleEngine
+ParticleGroup ParticleEngine
+# an item's owner is an entity before 1.21.9
+net.minecraft.world.entity.ItemOwner net.minecraft.world.entity.Entity
+ItemOwner Entity
+# the client checks: screenshots, worlds, toasts
+Screenshot.takeScreenshot( gulliverblocks.version.Screens.take(
+image.getPixel(x,\sy) gulliverblocks.version.Screens.argb(image,\sx,\sy)
+GameRules(net.minecraft.world.level.WorldDataConfiguration.DEFAULT.enabledFeatures()) GameRules()
+voidWorld(net.minecraft.core.HolderLookup.Provider\sregistries) voidWorld(net.minecraft.core.RegistryAccess\sregistries)
+grassWorld(net.minecraft.core.HolderLookup.Provider\sregistries) grassWorld(net.minecraft.core.RegistryAccess\sregistries)
+mc.getToastManager() mc.getToasts()
+# the player scenario's checks and logs
+.getInventory().getNonEquipmentItems() .getInventory().items
+boat.isLocalInstanceAuthoritative() boat.isControlledByLocalInstance()
+p.input.keyPresses.forward() p.input.up
+mc.level.isTickingEntity(boat) mc.level.shouldTickDeath(boat)
+build(sp.level(),\sscene, build(sp.serverLevel(),\sscene,
+# NeoForge 21.1
+net.neoforged.neoforge.client.network.ClientPacketDistributor net.neoforged.neoforge.network.PacketDistributor
+ClientPacketDistributor PacketDistributor
+FMLEnvironment.getDist() FMLEnvironment.dist
+e.canTrample(h.level(),\s e.canTrample(
+# R12 redstone's self-test: an update with no source names the receiver (D447)
+world.neighborChanged(consumer(Use.QC_PISTON,\sedge),\sBlocks.STONE,\snull) world.neighborChanged(consumer(Use.QC_PISTON,\sedge),\sBlocks.STONE,\sconsumer(Use.QC_PISTON,\sedge))
+# the bundle station (D452): before 1.21.2 a bundle takes and gives by right click, and its use drops everything at once
+menu.clicked(slot,\s0,\sClickType.PICKUP,\sp) menu.clicked(slot,\s1,\sClickType.PICKUP,\sp)
+menu.clicked(other,\s0,\sClickType.PICKUP,\sp) menu.clicked(other,\s1,\sClickType.PICKUP,\sp)
+used.onUseTick(world,\sp,\sused.getUseDuration(p)) used.use(world,\sp,\sInteractionHand.MAIN_HAND)
+# the client checks' transparency switch (the fabulous mode's translucent target, version/Screens)
+mc.options.graphicsMode().set(net.minecraft.client.GraphicsStatus.FABULOUS) gulliverblocks.version.Screens.transparency(mc,\strue)
+mc.options.graphicsMode().set(net.minecraft.client.GraphicsStatus.FANCY) gulliverblocks.version.Screens.transparency(mc,\sfalse)
+# R12 boats: the precise-position flag (version/Precise, MixinServerEntityPreciseClassic), the three-argument ride
+self.setRequiresPrecisePosition(true) gulliverblocks.version.Precise.set(self,\strue)
+pushFine.getRequiresPrecisePosition() gulliverblocks.version.Precise.get(pushFine)
+pushNormal.getRequiresPrecisePosition() gulliverblocks.version.Precise.get(pushNormal)
+forcedRider.startRiding(forcedBoat,\strue,\sfalse) forcedRider.startRiding(forcedBoat,\strue)
+# R12 fishline's item check (the line itself isn't drawn by Lilliput before 1.21.2: Open)
+Vec3\sat\s=\sc.position(); Vec3\sat\s=\sc.getPosition();
+# R12 water's self-test log line: the snow test without the sea level before 1.21.2
+biome.coldEnoughToSnow(at,\sworld.getSeaLevel()) biome.coldEnoughToSnow(at)
+# R12 life on 1.21.1: wolves' package, sheep's grass (no tag), shearing and conversion signatures in its self-test
+net.minecraft.world.entity.animal.wolf.Wolf net.minecraft.world.entity.animal.Wolf
+.is(BlockTags.EDIBLE_FOR_SHEEP) .is(Blocks.SHORT_GRASS)
+s.shear(world,\sSoundSource.PLAYERS,\snew\sItemStack(Items.SHEARS)) s.shear(SoundSource.PLAYERS)
+zombie.convertTo(EntityType.VILLAGER,\snet.minecraft.world.entity.ConversionParams.single(zombie,\sfalse,\sfalse),\sx\s->\s{\s}) zombie.convertTo(EntityType.VILLAGER,\sfalse)
