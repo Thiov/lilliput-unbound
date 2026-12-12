@@ -38,9 +38,9 @@ import java.util.Set;
 public final class WaterShots {
     public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.watershots");
     private static final String TAG = "GULLIVER BLOCKS WATER SHOTS";
-    /** The pond's north-west corner (world), the grass top is y 99 (LatticeGoldenImages.grassWorld). */
+    /** The pond: world x X0..X0+2, z Z0-1..Z0+1, in the grass layer y 99 (LatticeGoldenImages.grassWorld). */
     private static final int X0 = 40, Y = 99, Z0 = 40;
-    /** The channel's world cells (east of the pond's middle row) and its 1/8 rows. */
+    /** The channel's first world cell (the two bank blocks east of the pond's middle row). */
     private static final int CX = X0 + 3;
     private static final int BUILD = 60, SETTLE = 220, PERIOD = 60;
     /** Viewpoints: eye x, y, z and the point looked at. */
