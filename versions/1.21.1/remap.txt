@@ -426,3 +426,6 @@ world.neighborChanged(consumer(Use.QC_PISTON,\sedge),\sBlocks.STONE,\snull) worl
 menu.clicked(slot,\s0,\sClickType.PICKUP,\sp) menu.clicked(slot,\s1,\sClickType.PICKUP,\sp)
 menu.clicked(other,\s0,\sClickType.PICKUP,\sp) menu.clicked(other,\s1,\sClickType.PICKUP,\sp)
 used.onUseTick(world,\sp,\sused.getUseDuration(p)) used.use(world,\sp,\sInteractionHand.MAIN_HAND)
+# the client checks' transparency switch (the fabulous mode's translucent target, version/Screens)
+mc.options.graphicsMode().set(net.minecraft.client.GraphicsStatus.FABULOUS) gulliverblocks.version.Screens.transparency(mc,\strue)
+mc.options.graphicsMode().set(net.minecraft.client.GraphicsStatus.FANCY) gulliverblocks.version.Screens.transparency(mc,\sfalse)
