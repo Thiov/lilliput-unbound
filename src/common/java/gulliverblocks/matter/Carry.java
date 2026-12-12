@@ -79,9 +79,7 @@ public final class Carry {
         int to = carriedLattice(k, size);
         if (to == k) return;
         item.setItem(ItemScale.with(stack, to));
-        // Vanilla popped it with a normal item's speed: a 1/8 item moves in its frame (D110), where that speed
-        // would be 8x too fast, so it is scaled with the item (as an item exported from a lattice, 8.1).
-        item.setDeltaMovement(item.getDeltaMovement().scale(Math.scalb(1.0D, to - k)));
+        // Its spawn speed follows from its new scale right after this (DropVelocity.onAdd, D436).
     }
 
     /** The lattice an exported item made for a body is stamped with (its carry tag), or {@code k}. */

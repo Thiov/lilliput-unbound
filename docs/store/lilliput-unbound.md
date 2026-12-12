@@ -25,7 +25,7 @@ Build at every scale. Any block, fluid or item, from vanilla or any mod, can exi
 - **Mine at your own size**: scaled blocks drop scaled items; what you break or kill that is more than 8 times your size comes away at the biggest size you can carry.
 - **Lattice Wand**: a black wand with a white tip that holds blocks as volume. Click a stack of blocks onto it in your inventory to load it; the loaded block floats above its tip. Sneak + scroll sets the size; use it on a block to place one block of that size (one normal block makes eight ½ blocks or 512 ⅛ ones); right-click it in your inventory to take blocks out at that size. With Gulliver Unbound it also resizes you and mobs, for charges that grow the longer you carry it. Crafted from one dirt.
 - **Gulliver Press**: turns any item stack into the next size up or down at the same volume (1 item ↔ 8 smaller ones).
-- **Scaled mobs drop scaled loot**: a ⅛ cow drops ⅛ beef.
+- **Scaled mobs drop scaled loot and breed true**: a ⅛ cow drops ⅛ beef, which hops as high for it as a normal cow's beef does for a normal cow; two ⅛ cows have a ⅛ calf, ⅛ villagers have ⅛ children in ⅛ beds, and a ⅛ and a normal animal don't mate.
 - **Creative**: the Lilliput Unbound tab lists every block and item at every enabled size.
 
 ## Compatibility

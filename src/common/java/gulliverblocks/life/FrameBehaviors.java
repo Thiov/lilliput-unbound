@@ -68,7 +68,9 @@ public final class FrameBehaviors {
             SetWalkTargetFromBlockMemory.class.getName(), StrollAroundPoi.class.getName(), StrollToPoi.class.getName(),
             SetClosestHomeAsWalkTarget.class.getName(), VillageBoundRandomStroll.class.getName(), InsideBrownianWalk.class.getName(),
             GoToClosestVillage.class.getName(), InteractWithDoor.class.getName(), RingBell.class.getName(),
-            net.minecraft.world.entity.ai.behavior.StrollToPoiList.class.getName());
+            net.minecraft.world.entity.ai.behavior.StrollToPoiList.class.getName(),
+            // a frog lays its spawn on water of its lattice (round 12, D434)
+            net.minecraft.world.entity.ai.behavior.TryLaySpawnOnFluidNearLand.class.getName());
 
     /** The lattice level a behaviour is running in right now (server thread), or null. */
     private static @Nullable LatticeLevel current;
