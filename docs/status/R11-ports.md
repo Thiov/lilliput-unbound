@@ -52,7 +52,7 @@ part: every target runs the existing 1185 + 74 checks.
 
 | Target | quickcheck (build, JUnit, mixin checker) | server self-test place + verify | golden images (client) |
 |---|---|---|---|
-| 1.21.11 Fabric | QC-12111F | **1185 + 74**, 0 failures (second start; the first stopped on D418's `LiquidBlock.tick`) | PASS (41 client checks, 20 pictures match lattice 0) |
+| 1.21.11 Fabric | QC-12111F | **1185 + 74**, 0 failures (second start; the first stopped on D418's `LiquidBlock.tick`; again on the final code) | PASS (41 client checks, 20 pictures match lattice 0) |
 | 1.21.11 NeoForge | QC-12111N | **1185 + 74**, 0 failures (first start, and again on the final code) | PASS (41 + 20) |
 | 1.21.10 Fabric | QC-12110F | **1185 + 74**, 0 failures (with D421; before it 1175 + 74) | PASS (41 + 20) |
 | 1.21.10 NeoForge | QC-12110N | **1185 + 74**, 0 failures (with D421; before it 1175 + 74) | PASS (41 + 20; a first run under load (~25) failed the light check and the night pictures: the world's light around the lattice-0 reference wasn't settled when it was read; the rerun passed) |

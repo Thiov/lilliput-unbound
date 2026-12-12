@@ -75,6 +75,7 @@ GB_GULLIVER_JAR=/abs/gulliver.jar scripts/playtest.sh 26.3 fabric   # player sce
 scripts/framecheck.sh 26.3 fabric /abs/gulliver.jar                # frame prediction at 1/8 .. 8
 scripts/itemcheck.sh 26.3 fabric                                   # items drawn at their scale
 GB_COMPAT=sodium scripts/golden.sh 26.3 fabric                             # golden with compat mods on the run classpath
+./gradlew -p versions/1.21.11/fabric prodServer   # obfuscated targets: the shipped (intermediary) jar on a real Fabric server, self-test place phase (run-prod/ needs eula.txt, server.properties, config/gulliver_blocks.json; R11-ports.md)
 ```
 
 Never two self-tests in one checkout at once; never edit a shell script while it runs. Different worktrees may run in parallel (the scripts only kill their own checkout's JVMs). A phase counts as done only when green on these. Gulliver's own checks: `scripts/quickcheck.sh` (8 default targets cover every preprocessor branch and loader) and `scripts/selftest.sh <mc> <loader> server` in its repo.

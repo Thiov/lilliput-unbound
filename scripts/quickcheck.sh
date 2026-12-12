@@ -23,6 +23,12 @@ for t in "${targets[@]}"; do
         echo "BUILD FAIL $t"; echo "$out" | grep -E 'error:|\.java:[0-9]+|FAILED|Test.*>' | head -40; fail=1; continue
     fi
     jar=$(jar_for "$mc")
+    # NeoForge targets are checked against NeoForge's own patched Minecraft (its fields and overloads), which moddev
+    # leaves next to the build; the plain Minecraft jar otherwise
+    case "$t" in */neoforge)
+        patched=$(ls "versions/$t/build/moddev/artifacts/"*-merged.jar 2>/dev/null | head -1)
+        [ -n "$patched" ] && jar="$patched" ;;
+    esac
     if [ -z "$jar" ]; then echo "SKIP mixin check $t (no mapped jar)"; continue; fi
     if ! res=$(python3 scripts/check_mixins.py "versions/$t/build/preprocessed/java" "$jar" 2>&1); then
         echo "MIXIN FAIL $t"; echo "$res" | tail -30; fail=1; continue
