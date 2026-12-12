@@ -25,6 +25,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Quaterniond;
+import org.joml.Quaternionf;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -61,6 +67,8 @@ import java.util.TreeSet;
 public final class ItemCheck {
     public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.itemcheck");
     public static final String WORLD = "itemcheck";
+    /** GB_ITEMCHECK_ONLY=fishing runs only the fishing line stations (round 12), for quick runs. */
+    private static final boolean FISHING_ONLY = "fishing".equals(System.getenv("GB_ITEMCHECK_ONLY"));
 
     private ItemCheck() {}
 
@@ -70,9 +78,10 @@ public final class ItemCheck {
     private static final Map<Float, Float> DROPS = new TreeMap<>();
     private static final Set<Integer> BADGES = new TreeSet<>();
 
-    /** An item render state was submitted with this scale and Gulliver undo (MixinItemStackRenderStateR5). */
-    public static void submitted(ItemDisplayContext context, float scale, float undo) {
+    /** An item render state was submitted with this scale and Gulliver undo, anchored here (MixinItemStackRenderStateR5). */
+    public static void submitted(ItemDisplayContext context, float scale, float undo, org.joml.Matrix4fc pose) {
         HELD.put(context, new float[] {scale, undo});
+        ANCHOR.put(context, pose.getTranslation(new Vector3f()));
     }
 
     /** A drop was drawn at this size (MixinItemEntityRendererR5), with its extracted shadow. */
@@ -102,6 +111,10 @@ public final class ItemCheck {
         DROPS.clear();
         BADGES.clear();
         WANDS.clear();
+        ITEM_POSE.clear();
+        ANCHOR.clear();
+        line = null;
+        lineEye = null;
     }
 
     // ---- world ---------------------------------------------------------------
@@ -224,6 +237,13 @@ public final class ItemCheck {
                 look(p, 0.0D, TOP + 0.45D, -1.6D, 0.0F, 10.0F);
             });
         });
+        if (!FISHING_ONLY) itemStations(mc, server);
+        fishingStations(mc, server);
+        step(40, () -> finish(mc));
+    }
+
+    /** Sections 1 to 5: drops, held items, the wand and the press, the hotbar, a mined 1/2 block. */
+    private static void itemStations(Minecraft mc, MinecraftServer server) {
         // 1. Drops.
         step(60, () -> shot(mc, "drops_empty"));
         step(2, () -> server(server, p -> {
@@ -462,7 +482,228 @@ public final class ItemCheck {
         step(2, () -> ScaledItems.enabled = false);
         step(10, () -> shot(mc, "chipped_vanilla"));
         step(2, () -> ScaledItems.enabled = true);
-        step(40, () -> finish(mc));
+    }
+
+    // ---- the fishing line (round 12, docs/status/R12-fishline.md) ------------------------------------------
+
+    /** The last pose each display context's item model was submitted with (MixinSubmitNodeCollectionR12F). */
+    private static final Map<ItemDisplayContext, Matrix4f> ITEM_POSE = new EnumMap<>(ItemDisplayContext.class);
+    /** Where each display context's item was last anchored, before its model's transform (relative to the camera). */
+    private static final Map<ItemDisplayContext, Vector3f> ANCHOR = new EnumMap<>(ItemDisplayContext.class);
+    /** Where the fishing line starts and the angler's eye, relative to the camera, and the camera's rotation and field of view, as last drawn. */
+    private static @Nullable Vector3d line, lineEye;
+    private static final Quaternionf LINE_CAMERA = new Quaternionf();
+    private static double lineFov = 70.0D;
+    /** The side camera of the fishing pictures (x, y, z, yaw, pitch; MixinCameraItemCheckR12F), or null. */
+    public static double @Nullable [] camera;
+
+    /** An item model was submitted with this pose (MixinSubmitNodeCollectionR12F). */
+    public static void itemPose(ItemDisplayContext context, org.joml.Matrix4fc pose) {
+        ITEM_POSE.put(context, new Matrix4f(pose));
+    }
+
+    /** The fishing line drawn this frame starts here (world coordinates; MixinFishingHookRendererR12F). */
+    public static void fishingLine(Vec3 start, Vec3 eye) {
+        net.minecraft.client.Camera c = Minecraft.getInstance().gameRenderer.mainCamera();
+        Vec3 at = c.position();
+        line = new Vector3d(start.x - at.x, start.y - at.y, start.z - at.z);
+        lineEye = new Vector3d(eye.x - at.x, eye.y - at.y, eye.z - at.z);
+        LINE_CAMERA.set(c.rotation());
+        //#if MC >= 26.1
+        lineFov = c.getFov();
+        //#else
+        //$$ lineFov = Minecraft.getInstance().options.fov().get();
+        //#endif
+    }
+
+    /** The tip of the cast fishing rod in its item model: the sprite's top right pixel (texels 14..15 x 1..2), mid depth. */
+    private static final Vector3f ROD_TIP = new Vector3f(14.5F / 16.0F, 14.5F / 16.0F, 0.5F);
+    /** The hands are drawn with this field of view (Camera.BASE_HUD_FOV). */
+    private static final double HUD_FOV = 70.0D;
+    /** Where the angler stands (feet), facing +z: its hooks land ahead on the platform. */
+    private static final double FISH_X = -4.5D, FISH_Z = -6.5D;
+
+    /** A fishing station: the angler's size, the rod's scale, Gulliver's held-item look. */
+    private record Fishing(String name, String picture, double body, int rod, boolean proportional) {}
+
+    /** The vanilla station's numbers, which the others are measured against (null until it ran). */
+    private static @Nullable Vector3d fishRefThird;
+    private static double @Nullable [] fishRefFirst;
+    private static float fishRefScaleThird, fishRefScaleFirst;
+
+    /**
+     * The fishing line starts at the tip of the rod as it is drawn (round 12, owner's play-test finding): for each
+     * station the rod is cast (its hook is born at the rod's scale, D345), then the line's start is compared with the
+     * drawn rod tip, in first person on the screen and in third person in the world (a side picture each). The rod tip
+     * is the cast rod model's tip through the pose its quads are submitted with; the line's start is where the hook's
+     * renderer starts it. The vanilla station (a normal rod in a normal hand) is the reference: vanilla's own line
+     * starts a little off the tip, and a scaled rod's line may be off by as much, at the rod's size.
+     */
+    private static void fishingStations(Minecraft mc, MinecraftServer server) {
+        List<Fishing> all = new ArrayList<>();
+        all.add(new Fishing("size 1, normal rod (vanilla)", "fish_1_rod1", 1.0D, 0, false));
+        all.add(new Fishing("size 1, 1/8 rod", "fish_1_rod8th", 1.0D, -3, false));
+        all.add(new Fishing("size 1, 2x rod", "fish_1_rod2", 1.0D, 1, false));
+        if (gulliver) {
+            all.add(new Fishing("size 1/8, 1/8 rod, classic", "fish_8th_rod8th_classic", 0.125D, -3, false));
+            all.add(new Fishing("size 1/8, normal rod, classic", "fish_8th_rod1_classic", 0.125D, 0, false));
+            all.add(new Fishing("size 1/8, 1/8 rod, proportional", "fish_8th_rod8th_prop", 0.125D, -3, true));
+            all.add(new Fishing("size 1/8, normal rod, proportional", "fish_8th_rod1_prop", 0.125D, 0, true));
+        } else {
+            step(2, () -> GulliverBlocks.LOGGER.info("item check: Gulliver is not on the run classpath, the size-1/8 fishing stations are skipped"));
+        }
+        step(2, () -> {
+            hud(mc, true);
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            server(server, p -> {
+                p.setGameMode(GameType.CREATIVE);
+                command(server, "fill -12 " + (TOP - 1) + " -12 4 " + (TOP - 1) + " 12 minecraft:smooth_stone");
+            });
+        });
+        for (Fishing f : all) fishing(mc, server, f);
+        step(2, () -> {
+            camera = null;
+            if (gulliver) gulliverHeldItems(false);
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            server(server, p -> {
+                if (p.fishing != null) p.fishing.discard();
+                hands(p, ItemStack.EMPTY, ItemStack.EMPTY);
+                if (gulliver) command(server, "basesize 1 " + p.getScoreboardName());
+            });
+        });
+    }
+
+    private static void fishing(Minecraft mc, MinecraftServer server, Fishing f) {
+        step(2, () -> {
+            camera = null;
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            hud(mc, true);
+            if (gulliver) gulliverHeldItems(f.proportional());
+            server(server, p -> {
+                if (p.fishing != null) p.fishing.discard();
+                // on the ground: a flying player's wider view (x 1.1) would move vanilla's first-person line start
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                if (gulliver) command(server, "basesize " + f.body() + " " + p.getScoreboardName());
+                hands(p, at(Items.FISHING_ROD, f.rod()), ItemStack.EMPTY);
+                look(p, FISH_X, TOP + p.getEyeHeight(), FISH_Z, 0.0F, 20.0F);
+            });
+        });
+        // Gulliver's resize glides for half a second; then the cast
+        step(40, () -> server(server, p -> {
+            look(p, FISH_X, TOP + p.getEyeHeight(), FISH_Z, 0.0F, 20.0F);
+            p.getMainHandItem().use(p.level(), p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }));
+        step(60, () -> server(server, p -> {
+            check(p.fishing != null, "fishing, " + f.name() + ": the hook is out");
+            look(p, FISH_X, TOP + p.getEyeHeight(), FISH_Z, 0.0F, 30.0F);
+            GulliverBlocks.LOGGER.info("item check: fishing, {}: angler on the server at {} eye {} pose {}", f.name(), p.position(),
+                    p.getEyeHeight(), p.getPose());
+        }));
+        step(10, () -> GulliverBlocks.LOGGER.info("item check: fishing, {}: angler on the client at {} eye {} pose {}", f.name(),
+                mc.player.position(), mc.player.getEyeHeight(), mc.player.getPose()));
+        step(10, ItemCheck::clearProbes);
+        step(5, () -> {
+            firstPersonLine(mc, f);
+            hud(mc, true);
+            shot(mc, f.picture() + "_first");
+        });
+        step(2, () -> {
+            hud(mc, false);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            double s = f.body();
+            camera = new double[] {FISH_X - 2.8D * s, TOP + 1.3D * s, FISH_Z + 1.8D * s, -90.0D, 8.0D};
+        });
+        step(20, ItemCheck::clearProbes);
+        step(5, () -> {
+            thirdPersonLine(f);
+            shot(mc, f.picture() + "_side");
+        });
+    }
+
+    /** Gulliver's held-item look, "classic" or "proportional" (its client config, by reflection). */
+    private static void gulliverHeldItems(boolean proportional) {
+        try {
+            Class<?> type = Class.forName("gulliver.common.GulliverConfig");
+            Object config = type.getField("INSTANCE").get(null);
+            Object client = type.getField("client").get(config);
+            client.getClass().getField("heldItemScaling").set(client, proportional ? "proportional" : "classic");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            check(false, "Gulliver's held-item look can't be switched: " + e);
+        }
+    }
+
+    /** Third person: the line's start against the drawn rod tip, in the angler's frame (right, up, forward) and body units. */
+    private static void thirdPersonLine(Fishing f) {
+        Matrix4f pose = ITEM_POSE.get(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
+        Vector3d start = line;
+        if (pose == null || start == null) {
+            check(false, "fishing third person, " + f.name() + ": nothing drawn (rod " + (pose != null) + ", line " + (start != null) + ")");
+            return;
+        }
+        Vector3f tip = pose.transformPosition(new Vector3f(ROD_TIP));
+        // facing +z: right is -x
+        Vector3d e = new Vector3d(-(start.x - tip.x), start.y - tip.y, start.z - tip.z).div(f.body());
+        float scale = pose.getScale(new Vector3f()).x;
+        boolean ref = fishRefThird == null;
+        if (ref) {
+            fishRefThird = new Vector3d(e);
+            fishRefScaleThird = scale;
+        }
+        double k = scale / (fishRefScaleThird * f.body());
+        // Off the tip by vanilla's own miss at the rod's size, and by the drawn arm's idle sway: vanilla's arm swings
+        // up to 0.05 radians about the shoulder while the line is placed from the arm at rest, which moves the tip by
+        // up to 0.05 x its distance from the shoulder (about 0.6 of a body to the hand, 0.7 more per rod length k).
+        double want = k * fishRefThird.length() + 0.05D * (1.0D + k);
+        check(ref || e.length() <= want, String.format(java.util.Locale.ROOT,
+                "fishing third person, %s: line start - rod tip = (right %.3f, up %.3f, forward %.3f), %.3f body units; rod drawn at %.3f of vanilla's%s",
+                f.name(), e.x, e.y, e.z, e.length(), k, ref ? " (the reference)" : String.format(java.util.Locale.ROOT, ", want <= %.3f", want)));
+        Vector3f anchor = ANCHOR.get(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
+        Vector3d eye = lineEye;
+        if (anchor != null && eye != null) {
+            GulliverBlocks.LOGGER.info("item check: fishing third person, {}: from the eye in body units (right, up, forward): hand {} rod tip {} line start {}",
+                    f.name(), bodyFrame(new Vector3d(anchor).sub(eye), f.body()), bodyFrame(new Vector3d(tip).sub(eye), f.body()),
+                    bodyFrame(new Vector3d(start).sub(eye), f.body()));
+        }
+    }
+
+    /** A vector of the angler's (facing +z) in its frame: right, up, forward, divided by its size. */
+    private static String bodyFrame(Vector3d v, double body) {
+        return String.format(java.util.Locale.ROOT, "(%.3f, %.3f, %.3f)", -v.x / body, v.y / body, v.z / body);
+    }
+
+    /** First person: the line's start against the drawn rod tip on the screen, in pixels. */
+    private static void firstPersonLine(Minecraft mc, Fishing f) {
+        Matrix4f pose = ITEM_POSE.get(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
+        Vector3d start = line;
+        if (pose == null || start == null) {
+            check(false, "fishing first person, " + f.name() + ": nothing drawn (rod " + (pose != null) + ", line " + (start != null) + ")");
+            return;
+        }
+        Vector3f tip = pose.transformPosition(new Vector3f(ROD_TIP));
+        double w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
+        double[] t = screen(new Vector3d(tip), HUD_FOV, w / h), l = screen(start, lineFov, w / h);
+        double[] d = {(l[0] - t[0]) * w / 2.0D, (l[1] - t[1]) * h / 2.0D};
+        float scale = pose.getScale(new Vector3f()).x;
+        boolean ref = fishRefFirst == null;
+        if (ref) {
+            fishRefFirst = d;
+            fishRefScaleFirst = scale;
+        }
+        double k = scale / fishRefScaleFirst;
+        // Off the tip as vanilla's line is off its rod's tip, give or take 4 pixels of an 854 wide picture.
+        double off = Math.hypot(d[0] - fishRefFirst[0], d[1] - fishRefFirst[1]), want = 4.0D * w / 854.0D;
+        check(ref || off <= want, String.format(java.util.Locale.ROOT,
+                "fishing first person, %s: line start - rod tip on the screen = (%.1f, %.1f) px of %dx%d (view %.1f degrees), %.1f px from vanilla's (%.1f, %.1f); rod drawn at %.3f of vanilla's%s",
+                f.name(), d[0], d[1], (int) w, (int) h, lineFov, off, fishRefFirst[0], fishRefFirst[1], k,
+                ref ? " (the reference)" : String.format(java.util.Locale.ROOT, ", want <= %.1f", want)));
+    }
+
+    /** Where a point relative to the camera is on the screen (-1..1 across and up) through a lens of this field of view. */
+    private static double[] screen(Vector3d p, double fov, double aspect) {
+        Vector3d v = new Vector3d(p).rotate(new Quaterniond(LINE_CAMERA).conjugate());
+        double t = Math.tan(Math.toRadians(fov / 2.0D)), depth = Math.max(1.0e-6D, -v.z);
+        return new double[] {v.x / (depth * t * aspect), v.y / (depth * t)};
     }
 
     // ---- the Lattice Wand's look (R6 wand, D360-D364) ----------------------------------------------------
@@ -707,6 +948,18 @@ public final class ItemCheck {
     }
 
     private static void finish(Minecraft mc) {
+        if (!FISHING_ONLY) pictures();
+        boolean ok = true;
+        for (String[] c : CHECKS) {
+            GulliverBlocks.LOGGER.info("item check {}: {}", c[0], c[1]);
+            ok &= c[0].equals("ok");
+        }
+        GulliverBlocks.LOGGER.info("GULLIVER BLOCKS ITEM CHECK {}", ok ? "PASS" : "FAIL");
+        mc.stop();
+    }
+
+    /** The checks on the drop and sword pictures of sections 1 and 3. */
+    private static void pictures() {
         int[] empty = IMAGES.get("drops_empty"), drops = IMAGES.get("drops"), vanilla = IMAGES.get("drops_vanilla");
         if (empty == null || drops == null || vanilla == null) {
             check(false, "drop pictures missing");
@@ -739,12 +992,5 @@ public final class ItemCheck {
                 check(f < 0.02D, String.format(java.util.Locale.ROOT, "1/8 sword at size 1/8 vs normal sword at size 1: %.2f%% of the hand region differs", 100 * f));
             }
         }
-        boolean ok = true;
-        for (String[] c : CHECKS) {
-            GulliverBlocks.LOGGER.info("item check {}: {}", c[0], c[1]);
-            ok &= c[0].equals("ok");
-        }
-        GulliverBlocks.LOGGER.info("GULLIVER BLOCKS ITEM CHECK {}", ok ? "PASS" : "FAIL");
-        mc.stop();
     }
 }
