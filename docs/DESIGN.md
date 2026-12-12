@@ -501,6 +501,26 @@ ways:
 - **coarse → fine:** every child cell on face F of a split cell receives the
   coarse neighbour's signal through F. A normal lever next to a split cell
   powers every ⅛ wire touching that face.
+- **A source's reach counts in its own scale (D427, owner, play-test 8).** A
+  source powers what vanilla says it powers, measured in its own blocks: a ⅛
+  lever, button, plate, lightning rod or sculk sensor the ⅛ block it stands on, a
+  ⅛ torch the ⅛ block above it, a ⅛ repeater, comparator or observer the ⅛ block
+  in front of it, ⅛ dust the ⅛ block under it and the one it points into. Where
+  that ⅛ block is part of a coarser block, only that ⅛ part of the coarse block is
+  powered: a consumer beside the coarse block sees it powered only where a powered
+  ⅛ part lies on the coarse block's face toward the consumer (a ⅛ consumer reading
+  one ⅛ cell of the coarse block: only where the powered part is that cell). The
+  coarse block's power toward a consumer is the strongest of what powers it whole
+  (sources of its own or a coarser scale) and of the powered finer parts on that
+  face (D428). So a ⅛ lever on the far side of a normal stone doesn't open the
+  normal door beside the stone (it is seven of its own blocks away), the same
+  lever on the stone's edge by the door does, and so does a ⅛ lever on the floor
+  right beside the door. A normal lever still powers its whole normal stone, so
+  every ⅛ door, lamp or dust touching any face of the stone is powered; one scale
+  up, a normal lever on a 2× stone powers only its normal block of it. Weak
+  signals (a source, or a finer block it powers, touching the consumer's face)
+  were local already; dust to dust, diode side inputs, comparators reading
+  containers and observers are contact rules and don't change (D429).
 - Comparators read containers across lattices through the same port (the fine
   comparator reads the slice's owner container; the coarse comparator reads the
   child containers on that face, the strongest wins).
@@ -1118,7 +1138,7 @@ is a stack at its own scale).
 | Effect crossing lattices | Rule |
 |---|---|
 | Collision, support, shapes | always exact (slices, aggregates) |
-| Redstone | through ports, max signal (6.4) |
+| Redstone | through ports, max signal; a source's reach counts in its own scale (6.4, D427) |
 | Fluids | coarse → fine as sources, fine → coarse by splitting air (6.5) |
 | Light | composed (6.6) |
 | Neighbour/shape updates | through ports with slice/aggregate states (6.3) |
