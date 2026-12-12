@@ -1,0 +1,95 @@
+# 7. Carry: a 4x player picks up a fox, a villager and a cat with Gulliver's own carry: sneak + use with an empty hand
+# picks one up into the hand, V moves it to the first free shoulder. Fox: right shoulder, villager: left, cat: hand.
+# (Aim after crouching, the crouched eye is lower; a use click while the hand is full sets the creature down, so
+# each pick is one click. The ground where the mobs stand is cleared of grass and flowers: the crosshair hits a
+# plant's outline before a small mob standing in it. The log lines "... entity data" say where each one ended up:
+# shoulders and hand at y+5.4.)
+log picture 7: carry
+cam off
+view first
+qcmd kill @e[type=item]
+qcmd fill -929 63 -266 -922 66 -260 minecraft:air replace minecraft:short_grass
+qcmd fill -929 63 -266 -922 66 -260 minecraft:air replace minecraft:tall_grass
+qcmd fill -929 63 -266 -922 66 -260 minecraft:air replace #minecraft:small_flowers
+tpg -925.5 -266.5 0 0 30
+qcmd gulliver size @p 4
+wait 60
+tpg -925.5 -266.5 0 0 30
+qcmd clear @p
+sumg -925.5 -263.5 0 minecraft:fox {NoAI:1b,Tags:["gal","c1"]}
+wait 30
+key sneak down
+wait 20
+lookat -925.5 64.35 -263.5
+wait 5
+key use click
+wait 15
+key sneak up
+wait 10
+cmd data get entity @e[tag=c1,limit=1] Pos
+key key.gulliver.shoulder click
+wait 15
+sumg -925.5 -263.5 0 minecraft:villager {NoAI:1b,VillagerData:{profession:"minecraft:farmer",type:"minecraft:plains",level:2},Tags:["gal","c3"]}
+wait 30
+key sneak down
+wait 20
+lookat -925.5 65.00 -263.5
+wait 5
+key use click
+wait 15
+key sneak up
+wait 10
+cmd data get entity @e[tag=c3,limit=1] Pos
+key key.gulliver.shoulder click
+wait 15
+sumg -925.5 -263.5 0 minecraft:cat {NoAI:1b,variant:"minecraft:white",Tags:["gal","c2"]}
+wait 30
+key sneak down
+wait 20
+lookat -925.5 64.35 -263.5
+wait 5
+key use click
+wait 15
+key sneak up
+wait 10
+cmd data get entity @e[tag=c2,limit=1] Pos
+cmd data get entity @e[tag=c1,limit=1] Pos
+cmd data get entity @e[tag=c3,limit=1] Pos
+look -12 18
+wait 20
+view back
+campy -1.2 9.5 7.5 0 5.3 0.6
+wait 3
+shot 07-carry_a
+campy -2.5 8.5 7.5 0 5.4 0.6
+wait 3
+shot 07-carry_b
+campy 0.8 8.0 8.0 0 5.4 0.6
+wait 3
+shot 07-carry_c
+campy -3.5 9 5 0 5.2 0.5
+wait 3
+shot 07-carry_d
+campy -1.5 7.2 8.5 0 5.6 0.8
+wait 3
+shot 07-carry_e
+campy 2.5 9.0 7.5 0 5.4 0.6
+wait 3
+shot 07-carry_f
+campy 3.6 8.5 7.0 0 5.4 0.6
+wait 3
+shot 07-carry_g
+fov 50
+campy 0.8 7.8 6.0 0 5.5 0.6
+wait 3
+shot 07-carry_h
+campy 1.5 7.6 5.8 0 5.6 0.6
+wait 3
+shot 07-carry_i
+campy 0.3 8.2 6.4 0 5.3 0.6
+wait 3
+shot 07-carry_j
+fov 70
+cam off
+qcmd kill @e[tag=gal]
+wait 20

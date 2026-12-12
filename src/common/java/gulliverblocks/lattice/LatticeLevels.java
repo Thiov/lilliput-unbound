@@ -133,6 +133,7 @@ public final class LatticeLevels {
         SelfTest.onTickEnd(s);
         //#if MC >= 26.3
         gulliverblocks.debug.TestPark.onTickEnd(s); // round 9: the owner's survival test park (scripts/testpark.sh, 26.3 only)
+        gulliverblocks.debug.ShowcaseWorld.onTickEnd(s); // round 12: the owner's showcase world (scripts/showcase-world.sh, 26.3 only)
         //#endif
         flush();
     }

@@ -1,0 +1,21 @@
+# 4. Tiny tricks: the 1/8 player holding a lily pad floats on water on it like a raft (survival: the raft gives way to
+# creative flight). Two normal lily pads on the water and flowers on the bank for scale.
+log picture 4: raft
+cam off
+qcmd setblock -927 64 -255 minecraft:poppy
+qcmd setblock -924 64 -255 minecraft:dandelion
+qcmd setblock -925 64 -255 minecraft:oxeye_daisy
+qcmd setblock -927 63 -252 minecraft:lily_pad
+qcmd setblock -925 63 -253 minecraft:lily_pad
+qcmd gulliver size @p 0.125
+qcmd item replace entity @p weapon.mainhand with minecraft:lily_pad
+qcmd tp @p -925.6 63.3 -251.6 -10 0
+wait 60
+where
+view back
+fov 55
+camat -925.3 63.24 -250.6 -925.72 63.04 -251.9
+wait 5
+settle 300 6
+shot 04-raft
+qcmd item replace entity @p weapon.mainhand with minecraft:air

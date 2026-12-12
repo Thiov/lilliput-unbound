@@ -56,7 +56,7 @@ public abstract class MixinItemStackRenderStateR5 implements ScaledItems.State {
     @Inject(method = "submit", at = @At("HEAD"))
     private void gb$r5iSubmitScaled(PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay, int outline, CallbackInfo ci) {
         float s = gb$r5iScale * gb$r5iUndo;
-        if (ItemCheck.ENABLED) ItemCheck.submitted(displayContext, gb$r5iScale, gb$r5iUndo);
+        if (ItemCheck.ENABLED) ItemCheck.submitted(displayContext, gb$r5iScale, gb$r5iUndo, poseStack.last().pose());
         gb$r5iPushed = s != 1.0F;
         if (!gb$r5iPushed) return;
         poseStack.pushPose();

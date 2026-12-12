@@ -1,0 +1,37 @@
+# 1. Grow up to 8x: the player at 8x (14.4 m) at the village's west edge, the nearest house at the same distance from
+# the camera (its roof at the giant's knee), villagers at its feet looking up; a low camera on the far side of the
+# meadow (its tall grass cleared so the feet show).
+log picture 1: giant
+cam off
+view first
+qcmd kill @e[type=item]
+qcmd fill -968 62 -298 -943 66 -280 minecraft:air replace minecraft:tall_grass
+qcmd fill -968 62 -298 -943 66 -280 minecraft:air replace minecraft:short_grass
+qcmd fill -968 62 -298 -943 66 -280 minecraft:air replace minecraft:short_dry_grass
+qcmd fill -968 62 -298 -943 66 -280 minecraft:air replace minecraft:tall_dry_grass
+qcmd gulliver size @p 1
+qcmd tp @p -937.5 63 -287 100 20
+wait 20
+qcmd gulliver size @p 8
+wait 60
+qcmd tp @p -937.5 63 -287 100 20
+qcmd clear @p
+qcmd kill @e[type=item]
+qcmd summon minecraft:villager -939.5 63 -283.5 {NoAI:1b,VillagerData:{profession:"minecraft:farmer",type:"minecraft:plains",level:2},Tags:["gal","v1"]}
+qcmd summon minecraft:villager -940.5 63 -289.5 {NoAI:1b,VillagerData:{profession:"minecraft:librarian",type:"minecraft:plains",level:2},Tags:["gal","v2"]}
+qcmd summon minecraft:villager -942.0 63 -286.0 {NoAI:1b,VillagerData:{profession:"minecraft:cleric",type:"minecraft:plains",level:2},Tags:["gal","v3"]}
+qcmd summon minecraft:villager -941.5 63 -292.0 {NoAI:1b,Age:-24000,Tags:["gal","v4"]}
+qcmd rotate @e[tag=v1,limit=1] -100 -50
+qcmd rotate @e[tag=v2,limit=1] -50 -45
+qcmd rotate @e[tag=v3,limit=1] -80 -45
+qcmd rotate @e[tag=v4,limit=1] -60 -40
+wait 80
+view back
+fov 50
+camat -966 65.6 -291 -936 70 -289.5
+wait 5
+settle 300 6
+shot 01-giant
+cam off
+qcmd kill @e[tag=gal]
+wait 40

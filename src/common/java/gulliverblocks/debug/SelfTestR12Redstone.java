@@ -1,5 +1,6 @@
 package gulliverblocks.debug;
 
+import gulliverblocks.GulliverBlocks;
 import gulliverblocks.lattice.LatticeWorld;
 import gulliverblocks.lattice.octree.CellStore.Box;
 import gulliverblocks.lattice.octree.LatticeOctree.Cell;
@@ -62,7 +63,10 @@ public final class SelfTestR12Redstone implements SelfTestPart {
     private enum Use { DUST, PISTON, REPEATER, COMPARATOR, TORCH, QC_PISTON }
 
     private static final int BUILD = 2, FINE = 3, POWER = 8, BUD = POWER + 1, CHECK = POWER + 5, OBS_END = POWER + 8, OFF = POWER + 10,
-            END = POWER + 14;
+            END = POWER + 14, USE_DEADLINE = POWER + 200;
+    /** The tick the consumers' own scheduled ticks had all run (C's checks), -1 before (D460). */
+    private int usesChecked = -1;
+    private boolean ended;
     private final boolean[] obsActive = new boolean[2], obsLit = new boolean[2];
     private final int[] obsSignal = new int[2];
 
@@ -362,20 +366,25 @@ public final class SelfTestR12Redstone implements SelfTestPart {
                 obsSignal[i] = Math.max(obsSignal[i], world.getSignal(st, Direction.WEST));
             }
             if (tick == CHECK) checks(world, w);
+            if (tick >= CHECK) consumers(world, w, tick);
             if (tick == OBS_END) {
                 check(obsActive[0] && !obsLit[0] && obsSignal[0] == 0, "a 1/8 observer pulsing into a normal stone's far side doesn't "
                         + "light the normal lamp beside the stone (pulsed " + obsActive[0] + ", lit " + obsLit[0] + ", power " + obsSignal[0] + ")");
                 check(obsActive[1] && obsLit[1] && obsSignal[1] > 0, "a 1/8 observer pulsing into the stone's edge by the lamp lights it "
                         + "(pulsed " + obsActive[1] + ", lit " + obsLit[1] + ", power " + obsSignal[1] + ")");
             }
-        } else if (tick == OFF) {
+        } else if (tick > OBS_END && usesChecked < 0) {
+            consumers(world, w, tick);
+        }
+        if (tick == OFF) {
             pull(w, top(A2_STONE, 7, 3));
             check(shut(world, A2_STONE.east()), "the door closes at once when the 1/8 lever by it is pulled back (" + world.getBlockState(A2_STONE.east()) + ")");
             BlockPos lever = new BlockPos(X_X + 1, OY + 2, XEDGE_Z);
             pull(world, lever);
             check(shut(world, new BlockPos(X_X + 2, OY, XEDGE_Z)), "the door by the 2x stone closes at once when the normal lever is pulled back ("
                     + world.getBlockState(new BlockPos(X_X + 2, OY, XEDGE_Z)) + ")");
-        } else if (tick == END) {
+        } else if (tick >= END && usesChecked >= 0 && !ended) {
+            ended = true;
             SelfTest.noViolations(w, AREA, "the R12 redstone area is a valid tree");
             SelfTest.forceArea(world, AREA.minX() - 16, AREA.minZ() - 16, AREA.maxX() + 16, AREA.maxZ() + 16, false);
         }
@@ -395,7 +404,27 @@ public final class SelfTestR12Redstone implements SelfTestPart {
                         + "beside the stone (" + src + ", stone's power toward the lamp " + sig + ")");
             }
         }
-        // C: every consumer kind reading the stone
+    }
+
+    /** Whether a block of the world still has a scheduled tick pending (it has not switched yet). */
+    private static boolean pending(ServerLevel world, BlockPos pos) {
+        return world.getBlockTicks().hasScheduledTick(pos, world.getBlockState(pos).getBlock());
+    }
+
+    /**
+     * C: every consumer kind reading the stone, once the repeaters', comparators' and torches' own scheduled ticks have
+     * run. A freshly generated world queues hundreds of thousands of worldgen block ticks (leaves, sand, gravel) whose
+     * chunks start ticking in the place phase's first ticks; vanilla runs at most 65536 block ticks a game tick, so a
+     * normal-priority tick scheduled then can run several ticks late (D460). The checks wait for it (up to 200 ticks).
+     */
+    private void consumers(ServerLevel world, LatticeWorld w, int tick) {
+        if (usesChecked >= 0) return;
+        boolean waiting = false;
+        for (boolean edge : new boolean[]{false, true})
+            for (Use u : new Use[]{Use.REPEATER, Use.COMPARATOR, Use.TORCH}) waiting |= pending(world, consumer(u, edge));
+        if (waiting && tick < USE_DEADLINE) return;
+        usesChecked = tick;
+        if (tick > CHECK) GulliverBlocks.LOGGER.info("R12 redstone: the consumers' scheduled ticks ran by tick {} (checks from tick {})", tick, CHECK);
         for (boolean edge : new boolean[]{false, true}) {
             String where = edge ? "on the stone's edge by it" : "on the stone's far side";
             BlockState lever = state(w, cLever(Use.DUST, edge));

@@ -186,6 +186,33 @@ public final class ScaledItems {
         return ItemDrawLaw.undo(gulliverClassic(), m, ItemDrawLaw.gulliverThirdPerson(m));
     }
 
+    // ---- what Lilliput adds to the look a held item has anyway (the fishing line, D442) -----------------------
+
+    /**
+     * What a held stack is drawn at on top of the look Gulliver (or vanilla, without Gulliver) gives an item in this
+     * body's hand: this mod's factor with Gulliver's own factor undone, 1 for a normal item in a normal hand and 0
+     * for one it can't hold. The fishing line's start moves with it (D442).
+     */
+    public static float onLook(net.minecraft.world.entity.LivingEntity body, ItemStack stack, boolean firstPerson, boolean rightHand) {
+        ItemDisplayContext context = firstPerson
+                ? (rightHand ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND)
+                : (rightHand ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND);
+        // first person: factor() already undoes Gulliver's factor for the local player
+        float f = factor(context, stack, body);
+        if (!firstPerson && enabled && gulliver()) {
+            float m = drawnSize(body);
+            f *= ItemDrawLaw.undo(gulliverClassic(), m, ItemDrawLaw.gulliverThirdPerson(m));
+        }
+        return f;
+    }
+
+    /** Gulliver's own first-person factor for this body's held items (1 without Gulliver or with its proportional look). */
+    public static float gulliverFirstPersonLook(Entity body) {
+        if (!gulliver() || !gulliverClassic()) return 1.0F;
+        float m = drawnSize(body);
+        return m == 1.0F ? 1.0F : gulliverFirstPerson(m);
+    }
+
     // ---- inventory badge (D262) ---------------------------------------------
 
     /**

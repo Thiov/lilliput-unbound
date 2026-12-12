@@ -1,0 +1,41 @@
+# 2. Shrink down to 1/8: the player at 1/8 (22.5 cm) in grass and flowers next to a normal chicken, the camera at the
+# player's eye height. A patch of the field by the river laid out by hand (vanilla grass, tall grass and flowers).
+log picture 2: tiny
+cam off
+view first
+qcmd gulliver size @p 1
+tpg -925.5 -270.5 0 0 0
+wait 40
+qcmd fill -930 63 -265 -920 63 -255 minecraft:grass_block
+qcmd fill -930 64 -265 -920 67 -255 minecraft:air
+qcmd fill -930 64 -265 -920 64 -255 minecraft:short_grass
+qcmd setblock -925 64 -258 minecraft:air
+qcmd setblock -925 64 -259 minecraft:air
+qcmd setblock -925 64 -260 minecraft:air
+qcmd setblock -924 64 -258 minecraft:air
+qcmd setblock -926 64 -259 minecraft:poppy
+qcmd setblock -924 64 -259 minecraft:dandelion
+qcmd setblock -924 64 -260 minecraft:oxeye_daisy
+qcmd setblock -926 64 -260 minecraft:cornflower
+qcmd setblock -926 64 -261 minecraft:tall_grass[half=lower]
+qcmd setblock -926 65 -261 minecraft:tall_grass[half=upper]
+qcmd setblock -924 64 -261 minecraft:tall_grass[half=lower]
+qcmd setblock -924 65 -261 minecraft:tall_grass[half=upper]
+qcmd setblock -925 64 -262 minecraft:tall_grass[half=lower]
+qcmd setblock -925 65 -262 minecraft:tall_grass[half=upper]
+qcmd setblock -923 64 -260 minecraft:azure_bluet
+qcmd setblock -927 64 -259 minecraft:poppy
+qcmd setblock -923 64 -258 minecraft:dandelion
+qcmd kill @e[type=item]
+qcmd gulliver size @p 0.125
+qcmd tp @p -924.5 64 -258.4 -20 -5
+qcmd summon minecraft:chicken -924.4 64 -259.55 {NoAI:1b,OnGround:1b,Tags:["gal","ch"]}
+qcmd rotate @e[tag=ch,limit=1] 10 25
+wait 60
+view back
+fov 50
+camat -924.2 64.19 -257.7 -924.52 64.27 -258.95
+wait 5
+settle 300 6
+shot 02-tiny
+qcmd kill @e[tag=gal]

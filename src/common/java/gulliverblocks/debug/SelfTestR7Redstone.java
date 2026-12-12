@@ -54,6 +54,13 @@ public final class SelfTestR7Redstone implements SelfTestPart {
     private static final int BUILD = 2, FINE = 3, POWER = 8, SIDE = 12, LOCKED = 18, ARM = 20, INPUT_CHECK = 26,
             FAR = 30, NEAR = 36, OBS = 40, UNLOCKED = 44, EXTENDED = 46, OBS_END = 48, END = 56;
     private int k1Before = -1, k2Before = -1, k3Before = -1, firstRef = -1, firstFine = -1, firstCoarse = -1;
+    /**
+     * K's own timeline (D460): the comparators' first output and their answer to the side input are scheduled ticks, which
+     * a freshly generated world's flood of worldgen block ticks can delay by several ticks; each step waits until none of
+     * the three comparators has a tick pending (up to 200 ticks).
+     */
+    private int kSide = -1;
+    private boolean kChecked, ended, closed;
 
     @Override
     public String name() {
@@ -156,30 +163,12 @@ public final class SelfTestR7Redstone implements SelfTestPart {
         } else if (tick == POWER) {
             world.setBlock(R1_POWER, RB, Block.UPDATE_ALL);
             check(put(w, r2Power(), RB), "power the 1/8 repeater beside the normal one");
-        } else if (tick == SIDE) {
-            k1Before = output(world, K1_COMP);
-            k2Before = output(w, k2Comp());
-            k3Before = output(world, K3_COMP);
-            boolean ok = put(w, k1Side(), RB);
-            world.setBlock(K2_SIDE, RB, Block.UPDATE_ALL);
-            ok &= put(w, fine(K3_CELL, 5, 0, 3), RB);
-            check(ok, "place the redstone blocks at the comparators' sides and the 1/8 dust's");
         } else if (tick == LOCKED) {
             BlockState small = state(w, r1Rep()), big = world.getBlockState(R2_REP);
             check(is(small, RepeaterBlock.LOCKED, Blocks.REPEATER) && !small.getValue(RepeaterBlock.POWERED),
                     "a 1/8 repeater beside a powered normal repeater pointing into it is locked (" + rep(small) + ")");
             check(is(big, RepeaterBlock.LOCKED, Blocks.REPEATER) && !big.getValue(RepeaterBlock.POWERED),
                     "a normal repeater beside a powered 1/8 repeater pointing into it is locked (" + rep(big) + ")");
-            int k1 = output(world, K1_COMP), k2 = output(w, k2Comp()), k3 = output(world, K3_COMP);
-            check(k1Before == 15 && k1 == 0, "a normal comparator in subtract mode takes a 1/8 redstone block at its side as 15 (output "
-                    + k1Before + " -> " + k1 + ")");
-            check(k2Before == 15 && k2 == 0, "a 1/8 comparator in subtract mode takes a normal redstone block at its side as 15 (output "
-                    + k2Before + " -> " + k2 + ")");
-            BlockState dust = state(w, k3Dust());
-            int power = dust.getBlock() instanceof net.minecraft.world.level.block.RedstoneWireBlock
-                    ? dust.getValue(net.minecraft.world.level.block.RedstoneWireBlock.POWER) : -1;
-            check(k3Before == 15 && power == 14 && k3 == 1, "a normal comparator in subtract mode takes 1/8 dust (14) at its side as its power (output "
-                    + k3Before + " -> " + k3 + ", dust " + power + ")");
             boolean ok = put(w, r1Input(), RB);
             world.setBlock(R2_INPUT, RB, Block.UPDATE_ALL);
             check(ok, "power the locked repeaters' inputs");
@@ -233,9 +222,53 @@ public final class SelfTestR7Redstone implements SelfTestPart {
                         + "same tick as a normal observer (tick " + firstCoarse + ", normal " + firstRef + ")");
             }
         } else if (tick == END) {
+            ended = true;
+        }
+        comparators(world, w, tick);
+        if (ended && kChecked && !closed) {
+            closed = true;
             SelfTest.noViolations(w, AREA, "the R7 redstone area is a valid tree");
             SelfTest.forceArea(world, AREA.minX() - 16, AREA.minZ() - 16, AREA.maxX() + 16, AREA.maxZ() + 16, false);
         }
+    }
+
+    /** Whether a comparator still has a scheduled tick pending (its output hasn't caught up yet). */
+    private static boolean pending(ServerLevel level, BlockPos pos) {
+        return level.getBlockTicks().hasScheduledTick(pos, Blocks.COMPARATOR);
+    }
+
+    private boolean kPending(ServerLevel world, LatticeWorld w) {
+        LatticeWorld.At a = w.at(k2Comp());
+        return pending(world, K1_COMP) || pending(world, K3_COMP) || (a != null && pending(a.level(), a.pos()));
+    }
+
+    /** K: the comparators' side inputs, each step once their scheduled ticks have run (D460). */
+    private void comparators(ServerLevel world, LatticeWorld w, int tick) {
+        if (tick < SIDE || kChecked) return;
+        if (kSide < 0) {
+            if (kPending(world, w) && tick < SIDE + 200) return;
+            kSide = tick;
+            k1Before = output(world, K1_COMP);
+            k2Before = output(w, k2Comp());
+            k3Before = output(world, K3_COMP);
+            boolean ok = put(w, k1Side(), RB);
+            world.setBlock(K2_SIDE, RB, Block.UPDATE_ALL);
+            ok &= put(w, fine(K3_CELL, 5, 0, 3), RB);
+            check(ok, "place the redstone blocks at the comparators' sides and the 1/8 dust's");
+            return;
+        }
+        if (tick < kSide + LOCKED - SIDE || (kPending(world, w) && tick < kSide + 200)) return;
+        kChecked = true;
+        int k1 = output(world, K1_COMP), k2 = output(w, k2Comp()), k3 = output(world, K3_COMP);
+        check(k1Before == 15 && k1 == 0, "a normal comparator in subtract mode takes a 1/8 redstone block at its side as 15 (output "
+                + k1Before + " -> " + k1 + ")");
+        check(k2Before == 15 && k2 == 0, "a 1/8 comparator in subtract mode takes a normal redstone block at its side as 15 (output "
+                + k2Before + " -> " + k2 + ")");
+        BlockState dust = state(w, k3Dust());
+        int power = dust.getBlock() instanceof net.minecraft.world.level.block.RedstoneWireBlock
+                ? dust.getValue(net.minecraft.world.level.block.RedstoneWireBlock.POWER) : -1;
+        check(k3Before == 15 && power == 14 && k3 == 1, "a normal comparator in subtract mode takes 1/8 dust (14) at its side as its power (output "
+                + k3Before + " -> " + k3 + ", dust " + power + ")");
     }
 
     @Override

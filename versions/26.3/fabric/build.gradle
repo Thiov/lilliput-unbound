@@ -33,6 +33,12 @@ loom {
             if (project.hasProperty('golden')) vmArg '-Dgulliver_blocks.golden=true'
             if (project.hasProperty('testpark')) vmArg '-Dgulliver_blocks.testpark=true'
             if (project.hasProperty('testparkShots')) vmArg '-Dgulliver_blocks.testpark.shots=true'
+            // Round 12: the owner's showcase world (scripts/showcase-world.sh, docs/SHOWCASE-WORLD.md)
+            if (project.hasProperty('showworld')) vmArg '-Dgulliver_blocks.showworld=true'
+            if (project.hasProperty('showworldAt')) vmArg "-Dgulliver_blocks.showworld.at=${project.showworldAt}"
+            if (project.hasProperty('showworldProbe')) vmArg "-Dgulliver_blocks.showworld.probe=${project.showworldProbe}"
+            if (project.hasProperty('showworldShots')) vmArg '-Dgulliver_blocks.showworld.shots=true'
+            if (project.hasProperty('showworldOnly')) vmArg "-Dgulliver_blocks.showworld.only=${project.showworldOnly}"
             if (project.hasProperty('playtest')) vmArg '-Dgulliver_blocks.playtest=true'
             if (project.hasProperty('itemcheck')) vmArg '-Dgulliver_blocks.itemcheck=true'
             // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)
@@ -43,12 +49,18 @@ loom {
             if (project.hasProperty('showcase')) vmArg '-Dgulliver_blocks.showcase=true'
             if (project.hasProperty('showcaseOnly')) vmArg "-Dgulliver_blocks.showcase.only=${project.showcaseOnly}"
             if (project.hasProperty('showcaseRate')) vmArg "-Dgulliver_blocks.showcase.rate=${project.showcaseRate}"
+            // Store-page pictures (scripts/gallery.sh, docs/status/R12-gallery.md) and the debug skin (any run)
+            if (project.hasProperty('gallery')) vmArg "-Dgulliver_blocks.gallery=${project.gallery}"
+            if (project.hasProperty('gallerySeed')) vmArg "-Dgulliver_blocks.gallery.seed=${project.gallerySeed}"
+            if (project.hasProperty('skin')) vmArg "-Dgulliver_blocks.skin=${project.skin}"
+            if (project.hasProperty('skinModel')) vmArg "-Dgulliver_blocks.skinModel=${project.skinModel}"
         }
         server {
             programArgs '--nogui'
         }
         client {
             if (project.hasProperty('testparkShots')) programArgs '--quickPlaySingleplayer', 'testpark-shots'
+            if (project.hasProperty('showworldShots')) programArgs '--quickPlaySingleplayer', 'showcase-world-shots', '--width', '1600', '--height', '900'
             if (project.hasProperty('selftest')) programArgs '--quickPlaySingleplayer', 'selftest'
             // P1 golden images (docs/status/P1.md): only when the owner allows a client.
             if (project.hasProperty('golden')) programArgs '--quickPlaySingleplayer', 'golden'
@@ -58,6 +70,7 @@ loom {
             if (project.hasProperty('itemcheck')) programArgs '--quickPlaySingleplayer', 'itemcheck'
             if (project.hasProperty('framecheck')) programArgs '--quickPlaySingleplayer', 'framecheck'
             if (project.hasProperty('showcase')) programArgs '--quickPlaySingleplayer', 'showcase'
+            if (project.hasProperty('gallery')) programArgs '--quickPlaySingleplayer', 'gallery'
         }
     }
 }
