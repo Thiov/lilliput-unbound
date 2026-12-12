@@ -33,10 +33,17 @@ public abstract class MixinBoatFrame {
         else ScaleFrame.outside(boat, () -> boat.push(other));
     }
 
-    /** The other body's width is the world's, the framed boat's its frame's: compare both in frame units. */
+    /**
+     * The other body's width is the world's, the framed boat's its frame's: compare both in frame units. A body bigger
+     * than the boat by size (round 12, D438) has no room in it either: the boat pushes it instead of taking it aboard.
+     */
     @Inject(method = "hasEnoughSpaceFor", at = @At("HEAD"), cancellable = true)
     private void gb$p3bSpaceInFrame(Entity entity, CallbackInfoReturnable<Boolean> cir) {
         AbstractBoat boat = (AbstractBoat) (Object) this;
+        if (!gulliverblocks.frame.Riding.fits(entity, boat)) {
+            cir.setReturnValue(false);
+            return;
+        }
         ScaleFrame.State s = ScaleFrame.activeFrame(boat);
         if (s != null && ScaleFrame.activeFrame(entity) == null)
             cir.setReturnValue(Math.scalb(entity.getBbWidth(), -s.lattice()) < boat.getBbWidth());

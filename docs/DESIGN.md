@@ -707,7 +707,10 @@ counting bodies, tripwires, sculk, a bed checking for monsters) go through the
 **Entity Window**: the box is mapped to world coordinates, the real world's
 entity sections are queried, and the results are filtered by their *world*
 boxes (never by the framed body's temporary fields). The framed body itself
-appears with its framed box. Entity-to-entity pushing stays in world units.
+appears with its framed box. Entity-to-entity pushing stays in world units;
+a boat's or minecart's contact zone and pickup speed are measured in its frame
+(D440, D441), and a boat pushes a body of another size at the smaller one's
+scale (D440).
 
 **Block code that touches a framed body.** `entityInside`, `stepOn`, `fallOn`,
 `updateEntityMovementAfterFallOn`, projectile hits are called by vanilla from
@@ -1121,7 +1124,7 @@ Let `q = block scale / body size`.
 | Open a container or GUI | 1/8 ≤ q ≤ 8 | |
 | Push (doors, trapdoors, fence gates) | q ≤ 2, or with redstone at any q | a tiny can't open a normal door by hand but can wire a ⅛ button to it through a port |
 | Sleep in a bed | same lattice | |
-| Ride (boats, minecarts) | Gulliver's vehicle rules on the vehicle's size | |
+| Ride (boats, rafts, minecarts, living mounts) | the vehicle is the body's own size or bigger: rider ≤ 2^½ × vehicle (D438); forced rides (`/ride`, saved rides) excepted, an outgrown rider is put off (D439) | vehicle size: a boat's or cart's home lattice, a mount's body size; boats and carts don't pick up mobs too big for them; Gulliver's own riding rules apply on top |
 
 ### 12.3 Containers and items
 
