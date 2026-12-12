@@ -55,7 +55,11 @@ public final class SelfTestR12Life implements SelfTestPart {
     private static final int OX = SelfTestPart.origin(35), OY = 104, OZ = SelfTestPart.origin(35);
     private static final Box AREA = new Box(OX - 2, OY - 1, OZ - 2, OX + 72, OY + 12, OZ + 40);
     private static final BlockState STONE = Blocks.STONE.defaultBlockState(), AIR = Blocks.AIR.defaultBlockState();
-    private static final int BUILD = 2, FINE = 3, DROPS = 5, HANDS = 8, BREED = 12, MEASURED = 66, END = 70;
+    /**
+     * The part starts at tick 21, after the early checks of the other parts: forced at tick 1, its 35 fresh chunks
+     * competed for generation with the chunks of parts that check at fixed early ticks (R7's comparators at tick 12).
+     */
+    private static final int FORCE = 21, BUILD = 22, FINE = 23, DROPS = 25, HANDS = 28, BREED = 32, MEASURED = 86, END = 90;
     /** The frog's fine cell (lattice -3): it stands on a 1/8 stone with a 1/8 water source east of that stone. */
     private static final int FROG_X = ((OX + 50) << 3) + 3, FROG_Y = (OY << 3) + 1, FROG_Z = ((OZ + 28) << 3) + 3;
     private static final BlockPos CALF_AT = new BlockPos(OX + 2, OY, OZ + 20);
@@ -101,7 +105,7 @@ public final class SelfTestR12Life implements SelfTestPart {
     @Override
     public void place(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {
         try {
-            if (tick == 1) {
+            if (tick == FORCE) {
                 SelfTest.forceArea(world, AREA.minX() - 16, AREA.minZ() - 16, AREA.maxX() + 16, AREA.maxZ() + 16, true);
             } else if (tick == BUILD) {
                 BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
