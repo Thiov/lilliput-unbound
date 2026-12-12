@@ -1,6 +1,6 @@
 # Owner play-test 8 (2026-12-12, "Lilliput Test Park", Lilliput bc91ff3 + Gulliver c288869, Fabric 26.3)
 
-Reported after the round-9/10 stop; nothing below is fixed yet. Each needs a self-test or scenario station first.
+**Done in round 12 (2026-12-12)**: every finding below is fixed with stations (water D422–D425 `R12-water.md`; redstone reach D427–D430, D460 `R12-redstone.md`; breeding, drops, grazing D434–D437 `R12-life.md`; boats D438–D441 `R12-boats.md`); the showcase world is built (`R12-showcase-world.md`, `docs/SHOWCASE-WORLD.md`) and installed in the Prism instance as "Lilliput Showcase".
 
 ## Results of the asked tests
 
