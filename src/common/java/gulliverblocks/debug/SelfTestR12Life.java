@@ -59,7 +59,7 @@ public final class SelfTestR12Life implements SelfTestPart {
      * The part starts at tick 21, after the early checks of the other parts: forced at tick 1, its 35 fresh chunks
      * competed for generation with the chunks of parts that check at fixed early ticks (R7's comparators at tick 12).
      */
-    private static final int FORCE = 21, BUILD = 22, FINE = 23, DROPS = 25, HANDS = 28, BREED = 32, MEASURED = 86, END = 90;
+    private static final int FORCE = 21, BUILD = 22, FINE = 23, DROPS = 25, HANDS = 28, BREED = 32, CLEAN = 33, MEASURED = 86, END = 90;
     /** The frog's fine cell (lattice -3): it stands on a 1/8 stone with a 1/8 water source east of that stone. */
     private static final int FROG_X = ((OX + 50) << 3) + 3, FROG_Y = (OY << 3) + 1, FROG_Z = ((OZ + 28) << 3) + 3;
     private static final BlockPos CALF_AT = new BlockPos(OX + 2, OY, OZ + 20);
@@ -136,15 +136,18 @@ public final class SelfTestR12Life implements SelfTestPart {
                     frogspawn(world, w);
                     partners(world);
                     villagerBed(world, w);
+                } else if (tick == CLEAN) {
+                    // the mobs go as soon as they are checked: 1/8 ones (home -3) count against lattice -3's caps,
+                    // which P7 checks a little later (its natural passes must stop exactly at the cap)
+                    for (Entity e : bodies) {
+                        Bodies.setTestSize(e, null);
+                        if (!e.isRemoved()) e.discard();
+                    }
+                    bodies.clear();
                 }
             } else if (tick == MEASURED) {
                 judgeDrops();
             } else if (tick == END) {
-                for (Entity e : bodies) {
-                    Bodies.setTestSize(e, null);
-                    if (!e.isRemoved()) e.discard();
-                }
-                bodies.clear();
                 for (Drop d : drops) d.item.discard();
                 for (ItemEntity e : others) e.discard();
                 for (ItemEntity e : world.getEntitiesOfClass(ItemEntity.class, new AABB(AREA.minX(), AREA.minY(), AREA.minZ(), AREA.maxX(), AREA.maxY(), AREA.maxZ()))) e.discard();
