@@ -435,3 +435,5 @@ self.setRequiresPrecisePosition(true) gulliverblocks.version.Precise.set(self,\s
 pushFine.getRequiresPrecisePosition() gulliverblocks.version.Precise.get(pushFine)
 pushNormal.getRequiresPrecisePosition() gulliverblocks.version.Precise.get(pushNormal)
 forcedRider.startRiding(forcedBoat,\strue,\sfalse) forcedRider.startRiding(forcedBoat,\strue)
+# R12 fishline's item check (the line itself isn't drawn by Lilliput before 1.21.2: Open)
+Vec3\sat\s=\sc.position(); Vec3\sat\s=\sc.getPosition();

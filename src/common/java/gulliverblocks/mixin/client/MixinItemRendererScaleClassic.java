@@ -42,7 +42,7 @@
 //$$     private void gb$r5iScaled(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose, MultiBufferSource buffers, int light,
 //$$                               int overlay, BakedModel model, CallbackInfo ci) {
 //$$         float s = ScaledItems.factor(context, stack, ScaledItems.owner());
-//$$         if (ItemCheck.ENABLED) ItemCheck.submitted(context, s, 1.0F);
+//$$         if (ItemCheck.ENABLED) ItemCheck.submitted(context, s, 1.0F, pose.last().pose());
 //$$         if (s != 1.0F) pose.scale(s, s, s);
 //$$     }
 //$$ }
