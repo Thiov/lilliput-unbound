@@ -41,6 +41,8 @@ neoForge {
             if (project.hasProperty('framecheck')) programArguments.addAll('--quickPlaySingleplayer', 'framecheck')
             if (project.hasProperty('showcase')) programArguments.addAll('--quickPlaySingleplayer', 'showcase')
             if (project.hasProperty('gallery')) programArguments.addAll('--quickPlaySingleplayer', 'gallery')
+            // R12 water: the owner's 1/8 channel against a normal pond (scripts/watershots.sh)
+            if (project.hasProperty('waterShots')) programArguments.addAll('--quickPlaySingleplayer', 'watershots')
         }
         server {
             server()
@@ -50,6 +52,7 @@ neoForge {
             if (project.hasProperty('selftest')) systemProperty 'gulliver_blocks.selftest', 'true'
             if (project.hasProperty('selftestPhase')) systemProperty 'gulliver_blocks.selftest.phase', project.selftestPhase.toString()
             if (project.hasProperty('golden')) systemProperty 'gulliver_blocks.golden', 'true'
+            if (project.hasProperty('waterShots')) systemProperty 'gulliver_blocks.watershots', 'true'
             if (project.hasProperty('playtest')) systemProperty 'gulliver_blocks.playtest', 'true'
             if (project.hasProperty('itemcheck')) systemProperty 'gulliver_blocks.itemcheck', 'true'
             // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)

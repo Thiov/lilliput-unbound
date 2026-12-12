@@ -437,3 +437,5 @@ pushNormal.getRequiresPrecisePosition() gulliverblocks.version.Precise.get(pushN
 forcedRider.startRiding(forcedBoat,\strue,\sfalse) forcedRider.startRiding(forcedBoat,\strue)
 # R12 fishline's item check (the line itself isn't drawn by Lilliput before 1.21.2: Open)
 Vec3\sat\s=\sc.position(); Vec3\sat\s=\sc.getPosition();
+# R12 water's self-test log line: the snow test without the sea level before 1.21.2
+biome.coldEnoughToSnow(at,\sworld.getSeaLevel()) biome.coldEnoughToSnow(at)

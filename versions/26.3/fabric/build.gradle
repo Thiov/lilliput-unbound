@@ -39,6 +39,8 @@ loom {
             if (project.hasProperty('showworldProbe')) vmArg "-Dgulliver_blocks.showworld.probe=${project.showworldProbe}"
             if (project.hasProperty('showworldShots')) vmArg '-Dgulliver_blocks.showworld.shots=true'
             if (project.hasProperty('showworldOnly')) vmArg "-Dgulliver_blocks.showworld.only=${project.showworldOnly}"
+            // R12 water: the owner's 1/8 channel against a normal pond (scripts/watershots.sh)
+            if (project.hasProperty('waterShots')) vmArg '-Dgulliver_blocks.watershots=true'
             if (project.hasProperty('playtest')) vmArg '-Dgulliver_blocks.playtest=true'
             if (project.hasProperty('itemcheck')) vmArg '-Dgulliver_blocks.itemcheck=true'
             // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)
@@ -61,6 +63,7 @@ loom {
         client {
             if (project.hasProperty('testparkShots')) programArgs '--quickPlaySingleplayer', 'testpark-shots'
             if (project.hasProperty('showworldShots')) programArgs '--quickPlaySingleplayer', 'showcase-world-shots', '--width', '1600', '--height', '900'
+            if (project.hasProperty('waterShots')) programArgs '--quickPlaySingleplayer', 'watershots'
             if (project.hasProperty('selftest')) programArgs '--quickPlaySingleplayer', 'selftest'
             // P1 golden images (docs/status/P1.md): only when the owner allows a client.
             if (project.hasProperty('golden')) programArgs '--quickPlaySingleplayer', 'golden'

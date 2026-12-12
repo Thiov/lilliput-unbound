@@ -90,4 +90,27 @@ public final class FluidMatter {
         if (f.isEmpty() || l.isBand(pos.getX(), pos.getY(), pos.getZ())) return;
         if (!l.getFluidTicks().hasScheduledTick(pos, f.getType())) l.scheduleTick(pos, f.getType(), f.getType().getTickDelay(l));
     }
+
+    /**
+     * A fine lattice's chunk starts ticking: every cover in it that presents fluid wakes (D424), as if it had just been
+     * placed. A slice with nothing owned beside it to flow into ticks once and does nothing.
+     */
+    public static void wakeChunk(LatticeLevel l, net.minecraft.world.level.chunk.LevelChunk chunk) {
+        if (l.lattice() >= 0) return;
+        java.util.function.Predicate<BlockState> fluidCover = s -> s.getBlock() == GBBlocks.COVER && s.getValue(gulliverblocks.block.LatticeMarkerBlock.FLUID) != 0;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int bx = chunk.getPos().getMinBlockX(), bz = chunk.getPos().getMinBlockZ();
+        for (int si = 0; si < chunk.getSectionsCount(); si++) {
+            net.minecraft.world.level.chunk.LevelChunkSection section = chunk.getSection(si);
+            if (section.hasOnlyAir() || !section.maybeHas(fluidCover)) continue;
+            int by = chunk.getSectionYFromSectionIndex(si) << 4;
+            if (l.isBandSection(by >> 4)) continue;
+            for (int x = 0; x < 16; x++)
+                for (int y = 0; y < 16; y++)
+                    for (int z = 0; z < 16; z++) {
+                        BlockState st = section.getBlockState(x, y, z);
+                        if (fluidCover.test(st)) wake(l, m.set(bx + x, by + y, bz + z).immutable(), st);
+                    }
+        }
+    }
 }

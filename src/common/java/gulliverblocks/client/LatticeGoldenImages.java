@@ -97,7 +97,7 @@ public final class LatticeGoldenImages {
         //$$         net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
         //#endif
         mc.createWorldOpenFlows().createFreshLevel(id, settings, new net.minecraft.world.level.levelgen.WorldOptions(0L, false, false),
-                "showcase".equals(id) ? LatticeGoldenImages::grassWorld : LatticeGoldenImages::voidWorld, new net.minecraft.client.gui.screens.TitleScreen());
+                "showcase".equals(id) || "watershots".equals(id) ? LatticeGoldenImages::grassWorld : LatticeGoldenImages::voidWorld, new net.minecraft.client.gui.screens.TitleScreen());
         return true;
     }
 

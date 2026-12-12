@@ -655,7 +655,37 @@ public final class LatticeWorld {
         if (info.kind() != Kind.COVERED || info.state().isAir() || LatticeMarkerBlock.is(info.state())) return null;
         int gap = info.owner().k() - cell.k();
         int subY = cell.y() - (info.owner().y() << gap);
-        return gulliverblocks.seam.Seams.sliceProps(info.state(), gap, subY).apply(GBBlocks.cover());
+        return gulliverblocks.seam.Seams.sliceProps(info.state(), gap, subY, sameFluidAbove(info.owner(), info.state())).apply(GBBlocks.cover());
+    }
+
+    /**
+     * Whether the cell above an owner (same lattice) holds the owner's fluid: then the owner's fluid fills its whole
+     * cell, as vanilla measures and draws it (D422). Only asked for owners that hold fluid.
+     */
+    private boolean sameFluidAbove(Cell owner, BlockState state) {
+        net.minecraft.world.level.material.FluidState f = state.getFluidState();
+        if (f.isEmpty()) return false;
+        At above = at(new Cell(owner.k(), owner.x(), owner.y() + 1, owner.z()));
+        return above != null && f.getType().isSame(fluidAbove(above.state()));
+    }
+
+    /**
+     * The fluid a cell holds for the cell below it (D422): its own, or a bigger block's slice; a split cell holds
+     * none here: finer fluid above a coarse one lies in its own cells, over the coarse surface.
+     */
+    public static net.minecraft.world.level.material.Fluid fluidAbove(BlockState state) {
+        return state.getBlock() == GBBlocks.SPLIT ? net.minecraft.world.level.material.Fluids.EMPTY : state.getFluidState().getType();
+    }
+
+    /**
+     * Whether a cell of a fine lattice level is owned there (its parent is split): the space a coarser fluid's slices
+     * may flow into (D423). Cells covered by coarser content, air included, are that content's own.
+     */
+    public boolean ownedAt(LatticeLevel l, BlockPos pos) {
+        int k = l.lattice();
+        if (k >= 0) return true;
+        Cell parent = new Cell(k, l.toAbsX(pos.getX()), l.geometry().toAbsY(pos.getY()), l.toAbsZ(pos.getZ())).ancestor(k + 1);
+        return store.isSplit(store.get(parent.k(), parent.x(), parent.y(), parent.z()));
     }
 
     /**
@@ -677,6 +707,19 @@ public final class LatticeWorld {
         if (LatticeMarkerBlock.is(state) && state.getBlock() == GBBlocks.COVER) return;
         splitDirty.add(cell.ancestor(k + 1));
         shellDirty.add(cell);
+        // a fine block may own covers in the finer lattices: they show it, and its fluid's top slice follows the cell above (D422)
+        if (k > minLattice && !LatticeMarkerBlock.is(state)) {
+            ownerDirty.add(cell);
+            ownerDirty.add(new Cell(k, cell.x(), cell.y() - 1, cell.z()));
+        }
+    }
+
+    /**
+     * Cells of a split whose children the octree wrote as structure (LevelCellStore): owned cells appeared, silently
+     * where their chunk holds no data yet, and the covers around them are due (D36, D423).
+     */
+    void structureWritten(int k, int x, int y, int z) {
+        if (k < 0) shellDirty.add(new Cell(k, x, y, z));
     }
 
     /** A coarse lattice's cell was written: its covers must show the new block. */
@@ -692,6 +735,29 @@ public final class LatticeWorld {
                 for (int y = Box.cellMin(j, vol.minY()); y <= Box.cellMax(j, vol.maxY()); y++)
                     for (int z = Box.cellMin(j, vol.minZ()); z <= Box.cellMax(j, vol.maxZ()); z++) coarseViews.remove(new Cell(j, x, y, z));
         }
+        aboveChanged(c);
+    }
+
+    /**
+     * The cell above an owner changed: a fluid owner's top slices depend on it (D422). The owners whose top face is
+     * under {@code changed}: the cell below it in its lattice and, for a world cell, the big block covering the world
+     * cell below it when its top is there.
+     */
+    private void aboveChanged(Cell changed) {
+        Cell below = new Cell(changed.k(), changed.x(), changed.y() - 1, changed.z());
+        ownerDirty.add(below);
+        if (changed.k() == 0) {
+            Cell big = octree.coarseOwner(below);
+            if (big != null && ((big.y() + 1) << big.k()) == changed.y()) {
+                ownerDirty.add(big);
+                for (int j = big.k() - 1; j >= 1; j--) {
+                    Box vol = big.box();
+                    for (int x = Box.cellMin(j, vol.minX()); x <= Box.cellMax(j, vol.maxX()); x++)
+                        for (int y = Box.cellMin(j, vol.minY()); y <= Box.cellMax(j, vol.maxY()); y++)
+                            for (int z = Box.cellMin(j, vol.minZ()); z <= Box.cellMax(j, vol.maxZ()); z++) coarseViews.remove(new Cell(j, x, y, z));
+                }
+            }
+        }
     }
 
     /** A world block changed (LevelChunk mixin): covers of it in fine lattices must follow. */
@@ -704,6 +770,8 @@ public final class LatticeWorld {
         if (!w.coarseViews.isEmpty() || !w.shapes.isEmpty()) w.invalidateCoarse(c);
         if (!w.hasFineTiles()) return;
         gulliverblocks.seam.LightView.changed(w, c, old, now);
+        // the fluid below may now be (or no longer be) covered by the same fluid: its top slices follow (D422)
+        if (!fluidAbove(old).isSame(fluidAbove(now))) w.aboveChanged(c);
         if (LatticeMarkerBlock.is(old) && LatticeMarkerBlock.is(now)) return;
         w.ownerDirty.add(c);
     }
@@ -761,7 +829,8 @@ public final class LatticeWorld {
                             if (store.isCover(store.get(0, wx, wy, wz))) writeCover(wc, true);
                         }
             }
-            for (int k = Math.min(o.k(), 0) - 1; k >= minLattice; k--) {
+            // a fine owner's covers lie only on its faces towards split neighbours: shellAround brings exactly those in line
+            for (int k = Math.min(o.k(), 0) - 1; k >= minLattice && o.k() >= 0; k--) {
                 int kk = k;
                 List<Cell> covers = new ArrayList<>();
                 store.forEachStored(k, vol, (x, y, z, st) -> {
@@ -769,6 +838,62 @@ public final class LatticeWorld {
                 });
                 for (Cell c : covers) writeCover(c, true);
             }
+            shellAround(o);
+        }
+    }
+
+    /**
+     * The shell (D36) on the faces of a changed owner: covered cells of its volume that touch owned cells across a
+     * face whose neighbour is split. A block that appears beside finer content (a normal pond filled beside a 1/8
+     * channel) gets its covers there at once, not only when the finer content next changes (D423).
+     */
+    private void shellAround(Cell o) {
+        if (o.k() <= minLattice) return;
+        int m = Math.min(o.k(), 0);
+        Box vol = o.box();
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            if (o.k() <= 0) {
+                Cell n = new Cell(m, o.x() + d.getStepX(), o.y() + d.getStepY(), o.z() + d.getStepZ());
+                if (store.isSplit(store.get(n.k(), n.x(), n.y(), n.z()))) faceLayer(o, d);
+                continue;
+            }
+            // a big block: the world cells on this face whose neighbour across it is split
+            int x0 = vol.minX(), x1 = vol.maxX() - 1, y0 = vol.minY(), y1 = vol.maxY() - 1, z0 = vol.minZ(), z1 = vol.maxZ() - 1;
+            if (d.getStepX() != 0) x0 = x1 = d.getStepX() > 0 ? x1 : x0;
+            if (d.getStepY() != 0) y0 = y1 = d.getStepY() > 0 ? y1 : y0;
+            if (d.getStepZ() != 0) z0 = z1 = d.getStepZ() > 0 ? z1 : z0;
+            for (int x = x0; x <= x1; x++)
+                for (int y = y0; y <= y1; y++)
+                    for (int z = z0; z <= z1; z++) {
+                        int nx = x + d.getStepX(), ny = y + d.getStepY(), nz = z + d.getStepZ();
+                        if (store.inRange(0, nx, ny, nz) && store.isSplit(store.get(0, nx, ny, nz))) faceLayer(new Cell(0, x, y, z), d);
+                    }
+        }
+    }
+
+    /** The cells of every finer lattice inside {@code inner} on its face {@code d}: their covers are brought in line. */
+    private void faceLayer(Cell inner, net.minecraft.core.Direction d) {
+        for (int k = inner.k() - 1; k >= minLattice; k--) {
+            int sh = inner.k() - k, n = 1 << sh;
+            int bx = inner.x() << sh, by = inner.y() << sh, bz = inner.z() << sh;
+            for (int a = 0; a < n; a++)
+                for (int b = 0; b < n; b++) {
+                    int x, y, z;
+                    if (d.getAxis() == net.minecraft.core.Direction.Axis.X) {
+                        x = d.getStepX() > 0 ? n - 1 : 0;
+                        y = a;
+                        z = b;
+                    } else if (d.getAxis() == net.minecraft.core.Direction.Axis.Y) {
+                        x = a;
+                        y = d.getStepY() > 0 ? n - 1 : 0;
+                        z = b;
+                    } else {
+                        x = a;
+                        y = b;
+                        z = d.getStepZ() > 0 ? n - 1 : 0;
+                    }
+                    writeCover(new Cell(k, bx + x, by + y, bz + z), true);
+                }
         }
     }
 
@@ -811,7 +936,10 @@ public final class LatticeWorld {
             BlockState slice = sliceState(c);
             if (slice != null) want = slice;
         }
-        if (want == stored) return;
+        if (want == stored) {
+            if (!want.isAir()) wakeFluid(c, want);
+            return;
+        }
         LatticeLevel l = want.isAir() ? tileAt(c.k(), c.x(), c.y(), c.z()) : levelOrCreate(c.k(), c.x(), c.y(), c.z());
         if (l == null) return;
         BlockPos pos = l.levelPos(c.x(), c.y(), c.z());
@@ -819,13 +947,25 @@ public final class LatticeWorld {
         int flags = ownerChanged ? net.minecraft.world.level.block.Block.UPDATE_ALL
                 : net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
         Trusted.write(l, pos, () -> l.setBlock(pos, w, flags));
+        if (!want.isAir()) gulliverblocks.matter.FluidMatter.wake(l, pos, want);
+    }
+
+    /**
+     * A cover of the shell presents fluid beside owned cells: its fluid tick is due, as vanilla schedules one for a
+     * liquid placed or changed next to open space (D423). The tick spreads it into the owned cells only.
+     */
+    private void wakeFluid(Cell c, BlockState cover) {
+        if (cover.getValue(LatticeMarkerBlock.FLUID) == 0) return;
+        LatticeLevel l = tileAt(c.k(), c.x(), c.y(), c.z());
+        if (l != null) gulliverblocks.matter.FluidMatter.wake(l, l.levelPos(c.x(), c.y(), c.z()), cover);
     }
 
     private BlockState sliceStateOf(Cell owner, Cell c) {
         At at = at(owner);
         if (at == null || at.state().isAir()) return GBBlocks.cover();
         int gap = owner.k() - c.k();
-        return gulliverblocks.seam.Seams.sliceProps(at.state(), gap, c.y() - (owner.y() << gap)).apply(GBBlocks.cover());
+        return gulliverblocks.seam.Seams.sliceProps(at.state(), gap, c.y() - (owner.y() << gap), sameFluidAbove(owner, at.state()))
+                .apply(GBBlocks.cover());
     }
 
     private boolean touchesOwned(Cell c) {
