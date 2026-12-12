@@ -269,7 +269,10 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
 
     private static BlockState slice(BlockState owner, Cell a, Cell c) {
         int gap = a.k() - c.k();
-        return Seams.sliceProps(owner, gap, c.y() - (a.y() << gap)).apply(GBBlocks.cover());
+        // the owner's fluid fills its cell when the same fluid is above it (LatticeWorld.sameFluidAbove, D422)
+        boolean sameAbove = !owner.getFluidState().isEmpty()
+                && owner.getFluidState().getType().isSame(gulliverblocks.lattice.LatticeWorld.fluidAbove(at(new Cell(a.k(), a.x(), a.y() + 1, a.z()))));
+        return Seams.sliceProps(owner, gap, c.y() - (a.y() << gap), sameAbove).apply(GBBlocks.cover());
     }
 
     /** A coarse cell as the octree's users see it (LatticeWorld.at): the stored block, else the view. */

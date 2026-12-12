@@ -22,10 +22,11 @@ public abstract class MixinQuickPlayGolden {
     private static void gb$createGoldenWorld(Minecraft minecraft, @Nullable String identifier, CallbackInfo ci) {
         //#if MC >= 26.1
         if ((LatticeGoldenImages.ENABLED || gulliverblocks.client.LatticePlayerScenario.ENABLED || gulliverblocks.client.FramePredictionCheck.ENABLED
-                || gulliverblocks.client.ShowcaseTour.ENABLED)
+                || gulliverblocks.client.ShowcaseTour.ENABLED || gulliverblocks.client.WaterShots.ENABLED)
                 && LatticeGoldenImages.createWorld(minecraft, identifier)) ci.cancel();
         //#else
-        //$$ if ((LatticeGoldenImages.ENABLED || gulliverblocks.client.LatticePlayerScenario.ENABLED || gulliverblocks.client.FramePredictionCheck.ENABLED)
+        //$$ if ((LatticeGoldenImages.ENABLED || gulliverblocks.client.LatticePlayerScenario.ENABLED || gulliverblocks.client.FramePredictionCheck.ENABLED
+        //$$         || gulliverblocks.client.WaterShots.ENABLED)
         //$$         && LatticeGoldenImages.createWorld(minecraft, identifier)) ci.cancel();
         //#endif
     }

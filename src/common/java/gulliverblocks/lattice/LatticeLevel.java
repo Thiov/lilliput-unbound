@@ -414,6 +414,17 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         return super.shouldTickBlocksAt(chunkPos);
     }
 
+    /**
+     * A chunk starts ticking (loaded, or ticketed again): the slices of coarse fluid stored in it wake (D424). Vanilla
+     * keeps a pending fluid tick in the chunk; a world saved before slices were woken has none, and its 1/8 channel
+     * beside a normal pond would stay dry until something next to it changed.
+     */
+    @Override
+    public void startTickingChunk(net.minecraft.world.level.chunk.LevelChunk chunk) {
+        super.startTickingChunk(chunk);
+        if (tiled && !isBandChunk(chunk.getPos().x(), chunk.getPos().z())) gulliverblocks.matter.FluidMatter.wakeChunk(this, chunk);
+    }
+
     /** Nor do the band rows of a page (D176): a block entity copied there has its ticker, but it ticks in the page that owns it. */
     @Override
     public boolean shouldTickBlocksAt(BlockPos pos) {

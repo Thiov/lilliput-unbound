@@ -120,6 +120,7 @@ public final class ClientLattices {
         //#if MC >= 26.3
         ShowcaseWorldShots.tick(); // round 12: a look at the owner's showcase world
         //#endif
+        WaterShots.tick(); // round 12: the owner's 1/8 channel against a normal pond, pictured
         ClientFrames.tick();
         FramePredictionCheck.tick();
         LatticePlayerScenario.tick();

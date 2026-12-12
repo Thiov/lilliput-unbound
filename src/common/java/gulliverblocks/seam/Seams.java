@@ -423,21 +423,47 @@ public final class Seams {
 
     // ------------------------------------------------------------------ properties
 
-    /** What a cover of this owner, at this sub-cube, presents (6.1, 6.5). */
-    public static MarkerProps sliceProps(BlockState owner, int gap, int subY) {
+    /**
+     * What a cover of this owner, at this sub-cube, presents (6.1, 6.5). {@code sameAbove}: the owner's cell above holds
+     * the same fluid, so its fluid fills the whole cell (vanilla's FlowingFluid.getHeight).
+     */
+    public static MarkerProps sliceProps(BlockState owner, int gap, int subY, boolean sameAbove) {
         int opacity = owner.getLightDampening();
         int light = owner.getLightEmission();
-        var fluid = owner.getFluidState();
-        int code = 0;
-        if (!fluid.isEmpty()) {
-            boolean full = fluid.isSource() || fluid.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING);
-            double surface = full ? 1.0D : fluid.getAmount() / 9.0D;
-            double bottom = subY / (double) (1 << gap);
-            // A slice is a source only where the coarse cell is one: flowing fluid never makes sources across a seam (P5, D70).
-            if (bottom < surface) code = MarkerProps.encode(fluid.getType() instanceof net.minecraft.world.level.material.FlowingFluid ff
-                    ? (fluid.isSource() ? ff.getSource(false) : ff.getFlowing(8, true)) : fluid);
-        }
-        return new MarkerProps(opacity, light, code);
+        return new MarkerProps(opacity, light, sliceFluid(owner.getFluidState(), gap, subY, sameAbove));
+    }
+
+    /**
+     * The fluid code of one slice of a coarse fluid (D422): the slices follow the coarse fluid's surface where vanilla
+     * draws and measures it (its own height, amount / 9, or the whole cell with the same fluid above). A slice the
+     * fluid fills more than half is full: a source where the coarse cell is one, else falling (flowing fluid never
+     * makes sources across a seam, P5, D70), so it feeds the finer cells beside it as the body of water it is part of.
+     * A slice it fills half or less is the film it is: flowing with the amount whose own height ends exactly at the
+     * coarse surface (a normal source's top 1/8 slice is 1/9 full: amount 1), too thin to feed anything. Slices above
+     * the surface are empty.
+     */
+    public static int sliceFluid(net.minecraft.world.level.material.FluidState fluid, int gap, int subY, boolean sameAbove) {
+        if (fluid.isEmpty()) return 0;
+        if (!(fluid.getType() instanceof net.minecraft.world.level.material.FlowingFluid ff)) return MarkerProps.encode(fluid);
+        int fill = sliceFill(fluid.getAmount(), sameAbove, gap, subY);
+        if (fill == 0) return 0;
+        if (fill == FULL) return MarkerProps.encode(fluid.isSource() ? ff.getSource(false) : ff.getFlowing(8, true));
+        return MarkerProps.encode(ff.getFlowing(fill, false));
+    }
+
+    /** {@link #sliceFill}: the slice is full. */
+    public static final int FULL = 9;
+
+    /**
+     * How full slice {@code subY} (of 2^gap) of a coarse fluid of this amount is (D422): 0 above the surface,
+     * {@link #FULL} when the fluid fills more than half of it, else the film's amount 1..4, in ninths of the slice's own
+     * height, whose own height ends exactly at the coarse surface (amount / 9 of the coarse cell, the whole cell with
+     * the same fluid above it).
+     */
+    public static int sliceFill(int amount, boolean sameAbove, int gap, int subY) {
+        int ninths = (sameAbove ? 9 : amount) * (1 << gap) - 9 * subY;
+        if (ninths <= 0) return 0;
+        return ninths >= 5 ? FULL : ninths;
     }
 
     /** What a split cell presents: the aggregate of its children (6.2). */

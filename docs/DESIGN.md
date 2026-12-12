@@ -539,9 +539,24 @@ obsidian and basalt by vanilla rules, modded fluids do whatever their mod says.
 **Coarse fluid into fine content.** A coarse fluid cell seen from a finer
 lattice is a body of fine fluid: a normal water source covering a split cell's
 neighbour shows, in the finer lattice, as fine *sources* in every slice cell
-below the coarse surface height (a flowing level-3 water block fills the lower
-5/8 of its slices; the rest are air). Fine fluid logic does the rest: water
-flows out of the normal stream into the ⅛ house and floods it, by vanilla rules.
+below the coarse surface. The slices follow the surface vanilla draws and
+measures (D422): the fluid's own height (amount / 9 of its cell; the whole
+cell when the same fluid is above it, a split cell above doesn't count). A
+slice the fluid fills more than half is full (a source where the coarse cell
+is one, else falling fluid); the slice the surface cuts thinner is a film of
+flowing fluid whose own height ends exactly at the coarse surface (the top ⅛
+slice of a normal source is 1/9 full: amount 1), too thin to feed anything;
+slices above it are empty. So ⅛ water beside a normal pond stands at the
+pond's surface, and a ⅛ body floats there. Fine fluid logic does the rest:
+water flows out of the normal stream into the ⅛ house and floods it, by
+vanilla rules. A slice's fluid tick is scheduled as vanilla schedules a
+liquid's (D423): when the shell of covers around owned cells forms or
+changes (an owned cell appears, also by a split, or a fluid owner appears or
+changes beside owned cells), when a fine neighbour changes, and when a fine
+chunk starts ticking, so a world saved without the tick still flows (D424).
+A slice flows only into cells its own lattice owns (inside split cells): coarse
+air beside a coarse fluid is the coarse lattice's, where the coarse fluid flows
+by itself at its own scale.
 The coarse fluid itself never enters the split cell (to lattice 0 the split cell
 is solid where its aggregate is solid and fluid where its aggregate is fluid).
 
