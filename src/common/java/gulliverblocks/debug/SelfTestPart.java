@@ -59,6 +59,7 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestEntitiesR8(), // R8 entities: scaled boats' speed check, bullets and eyes in their frame, mobs' too-big items, leashed boats (index 30)
             new gulliverblocks.debug.SelfTestR8Blocks(), // R8 blocks: more contact blocks, insertion coverage, lightning in pages (index 29)
             new gulliverblocks.debug.SelfTestR9(), // R9 play-test 7: pressure plates across scales, melee reach in the mob's size (index 32)
-            new gulliverblocks.debug.SelfTestR12Redstone() // R12 play-test 8: a source's reach counts in its own scale (index 34)
+            new gulliverblocks.debug.SelfTestR12Redstone(), // R12 play-test 8: a source's reach counts in its own scale (index 34)
+            new gulliverblocks.debug.SelfTestR12Boats() // R12 boats: ride only your size or bigger, boats and carts pick up mobs by size (index 36)
     );
 }
