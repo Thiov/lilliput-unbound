@@ -415,3 +415,8 @@ boat.isLocalInstanceAuthoritative() boat.isControlledByLocalInstance()
 p.input.keyPresses.forward() p.input.up
 mc.level.isTickingEntity(boat) mc.level.shouldTickDeath(boat)
 build(sp.level(),\sscene, build(sp.serverLevel(),\sscene,
+# NeoForge 21.1
+net.neoforged.neoforge.client.network.ClientPacketDistributor net.neoforged.neoforge.network.PacketDistributor
+ClientPacketDistributor PacketDistributor
+FMLEnvironment.getDist() FMLEnvironment.dist
+e.canTrample(h.level(),\s e.canTrample(
