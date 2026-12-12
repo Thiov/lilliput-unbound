@@ -1,3 +1,5 @@
+//#if MC >= 1.21.2
+// before 1.21.2 a hurt has no level of its own: the body is always hurt in its own level
 package gulliverblocks.mixin.family;
 
 import gulliverblocks.frame.ScaleFrame;
@@ -27,3 +29,4 @@ public abstract class MixinHurtInWorldR6B {
         }
     }
 }
+//#endif

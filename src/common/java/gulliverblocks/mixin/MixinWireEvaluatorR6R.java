@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin;
 
 import net.minecraft.core.BlockPos;
@@ -17,3 +18,4 @@ public abstract class MixinWireEvaluatorR6R {
         if (across > cir.getReturnValueI()) cir.setReturnValue(across);
     }
 }
+//#endif

@@ -25,7 +25,11 @@ public abstract class MixinCraftingMenu {
     private static int gb$scale;
 
     @Inject(method = "slotChangedCraftingGrid", at = @At("HEAD"))
+    //#if MC >= 1.21.2
     private static void gb$gridScale(AbstractContainerMenu menu, ServerLevel level, Player player, CraftingContainer container,
+    //#else
+    //$$ private static void gb$gridScale(AbstractContainerMenu menu, net.minecraft.world.level.Level level, Player player, CraftingContainer container,
+    //#endif
                                      ResultContainer result, @Nullable RecipeHolder<CraftingRecipe> hint, CallbackInfo ci) {
         gb$scale = ScaledRecipes.scaleOf(container.asCraftInput());
     }

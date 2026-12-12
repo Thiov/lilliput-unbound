@@ -27,11 +27,20 @@ public final class GBItems {
 
     public static void register(BiConsumer<Identifier, Item> registrar) {
         Identifier id = GulliverBlocks.id("press");
+        //#if MC >= 1.21.2
         PRESS = new BlockItem(GBBlocks.PRESS, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix());
+        //#else
+        //$$ PRESS = new BlockItem(GBBlocks.PRESS, new Item.Properties()); // items need no id before 1.21.2
+        //#endif
         registrar.accept(id, PRESS);
         Identifier wand = GulliverBlocks.id("lattice_wand");
+        //#if MC >= 1.21.2
         LATTICE_WAND = new gulliverblocks.item.WandItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, wand)).stacksTo(1)
                 .rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant());
+        //#else
+        //$$ LATTICE_WAND = new gulliverblocks.item.WandItem(new Item.Properties().stacksTo(1)
+        //$$         .rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant());
+        //#endif
         registrar.accept(wand, LATTICE_WAND);
     }
 

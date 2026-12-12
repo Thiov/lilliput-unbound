@@ -18,13 +18,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(Player.class)
 public abstract class MixinPlayerFrame {
+    //#if MC >= 1.21.2
     @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
     private void gb$p3bDeferHurt(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {
+    //#else
+    //$$ @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
+    //$$ private void gb$p3bDeferHurt(DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {
+    //#endif
         if (ScaleFrame.deferHurt((Player) (Object) this, source, damage)) cir.setReturnValue(false);
     }
 
     @Inject(method = "causeFallDamage", at = @At("HEAD"), cancellable = true)
+    //#if MC >= 1.21.2
     private void gb$p3bDeferFall(double fallDistance, float damageModifier, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+    //#else
+    //$$ private void gb$p3bDeferFall(float fallDistance, float damageModifier, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+    //#endif
         if (ScaleFrame.deferFall((Player) (Object) this, fallDistance, damageModifier, source)) cir.setReturnValue(false);
     }
 }

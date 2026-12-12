@@ -12,7 +12,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+//#if MC >= 1.21.2
 import net.minecraft.world.item.equipment.Equippable;
+//#else
+//$$
+//#endif
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -73,7 +77,11 @@ public final class ItemLaws {
         double r = ratio(user, stack);
         if (r == 1.0D) return true;
         if (!HandlingLaw.canUse(r)) return false;
+        //#if MC >= 1.21.2
         return !stack.has(DataComponents.BLOCKS_ATTACKS) || HandlingLaw.shieldHolds(r);
+        //#else
+        //$$ return !(stack.getItem() instanceof net.minecraft.world.item.ShieldItem) || HandlingLaw.shieldHolds(r);
+        //#endif
     }
 
     /** Melee damage: the weapon part (attribute above the body's base) times r. */
@@ -157,7 +165,11 @@ public final class ItemLaws {
 
     /** A raised shield blocks only attackers whose size is at most twice its scale (10.2), and never one too big to hold (D311). */
     public static boolean shieldBlocks(LivingEntity body, DamageSource source) {
+        //#if MC >= 1.21.2
         ItemStack shield = body.getItemBlockingWith();
+        //#else
+        //$$ ItemStack shield = body.isBlocking() ? body.getUseItem() : null;
+        //#endif
         if (shield != null && !canHold(body, shield)) return false;
         Entity attacker = source.getEntity();
         if (shield == null || attacker == null) return true;
@@ -198,9 +210,16 @@ public final class ItemLaws {
     public static boolean fits(LivingEntity body, ItemStack worn) {
         double r = plainRatio(body, worn);
         if (r == 1.0D) return true;
+        //#if MC >= 1.21.2
         if (worn.has(DataComponents.GLIDER)) return HandlingLaw.armorFits(r);
         Equippable eq = worn.get(DataComponents.EQUIPPABLE);
         if (eq == null || eq.slot() == EquipmentSlot.BODY || eq.slot() == EquipmentSlot.SADDLE) return HandlingLaw.wearableFits(r);
+        //#else
+        //$$ // before 1.21.2: elytras are the gliders, an item's slot is its Equipable's (saddles have none)
+        //$$ if (worn.getItem() instanceof net.minecraft.world.item.ElytraItem) return HandlingLaw.armorFits(r);
+        //$$ net.minecraft.world.item.Equipable eq = net.minecraft.world.item.Equipable.get(worn);
+        //$$ if (eq == null || eq.getEquipmentSlot() == EquipmentSlot.BODY) return HandlingLaw.wearableFits(r);
+        //#endif
         return HandlingLaw.armorFits(r);
     }
 

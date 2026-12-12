@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin;
 
 import net.minecraft.world.entity.item.PrimedTnt;
@@ -13,3 +14,4 @@ public interface PrimedTntAccessor {
     @Accessor("explosionPower")
     void gb$setPower(float power);
 }
+//#endif

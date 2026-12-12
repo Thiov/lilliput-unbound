@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.item.Carrying;
@@ -26,3 +27,4 @@ public abstract class MixinEquippableFitR6 {
         }
     }
 }
+//#endif

@@ -20,8 +20,13 @@ import org.jspecify.annotations.Nullable;
  */
 final class LevelCellStore implements CellStore<BlockState> {
     private static final int FLAGS_PLACE = Block.UPDATE_ALL;
+    //#if MC >= 1.21.2
     private static final int FLAGS_STRUCTURE = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE
             | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
+    //#else
+    //$$ private static final int FLAGS_STRUCTURE = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE
+    //$$         | Block.UPDATE_SUPPRESS_DROPS | gulliverblocks.version.SideEffects.SKIP_BLOCK_ENTITY_SIDEEFFECTS;
+    //#endif
     /** A placement that replays saved content (the 1.x migration): clients are told, neighbours are not. */
     private static final int FLAGS_QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();

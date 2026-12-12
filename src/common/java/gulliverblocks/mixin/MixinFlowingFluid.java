@@ -23,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(FlowingFluid.class)
 public abstract class MixinFlowingFluid {
+    //#if MC >= 1.21.2
     @Shadow
     protected abstract void spread(ServerLevel level, BlockPos pos, BlockState state, FluidState fluidState);
 
@@ -33,4 +34,18 @@ public abstract class MixinFlowingFluid {
         ci.cancel();
         if (level instanceof LatticeLevel l && l.lattice() < 0 && state.getBlock() == GBBlocks.COVER) spread(level, pos, state, fluid);
     }
+    //#else
+    //$$ @Shadow
+    //$$ protected abstract void spread(net.minecraft.world.level.Level level, BlockPos pos, FluidState fluidState);
+    //$$
+    //$$ // before 1.21.2 the tick has no block state: the level's
+    //$$ @Inject(method = "tick(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)V",
+    //$$         at = @At("HEAD"), cancellable = true)
+    //$$ private void gb$markerTick(net.minecraft.world.level.Level level, BlockPos pos, FluidState fluid, CallbackInfo ci) {
+    //$$     BlockState state = level.getBlockState(pos);
+    //$$     if (!LatticeMarkerBlock.is(state)) return;
+    //$$     ci.cancel();
+    //$$     if (level instanceof LatticeLevel l && l.lattice() < 0 && state.getBlock() == GBBlocks.COVER) spread(level, pos, fluid);
+    //$$ }
+    //#endif
 }

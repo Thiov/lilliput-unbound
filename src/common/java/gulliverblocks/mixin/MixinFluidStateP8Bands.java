@@ -14,7 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(FluidState.class)
 public abstract class MixinFluidStateP8Bands {
     @Inject(method = "randomTick", at = @At("HEAD"), cancellable = true)
+    //#if MC >= 1.21.2
     private void gb$p8sBandRandomTick(ServerLevel level, BlockPos pos, RandomSource random, CallbackInfo ci) {
+    //#else
+    //$$ private void gb$p8sBandRandomTick(net.minecraft.world.level.Level lvl, BlockPos pos, RandomSource random, CallbackInfo ci) {
+    //$$     if (!(lvl instanceof ServerLevel level)) return;
+    //#endif
         if (LatticeTicks.pageBand(level, pos.getY())) {
             LatticeTicks.bandRandomTicks++;
             ci.cancel();

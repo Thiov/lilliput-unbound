@@ -5,7 +5,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.redstone.CollectingNeighborUpdater;
+//#if MC >= 1.21.2
 import net.minecraft.world.level.redstone.Orientation;
+//#else
+//$$
+//#endif
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,7 +30,11 @@ public abstract class MixinNeighborUpdaterR6R {
     private Level level;
 
     @Inject(method = "updateNeighborsAtExceptFromFacing", at = @At("HEAD"))
+    //#if MC >= 1.21.2
     private void gb$r6rCenter(BlockPos pos, Block block, @Nullable Direction skipDirection, @Nullable Orientation orientation, CallbackInfo ci) {
+    //#else
+    //$$ private void gb$r6rCenter(BlockPos pos, Block block, @Nullable Direction skipDirection, CallbackInfo ci) {
+    //#endif
         gulliverblocks.seam.SeamRedstone.centerUpdated(this.level, pos, block, skipDirection);
     }
 }

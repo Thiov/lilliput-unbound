@@ -30,7 +30,11 @@ import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
+//#if MC >= 1.21.2
 import net.minecraft.world.level.block.ShelfBlock;
+//#else
+//$$
+//#endif
 import net.minecraft.world.level.block.VaultBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.jspecify.annotations.Nullable;
@@ -69,9 +73,16 @@ public final class Insertion {
     /** Whether a use of this block with this (non-empty) item moves the item's matter into the block. */
     public static boolean movesMatter(Block b, ItemStack stack) {
         if (b instanceof BeehiveBlock) return stack.is(Items.GLASS_BOTTLE);
+        //#if MC >= 1.21.2
         return b instanceof JukeboxBlock || b instanceof LecternBlock || b instanceof ChiseledBookShelfBlock || b instanceof DecoratedPotBlock
                 || b instanceof CampfireBlock || b instanceof ShelfBlock || b instanceof FlowerPotBlock || b instanceof ComposterBlock
                 || b instanceof RespawnAnchorBlock || b instanceof AbstractCauldronBlock || b instanceof VaultBlock || b instanceof CakeBlock;
+        //#else
+        //$$ // (no shelves before 1.21.9)
+        //$$ return b instanceof JukeboxBlock || b instanceof LecternBlock || b instanceof ChiseledBookShelfBlock || b instanceof DecoratedPotBlock
+        //$$         || b instanceof CampfireBlock || b instanceof FlowerPotBlock || b instanceof ComposterBlock
+        //$$         || b instanceof RespawnAnchorBlock || b instanceof AbstractCauldronBlock || b instanceof VaultBlock || b instanceof CakeBlock;
+        //#endif
     }
 
     /** The real scale of a stack: the scope's lattice for a stack stripped for the current use. */
@@ -94,6 +105,7 @@ public final class Insertion {
      */
     public static boolean refuses(BlockBehaviour.BlockStateBase state, ItemStack stack, int k, @Nullable Player player) {
         Block b = state.getBlock();
+        //#if MC >= 1.21.2
         if (b instanceof ShelfBlock && player != null && state.getValue(ShelfBlock.POWERED)) {
             Inventory inv = player.getInventory();
             for (int i = 0; i < Inventory.getSelectionSize(); i++) {
@@ -102,6 +114,9 @@ public final class Insertion {
             }
             return false;
         }
+        //#else
+        //$$
+        //#endif
         if (stack.isEmpty() || stack.getItem() instanceof WandItem) return false;
         return movesMatter(b, stack) && scaleOf(stack) != k;
     }
@@ -120,12 +135,18 @@ public final class Insertion {
         ItemStack held = p.getItemInHand(hand);
         Block b = state.getBlock();
         if (!refuses(state, held, k, p)) {
+            //#if MC >= 1.21.2
             if (b instanceof ShelfBlock && state.getValue(ShelfBlock.POWERED)) {
                 Inventory inv = p.getInventory();
                 for (int i = 0; i < Inventory.getSelectionSize(); i++) strip(s, p, inv.getItem(i), k);
             } else if (!held.isEmpty() && movesMatter(b, held)) {
                 strip(s, p, held, k);
             }
+            //#else
+            //$$ if (!held.isEmpty() && movesMatter(b, held)) {
+            //$$     strip(s, p, held, k);
+            //$$ }
+            //#endif
         }
         SCOPE.set(s);
         try {
@@ -186,6 +207,10 @@ public final class Insertion {
         }
         int n = HandlingLaw.stochastic(nutrition * dose, () -> eater.getRandom().nextDouble());
         float saturation = (float) (FoodConstants.saturationByModifier(nutrition, modifier) * dose);
+        //#if MC >= 1.21.2
         food.eat(new FoodProperties(n, saturation, false));
+        //#else
+        //$$ food.eat(new FoodProperties(n, saturation, false, 1.6F, java.util.Optional.empty(), java.util.List.of()));
+        //#endif
     }
 }

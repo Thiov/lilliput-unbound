@@ -29,9 +29,21 @@ public abstract class MixinFireworkRocketScaleR6P {
         return false;
     }
 
+    //#if MC >= 1.21.2
     @Shadow
     private void explode(ServerLevel level) {
     }
+    //#else
+    //$$ @Shadow
+    //$$ private void explode() {
+    //$$ }
+    //$$
+    //$$ /** Born at its item's scale (D450): every made-from-an-item rocket passes this constructor. */
+    //$$ @Inject(method = "<init>(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/item/ItemStack;)V", at = @At("RETURN"))
+    //$$ private void gb$r6pBorn(net.minecraft.world.level.Level level, double x, double y, double z, net.minecraft.world.item.ItemStack stack, CallbackInfo ci) {
+    //$$     if (!level.isClientSide()) ProjectileScale.born((FireworkRocketEntity) (Object) this, stack);
+    //$$ }
+    //#endif
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void gb$r6pTickEnter(CallbackInfo ci) {
@@ -47,6 +59,7 @@ public abstract class MixinFireworkRocketScaleR6P {
     }
 
     /** The burst is about the bodies around it: in the world, in world units (D140). */
+    //#if MC >= 1.21.2
     @Inject(method = "explode", at = @At("HEAD"), cancellable = true)
     private void gb$r6pBurstInWorld(ServerLevel level, CallbackInfo ci) {
         FireworkRocketEntity self = (FireworkRocketEntity) (Object) this;
@@ -56,6 +69,15 @@ public abstract class MixinFireworkRocketScaleR6P {
             if (self.level() instanceof ServerLevel world) explode(world);
         });
     }
+    //#else
+    //$$ @Inject(method = "explode", at = @At("HEAD"), cancellable = true)
+    //$$ private void gb$r6pBurstInWorld(CallbackInfo ci) {
+    //$$     FireworkRocketEntity self = (FireworkRocketEntity) (Object) this;
+    //$$     if (ScaleFrame.activeFrame(self) == null) return;
+    //$$     ci.cancel();
+    //$$     ScaleFrame.outside(self, this::explode);
+    //$$ }
+    //#endif
 
     /** The boost of a gliding body: vanilla's 1.5 blocks a tick (and 0.1 push) in the rocket's units. */
     @ModifyConstant(method = "tick", constant = {@Constant(doubleValue = 1.5D), @Constant(doubleValue = 0.1D)})

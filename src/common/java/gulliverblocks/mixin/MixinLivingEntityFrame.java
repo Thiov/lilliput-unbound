@@ -71,18 +71,31 @@ public abstract class MixinLivingEntityFrame {
     }
 
     /** Damage to a framed body is applied after the frame, in the world (Appendix A "Deferred"). */
+    //#if MC >= 1.21.2
     @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
     private void gb$deferHurt(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {
+    //#else
+    //$$ @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
+    //$$ private void gb$deferHurt(DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {
+    //#endif
         if (ScaleFrame.deferHurt((LivingEntity) (Object) this, source, damage)) cir.setReturnValue(false);
     }
 
     @Inject(method = "causeFallDamage", at = @At("HEAD"), cancellable = true)
+    //#if MC >= 1.21.2
     private void gb$deferFall(double fallDistance, float damageModifier, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+    //#else
+    //$$ private void gb$deferFall(float fallDistance, float damageModifier, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+    //#endif
         if (ScaleFrame.deferFall((LivingEntity) (Object) this, fallDistance, damageModifier, source)) cir.setReturnValue(false);
     }
 
     /** Friction read through covers and splits (D45). */
+    //#if MC >= 1.21.2
     @Redirect(method = "travelInAir", at = @At(value = "INVOKE",
+    //#else
+    //$$ @Redirect(method = "travel", at = @At(value = "INVOKE",
+    //#endif
             target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))
     private BlockState gb$frictionSurface(Level level, BlockPos pos) {
         return Surfaces.surface(level, pos, level.getBlockState(pos));

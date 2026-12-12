@@ -28,6 +28,7 @@ public abstract class MixinEntityContactR7B {
     @Shadow
     public abstract boolean isInWater();
 
+    //#if MC >= 1.21.2
     @Shadow
     protected abstract boolean isAffectedByBlocks();
 
@@ -38,6 +39,16 @@ public abstract class MixinEntityContactR7B {
     private void gb$r7bStepOn(List<?> movements, CallbackInfo ci) {
         if (!level().isClientSide() && isAffectedByBlocks() && onGround()) Contact.stepOn((Entity) (Object) this);
     }
+    //#else
+    //$$ @Shadow
+    //$$ public float fallDistance;
+    //$$
+    //$$ // before 1.21.5 the block effects are the move's: its contact check, after vanilla's own step
+    //$$ @Inject(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;tryCheckInsideBlocks()V"))
+    //$$ private void gb$r7bStepOn(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 movement, CallbackInfo ci) {
+    //$$     if (!level().isClientSide() && !((Entity) (Object) this).isRemoved() && onGround()) Contact.stepOn((Entity) (Object) this);
+    //$$ }
+    //#endif
 
     @Inject(method = "checkFallDamage", at = @At("HEAD"))
     private void gb$r7bFallOn(double ya, boolean onGround, BlockState onState, BlockPos pos, CallbackInfo ci) {

@@ -69,7 +69,12 @@
 //$$         if (!p.level().getServer().isSameThread()) return;
 //$$         double x = packet.getX(p.getX()), y = packet.getY(p.getY()), z = packet.getZ(p.getZ());
 //$$         if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return;
+//#if MC >= 1.21.2
 //$$         if (p.wonGame || !hasClientLoaded() || awaitingPositionFromClient != null || p.isPassenger()) return;
+//#else
+//$$         // (no "client loaded" before 1.21.4)
+//$$         if (p.wonGame || awaitingPositionFromClient != null || p.isPassenger()) return;
+//#endif
 //$$         if (ScaleFrame.activeFrame(p) != null || !ScaleFrame.enter(p)) return;
 //$$         // the clamps of vanilla, applied to the world values the client sent
 //$$         Vec3 wTarget = new Vec3(Mth.clamp(x, -3.0E7D, 3.0E7D), Mth.clamp(y, -2.0E7D, 2.0E7D), Mth.clamp(z, -3.0E7D, 3.0E7D));
@@ -92,8 +97,12 @@
 //$$             lastGoodY = fLast.y;
 //$$             lastGoodZ = fLast.z;
 //$$             float yRot = packet.getYRot(p.getYRot()), xRot = packet.getXRot(p.getXRot());
+//#if MC >= 1.21.2
 //$$             handleMovePlayer(new ServerboundMovePlayerPacket.PosRot(fTarget.x, fTarget.y, fTarget.z, yRot, xRot, packet.isOnGround(),
 //$$                     packet.horizontalCollision()));
+//#else
+//$$             handleMovePlayer(new ServerboundMovePlayerPacket.PosRot(fTarget.x, fTarget.y, fTarget.z, yRot, xRot, packet.isOnGround()));
+//#endif
 //$$         } finally {
 //$$             gb$p3bInFrameMove = false;
 //$$             fLastNow = new Vec3(lastGoodX, lastGoodY, lastGoodZ);
@@ -124,7 +133,11 @@
 //$$     private void gb$p3bTrackAfterFrame(ServerChunkCache cache, ServerPlayer p) {
 //$$         if (!ScaleFrame.inWorld(p)) return;
 //$$         if (ScaleFrame.activeFrame(p) == null) cache.move(p);
+//#if MC >= 1.21.2
 //$$         else ScaleFrame.afterFrame(p, () -> p.level().getChunkSource().move(p));
+//#else
+//$$         else ScaleFrame.afterFrame(p, () -> p.serverLevel().getChunkSource().move(p));
+//#endif
 //$$     }
 //$$
 //$$     /** A teleport back tells the client world coordinates and sets the world position: outside the frame. */

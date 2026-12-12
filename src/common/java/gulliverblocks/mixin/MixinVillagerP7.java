@@ -22,6 +22,7 @@ import java.util.Optional;
  */
 @Mixin(Villager.class)
 public abstract class MixinVillagerP7 {
+    //#if MC >= 1.21.2
     @Redirect(method = "spawnGolemIfNeeded", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/util/SpawnUtil;trySpawnMob(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/EntitySpawnReason;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;IIILnet/minecraft/util/SpawnUtil$Strategy;Z)Ljava/util/Optional;"))
     private <T extends Mob> Optional<T> gb$p7bGolemInFrame(EntityType<T> type, EntitySpawnReason reason, ServerLevel level, BlockPos start, int attempts,
@@ -31,4 +32,15 @@ public abstract class MixinVillagerP7 {
         return FrameBehaviors.inFrame(level, self,
                 l -> SpawnUtil.trySpawnMob(type, reason, l, l == level ? start : self.blockPosition(), attempts, rangeXZ, rangeY, strategy, checkCollisions));
     }
+    //#else
+    //$$ @Redirect(method = "spawnGolemIfNeeded", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/util/SpawnUtil;trySpawnMob(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/EntitySpawnReason;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;IIILnet/minecraft/util/SpawnUtil$Strategy;)Ljava/util/Optional;"))
+    //$$ private <T extends Mob> Optional<T> gb$p7bGolemInFrame(EntityType<T> type, EntitySpawnReason reason, ServerLevel level, BlockPos start, int attempts,
+    //$$                                                        int rangeXZ, int rangeY, SpawnUtil.Strategy strategy) {
+    //$$     Villager self = (Villager) (Object) this;
+    //$$     if (!FrameBehaviors.framedBody(level, self)) return SpawnUtil.trySpawnMob(type, reason, level, start, attempts, rangeXZ, rangeY, strategy);
+    //$$     return FrameBehaviors.inFrame(level, self,
+    //$$             l -> SpawnUtil.trySpawnMob(type, reason, l, l == level ? start : self.blockPosition(), attempts, rangeXZ, rangeY, strategy));
+    //$$ }
+    //#endif
 }

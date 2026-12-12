@@ -59,7 +59,11 @@ public abstract class MixinEntityFrame implements ScaleFrame.Body {
      * their own before this is reached).
      */
     @Inject(method = "causeFallDamage", at = @At("HEAD"), cancellable = true)
+    //#if MC >= 1.21.2
     private void gb$p3bDeferFall(double fallDistance, float damageModifier, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+    //#else
+    //$$ private void gb$p3bDeferFall(float fallDistance, float damageModifier, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+    //#endif
         if (ScaleFrame.deferFall((Entity) (Object) this, fallDistance, damageModifier, source)) cir.setReturnValue(false);
     }
 

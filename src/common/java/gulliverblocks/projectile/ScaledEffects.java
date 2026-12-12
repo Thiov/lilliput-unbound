@@ -65,6 +65,7 @@ public final class ScaledEffects {
             connection.send(packet);
             return;
         }
+        //#if MC >= 1.21.2
         // vanilla picks the big emitter from radius 2 on: in the explosion's own units
         ParticleOptions particle = p.explosionParticle();
         if (particle == b.small() && b.interacts() && b.radius() / Math.scalb(1.0F, b.lattice()) >= 2.0F) particle = b.large();
@@ -75,6 +76,15 @@ public final class ScaledEffects {
                 //$$ : new ClientboundExplodePacket(p.center(), p.radius(), p.blockCount(), p.playerKnockback(), particle, p.explosionSound(), p.blockParticles());
                 //#endif
         ProjectilePayloads.Effect effect = new ProjectilePayloads.Effect(b.lattice(), q.center().x, q.center().y, q.center().z, q, null);
+        //#else
+        //$$ // vanilla picks the big emitter from radius 2 on: in the explosion's own units; before 1.21.2 the client picks it from the
+        //$$ // packet's power, so the packet names the chosen one as both
+        //$$ ParticleOptions particle = b.interacts() && b.radius() / Math.scalb(1.0F, b.lattice()) >= 2.0F ? b.large() : b.small();
+        //$$ ClientboundExplodePacket q = new ClientboundExplodePacket(p.getX(), p.getY(), p.getZ(), p.getPower(), p.getToBlow(),
+        //$$         new net.minecraft.world.phys.Vec3(p.getKnockbackX(), p.getKnockbackY(), p.getKnockbackZ()), p.getBlockInteraction(), particle, particle,
+        //$$         p.getExplosionSound());
+        //$$ ProjectilePayloads.Effect effect = new ProjectilePayloads.Effect(b.lattice(), q.getX(), q.getY(), q.getZ(), q, null);
+        //#endif
         ServerPlayer player = connection.player;
         if (player != null && Services.platform().canSend(player, effect)) Services.platform().sendToPlayer(player, effect);
         else connection.send(packet);

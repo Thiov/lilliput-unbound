@@ -15,9 +15,17 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  */
 @Mixin(FallingBlockEntity.class)
 public abstract class MixinFallingBlockFrame {
+    //#if MC >= 1.21.2
     @ModifyVariable(method = "causeFallDamage", at = @At("HEAD"), argsOnly = true)
     private double gb$p3cWorldFallDistance(double fallDistance) {
         ScaleFrame.State s = ScaleFrame.activeFrame((FallingBlockEntity) (Object) this);
         return s == null ? fallDistance : Math.scalb(fallDistance, s.lattice());
     }
+    //#else
+    //$$ @ModifyVariable(method = "causeFallDamage", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    //$$ private float gb$p3cWorldFallDistance(float fallDistance) {
+    //$$     ScaleFrame.State s = ScaleFrame.activeFrame((FallingBlockEntity) (Object) this);
+    //$$     return s == null ? fallDistance : Math.scalb(fallDistance, s.lattice());
+    //$$ }
+    //#endif
 }

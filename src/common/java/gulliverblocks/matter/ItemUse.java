@@ -163,6 +163,7 @@ public final class ItemUse {
         Item item = stack.getItem();
         int oldCount = stack.getCount(), oldDamage = stack.getDamageValue();
         Double test = Bodies.testSize(p);
+        //#if MC >= 1.21.2
         InteractionResult result;
         reaching = p;
         reach = Math.scalb(test == null ? 1.0D : test, -ki);
@@ -176,6 +177,22 @@ public final class ItemUse {
         // as vanilla's useItem
         ItemStack held = result instanceof InteractionResult.Success success
                 ? Objects.requireNonNullElse(success.heldItemTransformedTo(), p.getItemInHand(hand)) : p.getItemInHand(hand);
+        //#else
+        //$$ net.minecraft.world.InteractionResultHolder<ItemStack> holder;
+        //$$ reaching = p;
+        //$$ reach = Math.scalb(test == null ? 1.0D : test, -ki);
+        //$$ try {
+        //$$     // scaled buckets aren't predicted (D273): the user hears them fill and empty (D324)
+        //$$     holder = gulliverblocks.lattice.LatticeEffects.unpredicted(p, () -> Hands.framed(p, level, () -> stack.use(level, p, hand),
+        //$$             net.minecraft.world.InteractionResultHolder.fail(stack)));
+        //$$ } finally {
+        //$$     reaching = null;
+        //$$     reach = 1.0D;
+        //$$ }
+        //$$ // as vanilla's useItem (before 1.21.2 the use answers the stack the hand holds afterwards)
+        //$$ InteractionResult result = holder.getResult();
+        //$$ ItemStack held = holder.getObject();
+        //#endif
         if (held == stack && held.getCount() == oldCount && held.getDamageValue() == oldDamage) return result;
         if (stack != held) p.setItemInHand(hand, held);
         if (held.isEmpty()) p.setItemInHand(hand, ItemStack.EMPTY);

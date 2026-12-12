@@ -14,7 +14,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+//#if MC >= 1.21.2
 import net.minecraft.world.entity.InsideBlockEffectApplier;
+//#else
+//$$
+//#endif
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -203,7 +207,11 @@ public final class Contact {
     // ------------------------------------------------------------------ the three contacts
 
     /** {@code LatticeMarkerBlock.entityInside}: the body's box is inside a marker cell. */
+    //#if MC >= 1.21.2
     public static void inside(Level level, BlockPos pos, Entity e, InsideBlockEffectApplier applier, boolean precise) {
+    //#else
+    //$$ public static void inside(Level level, BlockPos pos, Entity e) {
+    //#endif
         if (!(level instanceof ServerLevel sl) || !e.isAlive()) return;
         LatticeWorld w = worldOf(sl);
         if (w == null) return;
@@ -256,6 +264,7 @@ public final class Contact {
     }
 
     /** Vanilla's entity-inside test (D385): the block's entity-inside shape, not its whole cell (a cauldron's content). */
+    //#if MC >= 1.21.2
     private static boolean inShape(Hit h, Entity e, AABB worldBox) {
         VoxelShape shape = h.state().getEntityInsideCollisionShape(h.level(), h.pos(), e);
         if (shape == Shapes.block()) return true;
@@ -263,6 +272,11 @@ public final class Contact {
         for (AABB a : shape.move(h.pos()).toAabbs()) if (a.intersects(local)) return true;
         return false;
     }
+    //#else
+    //$$ private static boolean inShape(Hit h, Entity e, AABB worldBox) {
+    //$$     return true; // before 1.21.5 the whole cell: a block that cares tests its own content (a cauldron), as in vanilla
+    //$$ }
+    //#endif
 
     /** A world box in the units of a block's level. */
     private static AABB toLevel(Level level, AABB box) {

@@ -76,6 +76,10 @@ public abstract class MixinPathNavigationFrame {
     /** Asked in the frame (random walk targets of framed behaviours), the ground is the lattice's view. */
     @Inject(method = "isStableDestination", at = @At("HEAD"), cancellable = true)
     private void gb$p7bStableInFrame(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        //#if MC >= 1.21.2
         if (mob.level() instanceof LatticeLevel l) cir.setReturnValue(FramePaths.surface(l, pos.below()).isSolidRender());
+        //#else
+        //$$ if (mob.level() instanceof LatticeLevel l) cir.setReturnValue(FramePaths.surface(l, pos.below()).isSolidRender(l, pos.below()));
+        //#endif
     }
 }

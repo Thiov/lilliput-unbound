@@ -27,15 +27,32 @@ public abstract class MixinContainerOpenersCounterR5 {
     @Shadow
     private double maxInteractionRange;
 
+    //#if MC < 1.21.2
+    //$$ @Shadow
+    //$$ protected abstract boolean isOwnContainer(net.minecraft.world.entity.player.Player player);
+    //$$
+    //#endif
+
+    //#if MC >= 1.21.2
     @Inject(method = "getEntitiesWithContainerOpen", at = @At("HEAD"), cancellable = true)
+    //#else
+    //$$ @Inject(method = "getPlayersWithContainerOpen", at = @At("HEAD"), cancellable = true)
+    //#endif
     private void gb$r5LatticeOpeners(Level level, BlockPos pos, CallbackInfoReturnable<List<ContainerUser>> cir) {
         if (!(level instanceof LatticeLevel l)) return;
         double s = Math.scalb(1.0D, l.lattice());
         double x = l.toAbsX(pos.getX()) * s, y = l.geometry().toAbsY(pos.getY()) * s, z = l.toAbsZ(pos.getZ()) * s;
         double range = (this.maxInteractionRange + 4.0D) * Math.max(1.0D, s);
         AABB box = new AABB(x, y, z, x + s, y + s, z + s).inflate(range);
+        //#if MC >= 1.21.2
         cir.setReturnValue(l.parent().getEntities((Entity) null, box, e -> e instanceof ContainerUser u && !u.getLivingEntity().isSpectator()
                         && u.hasContainerOpen((ContainerOpenersCounter) (Object) this, pos))
                 .stream().map(e -> (ContainerUser) e).collect(Collectors.toList()));
+        //#else
+        //$$ // before 1.21.9 the openers are players whose menu is this container's
+        //$$ cir.setReturnValue(l.parent().getEntities((Entity) null, box, e -> e instanceof net.minecraft.world.entity.player.Player u && !u.isSpectator()
+        //$$                 && isOwnContainer(u))
+        //$$         .stream().map(e -> (net.minecraft.world.entity.player.Player) e).collect(Collectors.toList()));
+        //#endif
     }
 }

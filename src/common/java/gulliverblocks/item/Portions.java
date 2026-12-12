@@ -54,6 +54,42 @@ public final class Portions {
     public static Bite current() {
         return CURRENT.get();
     }
+    //#if MC < 1.21.2
+    //$$
+    //$$ private static final ThreadLocal<Integer> REMAINDER = ThreadLocal.withInitial(() -> 0);
+    //$$ private static final ThreadLocal<Boolean> KEPT = ThreadLocal.withInitial(() -> false);
+    //$$
+    //$$ /** Before 1.21.2: the item being consumed now was not used up (a portion is left): it stays, no container comes out. */
+    //$$ public static void kept(boolean kept) {
+    //$$     KEPT.set(kept);
+    //$$ }
+    //$$
+    //$$ public static boolean kept() {
+    //$$     return KEPT.get();
+    //$$ }
+    //$$
+    //$$ /**
+    //$$  * Before 1.21.2 (D451): the scale of the item being consumed now, for the container it leaves (set at the start of
+    //$$  * finishUsingItem, 0 after); returns the previous value.
+    //$$  */
+    //$$ public static int remainderScale(int k) {
+    //$$     int before = REMAINDER.get();
+    //$$     REMAINDER.set(k);
+    //$$     return before;
+    //$$ }
+    //$$
+    //$$ /** A bowl, bottle or bucket an item being consumed now puts into the inventory: of the consumed item's scale. */
+    //$$ public static net.minecraft.world.item.ItemStack remainder(net.minecraft.world.item.ItemStack stack) {
+    //$$     int k = REMAINDER.get();
+    //$$     if (k == 0 || !isRemainder(stack) || gulliverblocks.api.ItemScale.of(stack) != 0) return stack;
+    //$$     return gulliverblocks.api.ItemScale.with(stack, k);
+    //$$ }
+    //$$
+    //$$ public static boolean isRemainder(net.minecraft.world.item.ItemStack stack) {
+    //$$     return stack.is(net.minecraft.world.item.Items.BOWL) || stack.is(net.minecraft.world.item.Items.GLASS_BOTTLE)
+    //$$             || stack.is(net.minecraft.world.item.Items.BUCKET);
+    //$$ }
+    //#endif
 
     public static void end() {
         CURRENT.remove();
@@ -67,7 +103,11 @@ public final class Portions {
         if (b == null || user == null) return food;
         int nutrition = HandlingLaw.stochastic(food.nutrition() * b.effect(), () -> user.getRandom().nextDouble());
         float saturation = (float) (food.saturation() * b.effect());
+        //#if MC >= 1.21.2
         return new FoodProperties(nutrition, saturation, food.canAlwaysEat());
+        //#else
+        //$$ return new FoodProperties(nutrition, saturation, food.canAlwaysEat(), food.eatSeconds(), food.usingConvertsTo(), food.effects());
+        //#endif
     }
 
     /** Potion duration multiplier of the current bite (amplifier unchanged: same concentration). */

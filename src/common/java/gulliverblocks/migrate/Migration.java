@@ -22,7 +22,11 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+//#if MC >= 1.21.2
 import net.minecraft.world.item.component.TypedEntityData;
+//#else
+//$$
+//#endif
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -31,7 +35,11 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+//#if MC >= 1.21.2
 import net.minecraft.world.level.storage.TagValueInput;
+//#else
+//$$
+//#endif
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;

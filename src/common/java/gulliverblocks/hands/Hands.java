@@ -321,9 +321,15 @@ public final class Hands {
                 BlockState state = level.getBlockState(at.pos());
                 // what the block takes and hands back keeps its lattice (D365, D366)
                 return gulliverblocks.family.Insertion.use(p, hand, level, state, () -> {
+                    //#if MC >= 1.21.2
                     InteractionResult itemUse = state.useItemOn(p.getItemInHand(hand), level, p, hand, framedHit);
                     if (itemUse.consumesAction()) return itemUse;
                     if (itemUse instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
+                    //#else
+                    //$$ net.minecraft.world.ItemInteractionResult itemUse = state.useItemOn(p.getItemInHand(hand), level, p, hand, framedHit);
+                    //$$ if (itemUse.consumesAction()) return itemUse.result();
+                    //$$ if (itemUse == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == InteractionHand.MAIN_HAND) {
+                    //#endif
                         InteractionResult use = state.useWithoutItem(level, p, framedHit);
                         if (use.consumesAction()) return use;
                     }

@@ -14,9 +14,15 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  */
 @Mixin(VehicleEntity.class)
 public abstract class MixinScaledDropsR6E {
+    //#if MC >= 1.21.2
     @ModifyArg(method = "destroy(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/Item;)V", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/vehicle/VehicleEntity;spawnAtLocation(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/item/ItemEntity;"),
             index = 1)
+    //#else
+    //$$ @ModifyArg(method = "destroy(Lnet/minecraft/world/item/Item;)V", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/entity/vehicle/VehicleEntity;spawnAtLocation(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/item/ItemEntity;"),
+    //$$         index = 0)
+    //#endif
     private ItemStack gb$r6eVehicleItem(ItemStack stack) {
         return EntityItems.stamp((Entity) (Object) this, stack);
     }

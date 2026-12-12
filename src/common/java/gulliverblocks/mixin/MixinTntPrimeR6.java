@@ -26,12 +26,20 @@ public abstract class MixinTntPrimeR6 {
                     target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
     private static void gb$r6FuseAtBlock(Level level, @Nullable Entity except, double x, double y, double z, SoundEvent sound, SoundSource source,
                                          float volume, float pitch, Level primed, BlockPos pos, @Nullable LivingEntity by, ItemStack with) {
-    //#else
+    //#elif MC >= 1.21.2
     //$$ @Redirect(method = "prime(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/LivingEntity;)Z",
     //$$         at = @At(value = "INVOKE",
     //$$                 target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
     //$$ private static void gb$r6FuseAtBlock(Level level, @Nullable Entity except, double x, double y, double z, SoundEvent sound, SoundSource source,
     //$$                                      float volume, float pitch, Level primed, BlockPos pos, @Nullable LivingEntity by) {
+    //#else
+    //$$ // before 1.21.2 the priming is TntBlock.explode(level, pos, by), and the sound's "except" is a player
+    //$$ @Redirect(method = "explode(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/LivingEntity;)V",
+    //$$         at = @At(value = "INVOKE",
+    //$$                 target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/player/Player;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
+    //$$ private static void gb$r6FuseAtBlock(Level level, net.minecraft.world.entity.player.@Nullable Player except, double x, double y, double z,
+    //$$                                      SoundEvent sound, SoundSource source, float volume, float pitch, Level primed, BlockPos pos,
+    //$$                                      @Nullable LivingEntity by) {
     //#endif
         if (level instanceof LatticeLevel) level.playSound(except, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, sound, source, volume, pitch);
         else level.playSound(except, x, y, z, sound, source, volume, pitch);

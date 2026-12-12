@@ -20,6 +20,7 @@ import java.util.function.Consumer;
  */
 @Mixin(Projectile.class)
 public abstract class MixinProjectileScaleR6P {
+    //#if MC >= 1.21.2
     @Inject(method = "spawnProjectile(Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Ljava/util/function/Consumer;)Lnet/minecraft/world/entity/projectile/Projectile;",
             at = @At("HEAD"))
     private static void gb$r6pBorn(Projectile projectile, ServerLevel level, ItemStack itemStack, Consumer<?> shootFunction,
@@ -27,6 +28,10 @@ public abstract class MixinProjectileScaleR6P {
         ProjectileScale.born(projectile, itemStack);
     }
 
+    //#else
+    //$$ // (born where the item makes them before 1.21.2: MixinArrowBornClassicR6P, MixinThrowableBornClassicR6P, the firework's mixin)
+    //$$
+    //#endif
     @ModifyVariable(method = "shoot", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private float gb$r6pShotPower(float pow) {
         return ProjectileScale.shotPower((Projectile) (Object) this, pow);

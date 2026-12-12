@@ -22,12 +22,19 @@ public abstract class MixinBaseCommandBlockR8 {
             target = "Lnet/minecraft/world/level/BaseCommandBlock;createCommandSourceStack(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/commands/CommandSource;)Lnet/minecraft/commands/CommandSourceStack;"))
     private CommandSourceStack gb$r8InTheWorld(BaseCommandBlock self, ServerLevel level, CommandSource source) {
         CommandSourceStack stack = self.createCommandSourceStack(level, source);
-    //#else
+    //#elif MC >= 1.21.2
     //$$ /** 1.21.10: the command block's own level makes the stack. */
     //$$ @Redirect(method = "performCommand", at = @At(value = "INVOKE",
     //$$         target = "Lnet/minecraft/world/level/BaseCommandBlock;createCommandSourceStack(Lnet/minecraft/commands/CommandSource;)Lnet/minecraft/commands/CommandSourceStack;"))
     //$$ private CommandSourceStack gb$r8InTheWorld(BaseCommandBlock self, CommandSource source) {
     //$$     CommandSourceStack stack = self.createCommandSourceStack(source);
+    //$$     ServerLevel level = self.getLevel();
+    //#else
+    //$$ /** 1.21.1: the command block is its own command source. */
+    //$$ @Redirect(method = "performCommand", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/level/BaseCommandBlock;createCommandSourceStack()Lnet/minecraft/commands/CommandSourceStack;"))
+    //$$ private CommandSourceStack gb$r8InTheWorld(BaseCommandBlock self) {
+    //$$     CommandSourceStack stack = self.createCommandSourceStack();
     //$$     ServerLevel level = self.getLevel();
     //#endif
         if (!(level instanceof LatticeLevel l)) return stack;

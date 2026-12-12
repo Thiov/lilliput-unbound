@@ -22,7 +22,9 @@ public final class GulliverBlocksFabric implements ModInitializer {
         GBBlocks.register((id, block) -> Registry.register(BuiltInRegistries.BLOCK, id, block));
         GBItems.register((id, item) -> Registry.register(BuiltInRegistries.ITEM, id, item));
         GBItems.registerTab((id, tab) -> Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, tab));
+        //#if MC >= 1.21.2
         GBTickets.register((id, type) -> Registry.register(BuiltInRegistries.TICKET_TYPE, id, type));
+        //#endif
         GBComponents.register((id, type) -> Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id, type));
         // P8: what 1.x left in saves stays readable (ids of the old mod), and is converted when read.
         gulliverblocks.migrate.Legacy.registerItems((id, item) -> Registry.register(BuiltInRegistries.ITEM, id, item));

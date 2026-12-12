@@ -17,8 +17,12 @@ import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
+//#if MC >= 1.21.2
 import net.minecraft.world.level.block.entity.TestBlockEntity;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
+//#else
+//$$
+//#endif
 //#if MC >= 26.3
 import net.minecraft.world.level.block.entity.SignTextSlot;
 //#endif
@@ -95,8 +99,13 @@ public final class LatticeScreens {
 
     /** Blocks whose screen the client opens on its own and whose edits come back as a bare position. */
     public static boolean gameMasterBlock(@Nullable BlockEntity be) {
+        //#if MC >= 1.21.2
         return be instanceof CommandBlockEntity || be instanceof StructureBlockEntity || be instanceof JigsawBlockEntity
                 || be instanceof TestBlockEntity || be instanceof TestInstanceBlockEntity;
+        //#else
+        //$$ // (no test blocks before 1.21.5)
+        //$$ return be instanceof CommandBlockEntity || be instanceof StructureBlockEntity || be instanceof JigsawBlockEntity;
+        //#endif
     }
 
     /**

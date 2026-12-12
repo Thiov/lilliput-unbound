@@ -14,9 +14,17 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(Mob.class)
 public abstract class MixinMobCarryR6 {
+    //#if MC >= 1.21.2
     @Redirect(method = "aiStep", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Mob;wantsToPickUp(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;)Z"))
     private boolean gb$r6iMobPickUp(Mob mob, ServerLevel level, ItemStack stack) {
         return Carrying.mayCarry(mob, stack) && mob.wantsToPickUp(level, stack);
     }
+    //#else
+    //$$ @Redirect(method = "aiStep", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/entity/Mob;wantsToPickUp(Lnet/minecraft/world/item/ItemStack;)Z"))
+    //$$ private boolean gb$r6iMobPickUp(Mob mob, ItemStack stack) {
+    //$$     return Carrying.mayCarry(mob, stack) && mob.wantsToPickUp(stack);
+    //$$ }
+    //#endif
 }

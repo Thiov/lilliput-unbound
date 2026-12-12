@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin;
 
 import gulliverblocks.migrate.Migration;
@@ -30,3 +31,4 @@ public abstract class MixinSerializableChunkDataP8 {
         Migration.onChunkRead(level, this.blockEntities);
     }
 }
+//#endif

@@ -113,15 +113,24 @@ public final class Sight {
         BlockPos pos = source.pos().relative(source.state().getValue(net.minecraft.world.level.block.DispenserBlock.FACING));
         net.minecraft.world.item.ItemStack stamped = gulliverblocks.item.Boundary.out(l.lattice(), dispensed.copyWithCount(1));
         Predicate<Entity> rule = handled(l.lattice());
+        //#if MC >= 1.21.2
         List<Entity> found = entities(l, rule, null, new AABB(pos),
                 e -> e instanceof net.minecraft.world.entity.LivingEntity le && le.canEquipWithDispenser(stamped));
+        //#else
+        //$$ // vanilla's armor dispensing before 1.21.2: a mob that can wear it
+        //$$ List<Entity> found = entities(l, rule, null, new AABB(pos), new net.minecraft.world.entity.EntitySelector.MobCanWearArmorEntitySelector(stamped));
+        //#endif
         if (found.isEmpty()) return false;
         net.minecraft.world.entity.LivingEntity target = (net.minecraft.world.entity.LivingEntity) found.getFirst();
         net.minecraft.world.entity.EquipmentSlot slot = target.getEquipmentSlotForItem(stamped);
         dispensed.shrink(1);
         target.setItemSlot(slot, stamped);
         if (target instanceof net.minecraft.world.entity.Mob mob) {
+            //#if MC >= 1.21.2
             mob.setGuaranteedDrop(slot);
+            //#else
+            //$$ mob.setDropChance(slot, 2.0F);
+            //#endif
             mob.setPersistenceRequired();
         }
         return true;
@@ -133,9 +142,15 @@ public final class Sight {
      */
     public static boolean shear(LatticeLevel l, BlockPos pos, net.minecraft.world.item.ItemStack tool) {
         for (Entity e : entities(l, handled(l.lattice()), null, new AABB(pos), net.minecraft.world.entity.EntitySelector.NO_SPECTATORS)) {
+            //#if MC >= 1.21.2
             if (e.shearOffAllLeashConnections(null)) return true;
             if (e instanceof net.minecraft.world.entity.Shearable s && s.readyForShearing() && e.level() instanceof net.minecraft.server.level.ServerLevel w) {
                 s.shear(w, net.minecraft.sounds.SoundSource.BLOCKS, tool);
+            //#else
+            //$$ // (shears cut no leashes before 1.21.6)
+            //$$ if (e instanceof net.minecraft.world.entity.Shearable s && s.readyForShearing() && e.level() instanceof net.minecraft.server.level.ServerLevel w) {
+            //$$     s.shear(net.minecraft.sounds.SoundSource.BLOCKS);
+            //#endif
                 l.gameEvent(null, net.minecraft.world.level.gameevent.GameEvent.SHEAR, pos);
                 return true;
             }

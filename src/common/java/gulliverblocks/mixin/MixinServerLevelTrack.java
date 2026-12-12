@@ -26,7 +26,11 @@ public abstract class MixinServerLevelTrack {
     }
 
     @Inject(method = "levelEvent", at = @At("HEAD"))
+    //#if MC >= 1.21.2
     private void gb$trackLatticeLevelEvent(Entity source, int type, BlockPos pos, int data, CallbackInfo ci) {
+    //#else
+    //$$ private void gb$trackLatticeLevelEvent(net.minecraft.world.entity.player.Player source, int type, BlockPos pos, int data, CallbackInfo ci) {
+    //#endif
         if ((Object) this instanceof LatticeLevel l) LatticeChunkTracker.onLevelEvent(l, type, pos, data);
     }
 

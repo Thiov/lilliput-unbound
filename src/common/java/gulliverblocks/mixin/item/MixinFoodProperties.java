@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.item.Portions;
@@ -14,3 +15,4 @@ public abstract class MixinFoodProperties {
         return Portions.food(food);
     }
 }
+//#endif

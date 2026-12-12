@@ -12,7 +12,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
+//#if MC >= 1.21.2
 import net.minecraft.world.level.redstone.Orientation;
+//#else
+//$$
+//#endif
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
@@ -82,6 +86,7 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
         return Seams.shape(split, level, pos, CollisionContext.empty(), Seams.Kind.OUTLINE);
     }
 
+    //#if MC >= 1.21.2
     @Override
     protected boolean propagatesSkylightDown(BlockState state) {
         return state.getValue(OPACITY) == 0;
@@ -91,6 +96,17 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
     protected int getLightDampening(BlockState state) {
         return state.getValue(OPACITY);
     }
+    //#else
+    //$$ @Override
+    //$$ protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    //$$     return state.getValue(OPACITY) == 0;
+    //$$ }
+    //$$
+    //$$ @Override
+    //$$ protected int getLightDampening(BlockState state, BlockGetter level, BlockPos pos) {
+    //$$     return state.getValue(OPACITY);
+    //$$ }
+    //#endif
 
     @Override
     protected FluidState getFluidState(BlockState state) {
@@ -139,6 +155,7 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
         return false;
     }
 
+    //#if MC >= 1.21.2
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return Seams.analog(split, level, pos, direction);
@@ -149,26 +166,48 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
         Seams.neighborChanged(split, level, pos, block, orientation);
         gulliverblocks.matter.FluidMatter.wake(level, pos, state);
     }
+    //#else
+    //$$ // (no analog output before 1.21.2 either: hasAnalogOutputSignal is false, vanilla never asks)
+    //$$
+    //$$ @Override
+    //$$ protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean movedByPiston) {
+    //$$     Seams.neighborChanged(split, level, pos, block, from);
+    //$$     gulliverblocks.matter.FluidMatter.wake(level, pos, state);
+    //$$ }
+    //#endif
 
     /**
      * The shape port (6.3): the finer blocks on the face of a split cell see the coarse neighbour that changed
      * (D350); a cover's owner sees the finer neighbour that changed on its surface (D371).
      */
+    //#if MC >= 1.21.2
     @Override
     protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks,
                                      BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState,
                                      net.minecraft.util.RandomSource random) {
+    //#else
+    //$$ @Override
+    //$$ protected BlockState updateShape(BlockState state, Direction directionToNeighbour, BlockState neighbourState, net.minecraft.world.level.LevelAccessor level,
+    //$$                                  BlockPos pos, BlockPos neighbourPos) {
+    //#endif
         if (split) gulliverblocks.family.ShapePort.forward(level, pos, directionToNeighbour, neighbourState);
         else gulliverblocks.seam.SeamRedstone.coverShapeChanged(level, pos, directionToNeighbour, neighbourState);
         return state;
     }
 
     /** Contact effects across scales (D368): the finer blocks a split cell holds, or a cover's owner, act on the body. */
+    //#if MC >= 1.21.2
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.Entity entity,
                                 net.minecraft.world.entity.InsideBlockEffectApplier effectApplier, boolean isPrecise) {
         gulliverblocks.family.Contact.inside(level, pos, entity, effectApplier, isPrecise);
     }
+    //#else
+    //$$ @Override
+    //$$ protected void entityInside(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+    //$$     gulliverblocks.family.Contact.inside(level, pos, entity);
+    //$$ }
+    //#endif
 
     /** A cover of a replaceable block (short grass, one snow layer) is replaced like it, across scales (D369). */
     @Override
@@ -177,9 +216,15 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
     }
 
     /** A fine bucket or dispenser takes fluid from the coarser source this cover slices (DESIGN.md 6.5, P5). */
+    //#if MC >= 1.21.2
     @Override
     public net.minecraft.world.item.ItemStack pickupBlock(net.minecraft.world.entity.@Nullable LivingEntity user,
                                                           net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
+    //#else
+    //$$ @Override
+    //$$ public net.minecraft.world.item.ItemStack pickupBlock(net.minecraft.world.entity.player.@Nullable Player user,
+    //$$                                                       net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
+    //#endif
         return gulliverblocks.matter.FluidMatter.pickup(level, pos, state);
     }
 

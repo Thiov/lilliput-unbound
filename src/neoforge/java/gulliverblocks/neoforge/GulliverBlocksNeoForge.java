@@ -48,7 +48,9 @@ public final class GulliverBlocksNeoForge {
         event.register(Registries.ITEM, helper -> gulliverblocks.migrate.Legacy.registerItems(helper::register));
         event.register(Registries.DATA_COMPONENT_TYPE, helper -> gulliverblocks.migrate.Legacy.registerComponents(helper::register));
         event.register(Registries.CREATIVE_MODE_TAB, helper -> GBItems.registerTab(helper::register));
+        //#if MC >= 1.21.2
         event.register(Registries.TICKET_TYPE, helper -> GBTickets.register(helper::register));
+        //#endif
         event.register(Registries.DATA_COMPONENT_TYPE, helper -> GBComponents.register(helper::register));
     }
 }

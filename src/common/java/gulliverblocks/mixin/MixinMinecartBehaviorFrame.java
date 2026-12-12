@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin;
 
 import gulliverblocks.frame.ScaleFrame;
@@ -29,3 +30,4 @@ public abstract class MixinMinecartBehaviorFrame extends MinecartBehavior {
         cir.setReturnValue(result[0]);
     }
 }
+//#endif

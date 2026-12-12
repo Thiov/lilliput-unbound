@@ -179,8 +179,12 @@ public final class LatticeEffects {
         ClientboundLevelParticlesPacket packet = new ClientboundLevelParticlesPacket(toWorld(l, particle), overrideLimiter, alwaysShow, at.x, at.y, at.z,
                 (float) (xDist * s), (float) (yDist * s), (float) (zDist * s), (float) (xSpeed * vs), (float) (ySpeed * vs), (float) (zSpeed * vs),
                 count, type);
-        //#else
+        //#elif MC >= 1.21.2
         //$$ ClientboundLevelParticlesPacket packet = new ClientboundLevelParticlesPacket(toWorld(l, particle), overrideLimiter, alwaysShow, at.x, at.y, at.z,
+        //$$         (float) (xDist * s), (float) (yDist * s), (float) (zDist * s), (float) (speed * vs), count);
+        //#else
+        //$$ // before 1.21.2 the packet has no "always show"
+        //$$ ClientboundLevelParticlesPacket packet = new ClientboundLevelParticlesPacket(toWorld(l, particle), overrideLimiter, at.x, at.y, at.z,
         //$$         (float) (xDist * s), (float) (yDist * s), (float) (zDist * s), (float) (speed * vs), count);
         //#endif
         EffectPayloads.Particles payload = new EffectPayloads.Particles(l.lattice(), packet);
@@ -200,8 +204,14 @@ public final class LatticeEffects {
 
     private static ParticleOptions toWorld(LatticeLevel l, ParticleOptions o) {
         if (o instanceof VibrationParticleOption v && v.getDestination() instanceof BlockPositionSource b)
+            //#if MC >= 1.21.2
             return new VibrationParticleOption(new BlockPositionSource(BlockPos.containing(ScaleFrame.toWorld(l, Vec3.atCenterOf(b.pos())))),
                     v.getArrivalInTicks());
+            //#else
+            //$$ // the source's block position is private before 1.21.2: its position is the block's centre
+            //$$ return new VibrationParticleOption(new BlockPositionSource(BlockPos.containing(ScaleFrame.toWorld(l, b.getPosition(l).orElseThrow()))),
+            //$$         v.getArrivalInTicks());
+            //#endif
         return o;
     }
 

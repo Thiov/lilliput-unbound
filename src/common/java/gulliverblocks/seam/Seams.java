@@ -274,14 +274,22 @@ public final class Seams {
                 // vanilla's direction here is the face toward the asker (a comparator passes its facing reversed, D336)
                 faceCells(w, s.cell(), direction.getOpposite(), at -> {
                     if (at.state().hasAnalogOutputSignal()) {
+                        //#if MC >= 1.21.2
                         best[0] = Math.max(best[0], at.state().getAnalogOutputSignal(at.level(), at.pos(), direction));
+                        //#else
+                        //$$ best[0] = Math.max(best[0], at.state().getAnalogOutputSignal(at.level(), at.pos()));
+                        //#endif
                     }
                 });
                 return best[0];
             }
             LatticeWorld.At o = w.ownerOf(s.cell());
             if (o == null || !o.state().hasAnalogOutputSignal()) return 0;
+            //#if MC >= 1.21.2
             return o.state().getAnalogOutputSignal(o.level(), o.pos(), direction);
+            //#else
+            //$$ return o.state().getAnalogOutputSignal(o.level(), o.pos());
+            //#endif
         } finally {
             leave();
         }
@@ -309,13 +317,22 @@ public final class Seams {
      * (D372): vanilla tells only the six blocks touching a changed block, and only that face of a split cell
      * touches it; where the side can't be known it tells its whole surface, as before. A cover tells its owner.
      */
+    //#if MC >= 1.21.2
     public static void neighborChanged(boolean split, Level level, BlockPos pos, Block block, net.minecraft.world.level.redstone.@Nullable Orientation orientation) {
+    //#else
+    //$$ // before 1.21.2 the update names the block that changed: a neighbour on one side is that side (D447)
+    //$$ public static void neighborChanged(boolean split, Level level, BlockPos pos, Block block, @Nullable BlockPos from) {
+    //#endif
         Site s = site(level, pos);
         if (s == null || !enter()) return;
         try {
             LatticeWorld w = s.world();
             if (split) {
+                //#if MC >= 1.21.2
                 int sides = changeSides(level, pos, block, orientation);
+                //#else
+                //$$ int sides = changeSides(level, pos, block, from);
+                //#endif
                 if (sides == 0) {
                     surface(w, s.cell(), s.cell(), at -> at.level().neighborChanged(at.pos(), block, null));
                 } else {
@@ -353,14 +370,23 @@ public final class Seams {
      * orientation (its front is the direction the update travels); else the sides holding a block of the
      * changed kind (a diode or observer telling the block in front of it directly).
      */
+    //#if MC >= 1.21.2
     private static int changeSides(Level level, BlockPos pos, Block block, net.minecraft.world.level.redstone.@Nullable Orientation orientation) {
+    //#else
+    //$$ private static int changeSides(Level level, BlockPos pos, Block block, @Nullable BlockPos from) {
+    //#endif
         BlockPos src = updSource;
         Direction d = updDirection;
         if (updLevel == level && src != null && d != null && pos.getX() == src.getX() + d.getStepX()
                 && pos.getY() == src.getY() + d.getStepY() && pos.getZ() == src.getZ() + d.getStepZ()) {
             return 1 << d.getOpposite().ordinal();
         }
+        //#if MC >= 1.21.2
         if (orientation != null) return 1 << orientation.getFront().getOpposite().ordinal();
+        //#else
+        //$$ if (from != null && from.distManhattan(pos) == 1)
+        //$$     return 1 << Direction.fromDelta(from.getX() - pos.getX(), from.getY() - pos.getY(), from.getZ() - pos.getZ()).ordinal();
+        //#endif
         it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap fronts = FRONTS.get(level);
         if (fronts != null && fronts.containsKey(pos.asLong())) {
             long v = fronts.remove(pos.asLong());

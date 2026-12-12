@@ -11,7 +11,11 @@ import net.minecraft.util.BlockUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+//#if MC >= 1.21.2
 import net.minecraft.world.entity.Relative;
+//#else
+//$$
+//#endif
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.NetherPortalBlock;
@@ -68,7 +72,12 @@ public final class LatticePortals {
         // the matching point, in the target world and then in its lattice k
         double scale = DimensionType.getTeleportationScale(world.dimensionType(), target.dimensionType());
         WorldBorder border = target.getWorldBorder();
+        //#if MC >= 1.21.2
         Vec3 match = border.clampVec3ToBound(entity.getX() * scale, entity.getY(), entity.getZ() * scale);
+        //#else
+        //$$ Vec3 match = new Vec3(Mth.clamp(entity.getX() * scale, border.getMinX(), border.getMaxX() - 1.0E-5D), entity.getY(),
+        //$$         Mth.clamp(entity.getZ() * scale, border.getMinZ(), border.getMaxZ() - 1.0E-5D));
+        //#endif
         double inv = Math.scalb(1.0D, -k);
         int minCell = Mth.floor(target.getMinY() * inv) + 1;
         int maxCell = Mth.floor((placeableTop(target) + 1) * inv) - 6;
@@ -108,8 +117,16 @@ public final class LatticePortals {
         boolean alongX = toAxis == Direction.Axis.X;
         Vec3 out = new Vec3(corner.getX() + (alongX ? right : forward), corner.getY() + up, corner.getZ() + (alongX ? forward : right));
         out = PortalShape.findCollisionFreePosition(out, to, entity, dims);
+        //#if MC >= 1.21.2
         return new TeleportTransition(target, ScaleFrame.toWorld(to, out), Vec3.ZERO, fromAxis == toAxis ? 0.0F : 90.0F, 0.0F,
                 Relative.union(Relative.DELTA, Relative.ROTATION), TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+        //#else
+        //$$ // before 1.21.2 a transition has no relative parts: the body's own motion and view, turned with the portal (vanilla's)
+        //$$ int turn = fromAxis == toAxis ? 0 : 90;
+        //$$ Vec3 v = entity.getDeltaMovement();
+        //$$ return new TeleportTransition(target, ScaleFrame.toWorld(to, out), turn == 0 ? v : new Vec3(v.z, v.y, -v.x), entity.getYRot() + turn,
+        //$$         entity.getXRot(), TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+        //#endif
     }
 
     /** The highest world y a portal may reach in this dimension (vanilla: below the Nether's roof). */

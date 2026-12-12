@@ -5,8 +5,12 @@ import net.minecraft.network.protocol.game.ServerboundJigsawGeneratePacket;
 import net.minecraft.network.protocol.game.ServerboundSetCommandBlockPacket;
 import net.minecraft.network.protocol.game.ServerboundSetJigsawBlockPacket;
 import net.minecraft.network.protocol.game.ServerboundSetStructureBlockPacket;
+//#if MC >= 1.21.2
 import net.minecraft.network.protocol.game.ServerboundSetTestBlockPacket;
 import net.minecraft.network.protocol.game.ServerboundTestInstanceBlockActionPacket;
+//#else
+//$$
+//#endif
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.spongepowered.asm.mixin.Mixin;
@@ -41,6 +45,7 @@ public abstract class MixinServerGamePacketListenerBlocksR8 {
         if (LatticeScreens.route(this.player, packet.getPos(), () -> gb$r8self().handleSetStructureBlock(packet))) ci.cancel();
     }
 
+    //#if MC >= 1.21.2
     @Inject(method = "handleSetTestBlock", at = @At(value = "INVOKE", target = SAME_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void gb$r8TestBlock(ServerboundSetTestBlockPacket packet, CallbackInfo ci) {
         if (LatticeScreens.route(this.player, packet.position(), () -> gb$r8self().handleSetTestBlock(packet))) ci.cancel();
@@ -50,6 +55,9 @@ public abstract class MixinServerGamePacketListenerBlocksR8 {
     private void gb$r8TestInstanceBlock(ServerboundTestInstanceBlockActionPacket packet, CallbackInfo ci) {
         if (LatticeScreens.route(this.player, packet.pos(), () -> gb$r8self().handleTestInstanceBlockAction(packet))) ci.cancel();
     }
+    //#else
+    //$$ // (no test blocks before 1.21.5)
+    //#endif
 
     @Inject(method = "handleSetJigsawBlock", at = @At(value = "INVOKE", target = SAME_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void gb$r8JigsawBlock(ServerboundSetJigsawBlockPacket packet, CallbackInfo ci) {

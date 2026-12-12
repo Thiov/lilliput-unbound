@@ -19,9 +19,15 @@ public abstract class MixinThrownEnderpearlScaleR7E {
         return made;
     }
 
+    //#if MC >= 1.21.2
     @ModifyArg(method = "onHit", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/level/ServerPlayer;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z"),
             index = 2)
+    //#else
+    //$$ @ModifyArg(method = "onHit", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z", ordinal = 0),
+    //$$         index = 1)
+    //#endif
     private float gb$r7ePearlDamage(float damage) {
         Projectile self = (Projectile) (Object) this;
         Entity owner = self.getOwner();

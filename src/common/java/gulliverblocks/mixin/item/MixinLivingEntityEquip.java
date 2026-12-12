@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.item.ItemLaws;
@@ -21,3 +22,4 @@ public abstract class MixinLivingEntityEquip {
         if (!ItemLaws.mayEquip((LivingEntity) (Object) this, stack, slot)) cir.setReturnValue(false);
     }
 }
+//#endif
