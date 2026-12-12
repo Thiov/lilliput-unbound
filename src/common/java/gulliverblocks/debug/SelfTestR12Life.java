@@ -56,8 +56,9 @@ public final class SelfTestR12Life implements SelfTestPart {
     private static final Box AREA = new Box(OX - 2, OY - 1, OZ - 2, OX + 72, OY + 12, OZ + 40);
     private static final BlockState STONE = Blocks.STONE.defaultBlockState(), AIR = Blocks.AIR.defaultBlockState();
     /**
-     * The part starts at tick 21, after the early checks of the other parts: forced at tick 1, its 35 fresh chunks
-     * competed for generation with the chunks of parts that check at fixed early ticks (R7's comparators at tick 12).
+     * The part starts at tick 21, after the other parts' early fixed-tick checks (R7's comparators at tick 12 need their
+     * fresh chunks ticking by then), so its 35 fresh chunks add nothing to the chunk work of those ticks; its mobs go at
+     * tick 33, before P7 counts lattice -3's monsters against their cap.
      */
     private static final int FORCE = 21, BUILD = 22, FINE = 23, DROPS = 25, HANDS = 28, BREED = 32, CLEAN = 33, MEASURED = 86, END = 90;
     /** The frog's fine cell (lattice -3): it stands on a 1/8 stone with a 1/8 water source east of that stone. */

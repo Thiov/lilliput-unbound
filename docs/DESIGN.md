@@ -770,6 +770,18 @@ cave grows ⅛ zombies. Mob caps count world mobs by their lattice (each lattice
 has its own cap, scaled by the number of loaded lattice chunks, so filling a
 room with ⅛ grass doesn't starve the world of normal mobs).
 
+**Breeding (D434, D435, D437).** An animal breeds at the lattice of its size
+(as its loot, D341). Animals of different lattices don't mate (`canMate`); what
+is born while parents breed is of their lattice (home tag and size, as an
+exported body; a sniffer's egg item stamped), so two ⅛ cows have a ⅛ calf. A
+spawn egg used on a mob makes a baby of the egg's lattice (D340). A frog lays
+its spawn in its frame, onto water of its lattice; villagers take the free bed
+of a birth in their frame (a bed of their lattice) and give it to the child.
+Conversions (curing, slime splits, tadpoles) keep the lattice. The distances an
+animal measures while breeding (partner search, mating distance) count in its
+size, as melee reach does (D404). Open: turtles lay their eggs in world units
+(block-target goals aren't framed), and food of any scale puts an animal in love.
+
 ### 7.7 Performance of frames
 
 A body runs in a frame only when k_e ≠ 0. The frame itself costs a field copy
@@ -798,6 +810,17 @@ spawn correct at scale:
 | sand, gravel, anvils, pointed dripstone, concrete powder falling | falling block entities of size 2^k with `home = k`: when they land, they place into lattice k (8.2) |
 | boats and minecarts placed from scaled items | vehicles of size 2^k |
 | lightning from a ⅛ lightning rod's channeling | normal lightning (lightning has no size) — Appendix B |
+
+**Drops at scale (D436).** Every new item entity entering the world moves at
+vanilla's spawn speed × min(2^k of its item, size of what drops it): vanilla's
+speed in the smaller of the item's and the dropper's units (a ⅛ cow's ⅛ beef
+rises and slides as far in its own blocks as a normal cow's normal beef; a
+normal chest's ⅛ contents pop like ⅛ things; a ⅛ body tosses a normal item as
+it tosses its own). Drops without a body (world blocks, world containers)
+count as size 1; an export from lattice k is vanilla's speed in the lattice's
+units, × 2^(k_item − k) for a smaller item. Fixed offsets vanilla gives from a
+body (a hand 0.3 below the eyes, a sheep's wool 1 up) are in the body's units.
+XP orbs are size-1 world bodies (the export awards normal orbs, D72).
 
 ### 8.2 Things that come back
 
