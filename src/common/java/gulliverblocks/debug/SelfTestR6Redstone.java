@@ -28,9 +28,11 @@ import net.minecraft.world.level.block.state.properties.RedstoneSide;
 
 /**
  * Round 6, redstone across scales (docs/status/R6-redstone.md, D330–D336; part index 21). Power through
- * a block of another scale reaches what is behind it at once: a 1/8 lever on a normal stone opens the
- * normal door beside the stone, a normal lever on a split cell's 1/8 stone roof opens the 1/8 door under
- * it, a 1/8 repeater, torch and dust light a normal lamp behind a normal stone. Dust connects only where
+ * a block of another scale reaches what is behind it at once: a 1/8 lever on a normal stone's side, at the
+ * edge by the normal door, opens the door beside the stone, a normal lever on a split cell's 1/8 stone roof
+ * opens the 1/8 door under it. Since round 12 a source's reach counts in its own scale (D427, part 34): a 1/8
+ * repeater, torch and dust powering a normal stone no longer light the normal lamp on the stone's far side
+ * (the 1/8 block each powers doesn't touch the lamp). Dust connects only where
  * the touching face offers a connection (a 1/8 line passing a normal stone leaves the lamp behind it
  * dark; normal dust doesn't bend into a split cell of 1/8 stone). Dust feeds dust across the seam both
  * ways, one step of decay per receiving wire, and goes dark when the source goes. Comparators read the
@@ -42,11 +44,14 @@ public final class SelfTestR6Redstone implements SelfTestPart {
     private static final Box AREA = new Box(OX - 2, OY - 1, OZ - 2, OX + 24, OY + 4, OZ + 20);
     private static final BlockState STONE = Blocks.STONE.defaultBlockState(), AIR = Blocks.AIR.defaultBlockState();
 
-    // A: a 1/8 lever on normal stone A_STONE (in the split cell above it), a normal door beside the stone
+    // A: a 1/8 wall lever on normal stone A_STONE's north side (in the split cell north of it) at the east column, a
+    // normal door east of the stone: the 1/8 block the lever powers touches the door (D427), and only the path through
+    // the stone (D330) reaches the door (the lever's split cell doesn't touch it)
     private static final BlockPos A_STONE = new BlockPos(OX + 2, OY, OZ), A_DOOR = new BlockPos(OX + 3, OY, OZ);
     // A2: a split cell with a 1/8 stone roof, a 1/8 door under the roof, a normal lever on the roof
     private static final BlockPos A2_CELL = new BlockPos(OX + 2, OY, OZ + 4), A2_LEVER = A2_CELL.above();
-    // B: a 1/8 repeater, torch and dust powering a normal stone with a normal lamp behind it
+    // B: a 1/8 repeater, torch and dust powering a normal stone with a normal lamp behind it, which the 1/8 blocks they
+    // power don't touch (D427: the lamp stays dark)
     private static final BlockPos B1_CELL = new BlockPos(OX + 6, OY, OZ), B1_STONE = B1_CELL.east(), B1_LAMP = B1_STONE.east();
     private static final BlockPos B2_CELL = new BlockPos(OX + 6, OY, OZ + 4), B2_STONE = B2_CELL.above(), B2_LAMP = B2_STONE.east();
     private static final BlockPos B3_STONE = new BlockPos(OX + 6, OY, OZ + 8), B3_CELL = B3_STONE.above(), B3_LAMP = B3_STONE.east();
@@ -72,6 +77,11 @@ public final class SelfTestR6Redstone implements SelfTestPart {
 
     private static void check(boolean ok, String what) {
         SelfTest.check(ok, "R6 redstone: " + what);
+    }
+
+    /** The 1/8 wall lever on A_STONE's north side, at its east column (it powers the stone's 1/8 block by the door). */
+    private static Cell aLever() {
+        return fine(A_STONE.north(), 7, 3, 7);
     }
 
     /** The 1/8 cell (dx, dy, dz) of a world cell. */
@@ -141,7 +151,7 @@ public final class SelfTestR6Redstone implements SelfTestPart {
             world.setBlock(E2_COMP, comparator(Direction.WEST), Block.UPDATE_ALL);
             world.setBlock(E3_CHEST, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
         } else if (tick == FINE) {
-            boolean ok = put(w, fine(A_STONE.above(), 2, 0, 3), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
+            boolean ok = put(w, aLever(), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.WALL).setValue(LeverBlock.FACING, Direction.NORTH));
             for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) ok &= put(w, fine(A2_CELL, x, 7, z), STONE);
             ok &= put(w, fine(A2_CELL, 3, 4, 3), STONE);
             ok &= put(w, fine(A2_CELL, 3, 5, 3), door(Direction.EAST, DoubleBlockHalf.LOWER));
@@ -183,7 +193,7 @@ public final class SelfTestR6Redstone implements SelfTestPart {
             check(e3Before == 0 && e3 == want3 && want3 > 0, "a 1/8 comparator updates when the normal chest it reads fills (" + e3Before + " -> " + e3
                     + ", the chest's own output " + want3 + ")");
         } else if (tick == OFF) {
-            LatticeWorld.At lever = at(w, fine(A_STONE.above(), 2, 0, 3));
+            LatticeWorld.At lever = at(w, aLever());
             if (lever != null) ((LeverBlock) Blocks.LEVER).pull(lever.state(), lever.level(), lever.pos(), null);
             check(!world.getBlockState(A_DOOR).getValue(DoorBlock.OPEN), "the normal door closes at once when the 1/8 lever is pulled back");
             BlockState big = world.getBlockState(A2_LEVER);
@@ -205,21 +215,31 @@ public final class SelfTestR6Redstone implements SelfTestPart {
 
     private void checks(ServerLevel world, LatticeWorld w) {
         // 1. Power through a block of another scale, at once.
-        LatticeWorld.At lever = at(w, fine(A_STONE.above(), 2, 0, 3));
+        LatticeWorld.At lever = at(w, aLever());
         boolean closed = !world.getBlockState(A_DOOR).getValue(DoorBlock.OPEN);
         if (lever != null && lever.state().is(Blocks.LEVER)) ((LeverBlock) Blocks.LEVER).pull(lever.state(), lever.level(), lever.pos(), null);
         check(closed && world.getBlockState(A_DOOR).getValue(DoorBlock.OPEN) && world.getBlockState(A_DOOR.above()).getValue(DoorBlock.OPEN),
-                "a 1/8 lever on a normal stone opens the normal door beside the stone at once (closed before " + closed + ", "
-                        + world.getBlockState(A_DOOR) + ")");
+                "a 1/8 lever on a normal stone's side, at the edge by the normal door, opens the door beside the stone at once (closed before "
+                        + closed + ", " + world.getBlockState(A_DOOR) + ")");
         BlockState big = world.getBlockState(A2_LEVER);
         boolean smallClosed = state(w, fine(A2_CELL, 3, 5, 3)).is(Blocks.OAK_DOOR) && !state(w, fine(A2_CELL, 3, 5, 3)).getValue(DoorBlock.OPEN);
         if (big.is(Blocks.LEVER)) ((LeverBlock) Blocks.LEVER).pull(big, world, A2_LEVER, null);
         BlockState small = state(w, fine(A2_CELL, 3, 5, 3));
         check(big.is(Blocks.LEVER) && smallClosed && small.is(Blocks.OAK_DOOR) && small.getValue(DoorBlock.OPEN),
                 "a normal lever on a split cell's 1/8 stone roof opens the 1/8 door under the roof at once (" + big + ", " + small + ")");
-        check(lit(world, B1_LAMP), "a 1/8 repeater pointing into a normal stone lights the normal lamp behind it (" + world.getBlockState(B1_LAMP) + ")");
-        check(lit(world, B2_LAMP), "a 1/8 torch under a normal stone lights the normal lamp beside it (" + world.getBlockState(B2_LAMP) + ")");
-        check(lit(world, B3_LAMP), "1/8 dust on a normal stone lights the normal lamp beside it (" + world.getBlockState(B3_LAMP) + ")");
+        // Since round 12 (D427) these flip: each 1/8 source powers one 1/8 block of the stone, and that block doesn't touch the lamp.
+        BlockState rep = state(w, fine(B1_CELL, 7, 0, 3)), torch = state(w, fine(B2_CELL, 3, 7, 3)), dust = state(w, fine(B3_CELL, 3, 0, 3));
+        check(rep.is(Blocks.REPEATER) && rep.getValue(net.minecraft.world.level.block.RepeaterBlock.POWERED) && !lit(world, B1_LAMP)
+                        && world.getSignal(B1_STONE, Direction.WEST) == 0,
+                "a powered 1/8 repeater pointing into a normal stone doesn't light the normal lamp on the stone's far side (" + rep + ", "
+                        + world.getBlockState(B1_LAMP) + ")");
+        check(torch.is(Blocks.REDSTONE_TORCH) && torch.getValue(net.minecraft.world.level.block.RedstoneTorchBlock.LIT) && !lit(world, B2_LAMP)
+                        && world.getSignal(B2_STONE, Direction.WEST) == 0,
+                "a lit 1/8 torch under the middle of a normal stone doesn't light the normal lamp beside the stone (" + torch + ", "
+                        + world.getBlockState(B2_LAMP) + ")");
+        check(power(dust) > 0 && !lit(world, B3_LAMP) && world.getSignal(B3_STONE, Direction.WEST) == 0,
+                "lit 1/8 dust in the middle of a normal stone's top doesn't light the normal lamp beside the stone (" + dust + ", "
+                        + world.getBlockState(B3_LAMP) + ")");
 
         // 2. Dust connects only where the face offers a connection.
         BlockState line = state(w, fine(C_CELL, 7, 0, 3));
