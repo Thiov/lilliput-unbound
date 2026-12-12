@@ -355,3 +355,63 @@ horse.isEquippableInSlot( gulliverblocks.version.Equip.isEquippableInSlot(horse,
 EquipmentSlot.SADDLE gulliverblocks.version.Equip.SADDLE
 net.minecraft.util.random.WeightedList net.minecraft.util.random.WeightedRandomList
 WeightedList WeightedRandomList
+# ---- self-tests: calls whose shape changed after 1.21.1
+.use(world,\sp,\sInteractionHand.MAIN_HAND) .use(world,\sp,\sInteractionHand.MAIN_HAND).getResult()
+.use(world,\sp,\sInteractionHand.OFF_HAND) .use(world,\sp,\sInteractionHand.OFF_HAND).getResult()
+.use(world,\snormal,\sInteractionHand.MAIN_HAND) .use(world,\snormal,\sInteractionHand.MAIN_HAND).getResult()
+.setSelectedSlot(0); .selected\s=\s0;
+.setSelectedSlot(6); .selected\s=\s6;
+world.areEntitiesActuallyLoadedAndTicking( gulliverblocks.version.Chunks.entitiesTicking(world,\s
+.doHurtTarget(world,\s .doHurtTarget(
+listener.handleAcceptPlayerLoad(new\snet.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket()); {}
+a.connection.handleClientTickEnd(net.minecraft.network.protocol.game.ServerboundClientTickEndPacket.INSTANCE); {}
+b.connection.handleClientTickEnd(net.minecraft.network.protocol.game.ServerboundClientTickEndPacket.INSTANCE); {}
+new\sServerboundMoveVehiclePacket( gulliverblocks.version.Packets.moveVehicle(
+,\ssc[3]\s==\s1,\sfalse)) ,\ssc[3]\s==\s1))
+.signalTo(a.add(far)) .signalTo(BlockPos.containing(a.add(far)))
+.signalTo(b.add(far)) .signalTo(BlockPos.containing(b.add(far)))
+causeFallDamage(Math.scalb(DROP,\s1), causeFallDamage((float)\sMath.scalb(DROP,\s1),
+new\sLevelChunkSection(l.palettedContainerFactory()) new\sLevelChunkSection(l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME))
+.hurtServer((ServerLevel)\sb.level(),\s .hurt(
+\st.position() \st.pos()
+.value().location().getPath() .value().getLocation().getPath()
+.getVillagerData().profession().is(VillagerProfession.FLETCHER) .getVillagerData().getProfession().equals(VillagerProfession.FLETCHER)
+.getVillagerData().profession().getRegisteredName() .getVillagerData().getProfession().name()
+.withProfession(world.registryAccess(),\sVillagerProfession.FARMER) .setProfession(VillagerProfession.FARMER)
+.write(chunkPos,\s()\s->\schunk) .write(chunkPos,\schunk)
+.getAnalogOutputSignal(near.level(),\snear.pos(),\sDirection.EAST) .getAnalogOutputSignal(near.level(),\snear.pos())
+.getAnalogOutputSignal(world,\sE3_CHEST,\sDirection.EAST) .getAnalogOutputSignal(world,\sE3_CHEST)
+.getAnalogOutputSignal(world,\sE1_CELL,\sDirection.EAST) .getAnalogOutputSignal(world,\sE1_CELL)
+p.fallDistance\s=\sfd; p.fallDistance\s=\s(float)\sfd;
+# mob effects' 1.21.1 names
+MobEffects.SPEED MobEffects.MOVEMENT_SPEED
+MobEffects.SLOWNESS MobEffects.MOVEMENT_SLOWDOWN
+# copper lightning rods are 1.21.9's: the one rod
+Blocks.EXPOSED_LIGHTNING_ROD Blocks.LIGHTNING_ROD
+# ---- client: the renderer generation without GPU device and submit nodes (D453)
+LatticeRenderer LatticeRendererClassic
+net.minecraft.client.renderer.chunk.RenderSectionRegion net.minecraft.client.renderer.chunk.RenderChunkRegion
+RenderSectionRegion RenderChunkRegion
+.getMainCamera().position() .getMainCamera().getPosition()
+Direction.getApproximateNearest( Direction.getNearest(
+# a level's events and its particle group are the level renderer's and the particle engine's before 1.21.9
+net.minecraft.client.renderer.LevelEventHandler net.minecraft.client.renderer.LevelRenderer
+LevelEventHandler LevelRenderer
+net.minecraft.client.particle.ParticleGroup net.minecraft.client.particle.ParticleEngine
+ParticleGroup ParticleEngine
+# an item's owner is an entity before 1.21.9
+net.minecraft.world.entity.ItemOwner net.minecraft.world.entity.Entity
+ItemOwner Entity
+# the client checks: screenshots, worlds, toasts
+Screenshot.takeScreenshot( gulliverblocks.version.Screens.take(
+image.getPixel(x,\sy) gulliverblocks.version.Screens.argb(image,\sx,\sy)
+GameRules(net.minecraft.world.level.WorldDataConfiguration.DEFAULT.enabledFeatures()) GameRules()
+voidWorld(net.minecraft.core.HolderLookup.Provider\sregistries) voidWorld(net.minecraft.core.RegistryAccess\sregistries)
+grassWorld(net.minecraft.core.HolderLookup.Provider\sregistries) grassWorld(net.minecraft.core.RegistryAccess\sregistries)
+mc.getToastManager() mc.getToasts()
+# the player scenario's checks and logs
+.getInventory().getNonEquipmentItems() .getInventory().items
+boat.isLocalInstanceAuthoritative() boat.isControlledByLocalInstance()
+p.input.keyPresses.forward() p.input.up
+mc.level.isTickingEntity(boat) mc.level.shouldTickDeath(boat)
+build(sp.level(),\sscene, build(sp.serverLevel(),\sscene,

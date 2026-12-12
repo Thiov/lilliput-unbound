@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 //#if MC >= 26.1
@@ -28,3 +29,4 @@ public interface BundleContentsInvokerR5 {
     //$$ }
     //#endif
 }
+//#endif

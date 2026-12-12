@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.client.ScaledThings;
@@ -21,3 +22,4 @@ public abstract class MixinEntityRenderStateR6E implements ScaledThings.Drawn {
         gb$r6eDrawnSize = size;
     }
 }
+//#endif

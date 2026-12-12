@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.client.ScaledItems;
@@ -21,3 +22,4 @@ public abstract class MixinItemEntityRenderStateR5 implements ScaledItems.Drop {
         gb$r5iDropSize = size;
     }
 }
+//#endif

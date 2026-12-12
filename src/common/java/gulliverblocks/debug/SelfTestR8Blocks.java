@@ -38,13 +38,21 @@ import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.SculkSensorBlock;
+//#if MC >= 1.21.2
 import net.minecraft.world.level.block.ShelfBlock;
+//#else
+//$$
+//#endif
 import net.minecraft.world.level.block.TurtleEggBlock;
 import net.minecraft.world.level.block.VaultBlock;
 import net.minecraft.world.level.block.entity.CampfireBlockEntity;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
+//#if MC >= 1.21.2
 import net.minecraft.world.level.block.entity.ShelfBlockEntity;
+//#else
+//$$
+//#endif
 import net.minecraft.world.level.block.entity.vault.VaultState;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SculkSensorPhase;
@@ -224,8 +232,14 @@ public final class SelfTestR8Blocks implements SelfTestPart {
 
     private void fineContent(LatticeWorld w) {
         boolean ok = put(w, block(BOOKS), Blocks.CHISELED_BOOKSHELF.defaultBlockState());
+        //#if MC >= 1.21.2
         ok &= put(w, block(SHELF), Blocks.OAK_SHELF.defaultBlockState());
         ok &= put(w, block(SHELF_P), Blocks.OAK_SHELF.defaultBlockState());
+        //#else
+        //$$ // no shelves before 1.21.9: their two insertion steps use a jukebox and a cake (D452)
+        //$$ ok &= put(w, block(SHELF), Blocks.JUKEBOX.defaultBlockState());
+        //$$ ok &= put(w, block(SHELF_P), Blocks.CAKE.defaultBlockState());
+        //#endif
         ok &= put(w, block(POT), Blocks.DECORATED_POT.defaultBlockState());
         ok &= put(w, block(FLOWER), Blocks.FLOWER_POT.defaultBlockState());
         ok &= put(w, block(COMPOST), Blocks.COMPOSTER.defaultBlockState());
@@ -259,14 +273,24 @@ public final class SelfTestR8Blocks implements SelfTestPart {
         step("a 1/8 chiseled bookshelf refuses a normal book, takes a 1/8 one and gives it back at 1/8", () -> {
             Cell c = block(BOOKS);
             ItemStack h = use(new ItemStack(Items.BOOK), front(c));
+            //#if MC >= 1.21.2
             if (state(w, c).getValue(ChiseledBookShelfBlock.SLOT_1_OCCUPIED) || !h.is(Items.BOOK)) return "took a normal book: " + state(w, c);
+            //#else
+            //$$ if (state(w, c).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.CHISELED_BOOKSHELF_SLOT_1_OCCUPIED) || !h.is(Items.BOOK))
+            //$$     return "took a normal book: " + state(w, c);
+            //#endif
             h = use(small(new ItemStack(Items.BOOK)), front(c));
             ChiseledBookShelfBlockEntity be = be(w, c, ChiseledBookShelfBlockEntity.class);
+            //#if MC >= 1.21.2
             ItemStack inside = be == null ? ItemStack.EMPTY : be.getItems().get(1);
+            //#else
+            //$$ ItemStack inside = be == null ? ItemStack.EMPTY : be.getItem(1);
+            //#endif
             if (!h.isEmpty() || !inside.is(Items.BOOK) || ItemScale.of(inside) != 0) return "1/8 book: hand " + h + ", inside " + inside;
             h = use(ItemStack.EMPTY, front(c));
             return h.is(Items.BOOK) && ItemScale.of(h) == K ? null : "taken back: " + at(h);
         });
+        //#if MC >= 1.21.2
         step("a 1/8 shelf refuses a normal item and takes a 1/8 one", () -> {
             Cell c = block(SHELF);
             ItemStack h = use(new ItemStack(Items.APPLE), front(c));
@@ -299,6 +323,24 @@ public final class SelfTestR8Blocks implements SelfTestPart {
             inv.clearContent();
             return back.is(Items.STICK) && ItemScale.of(back) == K ? null : "swapped back: " + at(back);
         });
+        //#else
+        //$$ step("a 1/8 jukebox refuses a normal disc and takes a 1/8 one", () -> {
+        //$$     Cell c = block(SHELF);
+        //$$     ItemStack h = use(new ItemStack(Items.MUSIC_DISC_13), front(c));
+        //$$     net.minecraft.world.level.block.entity.JukeboxBlockEntity be = be(w, c, net.minecraft.world.level.block.entity.JukeboxBlockEntity.class);
+        //$$     if (be == null || !be.getTheItem().isEmpty() || !h.is(Items.MUSIC_DISC_13)) return "normal disc: " + h + ", " + (be == null ? null : be.getTheItem());
+        //$$     h = use(small(new ItemStack(Items.MUSIC_DISC_13)), front(c));
+        //$$     ItemStack inside = be.getTheItem();
+        //$$     return h.isEmpty() && inside.is(Items.MUSIC_DISC_13) && ItemScale.of(inside) == 0 ? null : "1/8 disc: hand " + h + ", inside " + inside;
+        //$$ });
+        //$$ step("a 1/8 cake refuses a normal candle and takes a 1/8 one", () -> {
+        //$$     Cell c = block(SHELF_P);
+        //$$     ItemStack h = use(new ItemStack(Items.CANDLE), top(c));
+        //$$     if (!state(w, c).is(Blocks.CAKE) || !h.is(Items.CANDLE)) return "normal candle: " + h + ", " + state(w, c);
+        //$$     h = use(small(new ItemStack(Items.CANDLE)), top(c));
+        //$$     return h.isEmpty() && state(w, c).is(Blocks.CANDLE_CAKE) ? null : "1/8 candle: hand " + h + ", " + state(w, c);
+        //$$ });
+        //#endif
         step("a 1/8 decorated pot refuses a normal item and takes a 1/8 one", () -> {
             Cell c = block(POT);
             ItemStack h = use(new ItemStack(Items.FLINT, 2), top(c));
@@ -416,7 +458,15 @@ public final class SelfTestR8Blocks implements SelfTestPart {
     private static void land(Pig p, double fd) {
         p.setOnGround(true);
         p.fallDistance = fd;
+        //#if MC >= 1.21.2
         p.doCheckFallDamage(0.0D, 0.0D, 0.0D, true);
+        //#else
+        //$$ // 1.21.2's Entity.doCheckFallDamage: the supporting block, then the fall on the block under it
+        //$$ gulliverblocks.mixin.EntityFallInvokerClassic f = (gulliverblocks.mixin.EntityFallInvokerClassic) p;
+        //$$ f.gb$checkSupportingBlock(true, Vec3.ZERO);
+        //$$ BlockPos on = p.getOnPosLegacy();
+        //$$ f.gb$checkFallDamage(0.0D, true, p.level().getBlockState(on), on);
+        //#endif
     }
 
     private static float lost(Pig p) {

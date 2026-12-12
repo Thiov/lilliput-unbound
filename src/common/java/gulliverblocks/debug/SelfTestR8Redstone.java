@@ -185,6 +185,7 @@ public final class SelfTestR8Redstone implements SelfTestPart {
             check(lit(state(w, mWestLamp())) && lit(state(w, mEastLamp())), "normal levers on two faces of a split cell light the 1/4 lamps behind "
                     + "the 1/4 stones they power (" + state(w, mWestLamp()) + ", " + state(w, mEastLamp()) + ")");
             world.setBlock(M_CELL.west(), AIR, Block.UPDATE_ALL);
+            //#if MC >= 1.21.2
             // D374: the experimental evaluator, run directly (the redstone experiments flag is off in the test world)
             world.setBlock(E_DUST.east(), RB, Block.UPDATE_CLIENTS);
             boolean dark = !lit(state(w, eLamp())) && power(world.getBlockState(E_DUST)) == 0;
@@ -192,6 +193,14 @@ public final class SelfTestR8Redstone implements SelfTestPart {
                     .updatePowerStrength(world, E_DUST, world.getBlockState(E_DUST), null, false);
             check(dark && power(world.getBlockState(E_DUST)) == 15 && lit(state(w, eLamp())), "the experimental wire evaluator powering normal dust on a "
                     + "split cell's 1/4 stone roof lights the 1/4 lamp under the roof at once (dark before " + dark + ", " + state(w, eLamp()) + ")");
+            //#else
+            //$$ // D374 before 1.21.2 (no experimental evaluator, D452): the default wire's own update, run directly
+            //$$ world.setBlock(E_DUST.east(), RB, Block.UPDATE_CLIENTS);
+            //$$ boolean dark = !lit(state(w, eLamp())) && power(world.getBlockState(E_DUST)) == 0;
+            //$$ world.getBlockState(E_DUST).handleNeighborChanged(world, E_DUST, Blocks.REDSTONE_BLOCK, E_DUST.east(), false);
+            //$$ check(dark && power(world.getBlockState(E_DUST)) == 15 && lit(state(w, eLamp())), "the wire's own update powering normal dust on a "
+            //$$         + "split cell's 1/4 stone roof lights the 1/4 lamp under the roof at once (dark before " + dark + ", " + state(w, eLamp()) + ")");
+            //#endif
             // support fine -> coarse: the torch pops in the same tick
             boolean torch = world.getBlockState(T_TORCH).is(Blocks.TORCH);
             Cell t = fine(T_CELL, 3, 7, 3);

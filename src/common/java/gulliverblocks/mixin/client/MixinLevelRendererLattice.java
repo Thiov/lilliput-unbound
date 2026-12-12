@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -143,3 +144,4 @@ public abstract class MixinLevelRendererLattice {
         LatticeRenderer.submitBlockEntities(poseStack, levelRenderState.cameraRenderState, collector);
     }
 }
+//#endif

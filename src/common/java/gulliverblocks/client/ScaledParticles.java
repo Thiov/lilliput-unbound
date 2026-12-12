@@ -2,12 +2,24 @@ package gulliverblocks.client;
 
 import gulliverblocks.network.ProjectilePayloads;
 import net.minecraft.client.Minecraft;
+//#if MC >= 1.21.2
 import net.minecraft.client.multiplayer.ClientExplosionTracker;
+//#else
+//$$
+//#endif
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.particle.Particle;
+//#if MC >= 1.21.2
 import net.minecraft.core.particles.ExplosionParticleInfo;
+//#else
+//$$
+//#endif
+//#if MC >= 1.21.2
 import net.minecraft.util.random.WeightedList;
+//#else
+//$$
+//#endif
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Collections;
@@ -100,7 +112,12 @@ public final class ScaledParticles {
         float s = (float) Math.scalb(1.0D, p.lattice());
         Vec3 to = new Vec3(p.x(), p.y(), p.z());
         if (p.explosion() != null) {
+            //#if MC >= 1.21.2
             begin(s, true, p.explosion().center(), p.explosion().center());
+            //#else
+            //$$ Vec3 c = new Vec3(p.explosion().getX(), p.explosion().getY(), p.explosion().getZ());
+            //$$ begin(s, true, c, c);
+            //#endif
             try {
                 connection.handleExplosion(p.explosion());
             } finally {
@@ -116,6 +133,7 @@ public final class ScaledParticles {
         }
     }
 
+    //#if MC >= 1.21.2
     // ------------------------------------------------------------------ explosion block particles
 
     /** One tracker per size: vanilla's tracker mixes the block particles of all explosions of a tick. */
@@ -153,5 +171,5 @@ public final class ScaledParticles {
             ticking = false;
         }
     }
-
+    //#endif
 }

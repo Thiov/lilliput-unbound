@@ -37,10 +37,15 @@ public abstract class MixinBundleItemTooltipR5 {
         List<ItemStackTemplate> stamped = new ArrayList<>(contents.items().size());
         for (ItemStackTemplate t : contents.items()) stamped.add(ItemStackTemplate.fromNonEmptyStack(ItemScale.with(t.create(), k)));
         cir.setReturnValue(Optional.of(new BundleTooltip(BundleContentsInvokerR5.gb$r5iNewContents(stamped, contents.getSelectedItemIndex()))));
-        //#else
+        //#elif MC >= 1.21.2
         //$$ List<ItemStack> stamped = new ArrayList<>(contents.size());
         //$$ for (ItemStack t : contents.items()) stamped.add(ItemScale.with(t.copy(), k));
         //$$ cir.setReturnValue(Optional.of(new BundleTooltip(BundleContentsInvokerR5.gb$r5iNewContents(stamped, contents.weight(), contents.getSelectedItem()))));
+        //#else
+        //$$ // before 1.21.2 the contents have no selected item: the public constructor weighs them again
+        //$$ List<ItemStack> stamped = new ArrayList<>(contents.size());
+        //$$ for (ItemStack t : contents.items()) stamped.add(ItemScale.with(t.copy(), k));
+        //$$ cir.setReturnValue(Optional.of(new BundleTooltip(new BundleContents(stamped))));
         //#endif
     }
 }

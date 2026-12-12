@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.neoforge;
 
 import gulliverblocks.client.WandItemModel;
@@ -12,3 +13,4 @@ final class NeoForgeClientModels {
         modBus.addListener((RegisterItemModelsEvent e) -> e.register(WandItemModel.TYPE, WandItemModel.Unbaked.MAP_CODEC));
     }
 }
+//#endif

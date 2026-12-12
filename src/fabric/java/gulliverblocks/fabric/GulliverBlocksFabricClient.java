@@ -9,7 +9,11 @@ public final class GulliverBlocksFabricClient implements ClientModInitializer {
         FabricNetworking.registerClient();
         GulliverBlocksClient.init();
         // The Lattice Wand's item model type (R6 wand, D360); Fabric API has no registry for item model types.
+        //#if MC >= 1.21.2
         gulliverblocks.mixin.client.ItemModelsAccessorR6W.gb$r6wItemModelTypes()
                 .put(gulliverblocks.client.WandItemModel.TYPE, gulliverblocks.client.WandItemModel.Unbaked.MAP_CODEC);
+        //#else
+        //$$ // (no item model types before 1.21.4: the wand is drawn by MixinItemRendererWandClassic)
+        //#endif
     }
 }

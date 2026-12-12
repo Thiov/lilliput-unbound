@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -361,3 +362,4 @@ public final class WandItemModel implements ItemModel {
         }
     }
 }
+//#endif

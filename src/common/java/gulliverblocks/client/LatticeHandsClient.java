@@ -193,9 +193,15 @@ public final class LatticeHandsClient {
         Vec3 at = t == null ? l : new Vec3(t.toLevelX(l.x), t.toLevelY(l.y), t.toLevelZ(l.z));
         BlockHitResult levelHit = new BlockHitResult(at, hit.getDirection(), w.pos(), hit.isInside());
         try {
+            //#if MC >= 1.21.2
             InteractionResult itemUse = state.useItemOn(player.getItemInHand(hand), w.level(), player, hand, levelHit);
             if (itemUse.consumesAction()) return itemUse;
             if (itemUse instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
+            //#else
+            //$$ net.minecraft.world.ItemInteractionResult itemUse = state.useItemOn(player.getItemInHand(hand), w.level(), player, hand, levelHit);
+            //$$ if (itemUse.consumesAction()) return itemUse.result();
+            //$$ if (itemUse == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == InteractionHand.MAIN_HAND) {
+            //#endif
                 InteractionResult use = state.useWithoutItem(w.level(), player, levelHit);
                 if (use.consumesAction()) return use;
             }

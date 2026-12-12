@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.client.ClientProjectiles;
@@ -21,3 +22,4 @@ public abstract class MixinEntityRenderStateR6P implements ClientProjectiles.Sta
         gb$r6pScale = scale;
     }
 }
+//#endif

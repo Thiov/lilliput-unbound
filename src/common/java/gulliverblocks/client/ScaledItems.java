@@ -13,7 +13,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+//#if MC >= 1.21.2
 import org.joml.Matrix3x2fStack;
+//#else
+//$$
+//#endif
 import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.MethodHandle;
@@ -45,6 +49,20 @@ public final class ScaledItems {
         void gb$r5iSetUndo(float undo);
     }
 
+    //#if MC < 1.21.2
+    //$$ private static final ThreadLocal<Entity> OWNER = new ThreadLocal<>();
+    //$$
+    //$$ /** Before 1.21.2 (no item render states): who holds (or, a drop, is) the item drawn now; null when nobody. */
+    //$$ public static void owner(@Nullable Entity owner) {
+    //$$     if (owner == null) OWNER.remove();
+    //$$     else OWNER.set(owner);
+    //$$ }
+    //$$
+    //$$ public static @Nullable Entity owner() {
+    //$$     return OWNER.get();
+    //$$ }
+    //$$
+    //#endif
     /** Mixed into ItemEntityRenderState: the size the whole drop is drawn at. */
     public interface Drop {
         float gb$r5iDropSize();
@@ -187,6 +205,7 @@ public final class ScaledItems {
         String text = ItemDrawLaw.badge(k, tooBig);
         int color = ItemDrawLaw.badgeColor(k, tooBig);
         float s = ItemDrawLaw.badgeScale(k);
+        //#if MC >= 1.21.2
         Matrix3x2fStack pose = g.pose();
         pose.pushMatrix();
         // Same row as the count text (lower right), mirrored to the left edge; a half-size badge keeps the bottom line.
@@ -194,5 +213,15 @@ public final class ScaledItems {
         if (s != 1.0F) pose.scale(s, s);
         g.text(font, text, 0, 0, color, true);
         pose.popMatrix();
+        //#else
+        //$$ com.mojang.blaze3d.vertex.PoseStack pose = g.pose();
+        //$$ pose.pushPose();
+        //$$ // Same row as the count text (lower right), mirrored to the left edge; a half-size badge keeps the bottom line.
+        //$$ // Above the item (z 200, as vanilla's count text).
+        //$$ pose.translate(x, y + 17.0F - 8.0F * s, 200.0F);
+        //$$ if (s != 1.0F) pose.scale(s, s, 1.0F);
+        //$$ g.text(font, text, 0, 0, color, true);
+        //$$ pose.popPose();
+        //#endif
     }
 }

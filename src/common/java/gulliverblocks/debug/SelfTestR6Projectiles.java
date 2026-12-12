@@ -29,7 +29,11 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
+//#if MC >= 1.21.2
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
+//#else
+//$$
+//#endif
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -212,7 +216,13 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
     private Arrow launch(ServerLevel world, Vec3 at, ItemStack stack, float pow) {
         Arrow a = new Arrow(world, at.x, at.y, at.z, stack, null);
         a.pickup = AbstractArrow.Pickup.ALLOWED;
+        //#if MC >= 1.21.2
         Projectile.spawnProjectile(a, world, stack, p -> p.shoot(1.0D, 0.0D, 0.0D, pow, 0.0F));
+        //#else
+        //$$ // before 1.21.2 the arrow was born at its item's scale when it was made (D450): shot and added as vanilla does
+        //$$ a.shoot(1.0D, 0.0D, 0.0D, pow, 0.0F);
+        //$$ world.addFreshEntity(a);
+        //#endif
         spawned.add(a);
         return a;
     }
@@ -405,8 +415,15 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
             Vec3 at = (i == 0 ? c : c2).add(0, 0.2D, 0);
             ItemStack stack = at(Items.SPLASH_POTION, 1, i == 0 ? K : 0);
             stack.set(net.minecraft.core.component.DataComponents.POTION_CONTENTS, new PotionContents(Potions.SLOWNESS));
+            //#if MC >= 1.21.2
             ThrownSplashPotion pot = new ThrownSplashPotion(world, at.x, at.y, at.z, stack);
             Projectile.spawnProjectile(pot, world, stack, p -> p.shoot(0.0D, -1.0D, 0.0D, 0.5F, 0.0F));
+            //#else
+            //$$ net.minecraft.world.entity.projectile.ThrownPotion pot = new net.minecraft.world.entity.projectile.ThrownPotion(world, at.x, at.y, at.z);
+            //$$ pot.setItem(stack);
+            //$$ pot.shoot(0.0D, -1.0D, 0.0D, 0.5F, 0.0F);
+            //$$ world.addFreshEntity(pot);
+            //#endif
             spawned.add(pot);
         }
     }

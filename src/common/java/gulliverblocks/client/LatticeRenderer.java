@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -654,3 +655,4 @@ public final class LatticeRenderer {
         return n;
     }
 }
+//#endif
