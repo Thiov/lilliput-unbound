@@ -115,7 +115,11 @@ public final class LatticeRenderRegion extends RenderSectionRegion {
 //$$     }
 //$$
 //$$     /** The light of a lattice region's cell (26.2's LatticeRenderRegion.getBrightness). */
+//#if MC >= 1.21.2
 //$$     public static int brightness(RenderSectionRegion region, ClientLatticeLevel lattice, LightLayer layer, BlockPos pos) {
+//#else
+//$$     public static int brightness(net.minecraft.world.level.BlockAndTintGetter region, ClientLatticeLevel lattice, LightLayer layer, BlockPos pos) {
+//#endif
 //$$         ClientLevel world = lattice.parent();
 //$$         int there = world.getBrightness(layer, worldPos(lattice, pos));
 //#if MC >= 1.21.2

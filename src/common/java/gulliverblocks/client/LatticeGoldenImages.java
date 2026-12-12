@@ -175,7 +175,13 @@ public final class LatticeGoldenImages {
                     region = LatticeRenderRegion.create(level, section);
                 }
                 for (net.minecraft.world.level.LightLayer layer : net.minecraft.world.level.LightLayer.values()) {
+                    //#if MC >= 1.21.2
                     int got = region.getBrightness(layer, p), want = REFERENCE_LIGHT[n++];
+                    //#else
+                    //$$ // before 1.21.2 an empty section has no region: the lattice level answers by the region's rules
+                    //$$ int got = region != null ? region.getBrightness(layer, p) : LatticeRenderRegion.brightness(level, level, layer, p),
+                    //$$         want = REFERENCE_LIGHT[n++];
+                    //#endif
                     cells++;
                     if (got != want && k > 0 && layer == net.minecraft.world.level.LightLayer.SKY && got < want) {
                         // Known, by design (D38, D166): sky light is the darker of the lattice's and the world's,
