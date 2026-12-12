@@ -126,5 +126,5 @@ the world with the final jars).
 - **Seen in the game, for the owner or a later round:** a 1/8 or 1/4 sheep grazing turns the whole normal grass
   block under it to dirt, most likely (brown squares of normal dirt around the small pens in the screenshots). Tiny animals jump nearly as high as normal ones
   (Gulliver's jump law), which is why the small pens have a normal fence around them.
-- The world was not opened again after the last fixes (owner: he tests it in game); the fixes are small and the
+- The world was not opened again after the last fixes (the owner tests it in game); the fixes are small and the
   builder logs zero problems.

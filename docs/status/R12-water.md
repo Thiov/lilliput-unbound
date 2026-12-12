@@ -29,7 +29,7 @@ channel passes the guard. What was missing:
    so 1/8 water beside a pond stood a 1/8 block above the pond's drawn surface (and a 1/8 body floated there).
 4. **Fine into coarse** needed no new logic: fine water spreading towards the pond stops at its slices (sources, or a
    film a fine fluid can't enter), so "a 1/8 stream reaching a normal lake simply ends there". The owner's gap was the
-   dry stretch left by 1 (his 1/8 bucket's water reaches seven cells; the rest of the channel waited for the pond) and
+   dry stretch left by 1 (the owner's 1/8 bucket's water reaches seven cells; the rest of the channel waited for the pond) and
    the look of 2 and 3.
 
 A slice that *did* get a tick could also have split coarse air beside the pond (flow-driven splitting from a slice),
