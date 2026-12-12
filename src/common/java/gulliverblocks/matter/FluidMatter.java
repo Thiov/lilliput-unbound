@@ -92,6 +92,22 @@ public final class FluidMatter {
     }
 
     /**
+     * Whether the cell at {@code pos} of a fine lattice is the surface film of a coarser water source (D422): a cover
+     * presenting a thin flowing slice of water over a slice that is a water source. For what sits on water (lily pads,
+     * frogspawn, D425) the film is the source body's top: they lie on it and go above it.
+     */
+    public static boolean sourceFilm(net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        if (!(level instanceof LatticeLevel l) || l.lattice() >= 0) return false;
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() != GBBlocks.COVER) return false;
+        FluidState f = state.getFluidState();
+        if (f.isEmpty() || f.isSource() || f.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING)
+                || f.getAmount() >= 5 || !f.is(net.minecraft.tags.FluidTags.WATER)) return false;
+        FluidState below = level.getFluidState(pos.below());
+        return below.isSource() && below.getType().isSame(f.getType());
+    }
+
+    /**
      * A fine lattice's chunk starts ticking: every cover in it that presents fluid wakes (D424), as if it had just been
      * placed. A slice with nothing owned beside it to flow into ticks once and does nothing.
      */

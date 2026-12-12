@@ -384,7 +384,7 @@ public final class SelfTestR12Water implements SelfTestPart {
 
     /**
      * J: what a 1/8 body does on a normal pond whose slices have settled (D422's film on top): a 1/8 spawn egg makes a
-     * 1/8 pig, a 1/8 bucket fills, a 1/8 boat is put on the water, a 1/8 lily pad lies on it.
+     * 1/8 pig, a 1/8 bucket fills, a 1/8 boat is put on the water, a 1/8 lily pad lies on it (above the film, D425).
      */
     private void uses(MinecraftServer server, ServerLevel world, LatticeWorld w) {
         net.minecraft.server.level.ServerPlayer p = tiny(server, world, "user");
@@ -402,7 +402,8 @@ public final class SelfTestR12Water implements SelfTestPart {
         net.minecraft.world.item.ItemStack held = p.getMainHandItem();
         check(held.is(net.minecraft.world.item.Items.WATER_BUCKET) && gulliverblocks.api.ItemScale.of(held) == -3,
                 "J: a 1/8 bucket fills from a settled normal pond (" + r + ", " + held + ")");
-        r = use(p, net.minecraft.world.item.Items.OAK_BOAT, PX, ZH + 1, 0.25D);
+        // from above the boat's own height: vanilla refuses a boat where the user's body is (noCollision)
+        r = use(p, net.minecraft.world.item.Items.OAK_BOAT, PX, ZH + 1, 0.46D);
         net.minecraft.world.phys.Vec3 bc = new net.minecraft.world.phys.Vec3(PX + 0.5D, OY + 0.9D, ZH + 1.5D);
         java.util.List<net.minecraft.world.entity.vehicle.boat.AbstractBoat> boats = world.getEntitiesOfClass(net.minecraft.world.entity.vehicle.boat.AbstractBoat.class,
                 new net.minecraft.world.phys.AABB(bc, bc).inflate(0.6D));
