@@ -21,12 +21,12 @@ decision, section 24 is the start-tiny game being built towards.
 
 ## State
 
-**Alpha for Minecraft 26.3, 26.2 and 26.1.2, Fabric and NeoForge**, not released yet. The owner play-tests
+**Alpha for Minecraft 26.3, 26.2, 26.1.2, 1.21.11 and 1.21.10, Fabric and NeoForge**, not released yet. The owner play-tests
 builds from `_built-jars/lilliput-unbound` (see `docs/PLAYTEST.md`); the latest round's notes
 are in [docs/status/](docs/status/) (round 9: `R9-playtest7.md`). Playing small yourself
 needs Gulliver Unbound's main branch (its Scale Frame and Item Scale APIs aren't in a
-release yet). 26.2 and 26.1.2 are ported (round 10, `docs/status/R10-ports.md`); 1.21.11, 1.21.10, 1.21.1 and
-1.20.1 follow (`docs/SESSION_PROMPT.md`, "Ports").
+release yet). 26.2 and 26.1.2 are ported (round 10, `docs/status/R10-ports.md`), 1.21.11 and 1.21.10 too (round 11,
+`docs/status/R11-ports.md`); 1.21.1 and 1.20.1 follow (`docs/SESSION_PROMPT.md`, "Ports").
 
 Debug commands (operators):
 
