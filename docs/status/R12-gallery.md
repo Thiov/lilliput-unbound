@@ -59,6 +59,13 @@ time 7500, clear weather, peaceful; Gulliver 1.7.0 (`gulliver-1.7.0+fabric-26.3.
 | 6 | `06-sizes.png` | Every size together | 8, 2, 1, 1/2, 1/8 on the savanna by the river (grass cleared), one camera; `composite.py` lays the five bodies (each a pair of frames, D464) over one background, far to near. |
 | 7 | `07-carry.png` | Carry | 4x picks up a fox (V: right shoulder), a villager (V: left shoulder) and a white cat (hand) with sneak + use (owner's addition); frame j of ten: an elevated camera close in front, a little to the giant's right, so the fox, the cat in the raised hand and the villager beside the head all read at gallery size (from further left the fox hides behind the hand, from further right the villager behind the head). |
 
+## Verification
+
+`scripts/quickcheck.sh 26.3/fabric 26.3/neoforge 26.2/fabric 1.21.11/fabric`: OK (the new files are whole-file
+`MC >= 26.3`, so the other targets only prove they drop out cleanly; no shared code changed). The skin, the picture
+client and all seven pictures were run on 26.3 Fabric with Gulliver 1.7.0 (several full and partial runs, see
+above); NeoForge only builds (no NeoForge client run).
+
 ## How to retake them
 
 ```bash
