@@ -92,7 +92,21 @@ removed: `MixinBoatFrame` and `MixinMinecartBehaviorFrame` as on main, the five 
 | Unfixed, player scenario boat stations (`GB_PLAYTEST_ONLY=boat,minecart`, Gulliver c288869, Fabric) | | | FAIL, 27 checks, 14 failed: boarding (normal into 1/8 boat and cart, 2x into normal boat); size 1 stood 0.1 from a 1/8 boat: pushed 0.18 away; walking into a 1/8 boat on water: stopped 0.086 short of it; standing on a 2x boat on water: **20 corrections in 40 ticks**, bouncing 0.015; 1/8: pushed 0.36 from a 1/8 boat and 0.38 from a normal one, out of reach to click either (crosshair MISS), stopped 0.23 and 0.20 short walking into them; standing on a 1/8 boat on 1/8 water: a 0.002 hop |
 | Fixed, the same boat stations | | | **PASS 27/27**, 0 corrections in every station |
 | Fixed, `selftest.sh 26.3 fabric` (before the contact checks and the spill fix) | 1219 ok / 1 FAIL | 75 / 0 | the one failure: R4 things' spill station counted an oak sapling (in the unfixed run too; passes on main): now ignored |
-| PENDING |
+| Fixed, whole player scenario, Fabric, Gulliver c288869 (d4b018a) | | | 69 checks, 2 failed: "1/8: swim up in normal water" (client-server 0.0068; passes on rerun) and "size 1: shoot a 1/8 bow" (client-server height 0.19): **fails on main 697b431 too** with this Gulliver jar on Fabric (0.31), passes on NeoForge; every boat station passes |
+| Fixed, whole player scenario, **NeoForge**, Gulliver c288869 neoforge jar (4d881c4) | | | **PASS, 69 checks, 0 failed** |
+| `scripts/quickcheck.sh` (all ten targets; 4d881c4, the later targets built with the final stations) | | | **OK** on 26.3, 26.2, 26.1.2, 1.21.11, 1.21.10, Fabric and NeoForge (build, JUnit, mixin checker, remapped-jar check) |
+| Final 65ee695, `selftest.sh 26.3 fabric` | **1223 / 0** | **75 / 0** | **PASS, PASS** (baseline 1186 + 74 on main in this round's runs; part 36 adds 37 + 1) |
+| Final, `GB_SELFTEST_GULLIVER_JAR=…c288869…fabric-26.3.jar selftest.sh 26.3 fabric` | 1262 / 3 | 75 / 0 | every R12 check passes; the three failures are other parts under a machine load of ~70 (the server logged 10 000 ticks behind): R7 redstone's two comparator stations (its normal comparator still read 0 before the side input at tick 12: part 26 forces its chunks at tick 1 and builds at tick 2, and under this load its block ticks hadn't run) and R6's 1/8 bobber (0 of 20 ticks in water) |
+| the same, rerun | **1265 / 0** | **75 / 0** | **PASS, PASS** |
+| Final, `selftest.sh 1.21.11 fabric` | 1221 / 2 | 75 / 0 | every R12 check passes; the same two R7 comparator stations |
+| the same, rerun | **1223 / 0** | **75 / 0** | **PASS, PASS** |
+| Final, `selftest.sh 1.21.10 neoforge` | **1223 / 0** | **75 / 0** | **PASS, PASS** |
+| Final, `selftest.sh 26.3 neoforge` | 1221 / 2 | 75 / 0 | every R12 check passes; the same two R7 comparator stations (load ~94) |
+| the same, rerun | **1223 / 0** | **75 / 0** | **PASS, PASS** |
+
+Final code for every self-test row: 65ee695 (the commits after it are this note). Gulliver jar for every Gulliver row:
+`_built-jars/lilliput-unbound/gulliver-1.6.0+scaleframe-c288869+{fabric,neoforge}-26.3.jar`. The whole player
+scenario ran at d4b018a (Fabric) and 4d881c4 (NeoForge); the commits after them change only part 36's stations.
 
 ## Open
 
@@ -110,6 +124,13 @@ removed: `MixinBoatFrame` and `MixinMinecartBehaviorFrame` as on main, the five 
   Gulliver-sized mobs are tracked at vanilla's threshold (the threshold change covers matter of a finer lattice: items,
   falling blocks, carts).
 - A mob led to a boat on a lead is the boat's ordinary pickup (covered by the rule) but has no station of its own.
+- For station writers: a cart that bumps into a mob stops (carts collide with pushable bodies, and the move zeroes the
+  speed the pickup needs), so a cart that reaches its mob within one tick's travel never picks it up, in vanilla too;
+  part 36's carts roll at 0.18 of their blocks a tick, slower than their pickup zone is wide (0.2). An earlier version
+  that put the mob inside the zone at the start failed this way with and without Gulliver.
+- Every run of this round's self-tests ran under a machine load of 30 to 95 (other agents); R7 redstone's comparator
+  stations (part 26, built one tick after forcing its chunks) failed in four runs and passed on rerun; worth a longer
+  margin there.
 - The R4 things spill station ("the destroyed box items spilled ...") counted an oak sapling from decaying leaves in its
   area in both runs with part 36 (a changed random sequence) and never on main: it now ignores saplings, sticks and
   apples (`SelfTestP6Rest.spilled`, another package's file).
