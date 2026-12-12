@@ -62,7 +62,7 @@ is not part of this package (Open).
   fishline (its render-state mixins are 1.21.2+, see Open), the gallery tooling and the showcase world (26.3-only
   files), the R12 redstone follow-up (D460; beside D457's tick drain), R12 water (part 33; on 1.21.1 a fine slice's
   "only into owned cells" is asked at `canSpreadTo`, every spread's last gate, and at the path search's
-  `canPassThrough`, since 1.21.1 has no `canMaybePassThrough`).
+  `canPassThrough`, since 1.21.1 has no `canMaybePassThrough`), R12 life (part 35, from `integ-life` 4c71fc0; D459).
 
 ## What had to be redesigned
 
@@ -80,7 +80,7 @@ is not part of this package (Open).
 | Wand look | item model type | `ItemRenderer` shaft swap + floating layer, extra models per loader | D455 |
 | Self-test world | bundles, command blocks on; block effects every tick | bundle experiment, `enable-command-block` (D456); still bodies get block effects (D457); other substitutions (D452) | D452, D456, D457 |
 | Lattice portal entry; cauldron content across scales; a painting's load | first portal block of the tick; entity-inside shape; variant read after the position | last portal block; `isEntityInsideContent` with the body's box in the cauldron's units; the saved position checks the block position | D458 |
-| Round 12's boats (exact positions, carts' boarding) | `requiresPrecisePosition`, `MinecartBehavior` | `version/Precise` + teleports; boarding and pushes outside the frame from the cart's tick | D459 |
+| Round 12's boats (exact positions, carts' boarding) and life (drops, conversions) | `requiresPrecisePosition`, `MinecartBehavior`, `createItemStackToDrop`, `ConversionParams` | `version/Precise` + teleports; boarding and pushes outside the frame from the cart's tick; `spawnAtLocation`'s height, `Player.drop`, `version/Lineage` | D459 |
 
 ## Decisions
 
@@ -101,9 +101,26 @@ is not part of this package (Open).
 | D457 | Self-test runs on 1.21.1 run two rules of 1.21.2+'s server tick: a server-side NoAI mob gets the effects of the blocks it stands on and in every tick without moving (`stepOn` on the ground, Lilliput's contacts, the blocks inside its box) and keeps the velocity pushes give it (no damping), and the scheduled block and fluid ticks that are due all run in their tick (no budget of 65536); ordinary play keeps 1.21.1's rules | the self-test's still bodies are NoAI mobs that must touch blocks (cacti, magma, cobwebs, plates, cauldrons): on 1.21.2+ they get their block effects without travelling, on 1.21.1 a body gets them only inside a move (letting NoAI mobs travel instead gave them a gravity they don't have on 26.x); the self-test forces dozens of freshly generated areas at once, and 1.21.1's generation left about 500 000 leaf, sand and gravel ticks due within a few ticks, so a comparator or repeater placed then still waited ten ticks later (R7, R12 stations; seen in the log: the comparator's tick still pending with 504 324 ticks queued); main's D460 (stations wait for their consumers' scheduled ticks) came later for the same cause on 26.x and stands beside it |
 
 | D458 | Where vanilla 1.21.1 reads a body or an entry differently, Lilliput follows its reading: a framed body's lattice portal is the last portal block it touched in the tick (1.21.1 updates the portal entry with every block, 1.21.2+ keeps the first); a cauldron's content test across scales gets the body's box in the cauldron's units (`MixinCauldronContentClassic`, set by `Contact.inside`); a saved scaled painting's block position is checked against its saved position | the lattice destination is taken only when the recorded block maps to vanilla's entry: a 2x body touches two blocks of a lattice-1 portal and went through vanilla's portal instead; 1.21.1's cauldrons test the body's coordinates in `entityInside` (no entity-inside shape); 1.21.1 reads a painting's variant before its block position, and the box recalculated in between moved the 1/8 painting off by a factor of 8, so the load dropped its position ("Block-attached entity at invalid position") |
-| D459 | Round 12's boats (D438–D441) on 1.21.1: a thing whose watchers need its exact position (a scaled boat) is kept in `version/Precise` and sent a teleport, which carries the exact position, at every update (`MixinServerEntityPreciseClassic`); a minecart's boarding and pushes run outside its frame from its own tick (`MixinMinecartPushClassicFrame`, which now measures touch and speed in the frame and pushes a rider too big for the cart) | 1.21.1 has no `requiresPrecisePosition` flag and no `MinecartBehavior`; a teleport packet is 1.21.1's exact-position message, and the cart's tick is where its pickup and pushes run |
+| D459 | Round 12's boats and life on 1.21.1. Boats (D438–D441): a thing whose watchers need its exact position (a scaled boat) is kept in `version/Precise` and sent a teleport, which carries the exact position, at every update (`MixinServerEntityPreciseClassic`); a minecart's boarding and pushes run outside its frame from its own tick (`MixinMinecartPushClassicFrame`, which now measures touch and speed in the frame and pushes a rider too big for the cart). Life (D434–D437): drops count from `spawnAtLocation(stack, height)` (the height in the dropper's units), a hand drop is a player's `Player.drop` (1.21.1 mobs have none; the self-test's hand station drops from player bodies), sheep shear with `shear(SoundSource)`, no copper golems, sheep graze short grass (no tag), and a converted mob or a split slime keeps Lilliput's home tag and the self-test size (`version/Lineage`, `MixinSlimeSplitClassicR12L`) | 1.21.1 has no `requiresPrecisePosition` flag and no `MinecartBehavior`, a teleport packet is its exact-position message and the cart's tick is where pickup and pushes run; it has no `ConversionParams` (its conversions and slime splits keep no tags, 1.21.2+'s keep them all, so the 1/8 slime's children and a cured 1/8 zombie villager came out normal) and no `createItemStackToDrop` |
 
 ## Verified (this branch)
+
+**With R12 life merged** (`integ-life` 4c71fc0 merged at 5355a81; final code c0ae294):
+
+| Run | Result |
+|---|---|
+| `scripts/selftest.sh 1.21.1 fabric` | **1327 + 80**, 0 failures |
+| `scripts/selftest.sh 1.21.1 neoforge` | **1327 + 80**, 0 failures |
+| Fabric `prodServer` (the shipped jar) | **1327**, 0 failures |
+| Spot `scripts/selftest.sh 26.3 fabric` (at 6098512; c0ae294 changes only 1.21.1 files and a guard) | **1327 + 80**, 0 failures |
+| `scripts/quickcheck.sh` (all twelve targets) | **OK**: the ten others at 6098512, 1.21.1 Fabric and NeoForge at c0ae294 |
+
+The first 1.21.1 Fabric run with life counted 1324 + 3 FAIL: the 1/8 slime's children and the cured 1/8 zombie
+villager came out normal (1.21.1's conversions and splits keep no tags; fixed by D459's `version/Lineage`), and R9's
+"1/8 skeleton shoots a 1/8 golem by its own AI" station once (AI timing; it passed in every run before and after).
+Golden images were not rerun for life (its client changes are none on 1.21.1).
+
+**Before R12 life:**
 
 Final code: 10ee04c for every row below unless a row says otherwise (5a6ea6d after it renames one private helper of a
 1.21.1-only mixin and updates this note; main 3fb7214 merged: R12 redstone with D460, boats, fishline, water, the
