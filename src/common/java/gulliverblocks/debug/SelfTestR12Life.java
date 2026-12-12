@@ -138,7 +138,7 @@ public final class SelfTestR12Life implements SelfTestPart {
             } else if (tick == END) {
                 for (Entity e : bodies) {
                     Bodies.setTestSize(e, null);
-                    e.discard();
+                    if (!e.isRemoved()) e.discard();
                 }
                 bodies.clear();
                 for (Drop d : drops) d.item.discard();
@@ -437,6 +437,8 @@ public final class SelfTestR12Life implements SelfTestPart {
             slime.refreshDimensions();
             slime.setHealth(0.0F);
             slime.remove(Entity.RemovalReason.KILLED);
+            // gone: discarding it again at the end would split it again (1.21.10's split then adds a null child)
+            bodies.remove(slime);
             List<Mob> kids = world.getEntitiesOfClass(Mob.class, new AABB(OX + 44.5D, OY - 1.0D, z0 - 2.0D, OX + 48.5D, OY + 3.0D, z0 + 2.0D),
                     e -> e.getType() == EntityTypes.SLIME && e != slime);
             bodies.addAll(kids);
