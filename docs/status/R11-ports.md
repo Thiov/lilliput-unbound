@@ -53,13 +53,15 @@ part: every target runs the existing 1185 + 74 checks.
 | Target | quickcheck (build, JUnit, mixin checker) | server self-test place + verify | golden images (client) |
 |---|---|---|---|
 | 1.21.11 Fabric | QC-12111F | **1185 + 74**, 0 failures (second start; the first stopped on D418's `LiquidBlock.tick`) | PASS (41 client checks, 20 pictures match lattice 0) |
-| 1.21.11 NeoForge | QC-12111N | **1185 + 74**, 0 failures (first start) | PASS (41 + 20) |
+| 1.21.11 NeoForge | QC-12111N | **1185 + 74**, 0 failures (first start, and again on the final code) | PASS (41 + 20) |
 | 1.21.10 Fabric | QC-12110F | **1185 + 74**, 0 failures (with D421; before it 1175 + 74) | PASS (41 + 20) |
 | 1.21.10 NeoForge | QC-12110N | **1185 + 74**, 0 failures (with D421; before it 1175 + 74) | PASS (41 + 20; a first run under load (~25) failed the light check and the night pictures: the world's light around the lattice-0 reference wasn't settled when it was read; the rerun passed) |
-| 26.3, 26.2, 26.1.2 (both loaders) | QC-26X | not rerun (their preprocessed sources change only in two self-test variable names, the self-test's game-rule call through `overworld()` and the P3 failure message) | not rerun |
+| 26.3, 26.2, 26.1.2 (both loaders) | OK (all six) | not rerun (their preprocessed sources change only in two self-test variable names, the self-test's game-rule call through `overworld()`, the P3 failure message and an unused `ScaleFrame.inFluidFrame`) | not rerun |
 
 The NeoForge targets were also checked against NeoForge's patched Minecraft jars (21.11.45, 21.10.64): no findings.
-PROD-NOTE
+The shipped Fabric jars (intermediary names) were also run on real Fabric servers (`prodServer`, place phase):
+1.21.11 **1185**, 0 failures (the first run counted 1184 + 1: the light mixins' overrides had kept their Mojang names,
+D418); 1.21.10 **1185**, 0 failures.
 
 ## Open
 
@@ -78,6 +80,11 @@ PROD-NOTE
   read the world's light around the lattice-0 scene before it had settled (BLOCK 0 where the lattices had 8–10) and
   failed the light check and the night pictures; the rerun passed. If it recurs, wait for the world's light engine
   before taking the lattice-0 reference.
+- **Merging with main** (20c245b, the showcase tour, after this branch started): `git merge-tree` shows one conflict,
+  `docs/SESSION_PROMPT.md`; `LatticeGoldenImages` merges cleanly. Main's `client/ShowcaseTour` (only a `MC >= 26.2`
+  block inside) and `mixin/client/MixinCameraShowcase` (no guard, `Camera.alignWithEntity`) are 26.x code that the 1.21.x
+  targets won't compile or apply, and `MixinQuickPlayGolden` now names `ShowcaseTour.ENABLED`: give the showcase a
+  whole-file `//#if MC >= 26.1` (or port it) and guard that reference, then run the 1.21.x quickcheck.
 - The 26.3 note of R10 stands (`beginFrame` clears the frame camera); on 1.21.x the frustum comes from `addMainPass` and
   culls lattice sections (D417).
 
