@@ -31,7 +31,9 @@ part: every target runs the existing 1185 + 74 checks.
   before 26.1); 1.21.11+-only: `MixinAbstractArrowFrame` (1.21.10's arrow hits one entity per step).
 - `scripts/quickcheck.sh` builds all ten targets by default; `scripts/check_mixins.py` requires an injector's method in
   every target of a multi-target mixin; `scripts/check_remapped_jar.py` (run by quickcheck on obfuscated Fabric
-  targets) fails when a mixin method kept its Mojang name in the intermediary jar (D418).
+  targets) fails when a mixin method kept its Mojang name in the intermediary jar (D418); NeoForge targets are checked
+  against NeoForge's patched Minecraft jar that moddev leaves in `build/moddev/artifacts` (the plain jar lacks
+  NeoForge's fields such as `forgeFluidTypeHeight`; all five NeoForge targets pass against theirs).
 - `./gradlew -p versions/<1.21.x>/fabric prodServer` runs the shipped (intermediary) jar on a real Fabric server with
   the self-test's place phase (`run-prod/` needs `eula.txt`, `server.properties` and `config/gulliver_blocks.json` as
   `scripts/selftest.sh` writes them): the only server check of what players get on an obfuscated target.
@@ -52,13 +54,12 @@ part: every target runs the existing 1185 + 74 checks.
 
 | Target | quickcheck (build, JUnit, mixin checker) | server self-test place + verify | golden images (client) |
 |---|---|---|---|
-| 1.21.11 Fabric | QC-12111F | **1185 + 74**, 0 failures (second start; the first stopped on D418's `LiquidBlock.tick`; again on the final code) | PASS (41 client checks, 20 pictures match lattice 0) |
-| 1.21.11 NeoForge | QC-12111N | **1185 + 74**, 0 failures (first start, and again on the final code) | PASS (41 + 20) |
-| 1.21.10 Fabric | QC-12110F | **1185 + 74**, 0 failures (with D421; before it 1175 + 74) | PASS (41 + 20) |
-| 1.21.10 NeoForge | QC-12110N | **1185 + 74**, 0 failures (with D421; before it 1175 + 74) | PASS (41 + 20; a first run under load (~25) failed the light check and the night pictures: the world's light around the lattice-0 reference wasn't settled when it was read; the rerun passed) |
+| 1.21.11 Fabric | OK (with the remapped-jar check) | **1185 + 74**, 0 failures (second start; the first stopped on D418's `LiquidBlock.tick`; again on the final code) | PASS (41 client checks, 20 pictures match lattice 0) |
+| 1.21.11 NeoForge | OK (against NeoForge 21.11.45's patched jar) | **1185 + 74**, 0 failures (first start, and again after the 1.21.10 work; the last change for it, `implements BlockAndTintGetter` on two mixins, ran on 1.21.10 NeoForge) | PASS (41 + 20) |
+| 1.21.10 Fabric | OK (with the remapped-jar check) | **1185 + 74**, 0 failures (with D421; before it 1175 + 74) | PASS (41 + 20) |
+| 1.21.10 NeoForge | OK (against NeoForge 21.10.64's patched jar) | **1185 + 74**, 0 failures (with D421, again on the final code; before it 1175 + 74) | PASS (41 + 20; a first run under load (~25) failed the light check and the night pictures: the world's light around the lattice-0 reference wasn't settled when it was read; the rerun passed) |
 | 26.3, 26.2, 26.1.2 (both loaders) | OK (all six) | not rerun (their preprocessed sources change only in two self-test variable names, the self-test's game-rule call through `overworld()`, the P3 failure message and an unused `ScaleFrame.inFluidFrame`) | not rerun |
 
-The NeoForge targets were also checked against NeoForge's patched Minecraft jars (21.11.45, 21.10.64): no findings.
 The shipped Fabric jars (intermediary names) were also run on real Fabric servers (`prodServer`, place phase):
 1.21.11 **1185**, 0 failures (the first run counted 1184 + 1: the light mixins' overrides had kept their Mojang names,
 D418); 1.21.10 **1185**, 0 failures.
