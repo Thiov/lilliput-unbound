@@ -105,17 +105,18 @@ is not part of this package (Open).
 
 ## Verified (this branch)
 
-Final code for every row below: 10ee04c (main 3fb7214 merged: R12 redstone with D460, boats, fishline, water, the
+Final code: 10ee04c for every row below unless a row says otherwise (5a6ea6d after it renames one private helper of a
+1.21.1-only mixin and updates this note; main 3fb7214 merged: R12 redstone with D460, boats, fishline, water, the
 gallery tooling and the showcase world). Counts are `selftest ok` lines of the place and verify logs.
 
 | Run | Result |
 |---|---|
 | `scripts/selftest.sh 1.21.1 fabric` | **1290 + 79**, 0 failures (PASS, PASS) |
 | `scripts/selftest.sh 1.21.1 neoforge` | **1290 + 79**, 0 failures (PASS, PASS) |
-| `./gradlew -p versions/1.21.1/fabric prodServer` (the shipped intermediary jar on a real Fabric 0.19.5 server, place phase; `run-prod/` with `eula.txt`, `server.properties` incl. D456's two lines, `config/gulliver_blocks.json`) | **1290**, 0 failures |
+| `./gradlew -p versions/1.21.1/fabric prodServer` (the shipped intermediary jar on a real Fabric 0.19.5 server, place phase; `run-prod/` with `eula.txt`, `server.properties` incl. D456's two lines, `config/gulliver_blocks.json`) | **1290**, 0 failures (at 10ee04c and again at 5a6ea6d, the jar with the renamed helper) |
 | `scripts/golden.sh 1.21.1 fabric` | **PASS**, first run: 41 client checks, all 20 lattice pictures match lattice 0's (and the crumbling, transparency, OIT, animation and night stages) |
 | `scripts/golden.sh 1.21.1 neoforge` | **PASS** on the second run (41 + all pictures); the first failed the light reference check and the night pictures (see Open) |
-| `scripts/quickcheck.sh` (all twelve targets: build, JUnit, mixin checker; remapped-jar check on obfuscated Fabric) | QUICKCHECK |
+| `scripts/quickcheck.sh` (all twelve targets: build, JUnit, mixin checker; remapped-jar check on obfuscated Fabric) | **OK** on all twelve (the ten others at 10ee04c; 1.21.1 Fabric and NeoForge at the next commit: the first run's remapped-jar check flagged the still-body helper's plain name `still`, now `gb$still`). One 26.3 NeoForge mixin check earlier in the day failed without output under a load of ~400 and passed when run again by hand |
 | Spot checks `selftest.sh 1.21.10 fabric` and `26.3 fabric` (at 37d0835, before main's boats/fishline/water merges; later changes to shared files are `//#if` guards only) | 1.21.10 Fabric **1233 + 74**, 26.3 Fabric **1233 + 74**, 0 failures (the counts of that main) |
 
 How the counts grew on this branch: 1219 + 14 FAIL / 73 + 1 FAIL at the first full 1.21.1 run (D452, D456–D458 and
@@ -157,9 +158,10 @@ transparency targets and, with a full reload, stalled the lid check), the light 
   Lilliput scales in the hand (the bobber itself is drawn at its size).
 - D457 is a self-test rule: ordinary 1.21.1 play keeps vanilla's frozen NoAI mobs and the 65536 tick budget. A world
   that forces many fresh chunks at once sees the same delay of scheduled ticks in play (vanilla behaviour).
-- The R7 comparator stations failed on 26.3 once under load before (R12 redstone note) with the same cause as here
-  (scheduled ticks queued behind freshly generated chunks' leaf ticks); D457's drain is 1.21.1-only, the newer
-  targets keep the occasional flake.
+- The R7/R12 comparator stations' failures had the same cause on every target (scheduled ticks queued behind freshly
+  generated chunks' leaf, sand and gravel ticks); main's D460 (the stations wait for their ticks) arrived while this
+  port ran with D457's drain. Both now stand on 1.21.1; the drain could be dropped if D460 alone holds there (not
+  tried: every 1.21.1 run of the final code had both).
 
 ## For 1.20.1
 
