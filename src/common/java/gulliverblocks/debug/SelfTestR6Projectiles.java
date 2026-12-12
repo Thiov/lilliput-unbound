@@ -245,8 +245,14 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
         else if (va.x != vb.x || va.y != vb.y || va.z != vb.z) mismatch = "tick " + t + ": velocity " + va + " vs " + vb;
         if (mismatch != null) return;
         same++;
+        //#if MC >= 1.21.2
         if (stuckA < 0 && va.equals(Vec3.ZERO)) stuckA = t;
         if (stuckB < 0 && vb.equals(Vec3.ZERO)) stuckB = t;
+        //#else
+        //$$ // before 1.21.2 an arrow at rest keeps a velocity: its in-ground flag says it stuck (D452)
+        //$$ if (stuckA < 0 && ((gulliverblocks.mixin.projectile.AbstractArrowGroundAccessorClassic) a).gb$inGround()) stuckA = t;
+        //$$ if (stuckB < 0 && ((gulliverblocks.mixin.projectile.AbstractArrowGroundAccessorClassic) b).gb$inGround()) stuckB = t;
+        //#endif
     }
 
     private void arcResult(MinecraftServer server, ServerLevel world, LatticeWorld w) {

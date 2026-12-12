@@ -403,8 +403,13 @@ public final class SelfTestR12Redstone implements SelfTestPart {
             int p = power(world.getBlockState(dust));
             check(active(lever) && p == (edge ? 15 : 0), "normal dust beside a normal stone with a 1/8 lever " + where + ": power " + p);
             world.setBlock(dust, world.getBlockState(dust).setValue(RedstoneWireBlock.POWER, 7), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            //#if MC >= 1.21.2
             new net.minecraft.world.level.redstone.ExperimentalRedstoneWireEvaluator((RedstoneWireBlock) Blocks.REDSTONE_WIRE)
                     .updatePowerStrength(world, dust, world.getBlockState(dust), null, false);
+            //#else
+            //$$ // before 1.21.2 there is no experimental evaluator: the default wire's own update reads it (D452)
+            //$$ world.getBlockState(dust).handleNeighborChanged(world, dust, Blocks.AIR, dust, false);
+            //#endif
             int px = power(world.getBlockState(dust));
             check(px == (edge ? 15 : 0), "the experimental wire evaluator, run on that dust (set to 7), reads the same: power " + px);
             BlockState piston = world.getBlockState(consumer(Use.PISTON, edge));

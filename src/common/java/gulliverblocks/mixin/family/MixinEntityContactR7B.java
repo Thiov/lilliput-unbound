@@ -53,7 +53,11 @@ public abstract class MixinEntityContactR7B {
     @Inject(method = "checkFallDamage", at = @At("HEAD"))
     private void gb$r7bFallOn(double ya, boolean onGround, BlockState onState, BlockPos pos, CallbackInfo ci) {
         if (!onGround || level().isClientSide()) return;
+        //#if MC >= 1.21.2
         double fd = fallDistance + (!isInWater() && ya < 0.0D ? -ya : 0.0D);
+        //#else
+        //$$ double fd = fallDistance; // before 1.21.2 the landing move's own drop doesn't count (vanilla's checkFallDamage)
+        //#endif
         if (fd > 0.0D) Contact.fallOn((Entity) (Object) this, fd);
     }
 }

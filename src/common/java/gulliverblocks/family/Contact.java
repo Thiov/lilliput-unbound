@@ -249,9 +249,28 @@ public final class Contact {
                 }
                 continue;
             }
+            //#if MC >= 1.21.2
             h.state().entityInside(h.level(), h.pos(), e, applier, precise);
+            //#else
+            //$$ // a block that tests the body's coordinates (a cauldron's content) gets its box in the block's units
+            //$$ INSIDE_BOX.set(toLevel(h.level(), box));
+            //$$ try {
+            //$$     h.state().entityInside(h.level(), h.pos(), e);
+            //$$ } finally {
+            //$$     INSIDE_BOX.remove();
+            //$$ }
+            //#endif
         }
     }
+    //#if MC < 1.21.2
+    //$$
+    //$$ private static final ThreadLocal<AABB> INSIDE_BOX = new ThreadLocal<>();
+    //$$
+    //$$ /** Before 1.21.5, during a contact across scales: the body's box in the touched block's units (MixinCauldronContentClassic). */
+    //$$ public static @Nullable AABB insideBox() {
+    //$$     return INSIDE_BOX.get();
+    //$$ }
+    //#endif
 
     private static final ThreadLocal<Boolean> PRICKING = new ThreadLocal<>();
 
