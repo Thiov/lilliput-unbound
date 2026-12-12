@@ -1,13 +1,17 @@
 package gulliverblocks.life;
 
 import gulliverblocks.api.Bodies;
+import gulliverblocks.block.LatticeMarkerBlock;
 import gulliverblocks.lattice.LatticeLevel;
+import gulliverblocks.lattice.LatticeWorld;
+import gulliverblocks.lattice.octree.LatticeOctree.Cell;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 
 /**
@@ -44,9 +48,17 @@ public final class Grazing {
         return l.getBlockState(pos).is(BlockTags.EDIBLE_FOR_SHEEP) || l.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK);
     }
 
-    /** In a lattice level: what the frame sees (its own blocks, and coarser ones as the covers they are). */
+    /** In a lattice level: its own blocks, and for a covered cell the coarser block it is part of. */
     private static boolean edible(LatticeLevel l, BlockPos pos) {
-        return l.viewState(pos).is(BlockTags.EDIBLE_FOR_SHEEP) || l.viewState(pos.below()).is(Blocks.GRASS_BLOCK);
+        return seen(l, pos).is(BlockTags.EDIBLE_FOR_SHEEP) || seen(l, pos.below()).is(Blocks.GRASS_BLOCK);
+    }
+
+    /** The block a frame cell belongs to: the lattice's own, or the coarser owner a cover stands for. */
+    private static BlockState seen(LatticeLevel l, BlockPos pos) {
+        BlockState v = l.viewState(pos);
+        if (!LatticeMarkerBlock.is(v)) return v;
+        LatticeWorld.At owner = LatticeWorld.of(l.parent()).ownerOf(new Cell(l.lattice(), l.toAbsX(pos.getX()), l.geometry().toAbsY(pos.getY()), l.toAbsZ(pos.getZ())));
+        return owner == null ? v : owner.state();
     }
 
     /**
@@ -58,12 +70,12 @@ public final class Grazing {
         Integer r = FrameBehaviors.inFrame(world, mob, l -> {
             if (!(l instanceof LatticeLevel ll)) return -1;
             BlockPos pos = mob.blockPosition();
-            if (ll.viewState(pos).is(BlockTags.EDIBLE_FOR_SHEEP)) {
+            if (seen(ll, pos).is(BlockTags.EDIBLE_FOR_SHEEP)) {
                 if (griefing && LatticeSpawner.own(ll, pos)) ll.destroyBlock(pos, false);
                 return 1;
             }
             BlockPos below = pos.below();
-            if (ll.viewState(below).is(Blocks.GRASS_BLOCK)) {
+            if (seen(ll, below).is(Blocks.GRASS_BLOCK)) {
                 if (griefing && LatticeSpawner.own(ll, below)) {
                     ll.levelEvent(2001, below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
                     ll.setBlock(below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
