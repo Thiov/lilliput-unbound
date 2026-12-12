@@ -8,6 +8,8 @@
 # (-3..+3), or minLattice from GB_SELFTEST_MIN_LATTICE (e.g. -5 enables the
 # P8 page self-test, debug/SelfTestPages) and maxLattice from
 # GB_SELFTEST_MAX_LATTICE (4 or 5 enables the 16x/32x part, debug/SelfTestRange).
+# GB_SELFTEST_PLACE_TIMEOUT / GB_SELFTEST_VERIFY_TIMEOUT (seconds, default 900 / 600)
+# give a heavily loaded machine longer.
 # GB_SELFTEST_GULLIVER_JAR=/abs/gulliver.jar puts that Gulliver build on the
 # dev runtime (debug/SelfTestGulliver, docs/status/R4-gulliver.md).
 # Runs of different checkouts (worktrees) may overlap; two runs in the same
@@ -74,11 +76,11 @@ run_phase() { # phase timeout-seconds
 
 if [ "$WHAT" = both ] || [ "$WHAT" = place ]; then
     rm -rf "$RUN/world"
-    run_phase place 900
+    run_phase place "${GB_SELFTEST_PLACE_TIMEOUT:-900}"
 fi
 if [ "$WHAT" = both ] || [ "$WHAT" = verify ]; then
     if [ -f "$RUN/world/level.dat" ]; then
-        run_phase verify 600
+        run_phase verify "${GB_SELFTEST_VERIFY_TIMEOUT:-600}"
     else
         echo "[$MC/$LOADER] verify skipped: no world from the place phase"; status=1
     fi
