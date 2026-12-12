@@ -42,6 +42,9 @@ public final class SelfTestR12Water implements SelfTestPart {
     private static final int PX = O + 1, CX = O + 4;
     /** The area is forced and built after the busy first ticks of the other parts (their chunks and timed stations come first). */
     private static final int PREPARE = 30, PONDS = 34, CHANNELS = 36, OWNER_BUCKET = 38, LATE_POND = 44, FALL = 46;
+    /** J: a 1/8 body's uses on the settled pond of H (its corner cells, away from H's falls). */
+    private static final int USES = 160;
+    private final java.util.List<net.minecraft.world.entity.Entity> made = new java.util.ArrayList<>();
     private static final int CHECK = 150, LAVA_CHECK = 330, PENDING_BUILD = 476, CLEAR_BUILD = 477, END = 479;
     private static final int VERIFY_CHECK = 80;
 
@@ -257,8 +260,12 @@ public final class SelfTestR12Water implements SelfTestPart {
                 LatticeLevel big = w.lattice(1);
                 BlockState b = big == null ? AIR : big.rawState(big.levelPos((O + 2) >> 1, OY >> 1, (ZI - 1) >> 1));
                 check(b.getFluidState().isSource() && b.getFluidState().is(FluidTags.WATER), "I: the 2x water source stays one 2x source (" + b + ")");
+            } else if (tick == USES) {
+                uses(server, world, w);
             } else if (tick == LAVA_CHECK) {
                 judgeLava(world, w, false);
+                for (net.minecraft.world.entity.Entity e : made) e.discard();
+                made.clear();
             } else if (tick == CLEAR_BUILD) {
                 pond(world, ZF, WATER, STONE, 1, OY + 1);
                 fill(world, ZF, WATER);
@@ -346,6 +353,76 @@ public final class SelfTestR12Water implements SelfTestPart {
         int pond = pondSources(world, ZH, Fluids.WATER);
         check(falls == 5 && sheet == 0 && pond == 9, "H: 1/8 water poured above a normal pond falls onto it and ends at its surface (" + falls
                 + " falling 1/8 cells just above it, " + sheet + " lying on it;" + s + "; " + pond + " of 9 pond sources)");
+    }
+
+    // ------------------------------------------------------------------ J: uses at 1/8 on normal water
+
+    private static net.minecraft.server.level.ServerPlayer tiny(MinecraftServer server, ServerLevel world, String name) {
+        net.minecraft.server.level.ServerPlayer p = new net.minecraft.server.level.ServerPlayer(server, world,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(("gulliver_blocks_r12w_" + name).getBytes()), "gb_r12w_" + name),
+                net.minecraft.server.level.ClientInformation.createDefault()) {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message, boolean overlay) {
+            }
+        };
+        gulliverblocks.api.Bodies.setTestSize(p, 0.125D);
+        p.refreshDimensions();
+        return p;
+    }
+
+    /** A tiny's use of a 1/8 item, its eye {@code above} world blocks over the middle of pond cell (x, z), looking straight down. */
+    private static net.minecraft.world.InteractionResult use(net.minecraft.server.level.ServerPlayer p, net.minecraft.world.item.Item item, int x, int z,
+                                                              double above) {
+        net.minecraft.world.item.ItemStack stack = gulliverblocks.api.ItemScale.with(new net.minecraft.world.item.ItemStack(item), -3);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        double eye = OY + 8.0D / 9.0D + above;
+        p.setPos(x + 0.5D, eye - p.getEyeHeight(), z + 0.5D);
+        p.setYRot(0.0F);
+        p.setXRot(90.0F);
+        return gulliverblocks.matter.ItemUse.use(p, stack, net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
+    /**
+     * J: what a 1/8 body does on a normal pond whose slices have settled (D422's film on top): a 1/8 spawn egg makes a
+     * 1/8 pig, a 1/8 bucket fills, a 1/8 boat is put on the water, a 1/8 lily pad lies on it.
+     */
+    private void uses(MinecraftServer server, ServerLevel world, LatticeWorld w) {
+        net.minecraft.server.level.ServerPlayer p = tiny(server, world, "user");
+        for (double above : new double[]{0.46D, 0.25D}) {
+            int x = above > 0.3D ? PX : PX + 2;
+            net.minecraft.world.InteractionResult r = use(p, net.minecraft.world.item.Items.PIG_SPAWN_EGG, x, ZH - 1, above);
+            net.minecraft.world.phys.Vec3 c = new net.minecraft.world.phys.Vec3(x + 0.5D, OY + 0.5D, ZH - 0.5D);
+            java.util.List<net.minecraft.world.entity.animal.pig.Pig> pigs = world.getEntitiesOfClass(net.minecraft.world.entity.animal.pig.Pig.class,
+                    new net.minecraft.world.phys.AABB(c, c).inflate(0.8D));
+            made.addAll(pigs);
+            check(r != null && r.consumesAction() && pigs.size() == 1 && gulliverblocks.matter.EntityItems.home(pigs.get(0)) == -3,
+                    "J: a 1/8 body's 1/8 spawn egg on a settled normal pond makes a 1/8 pig (eye " + above + " above the surface; " + r + ", " + pigs + ")");
+        }
+        net.minecraft.world.InteractionResult r = use(p, net.minecraft.world.item.Items.BUCKET, PX + 2, ZH + 1, 0.25D);
+        net.minecraft.world.item.ItemStack held = p.getMainHandItem();
+        check(held.is(net.minecraft.world.item.Items.WATER_BUCKET) && gulliverblocks.api.ItemScale.of(held) == -3,
+                "J: a 1/8 bucket fills from a settled normal pond (" + r + ", " + held + ")");
+        r = use(p, net.minecraft.world.item.Items.OAK_BOAT, PX, ZH + 1, 0.25D);
+        net.minecraft.world.phys.Vec3 bc = new net.minecraft.world.phys.Vec3(PX + 0.5D, OY + 0.9D, ZH + 1.5D);
+        java.util.List<net.minecraft.world.entity.vehicle.boat.AbstractBoat> boats = world.getEntitiesOfClass(net.minecraft.world.entity.vehicle.boat.AbstractBoat.class,
+                new net.minecraft.world.phys.AABB(bc, bc).inflate(0.6D));
+        made.addAll(boats);
+        check(r != null && r.consumesAction() && boats.size() == 1 && gulliverblocks.matter.EntityItems.home(boats.get(0)) == -3,
+                "J: a 1/8 boat is put on a settled normal pond (" + r + ", " + boats + ")");
+        r = use(p, net.minecraft.world.item.Items.LILY_PAD, PX + 1, ZH + 1, 0.25D);
+        int pads = 0;
+        String where = "";
+        for (int y = 6; y <= 9; y++)
+            for (int dx = 0; dx < 8; dx++)
+                for (int dz = 0; dz < 8; dz++) {
+                    Cell c = y < 8 ? sub(-3, PX + 1, OY, ZH + 1, dx, y, dz) : sub(-3, PX + 1, OY + 1, ZH + 1, dx, y - 8, dz);
+                    if (state(w, c).is(Blocks.LILY_PAD)) {
+                        pads++;
+                        where = " at 1/8 y " + y;
+                    }
+                }
+        check(r != null && r.consumesAction() && pads == 1, "J: a 1/8 lily pad lies on a settled normal pond (" + r + ", " + pads + " pads" + where + ")");
+        gulliverblocks.api.Bodies.setTestSize(p, null);
     }
 
     private static void judgeLava(ServerLevel world, LatticeWorld w, boolean restarted) {
