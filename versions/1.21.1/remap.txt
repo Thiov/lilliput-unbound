@@ -117,6 +117,9 @@ mc.getModelManager().getBlockStateModelSet().get(state) mc.getModelManager().get
 # NeoForge before 26.1
 net.neoforged.neoforge.event.level.block.BreakBlockEvent net.neoforged.neoforge.event.level.BlockEvent
 BreakBlockEvent BlockEvent.BreakEvent
+# round 12 life: the frog's spawn-laying behaviour before 26.1
+TryLaySpawnOnFluidNearLand TryLaySpawnOnWaterNearLand
+
 # ---- 1.21.11 -> 1.21.10 (as Gulliver's versions/1.21.10/remap.txt where they overlap)
 net.minecraft.resources.Identifier net.minecraft.resources.ResourceLocation
 Identifier ResourceLocation
@@ -221,6 +224,11 @@ BlockModelRotation.IDENTITY BlockModelRotation.X0_Y0
 mc.options.cutoutLeaves().get() (mc.options.graphicsMode().get()\s!=\snet.minecraft.client.GraphicsStatus.FAST)
 # the legacy move frame: the player knows whether its client has loaded
 !hasClientLoaded() !p.hasClientLoaded()
+# round 12 life: the frog's spawn-laying behaviour before 26.1; horses before 1.21.11
+TryLaySpawnOnFluidNearLand TryLaySpawnOnWaterNearLand
+net.minecraft.world.entity.animal.equine net.minecraft.world.entity.animal.horse
+net.minecraft.world.entity.animal.golem.CopperGolem net.minecraft.world.entity.animal.coppergolem.CopperGolem
+
 # ---- 1.21.10 -> 1.21.1
 net.minecraft.world.entity.animal.sheep.Sheep net.minecraft.world.entity.animal.Sheep
 net/minecraft/world/entity/animal/sheep/Sheep; net/minecraft/world/entity/animal/Sheep;
@@ -439,3 +447,8 @@ forcedRider.startRiding(forcedBoat,\strue,\sfalse) forcedRider.startRiding(force
 Vec3\sat\s=\sc.position(); Vec3\sat\s=\sc.getPosition();
 # R12 water's self-test log line: the snow test without the sea level before 1.21.2
 biome.coldEnoughToSnow(at,\sworld.getSeaLevel()) biome.coldEnoughToSnow(at)
+# R12 life on 1.21.1: wolves' package, sheep's grass (no tag), shearing and conversion signatures in its self-test
+net.minecraft.world.entity.animal.wolf.Wolf net.minecraft.world.entity.animal.Wolf
+.is(BlockTags.EDIBLE_FOR_SHEEP) .is(Blocks.SHORT_GRASS)
+s.shear(world,\sSoundSource.PLAYERS,\snew\sItemStack(Items.SHEARS)) s.shear(SoundSource.PLAYERS)
+zombie.convertTo(EntityType.VILLAGER,\snet.minecraft.world.entity.ConversionParams.single(zombie,\sfalse,\sfalse),\sx\s->\s{\s}) zombie.convertTo(EntityType.VILLAGER,\sfalse)

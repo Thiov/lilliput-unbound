@@ -1,3 +1,4 @@
+//#if MC >= 1.21.2
 package gulliverblocks.mixin;
 
 import net.minecraft.world.entity.LivingEntity;
@@ -12,3 +13,4 @@ public interface LivingEntityDropInvokerR12L {
     @Invoker("createItemStackToDrop")
     ItemEntity gb$r12lCreateDrop(ItemStack stack, boolean randomly, boolean thrownFromHand);
 }
+//#endif
