@@ -31,11 +31,13 @@ import net.minecraft.world.level.material.Fluids;
  */
 public final class SelfTestR12Water implements SelfTestPart {
     private static final int O = SelfTestPart.origin(33), OY = 104;
-    private static final Box AREA = new Box(O - 4, OY - 2, O - 4, O + 16, OY + 5, O + 56);
+    private static final Box AREA = new Box(O - 4, OY - 2, O - 4, O + 16, OY + 5, O + 62);
     private static final BlockState STONE = Blocks.STONE.defaultBlockState(), AIR = Blocks.AIR.defaultBlockState(),
             DIRT = Blocks.DIRT.defaultBlockState(), WATER = Blocks.WATER.defaultBlockState(), LAVA = Blocks.LAVA.defaultBlockState();
     /** Rows (world z of each station's middle line). */
     private static final int ZA = O + 2, ZB = O + 8, ZC = O + 14, ZD = O + 20, ZE = O + 26, ZF = O + 32, ZG = O + 38, ZH = O + 44;
+    /** I: a 2x water source (world x O+2..O+3, y OY..OY+1, z ZI-1..ZI) with the 1/8 channel east of its lower half. */
+    private static final int ZI = O + 51;
     /** The pond is world x O+1 .. O+3 around the row; the channel starts at world x O+4. */
     private static final int PX = O + 1, CX = O + 4;
     private static final int PREPARE = 1, PONDS = 2, CHANNELS = 4, OWNER_BUCKET = 6, LATE_POND = 12, FALL = 14;
@@ -214,12 +216,20 @@ public final class SelfTestR12Water implements SelfTestPart {
                 pond(world, ZH, WATER, STONE, 0, OY + 2);
                 world.setBlock(new BlockPos(CX, OY, ZH), STONE, Block.UPDATE_ALL);
                 fill(world, ZH, WATER);
+                for (int x = O + 1; x <= CX + 1; x++)
+                    for (int z = ZI - 2; z <= ZI + 1; z++) {
+                        boolean big = x >= O + 2 && x <= O + 3 && z >= ZI - 1 && z <= ZI;
+                        for (int y = OY; y <= OY + 1; y++) if (!big && !(x == CX && y == OY && z == ZI)) world.setBlock(new BlockPos(x, y, z), STONE, Block.UPDATE_ALL);
+                        world.setBlock(new BlockPos(x, OY + 2, z), STONE, Block.UPDATE_ALL);
+                    }
+                check(w.place(1, (O + 2) >> 1, OY >> 1, (ZI - 1) >> 1, WATER, false) == null, "I: place a 2x water source");
             } else if (tick == CHANNELS) {
                 check(channel8(w, ZA), "A: build a 1/8 channel beside a normal pond");
                 check(channel8(w, ZB), "B: build a 1/8 channel beside an empty pond");
                 check(channel2(w, ZC), "C: build a 1/2 channel beside a normal pond");
                 check(channel8(w, ZD), "D: build a 1/8 channel beside a normal lava pond");
                 check(dugBank(w, ZE), "E: dig a 1/8 channel through the normal pond's bank");
+                check(channel8(w, ZI), "I: build a 1/8 channel beside a 2x water source");
                 // F's 1/8 chunks exist (and tick) long before F is built: its channel then gets no fresh chunk's wake (D424)
                 boolean pre = true;
                 for (int x : new int[]{PX, PX + 2, CX})
@@ -242,6 +252,10 @@ public final class SelfTestR12Water implements SelfTestPart {
                 judgeChannel2(w);
                 judgeOwner(world, w);
                 judgeFall(world, w);
+                judgeChannel8(w, ZI, "I (a 2x water source)");
+                LatticeLevel big = w.lattice(1);
+                BlockState b = big == null ? AIR : big.rawState(big.levelPos((O + 2) >> 1, OY >> 1, (ZI - 1) >> 1));
+                check(b.getFluidState().isSource() && b.getFluidState().is(FluidTags.WATER), "I: the 2x water source stays one 2x source (" + b + ")");
             } else if (tick == LAVA_CHECK) {
                 judgeLava(world, w, false);
             } else if (tick == CLEAR_BUILD) {
