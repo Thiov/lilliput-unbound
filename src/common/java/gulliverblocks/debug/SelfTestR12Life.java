@@ -70,7 +70,7 @@ public final class SelfTestR12Life implements SelfTestPart {
     private static final class Drop {
         ItemEntity item;
         Vec3 at, v0;
-        int cls;
+        int cls, scale;
         double rise;
     }
 
@@ -177,9 +177,14 @@ public final class SelfTestR12Life implements SelfTestPart {
                 double x = OX + 2.5D + 4.0D * i, z = OZ + 2.5D;
                 Mob cow = mob(world, EntityTypes.COW, x, OY, z, c == 0 ? null : SCALE[c]);
                 if (cow == null) continue;
+                AABB around = new AABB(x - 1.5D, OY - 1.0D, z - 1.5D, x + 1.5D, OY + 3.0D, z + 1.5D);
+                List<ItemEntity> before = world.getEntitiesOfClass(ItemEntity.class, around);
                 cow.hurtServer(world, world.damageSources().generic(), 1000.0F);
-                for (ItemEntity it : world.getEntitiesOfClass(ItemEntity.class, new AABB(x - 1.5D, OY - 1.0D, z - 1.5D, x + 1.5D, OY + 3.0D, z + 1.5D))) {
+                // the cow's own drops only (not a sapling from leaves decaying nearby)
+                for (ItemEntity it : world.getEntitiesOfClass(ItemEntity.class, around,
+                        e -> !before.contains(e) && (e.getItem().is(Items.BEEF) || e.getItem().is(Items.LEATHER)))) {
                     Drop d = new Drop();
+                    d.scale = ItemScale.of(it.getItem());
                     d.item = it;
                     d.at = it.position();
                     d.v0 = it.getDeltaMovement();
@@ -190,7 +195,7 @@ public final class SelfTestR12Life implements SelfTestPart {
     }
 
     private void judgeDrops() {
-        int[] n = new int[3];
+        int[] n = new int[3], rested = new int[3];
         double[] rise = new double[3], dist = new double[3], vyErr = new double[3], vh = new double[3], vyOwn = new double[3];
         int[] wrongScale = new int[3];
         int[] lattice = {0, K, 1};
@@ -199,17 +204,19 @@ public final class SelfTestR12Life implements SelfTestPart {
             n[d.cls]++;
             rise[d.cls] += d.rise / s;
             Vec3 now = d.item.position();
-            dist[d.cls] += Math.hypot(now.x - d.at.x, now.z - d.at.z) / s;
+            // a drop merged into another one has no resting place of its own
+            if (!d.item.isRemoved()) {
+                rested[d.cls]++;
+                dist[d.cls] += Math.hypot(now.x - d.at.x, now.z - d.at.z) / s;
+            }
             if (Math.abs(d.v0.y - 0.2D * s) / s >= vyErr[d.cls]) vyOwn[d.cls] = d.v0.y / s;
             vyErr[d.cls] = Math.max(vyErr[d.cls], Math.abs(d.v0.y - 0.2D * s) / s);
             vh[d.cls] = Math.max(vh[d.cls], Math.hypot(d.v0.x, d.v0.z) / s);
-            if (ItemScale.of(d.item.getItem()) != lattice[d.cls]) wrongScale[d.cls]++;
+            if (d.scale != lattice[d.cls]) wrongScale[d.cls]++;
         }
         for (int c = 0; c < 3; c++) {
-            if (n[c] > 0) {
-                rise[c] /= n[c];
-                dist[c] /= n[c];
-            }
+            if (n[c] > 0) rise[c] /= n[c];
+            if (rested[c] > 0) dist[c] /= rested[c];
         }
         check(n[0] > 0 && vyErr[0] < 1.0E-6D && vh[0] <= 0.1D * Math.sqrt(2.0D) + 1.0E-9D,
                 "a normal cow's drops pop at vanilla's speed (" + n[0] + " drops; up 0.2, sideways at most " + f(vh[0]) + ")");
