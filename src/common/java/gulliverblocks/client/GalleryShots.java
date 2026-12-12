@@ -50,11 +50,13 @@ import java.util.stream.Stream;
  * campl DX DY DZ TDX TDY TDZ      camera and target relative to the player's feet
  * campy R U F TR TU TF            the same in the player's view frame (right, up, forward)
  * fov F | view first|back|front | hud on|off | gui N | render N
+ * hide on|off                     the local player is not drawn (its body, held items, shadow): a frame without it
  * look YAW PITCH | lookat X Y Z   the player's own view (the server follows)
  * key NAME down|up|click          use, attack, forward, back, left, right, jump, sneak, sprint or a mapping name
+ * pulse NAME ON OFF | pulse off   hold a key ON ticks out of every ON + OFF (a slower walk or glide)
  * slot N | screen keep|close | starter METHOD [INT]   (Gulliver's starter screen, by reflection)
  * mouse FX FY | mouse off         where screens think the mouse is, as fractions of the window (MixinMouseHandlerGallery)
- * shot NAME | burst NAME COUNT EVERY   PNGs in gallery/shots
+ * shot NAME | burst NAME COUNT EVERY   PNGs in gallery/shots, each with NAME.txt (camera and player at the frame)
  * probe X Z | where | log TEXT | exec FILE (relative: to the plan's folder) | ack ID | repl | quit
  * anchor X Y Z | tpa DX DY DZ [YAW PITCH] | cama DX DY DZ TDX TDY TDZ   relative to the anchor (set by any answer
  *                                 "at [x, y, z]", e.g. locate, at the ground height there)
@@ -81,6 +83,11 @@ public final class GalleryShots {
     private static double[] cam = new double[6];
     private static float camYaw, camPitch;
     public static float fov;
+    /** The local player is not drawn (MixinEntityRenderDispatcherGallery): the "without" frame of a pair (D464). */
+    public static boolean hideSelf;
+    /** A key held for pulseOn ticks out of every pulseOn + pulseOff (a slower walk or glide), or null. */
+    private static @Nullable KeyMapping pulseKey;
+    private static int pulseOn, pulseOff;
     /** Where screens think the mouse is (MixinMouseHandlerGallery), as fractions of the window; negative: the real mouse. */
     public static double mouseX = -1.0D, mouseY = -1.0D;
     /** Screenshots waiting for frames: name, frames still to render before the capture. */
@@ -115,6 +122,7 @@ public final class GalleryShots {
             else load(Path.of(PLAN.trim()), false);
             out("gallery: started (" + (repl ? "repl" : PLAN) + ")");
         }
+        if (pulseKey != null) pulseKey.setDown(ticks % (pulseOn + pulseOff) < pulseOn);
         if (repl && QUEUE.isEmpty() && waitTicks == 0 && !busy()) poll();
         if (burstLeft > 0 && ticks >= burstNext && SHOTS.isEmpty()) {
             SHOTS.add(new Object[]{String.format(Locale.ROOT, "%s_%02d", burstName, burstIndex++), 2});
@@ -178,7 +186,26 @@ public final class GalleryShots {
         SHOTS.remove(0);
         String name = (String) s[0];
         pendingWrites++;
+        sidecar(mc, name);
         Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> save(image, name));
+    }
+
+    /**
+     * Next to every shot, NAME.txt: the camera of the frame (position, yaw, pitch, vertical field of view) and the
+     * player's feet and height, so a script can find the player in the picture (composite.py, D464).
+     */
+    private static void sidecar(Minecraft mc, String name) {
+        net.minecraft.client.Camera c = mc.gameRenderer.mainCamera();
+        LocalPlayer p = mc.player;
+        float f = fov > 0.0F ? fov : mc.options.fov().get().floatValue();
+        String text = String.format(Locale.ROOT, "camera %.4f %.4f %.4f %.3f %.3f %.3f%n", c.position().x, c.position().y, c.position().z,
+                c.yRot(), c.xRot(), f) + (p == null ? "" : String.format(Locale.ROOT, "player %.4f %.4f %.4f %.4f %.4f%n", p.getX(), p.getY(),
+                p.getZ(), p.getBbHeight(), p.getBbWidth()));
+        try {
+            Files.writeString(dir.resolve("shots").resolve(name + ".txt"), text, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            out("gallery: sidecar " + name + " not written: " + e);
+        }
     }
 
     private static void save(NativeImage image, String name) {
@@ -280,6 +307,7 @@ public final class GalleryShots {
                 cam = new double[]{d(a[1]), d(a[2]), d(a[3]), d(a[4]), d(a[5]), d(a[6])};
             }
             case "fov" -> fov = (float) d(a[1]);
+            case "hide" -> hideSelf = a[1].equals("on");
             case "view" -> mc.options.setCameraType(switch (a[1]) {
                 case "back" -> CameraType.THIRD_PERSON_BACK;
                 case "front" -> CameraType.THIRD_PERSON_FRONT;
@@ -300,6 +328,14 @@ public final class GalleryShots {
                 rotate(p, r[0], r[1]);
             }
             case "key" -> key(mc, a[1], a[2]);
+            case "pulse" -> {
+                if (pulseKey != null) pulseKey.setDown(false);
+                pulseKey = a[1].equals("off") ? null : mapping(mc, a[1]);
+                if (pulseKey != null) {
+                    pulseOn = Integer.parseInt(a[2]);
+                    pulseOff = Integer.parseInt(a[3]);
+                }
+            }
             case "slot" -> p.getInventory().setSelectedSlot(Integer.parseInt(a[1]));
             case "screen" -> keepScreens = a[1].equals("keep");
             case "mouse" -> {
@@ -355,6 +391,7 @@ public final class GalleryShots {
     private static void quit(Minecraft mc) {
         quitting = true;
         fov = 0.0F;
+        pulseKey = null;
         camMode = 0;
         for (KeyMapping k : mc.options.keyMappings) k.setDown(false);
         mc.stop();
@@ -371,7 +408,20 @@ public final class GalleryShots {
     }
 
     private static void key(Minecraft mc, String name, String how) {
-        KeyMapping k = switch (name) {
+        KeyMapping k = mapping(mc, name);
+        if (k == null) {
+            out("gallery: no key " + name);
+            return;
+        }
+        switch (how) {
+            case "down" -> k.setDown(true);
+            case "up" -> k.setDown(false);
+            default -> KeyMapping.click(k.getDefaultKey());
+        }
+    }
+
+    private static @Nullable KeyMapping mapping(Minecraft mc, String name) {
+        return switch (name) {
             case "use" -> mc.options.keyUse;
             case "attack" -> mc.options.keyAttack;
             case "forward" -> mc.options.keyUp;
@@ -383,15 +433,6 @@ public final class GalleryShots {
             case "sprint" -> mc.options.keySprint;
             default -> Arrays.stream(mc.options.keyMappings).filter(m -> m.getName().equals(name)).findFirst().orElse(null);
         };
-        if (k == null) {
-            out("gallery: no key " + name);
-            return;
-        }
-        switch (how) {
-            case "down" -> k.setDown(true);
-            case "up" -> k.setDown(false);
-            default -> KeyMapping.click(k.getDefaultKey());
-        }
     }
 
     /** Gulliver's starter-size picker by reflection (Lilliput doesn't compile against Gulliver's client classes). */

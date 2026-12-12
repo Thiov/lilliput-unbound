@@ -24,8 +24,10 @@ skin. `GB/` = `src/common/java/gulliverblocks/`.
   client has the chunks around the camera and the meshing queue stayed empty), a free camera (`cam`, `camat`,
   `campl`/`campy` relative to the player, `camg` above the ground), the camera type, HUD, GUI scale, the player's view
   and keys (`look`, `lookat`, `key NAME down|up|click`, Gulliver's keys by mapping name), ground-relative `tpg`,
-  `setg`, `sumg`, Gulliver's starter picker by reflection (`starter pick N`) and where screens think the mouse is
-  (`mouse`), and `shot NAME` (the finished frame of the main render target, saved as PNG). A plan ending in `repl` (or
+  `setg`, `sumg`, `pulse` (a key held one tick in N), `hide on|off` (the local player not drawn: the "without" frame of
+  a pair, MixinEntityRenderDispatcherGallery), Gulliver's starter picker by reflection (`starter pick N`) and where screens think the mouse is
+  (`mouse`), and `shot NAME` (the finished frame of the main render target, saved as PNG, with `NAME.txt`: the camera
+  and the player at that frame, which `composite.py` uses to find the player in a frame). A plan ending in `repl` (or
   the value `repl`) keeps the game open and runs every file put into `run/gallery/inbox` (answers and command
   feedback in `run/gallery/out.txt`): that is how the shots were framed, one batch at a time. `newworld SEED` leaves
   and creates "gallery_SEED" (seed scouting in one session). The full command list is the class comment.
@@ -45,7 +47,8 @@ skin. `GB/` = `src/common/java/gulliverblocks/`.
 
 ## The pictures (phase 1)
 
-Output: `minecraft-ports/_curseforge-logos/gulliver-gallery/` (`01-giant.png` ... `07-carry.png`, `captions.md`).
+Output: `minecraft-ports/_curseforge-logos/gulliver-gallery/` (`01-giant.png` ... `08-glide.png`, the alternatives
+`08-glide-b.png`, `08-glide-front.png`, `08-glide-front-above.png`, `captions.md`).
 World: seed `lilliput`, the plains village around (-896, -288) in a bend of a river with savanna on the far bank;
 time 7500, clear weather, peaceful; Gulliver 1.7.0 (`gulliver-1.7.0+fabric-26.3.jar` from the v1.7.0 release).
 
@@ -58,6 +61,7 @@ time 7500, clear weather, peaceful; Gulliver 1.7.0 (`gulliver-1.7.0+fabric-26.3.
 | 5 | `05-breath.png` | Giant's breath | 4x holding G while its head turns along a row of fires, candles and campfires (`look` per frame); frame 04 of ten: the gust leaving the mouth, the far end of the row out and smoking, the near end still burning. |
 | 6 | `06-sizes.png` | Every size together | 8, 2, 1, 1/2, 1/8 on the savanna by the river (grass cleared), one camera; `composite.py` lays the five bodies (each a pair of frames, D464) over one background, far to near. |
 | 7 | `07-carry.png` | Carry | 4x picks up a fox (V: right shoulder), a villager (V: left shoulder) and a white cat (hand) with sneak + use (owner's addition); frame j of ten: an elevated camera close in front, a little to the giant's right, so the fox, the cat in the raised hand and the villager beside the head all read at gallery size (from further left the fox hides behind the hand, from further right the villager behind the head). |
+| 8 | `08-glide.png` (and `08-glide-b.png`) | Paper glider (owner's addition) | 1/8 holding normal paper steps off a post three oak logs high (a fence's collision is half a block above its drawn top, so a tiny on a fence floats visibly) with forward held one tick in four (`pulse`), a gentle slope of ~3.7 blocks; a pair of frames (`hide on`) every ~24 ticks from one camera beside the path, frames 01-07 laid together by `composite.py` (the player found in each frame from the shot's sidecar). `08-glide-b.png`: frame 03 of the same glide filmed from below beside the player, the post behind it. From the front (owner, `gulliver-08-glide-front.plan`, the camera moving with the player): `08-glide-front.png` from below (frame below_03: against the sky, the post under it, the face visible, the paper a grey wing seen from beneath) and `08-glide-front-above.png` from above (frame above_05: the paper's white top, the face under it, the shadow far below). Gently below or above, the post stands right behind the player in the line of sight; the cameras are steep enough (about 50 degrees) to put it under or behind the view. From above, the paper reads best as a sheet of paper; late frames from above look grounded (no shadow in view). The first attempt (one still) read as "holding paper", the first time-lapses had the tiny too small or landing after one block (a fence one high, a dirt-path step). |
 
 ## Verification
 
@@ -74,7 +78,7 @@ GH_TOKEN=$(gh auth token --user Thiov) gh release download v1.7.0 -R Thiov/gulli
 GB_GALLERY_SEED=lilliput GB_GULLIVER_JAR=/tmp/gjar/gulliver-1.7.0+fabric-26.3.jar \
   GB_GALLERY_SKIN=/abs/_curseforge-logos/lilliput-gallery/skin-Thioc1.png GB_GALLERY_SKIN_MODEL=classic \
   scripts/gallery.sh 26.3 fabric scripts/gallery/gulliver.plan        # one game window, ~20 min on a loaded machine
-scripts/gallery/gulliver-publish.sh                                    # GB_GALLERY_BREATH=00..09 GB_GALLERY_CARRY=a..j
+scripts/gallery/gulliver-publish.sh       # GB_GALLERY_BREATH=00..09 GB_GALLERY_CARRY=a..j GB_GALLERY_GLIDE=a:01,..,07|b:NN
 ```
 
 To frame a shot by hand: `scripts/gallery.sh 26.3 fabric repl` (same variables, `GB_GALLERY_KEEP=1` keeps the last

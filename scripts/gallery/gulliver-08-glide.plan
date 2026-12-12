@@ -1,0 +1,165 @@
+# 8. Paper glider: a 1/8 player holding a normal sheet of paper steps off a post three logs high and glides
+# down (Gulliver's glide: the holder at most 0.3 of the paper's size, airborne, not sneaking); forward is held one
+# tick in four (`pulse`), so the glide is a long slope that fits one picture. (a) a time-lapse from one camera beside
+# the path: a pair of frames (`hide on`: the same frame without the player, D464) every 24 ticks; gulliver-publish.sh
+# lays the chosen moments over one background (composite.py finds the player in each frame from the shot's
+# sidecar). (b) the same glide again, filmed from below, ahead of the player, the post behind it (08-glideb_*).
+# The ground west of the post is flat savanna (its grass cleared by picture 1).
+log picture 8: glide
+cam off
+view first
+qcmd kill @e[type=item]
+qcmd kill @e[tag=gal]
+qcmd gulliver size @p 1
+tpg -946.5 -288.5 0 0 0
+wait 20
+qcmd fill -957 62 -295 -945 68 -289 minecraft:air replace minecraft:oak_fence
+qcmd fill -950 63 -293 -948 68 -291 minecraft:air replace minecraft:oak_log
+qcmd fill -957 62 -295 -945 68 -289 minecraft:air replace #minecraft:small_flowers
+setg -949 -292 0 minecraft:oak_log
+setg -949 -292 0 minecraft:oak_log
+setg -949 -292 0 minecraft:oak_log
+setg -950 -294 0 minecraft:poppy
+setg -952 -293 0 minecraft:oxeye_daisy
+setg -954 -294 0 minecraft:dandelion
+setg -951 -294 0 minecraft:cornflower
+setg -955 -293 0 minecraft:azure_bluet
+setg -953 -294 0 minecraft:poppy
+qcmd gulliver size @p 0.125
+wait 30
+qcmd clear @p
+qcmd item replace entity @p weapon.mainhand with minecraft:paper
+tpg -948.5 -291.5 0 90 0
+wait 40
+where
+view back
+fov 50
+camg -950.3 -288.5 0.45 -950.3 -291.5 1.3
+wait 10
+settle 300 6
+shot 08-glide_00_with
+hide on
+shot 08-glide_00_without
+hide off
+key forward down
+wait 3
+pulse forward 1 3
+wait 8
+shot 08-glide_01_with
+hide on
+shot 08-glide_01_without
+hide off
+wait 20
+shot 08-glide_02_with
+hide on
+shot 08-glide_02_without
+hide off
+wait 20
+shot 08-glide_03_with
+hide on
+shot 08-glide_03_without
+hide off
+wait 20
+shot 08-glide_04_with
+hide on
+shot 08-glide_04_without
+hide off
+wait 20
+shot 08-glide_05_with
+hide on
+shot 08-glide_05_without
+hide off
+wait 20
+shot 08-glide_06_with
+hide on
+shot 08-glide_06_without
+hide off
+wait 20
+shot 08-glide_07_with
+hide on
+shot 08-glide_07_without
+hide off
+wait 20
+shot 08-glide_08_with
+hide on
+shot 08-glide_08_without
+hide off
+wait 20
+shot 08-glide_09_with
+hide on
+shot 08-glide_09_without
+hide off
+wait 20
+shot 08-glide_10_with
+hide on
+shot 08-glide_10_without
+hide off
+wait 20
+pulse off
+key forward up
+where
+wait 20
+# (b)
+tpg -948.5 -291.5 0 90 0
+wait 40
+fov 55
+campl -0.6 -0.35 0.35 0.1 0.12 0
+wait 3
+key forward down
+wait 3
+pulse forward 1 3
+wait 10
+campl -0.6 -0.4 0.35 0.1 0.12 0
+wait 2
+shot 08-glideb_00
+wait 12
+campl -0.5 -0.45 0.3 0.08 0.12 0
+wait 2
+shot 08-glideb_01
+wait 12
+campl -0.75 -0.4 0.45 0.12 0.12 0
+wait 2
+shot 08-glideb_02
+wait 12
+campl -0.55 -0.4 -0.35 0.1 0.12 0
+wait 2
+shot 08-glideb_03
+wait 12
+campl -0.6 -0.4 0.35 0.1 0.12 0
+wait 2
+shot 08-glideb_04
+wait 12
+campl -0.5 -0.45 0.3 0.08 0.12 0
+wait 2
+shot 08-glideb_05
+wait 12
+campl -0.75 -0.4 0.45 0.12 0.12 0
+wait 2
+shot 08-glideb_06
+wait 12
+campl -0.55 -0.4 -0.35 0.1 0.12 0
+wait 2
+shot 08-glideb_07
+wait 12
+campl -0.6 -0.4 0.35 0.1 0.12 0
+wait 2
+shot 08-glideb_08
+wait 12
+campl -0.5 -0.45 0.3 0.08 0.12 0
+wait 2
+shot 08-glideb_09
+wait 12
+campl -0.75 -0.4 0.45 0.12 0.12 0
+wait 2
+shot 08-glideb_10
+wait 12
+campl -0.55 -0.4 -0.35 0.1 0.12 0
+wait 2
+shot 08-glideb_11
+wait 12
+pulse off
+key forward up
+cam off
+fov 70
+qcmd item replace entity @p weapon.mainhand with minecraft:air
+qcmd gulliver size @p 1
