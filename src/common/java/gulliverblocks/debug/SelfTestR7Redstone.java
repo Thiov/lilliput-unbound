@@ -156,6 +156,10 @@ public final class SelfTestR7Redstone implements SelfTestPart {
         } else if (tick == POWER) {
             world.setBlock(R1_POWER, RB, Block.UPDATE_ALL);
             check(put(w, r2Power(), RB), "power the 1/8 repeater beside the normal one");
+        } else if (tick == BUILD + 3) {
+            // PORT1211-DEBUG (temporary)
+            gulliverblocks.GulliverBlocks.LOGGER.info("PORT1211 K1 at {}: out {} ticked {} pending {}", world.getGameTime(), output(world, K1_COMP),
+                    world.getBlockTicks().hasScheduledTick(K1_COMP, Blocks.COMPARATOR), world.getBlockTicks().count());
         } else if (tick == SIDE) {
             // PORT1211-DEBUG (temporary)
             gulliverblocks.GulliverBlocks.LOGGER.info("PORT1211 K1 cell {} ctrlW {} ctrlE {} side {} input {} comp {} out {} ticked {} K3 cell {} ctrlW {} side {} out {}",
@@ -165,7 +169,8 @@ public final class SelfTestR7Redstone implements SelfTestPart {
                     world.getBlockState(K1_COMP), output(world, K1_COMP), world.getBlockTicks().hasScheduledTick(K1_COMP, Blocks.COMPARATOR),
                     world.getBlockState(K3_CELL) + " entities loaded " + world.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(K1_COMP))
                             + " block ticking " + world.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(K1_COMP))
-                            + " entity ticking " + world.isPositionEntityTicking(K1_COMP), world.getControlInputSignal(K3_CELL, Direction.WEST, false),
+                            + " entity ticking " + world.isPositionEntityTicking(K1_COMP) + " block ticks pending " + world.getBlockTicks().count()
+                            + " time " + world.getGameTime(), world.getControlInputSignal(K3_CELL, Direction.WEST, false),
                     gulliverblocks.seam.SeamRedstone.sideInput(world, K3_COMP, Direction.SOUTH, false), output(world, K3_COMP));
             k1Before = output(world, K1_COMP);
             k2Before = output(w, k2Comp());
