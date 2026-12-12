@@ -26,8 +26,8 @@ import net.minecraft.world.level.material.Fluids;
  * (C); lava beside a 1/8 channel flows in but makes no 1/8 lava source and costs the normal lava nothing (D); the
  * owner's case, a 1/8 channel dug through the pond's bank with a 1/8 bucket of water at its far end (E); a channel
  * built as an older version left it, no fluid tick pending, fills after the restart (F); one built just before the
- * save, its ticks pending, fills after the restart (G); a 1/8 water source falling onto the pond ends at its surface
- * and makes no 1/8 sheet over it (H).
+ * save, its ticks pending, fills after the restart (G); 1/8 water poured above a pond falls onto it and ends at its
+ * surface, no 1/8 sheet over it (H); a 2x water source fills a 1/8 channel beside it and stays one 2x source (I).
  */
 public final class SelfTestR12Water implements SelfTestPart {
     private static final int O = SelfTestPart.origin(33), OY = 104;
@@ -40,8 +40,9 @@ public final class SelfTestR12Water implements SelfTestPart {
     private static final int ZI = O + 51;
     /** The pond is world x O+1 .. O+3 around the row; the channel starts at world x O+4. */
     private static final int PX = O + 1, CX = O + 4;
-    private static final int PREPARE = 1, PONDS = 2, CHANNELS = 4, OWNER_BUCKET = 6, LATE_POND = 12, FALL = 14;
-    private static final int CHECK = 110, LAVA_CHECK = 300, PENDING_BUILD = 476, CLEAR_BUILD = 477, END = 479;
+    /** The area is forced and built after the busy first ticks of the other parts (their chunks and timed stations come first). */
+    private static final int PREPARE = 30, PONDS = 34, CHANNELS = 36, OWNER_BUCKET = 38, LATE_POND = 44, FALL = 46;
+    private static final int CHECK = 150, LAVA_CHECK = 330, PENDING_BUILD = 476, CLEAR_BUILD = 477, END = 479;
     private static final int VERIFY_CHECK = 80;
 
     @Override
