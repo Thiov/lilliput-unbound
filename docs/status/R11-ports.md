@@ -30,7 +30,11 @@ part: every target runs the existing 1185 + 74 checks.
   `EntityFluidFrameAccessor`, `MixinEntityFluidFrame`, `MixinSoilLiquidR6B` (water schedules no bubble column on placement
   before 26.1); 1.21.11+-only: `MixinAbstractArrowFrame` (1.21.10's arrow hits one entity per step).
 - `scripts/quickcheck.sh` builds all ten targets by default; `scripts/check_mixins.py` requires an injector's method in
-  every target of a multi-target mixin (D418).
+  every target of a multi-target mixin; `scripts/check_remapped_jar.py` (run by quickcheck on obfuscated Fabric
+  targets) fails when a mixin method kept its Mojang name in the intermediary jar (D418).
+- `./gradlew -p versions/<1.21.x>/fabric prodServer` runs the shipped (intermediary) jar on a real Fabric server with
+  the self-test's place phase (`run-prod/` needs `eula.txt`, `server.properties` and `config/gulliver_blocks.json` as
+  `scripts/selftest.sh` writes them): the only server check of what players get on an obfuscated target.
 
 ## What had to be redesigned
 
@@ -50,12 +54,12 @@ part: every target runs the existing 1185 + 74 checks.
 |---|---|---|---|
 | 1.21.11 Fabric | QC-12111F | **1185 + 74**, 0 failures (second start; the first stopped on D418's `LiquidBlock.tick`) | PASS (41 client checks, 20 pictures match lattice 0) |
 | 1.21.11 NeoForge | QC-12111N | **1185 + 74**, 0 failures (first start) | PASS (41 + 20) |
-| 1.21.10 Fabric | QC-12110F | ST-12110F | PASS (41 + 20) |
-| 1.21.10 NeoForge | QC-12110N | ST-12110N | PASS (41 + 20; a first run under load (~25) failed the light check and the night pictures: the world's light around the lattice-0 reference wasn't settled when it was read; the rerun passed) |
+| 1.21.10 Fabric | QC-12110F | **1185 + 74**, 0 failures (with D421; before it 1175 + 74) | PASS (41 + 20) |
+| 1.21.10 NeoForge | QC-12110N | **1185 + 74**, 0 failures (with D421; before it 1175 + 74) | PASS (41 + 20; a first run under load (~25) failed the light check and the night pictures: the world's light around the lattice-0 reference wasn't settled when it was read; the rerun passed) |
 | 26.3, 26.2, 26.1.2 (both loaders) | QC-26X | not rerun (their preprocessed sources change only in two self-test variable names, the self-test's game-rule call through `overworld()` and the P3 failure message) | not rerun |
 
 The NeoForge targets were also checked against NeoForge's patched Minecraft jars (21.11.45, 21.10.64): no findings.
-Before D421, 1.21.10 counted 1175 + 74 on both loaders (the ten P3 arrow-into-a-body checks).
+PROD-NOTE
 
 ## Open
 
@@ -70,6 +74,10 @@ Before D421, 1.21.10 counted 1175 + 74 on both loaders (the ten P3 arrow-into-a-
 - Before 26.1 water placed over soul sand or magma of another scale doesn't schedule the column at once (D350's
   `LiquidBlock.onPlace` redirect has no 1.21.x call site); the column still comes from soul sand's and magma's own tick
   through the bubble column's redirected read below (no self-test station covers the placement path).
+- The first 1.21.10 NeoForge golden run (under a load of ~25: two servers, a quickcheck and another session's client)
+  read the world's light around the lattice-0 scene before it had settled (BLOCK 0 where the lattices had 8–10) and
+  failed the light check and the night pictures; the rerun passed. If it recurs, wait for the world's light engine
+  before taking the lattice-0 reference.
 - The 26.3 note of R10 stands (`beginFrame` clears the frame camera); on 1.21.x the frustum comes from `addMainPass` and
   culls lattice sections (D417).
 
@@ -100,6 +108,11 @@ Before D421, 1.21.10 counted 1175 + 74 on both loaders (the ten P3 arrow-into-a-
 - **Toolchain**: Fabric 1.21.1 with `fabric-loom-remap` as here; NeoForge 1.21.1 runs on Mojang names (moddev); Forge
   1.20.1 runs on SRG (ForgeGradle, refmap `gulliver_refmap` and `OBF`, as Gulliver's 1.20.1). Reflection on Minecraft
   names breaks on intermediary/SRG: compare runtime names on both sides (FrameBehaviors) or use accessors.
+- **Run the shipped jar, not only the dev run.** On an obfuscated target the dev runs use Mojang names; a mixin method
+  that overrides a default of the target's supertypes without the mixin declaring that supertype keeps its Mojang name
+  in the remapped jar and is dead in the game (D418: the world saw no light from lattices on 1.21.x Fabric until the
+  production server self-test showed it). Forge 1.20.1 (SRG names, refmap) has the same trap: run
+  `scripts/check_remapped_jar.py`'s idea on its reobfuscated jar and a production server there too.
 - **Run the static checker and then a server at once**: the checker's multi-target rule (D418) and its call-site check
   found the 1.21.x mixin problems before or at the first server start; on 1.21.10 the only runtime failure was a
   behaviour difference the self-test's scenario saw (1.21.10's arrows tunnel through a body whose margin-inflated box
