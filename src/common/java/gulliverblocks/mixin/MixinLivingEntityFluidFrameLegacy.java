@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntityFluidFrameLegacy {
-    //#if NEOFORGE
+    //#if NEOFORGE && MC >= 1.21.2
     //$$ private static final String GB_WATER_STATE = "Lnet/minecraft/world/entity/LivingEntity;updateInWaterStateAndDoWaterCurrentPushing(Z)V";
     //#else
     private static final String GB_WATER_STATE = "Lnet/minecraft/world/entity/LivingEntity;updateInWaterStateAndDoWaterCurrentPushing()V";

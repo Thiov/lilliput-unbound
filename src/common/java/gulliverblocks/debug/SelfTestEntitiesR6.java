@@ -418,6 +418,9 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
     private static void hangingAfterRestart(ServerLevel world, Class<? extends BlockAttachedEntity> type, Vec3 at, int x, int y, int z, String what) {
         List<? extends BlockAttachedEntity> l = world.getEntitiesOfClass(type, new AABB(at, at).inflate(0.3D));
         BlockAttachedEntity e = l.size() == 1 ? l.get(0) : null;
+        // PORT1211-DEBUG (temporary)
+        if (e == null) for (Entity d : world.getEntitiesOfClass(Entity.class, new AABB(at, at).inflate(6.0D)))
+            gulliverblocks.GulliverBlocks.LOGGER.info("PORT1211 near {}: {} pos {} box {} tags {}", what, d, d.position(), d.getBoundingBox(), d.getTags());
         boolean ok = e != null && EntityItems.home(e) == K && e.getPos().equals(new BlockPos(x, y, z))
                 && e.getBoundingBox().getXsize() <= 0.5D && Hanging.survives(e);
         check(ok, "after the restart the 1/8 " + what + " hangs on its 1/8 wall (" + (e == null ? l : e.getPos() + " " + e.getBoundingBox()) + ")");

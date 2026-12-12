@@ -422,3 +422,7 @@ FMLEnvironment.getDist() FMLEnvironment.dist
 e.canTrample(h.level(),\s e.canTrample(
 # R12 redstone's self-test: an update with no source names the receiver (D447)
 world.neighborChanged(consumer(Use.QC_PISTON,\sedge),\sBlocks.STONE,\snull) world.neighborChanged(consumer(Use.QC_PISTON,\sedge),\sBlocks.STONE,\sconsumer(Use.QC_PISTON,\sedge))
+# the bundle station (D452): before 1.21.2 a bundle takes and gives by right click, and its use drops everything at once
+menu.clicked(slot,\s0,\sClickType.PICKUP,\sp) menu.clicked(slot,\s1,\sClickType.PICKUP,\sp)
+menu.clicked(other,\s0,\sClickType.PICKUP,\sp) menu.clicked(other,\s1,\sClickType.PICKUP,\sp)
+used.onUseTick(world,\sp,\sused.getUseDuration(p)) used.use(world,\sp,\sInteractionHand.MAIN_HAND)
