@@ -158,6 +158,7 @@ net.minecraft.world.entity.vehicle.minecart.MinecartHopper net.minecraft.world.e
 net.minecraft.world.entity.vehicle.minecart.MinecartTNT net.minecraft.world.entity.vehicle.MinecartTNT
 net.minecraft.world.entity.vehicle.minecart.NewMinecartBehavior net.minecraft.world.entity.vehicle.NewMinecartBehavior
 net.minecraft.world.entity.vehicle.minecart.OldMinecartBehavior net.minecraft.world.entity.vehicle.OldMinecartBehavior
+net.minecraft.world.entity.vehicle.minecart.Minecart; net.minecraft.world.entity.vehicle.Minecart;
 net/minecraft/util/BlockUtil; net/minecraft/BlockUtil;
 net/minecraft/util/Util; net/minecraft/Util;
 net/minecraft/world/entity/animal/chicken/Chicken; net/minecraft/world/entity/animal/Chicken;

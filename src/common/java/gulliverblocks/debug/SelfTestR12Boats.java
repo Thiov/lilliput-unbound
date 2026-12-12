@@ -52,6 +52,10 @@ public final class SelfTestR12Boats implements SelfTestPart {
     private final List<Pickup> pickups = new ArrayList<>();
     private Mob outgrow;
     private Entity outgrowBoat, rideBoat, forcedBoat;
+    // D440: who a boat pushes, and its watchers' precision
+    private Entity pushFine, pushNormal;
+    private Mob nearFine, nearNormal;
+    private Vec3 nearFineAt, nearNormalAt;
     private Mob rideZombie;
     private ServerPlayer forcedRider;
 
@@ -69,8 +73,8 @@ public final class SelfTestR12Boats implements SelfTestPart {
 
     private static boolean ready(ServerLevel world) {
         for (int x = OX - 2; x <= OX + 40 + 15; x += 16)
-            for (int z = OZ - 2; z <= OZ + 30 + 15; z += 16)
-                if (!world.areEntitiesActuallyLoadedAndTicking(new net.minecraft.world.level.ChunkPos(Math.min(x, OX + 40) >> 4, Math.min(z, OZ + 30) >> 4)))
+            for (int z = OZ - 2; z <= OZ + 32 + 15; z += 16)
+                if (!world.areEntitiesActuallyLoadedAndTicking(new net.minecraft.world.level.ChunkPos(Math.min(x, OX + 40) >> 4, Math.min(z, OZ + 32) >> 4)))
                     return false;
         return true;
     }
@@ -138,10 +142,10 @@ public final class SelfTestR12Boats implements SelfTestPart {
     @Override
     public void place(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {
         if (tick == 20) {
-            SelfTest.forceArea(world, OX - 2, OZ - 2, OX + 40, OZ + 30, true);
+            SelfTest.forceArea(world, OX - 2, OZ - 2, OX + 40, OZ + 32, true);
             BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
             for (int x = OX - 2; x <= OX + 40; x++)
-                for (int z = OZ - 2; z <= OZ + 30; z++)
+                for (int z = OZ - 2; z <= OZ + 32; z++)
                     for (int y = OY - 1; y <= OY + 4; y++)
                         world.setBlock(m.set(x, y, z), y == OY - 1 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         } else if (ranAt < 0 && tick >= 30 && tick <= 200 && (ready(world) || tick == 200)) {
@@ -153,6 +157,7 @@ public final class SelfTestR12Boats implements SelfTestPart {
             ride(server, world);
             boatPickups(world);
             cartPickups(world, w);
+            contact(world);
             check(Riding.refused > refused0, "the size rule turned rides down (" + (Riding.refused - refused0) + ")");
         } else if (ranAt >= 0) {
             int t = tick - ranAt;
@@ -162,6 +167,7 @@ public final class SelfTestR12Boats implements SelfTestPart {
             }
             if (t == 8) outgrown();
             if (t == 12) judgePickups();
+            if (t == 15) judgeContact();
             if (t == 20) ridesKept();
             if (t == 30) cleanUp(world);
         }
@@ -301,6 +307,31 @@ public final class SelfTestR12Boats implements SelfTestPart {
         }
     }
 
+    // ------------------------------------------------------------------ D440: a boat's contact in the smaller body's units
+
+    /**
+     * A normal iron golem 0.1 from a 1/8 boat's box isn't pushed (the zone is 0.2 of the smaller's blocks: 0.025), 0.1 from
+     * a normal boat's it is (vanilla's 0.2); a scaled boat's watchers get its exact position, a normal boat's vanilla's.
+     */
+    private void contact(ServerLevel world) {
+        double z = OZ + 30.5D;
+        pushFine = vehicle(world, EntityTypes.OAK_BOAT, OX + 4.5D, z, -3, null);
+        pushNormal = vehicle(world, EntityTypes.OAK_BOAT, OX + 12.5D, z, 0, null);
+        // iron golems: too wide for a normal boat to take aboard, so a normal boat pushes it (vanilla's reference)
+        nearFine = mob(world, EntityTypes.IRON_GOLEM, OX + 4.5D - 1.375D / 16.0D - 0.7D - 0.1D, z, 1.0D, null);
+        nearNormal = mob(world, EntityTypes.IRON_GOLEM, OX + 12.5D - 1.375D / 2.0D - 0.7D - 0.1D, z, 1.0D, null);
+        nearFineAt = nearFine.position();
+        nearNormalAt = nearNormal.position();
+    }
+
+    private void judgeContact() {
+        double fine = nearFine.position().distanceTo(nearFineAt), normal = nearNormal.position().distanceTo(nearNormalAt);
+        check(fine < 1.0E-6D, "a 1/8 boat doesn't push a normal iron golem standing 0.1 from it (its push zone is 0.2 of the smaller's blocks; moved " + fine + ")");
+        check(normal > 0.01D, "a normal boat pushes a normal iron golem standing 0.1 from it (vanilla's 0.2 zone; moved " + normal + ")");
+        check(pushFine.getRequiresPrecisePosition() && !pushNormal.getRequiresPrecisePosition(),
+                "a 1/8 boat's watchers get its exact position, a normal boat's vanilla's (" + pushFine.getRequiresPrecisePosition() + ", " + pushNormal.getRequiresPrecisePosition() + ")");
+    }
+
     private void judgePickups() {
         for (Pickup p : pickups) {
             boolean picked = p.mob.getVehicle() == p.vehicle;
@@ -326,9 +357,9 @@ public final class SelfTestR12Boats implements SelfTestPart {
             if (!e.isRemoved()) e.discard();
         }
         made.clear();
-        AABB area = new AABB(OX - 4, OY - 2, OZ + 16, OX + 42, OY + 12, OZ + 32);
+        AABB area = new AABB(OX - 4, OY - 2, OZ + 16, OX + 42, OY + 12, OZ + 34);
         for (Entity e : world.getEntitiesOfClass(Entity.class, area, e -> !(e instanceof Player))) e.discard();
-        SelfTest.forceArea(world, OX - 2, OZ - 2, OX + 40, OZ + 30, false);
+        SelfTest.forceArea(world, OX - 2, OZ - 2, OX + 40, OZ + 32, false);
     }
 
     @Override

@@ -1045,6 +1045,8 @@ public final class LatticePlayerScenario {
             ServerPlayer sp = player(server);
             if (sp != null) sp.stopRiding();
             id = vehicle(world, false, k, water ? FLOOR + 2 : FLOOR + 1, lane + 0.5D);
+            // waits in the lane while the boat comes to rest (its chunk loaded and ticking, the client tracking it)
+            command(server, String.format(java.util.Locale.ROOT, "tp @p 3.0 %d %.1f -90 0", FLOOR + 1, lane + 0.5D));
         }
 
         @Override
@@ -1136,7 +1138,9 @@ public final class LatticePlayerScenario {
         final int water;
         int id = -1, landedAt = -1, corr0, corr;
         double top, minY = Double.POSITIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, x0 = Double.NaN, z0, drift, size = 1.0D;
+        double boatMin = Double.POSITIVE_INFINITY, boatMax = Double.NEGATIVE_INFINITY;
         String trace = "";
+        final StringBuilder stand = new StringBuilder();
 
         OnTop(String name, int lane, int k, boolean get) {
             this(name, lane, k, get, 0);
@@ -1161,6 +1165,8 @@ public final class LatticePlayerScenario {
             ServerPlayer sp = player(server);
             if (sp != null) sp.stopRiding();
             id = vehicle(world, false, k, water == 1 ? FLOOR + 2 : water == 2 ? FLOOR + 1.125D : FLOOR + 1, lane + 0.5D);
+            // waits in the lane while the boat comes to rest (its chunk loaded and ticking, the client tracking it)
+            command(server, String.format(java.util.Locale.ROOT, "tp @p 3.0 %d %.1f -90 0", FLOOR + 1, lane + 0.5D));
         }
 
         @Override
@@ -1172,23 +1178,34 @@ public final class LatticePlayerScenario {
             if (t == 0 && server != null) {
                 size = gulliverblocks.api.Bodies.size(p);
                 double px = get ? b.minX - 0.8D * size - p.getBbWidth() / 2.0D : VX;
-                double py = get ? FLOOR + 1 : b.maxY;
+                // put just above its top (a hundredth of the player's height), to land on it
+                double py = get ? FLOOR + 1 : b.maxY + 0.018D * size;
                 server.execute(() -> command(server, String.format(java.util.Locale.ROOT, "tp @p %.5f %.5f %.4f -90 0", px, py, lane + 0.5D)));
             }
             p.setYRot(-90.0F);
             p.setXRot(0.0F);
-            if (t < 6) return false;
+            if (t < 6) {
+                java.util.List<VoxelShape> es = p.level().getEntityCollisions(p, p.getBoundingBox().expandTowards(0.0D, -0.08D, 0.0D));
+                double cy = net.minecraft.world.entity.Entity.collideBoundingBox(p, new Vec3(0.0D, -0.0784D, 0.0D), p.getBoundingBox(), p.level(), es).y;
+                trace += String.format(java.util.Locale.ROOT, " t%d (%.5f, %.5f, %.5f) %s v %.5f c%d%s box y %.5f..%.5f z %.4f..%.4f shapes %d collide %.5f level %s bb-y %.6f phys %s;", t, p.getX(), p.getY(), p.getZ(),
+                        p.onGround() ? "ground" : "air", p.getDeltaMovement().y, corrections, p.isInWater() ? " wet" : "", b.minY, b.maxY, b.minZ, b.maxZ, es.size(), cy,
+                        p.level().getClass().getSimpleName(), p.getBoundingBox().minY - p.getY(), !p.noPhysics);
+                return false;
+            }
             top = b.maxY;
             boolean onTop = p.onGround() && Math.abs(p.getY() - top) < 1.0E-3D && p.getX() > b.minX && p.getX() < b.maxX;
             if (landedAt < 0) {
+                // sneaking, as a person getting onto a small boat would: it keeps the player from walking off the far side
                 mc.options.keyUp.setDown(get && !onTop);
                 mc.options.keyJump.setDown(get && !onTop);
+                mc.options.keyShift.setDown(get);
                 if (onTop) {
                     landedAt = t;
                     mc.options.keyUp.setDown(false);
                     mc.options.keyJump.setDown(false);
                 }
-                if (t % 5 == 0) trace += String.format(java.util.Locale.ROOT, " t%d (%.3f, %.4f) %s;", t, p.getX(), p.getY(), p.onGround() ? "ground" : "air");
+                if (t % 5 == 0 || t < 16) trace += String.format(java.util.Locale.ROOT, " t%d (%.3f, %.5f) %s v %.5f c%d%s top %.5f;", t, p.getX(), p.getY(),
+                        p.onGround() ? "ground" : "air", p.getDeltaMovement().y, corrections, p.isInWater() ? " wet" : "", b.maxY);
                 return t >= 90;
             }
             // the first ticks after landing settle the step's momentum; then 40 ticks standing
@@ -1202,17 +1219,28 @@ public final class LatticePlayerScenario {
                 maxY = Math.max(maxY, p.getY());
                 drift = Math.max(drift, Math.hypot(p.getX() - x0, p.getZ() - z0));
                 corr = corrections - corr0;
+                boatMin = Math.min(boatMin, b.maxY);
+                boatMax = Math.max(boatMax, b.maxY);
+                if (t < landedAt + 28) stand.append(String.format(java.util.Locale.ROOT, " %.5f/%+.5f%s", b.maxY, p.getY() - b.maxY, p.onGround() ? "" : "a"));
+            } else {
+                stand.append(String.format(java.util.Locale.ROOT, " [x %.4f y %+.5f%s]", p.getX(), p.getY() - b.maxY, p.onGround() ? "" : "a"));
             }
+            if (t == landedAt + 48) mc.options.keyShift.setDown(false);
             return t >= landedAt + 48;
         }
 
         @Override
         void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            mc.options.keyShift.setDown(false);
             net.minecraft.world.entity.Entity v = mc.level == null ? null : mc.level.getEntity(id);
             boolean still = landedAt >= 0 && v != null && Math.abs(p.getY() - v.getBoundingBox().maxY) < 1.0E-3D;
-            boolean ok = still && corr == 0 && maxY - minY < 1.0E-3D * size && drift < 0.01D * size;
+            // a body standing still on a resting boat: no correction, no height or place change beyond a thousandth of the
+            // bigger of the two (a normal boat's last settling reaches clients in vanilla's steps)
+            double tol = Math.max(size, Math.scalb(1.0D, k));
+            boolean ok = still && corr == 0 && maxY - minY < 1.0E-3D * tol && drift < 0.01D * size;
             check(ok, name + ": " + (landedAt < 0 ? "never got on top (" + trace + ")" : String.format(java.util.Locale.ROOT,
-                    "on top at tick %d, then y %.5f..%.5f (top %.5f), moved %.4f, %d corrections, still on top %s", landedAt, minY, maxY, top, drift, corr, still))
+                    "on top at tick %d, then y %.5f..%.5f (top %.5f, the boat's top %.5f..%.5f), moved %.4f, %d corrections, still on top %s; top/player-top:%s",
+                    landedAt, minY, maxY, top, boatMin, boatMax, drift, corr, still, stand))
                     + "; " + serverVehicle(mc, id) + "; player size " + size);
             dropVehicle(mc, id);
         }
