@@ -117,6 +117,7 @@ public final class ClientLattices {
     public static void tick() {
         LatticeGoldenImages.tick();
         TestParkShots.tick(); // round 9: a look at the owner's test park
+        WaterShots.tick(); // round 12: the owner's 1/8 channel against a normal pond, pictured
         ClientFrames.tick();
         FramePredictionCheck.tick();
         LatticePlayerScenario.tick();

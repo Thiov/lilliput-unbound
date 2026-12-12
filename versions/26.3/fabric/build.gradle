@@ -33,6 +33,8 @@ loom {
             if (project.hasProperty('golden')) vmArg '-Dgulliver_blocks.golden=true'
             if (project.hasProperty('testpark')) vmArg '-Dgulliver_blocks.testpark=true'
             if (project.hasProperty('testparkShots')) vmArg '-Dgulliver_blocks.testpark.shots=true'
+            // R12 water: the owner's 1/8 channel against a normal pond (scripts/watershots.sh)
+            if (project.hasProperty('waterShots')) vmArg '-Dgulliver_blocks.watershots=true'
             if (project.hasProperty('playtest')) vmArg '-Dgulliver_blocks.playtest=true'
             if (project.hasProperty('itemcheck')) vmArg '-Dgulliver_blocks.itemcheck=true'
             // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)
@@ -49,6 +51,7 @@ loom {
         }
         client {
             if (project.hasProperty('testparkShots')) programArgs '--quickPlaySingleplayer', 'testpark-shots'
+            if (project.hasProperty('waterShots')) programArgs '--quickPlaySingleplayer', 'watershots'
             if (project.hasProperty('selftest')) programArgs '--quickPlaySingleplayer', 'selftest'
             // P1 golden images (docs/status/P1.md): only when the owner allows a client.
             if (project.hasProperty('golden')) programArgs '--quickPlaySingleplayer', 'golden'
