@@ -26,15 +26,16 @@
 //$$     }
 //$$
 //$$     /**
-//$$      * The client checks' "improved transparency" (1.21.2+'s option; here the fabulous graphics mode). The option's own
-//$$      * callback skips the level renderer's reload when the GPU is on vanilla's warning list, and the translucent target
-//$$      * is then missing: the reload is made here when the target doesn't match the mode.
+//$$      * The client checks' "improved transparency" (1.21.2+'s option; here the fabulous graphics mode). Setting 1.21.1's
+//$$      * option doesn't make the level renderer's transparency targets (only the options screen's button does, with a
+//$$      * full reload of every section, which stalled the client for seconds); they are made or dropped here, as that
+//$$      * reload's first step does.
 //$$      */
 //$$     public static void transparency(Minecraft mc, boolean on) {
 //$$         GraphicsStatus want = on ? GraphicsStatus.FABULOUS : GraphicsStatus.FANCY;
 //$$         if (mc.options.graphicsMode().get() == want) return;
 //$$         mc.options.graphicsMode().set(want);
-//$$         if (Minecraft.useShaderTransparency() != (mc.levelRenderer.getTranslucentTarget() != null)) mc.levelRenderer.allChanged();
+//$$         mc.levelRenderer.graphicsChanged();
 //$$     }
 //$$ }
 //#endif
