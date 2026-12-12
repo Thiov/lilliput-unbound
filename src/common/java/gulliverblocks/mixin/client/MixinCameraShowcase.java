@@ -1,3 +1,4 @@
+//#if MC >= 26.1
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.client.ShowcaseTour;
@@ -37,3 +38,4 @@ public abstract class MixinCameraShowcase {
         if (ShowcaseTour.ENABLED && ShowcaseTour.fov > 0.0F) cir.setReturnValue(ShowcaseTour.fov);
     }
 }
+//#endif

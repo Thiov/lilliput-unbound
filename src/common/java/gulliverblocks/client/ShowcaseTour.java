@@ -1,3 +1,4 @@
+//#if MC >= 26.1
 package gulliverblocks.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -1468,3 +1469,4 @@ public final class ShowcaseTour {
         }
     }
 }
+//#endif

@@ -120,7 +120,9 @@ public final class ClientLattices {
         ClientFrames.tick();
         FramePredictionCheck.tick();
         LatticePlayerScenario.tick();
+        //#if MC >= 26.1
         ShowcaseTour.tick();
+        //#endif
         if (!syncOwner() || LEVELS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = mc.gameRenderer.mainCamera().position();
