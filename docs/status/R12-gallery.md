@@ -57,7 +57,7 @@ time 7500, clear weather, peaceful; Gulliver 1.7.0 (`gulliver-1.7.0+fabric-26.3.
 | 4 | `04-raft.png` | Tiny tricks | 1/8 in survival holding a lily pad on the river: Gulliver's raft (the pad drawn as a disc under it); two vanilla lily pads and flowers on the bank for scale. A paper glide was tried too (`p*` frames in the scout runs): in one still it reads as "holding paper", not as flying, so the raft alone. |
 | 5 | `05-breath.png` | Giant's breath | 4x holding G while its head turns along a row of fires, candles and campfires (`look` per frame); frame 04 of ten: the gust leaving the mouth, the far end of the row out and smoking, the near end still burning. |
 | 6 | `06-sizes.png` | Every size together | 8, 2, 1, 1/2, 1/8 on the savanna by the river (grass cleared), one camera; `composite.py` lays the five bodies (each a pair of frames, D464) over one background, far to near. |
-| 7 | `07-carry.png` | Carry | 4x picks up a fox (V: right shoulder), a villager (V: left shoulder) and a white cat (hand) with sneak + use (owner's addition); an elevated camera in front, slightly to the side, so both shoulders and the hand show. |
+| 7 | `07-carry.png` | Carry | 4x picks up a fox (V: right shoulder), a villager (V: left shoulder) and a white cat (hand) with sneak + use (owner's addition); frame j of ten: an elevated camera close in front, a little to the giant's right, so the fox, the cat in the raised hand and the villager beside the head all read at gallery size (from further left the fox hides behind the hand, from further right the villager behind the head). |
 
 ## How to retake them
 
