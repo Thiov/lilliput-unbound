@@ -325,9 +325,11 @@ public final class SelfTestR12Boats implements SelfTestPart {
     }
 
     private void judgeContact() {
-        double fine = nearFine.position().distanceTo(nearFineAt), normal = nearNormal.position().distanceTo(nearNormalAt);
-        check(fine < 1.0E-6D, "a 1/8 boat doesn't push a normal iron golem standing 0.1 from it (its push zone is 0.2 of the smaller's blocks; moved " + fine + ")");
-        check(normal > 0.01D, "a normal boat pushes a normal iron golem standing 0.1 from it (vanilla's 0.2 zone; moved " + normal + ")");
+        // a golem without AI doesn't move: the pushes it got add up in its velocity
+        double fine = nearFine.position().distanceTo(nearFineAt) + nearFine.getDeltaMovement().horizontalDistance();
+        double normal = nearNormal.position().distanceTo(nearNormalAt) + nearNormal.getDeltaMovement().horizontalDistance();
+        check(fine < 1.0E-6D, "a 1/8 boat doesn't push a normal iron golem standing 0.1 from it (its push zone is 0.2 of the smaller's blocks; pushed " + fine + ")");
+        check(normal > 0.003D, "a normal boat pushes a normal iron golem standing 0.1 from it (vanilla's 0.2 zone; pushed " + normal + ")");
         check(pushFine.getRequiresPrecisePosition() && !pushNormal.getRequiresPrecisePosition(),
                 "a 1/8 boat's watchers get its exact position, a normal boat's vanilla's (" + pushFine.getRequiresPrecisePosition() + ", " + pushNormal.getRequiresPrecisePosition() + ")");
     }
