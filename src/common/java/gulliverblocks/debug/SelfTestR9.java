@@ -41,9 +41,8 @@ public final class SelfTestR9 implements SelfTestPart {
             HOPPER2 = new Cell(-1, (OX + 20) << 1, OY << 1, (OZ + 6) << 1), FURNACE2 = new Cell(-1, (OX + 22) << 1, OY << 1, (OZ + 6) << 1),
             CHESTX2 = new Cell(1, (OX + 24) >> 1, OY >> 1, (OZ + 6) >> 1);
     private static final BlockPos WORLD_CHEST = new BlockPos(OX + 28, OY, OZ + 6);
-    /** Video findings (R9-showcase): normal water beside an open 1/8 channel (water first; channel first), a 1/8 skeleton and a 1/8 golem. */
-    private static final BlockPos WATER_A = new BlockPos(OX + 4, OY, OZ + 16), WATER_B = new BlockPos(OX + 12, OY, OZ + 16);
-    private static final int WATER_B_AT = 10, WATER_CHECK = 58, ARCHERS = 6, ARCHERS_CHECK = 57;
+    /** Video findings (R9-showcase): a 1/8 skeleton and a 1/8 golem (normal water beside an open 1/8 channel moved to part 33, R12 water). */
+    private static final int ARCHERS = 6, ARCHERS_CHECK = 57;
     private Mob skeleton, golem;
 
     private final List<Entity> bodies = new ArrayList<>();
@@ -97,9 +96,6 @@ public final class SelfTestR9 implements SelfTestPart {
                 st &= w.place(1, CHESTX2.x(), CHESTX2.y(), CHESTX2.z(), Blocks.CHEST.defaultBlockState(), true) == null;
                 world.setBlockAndUpdate(WORLD_CHEST, Blocks.CHEST.defaultBlockState());
                 check(st, "storage (D408): place a 1/2 chest over a 1/2 hopper, a 1/2 furnace, a 2x chest and a normal chest");
-                world.setBlockAndUpdate(WATER_A, Blocks.WATER.defaultBlockState());
-                channel(w, WATER_A.east());
-                channel(w, WATER_B.east());
             } else if (tick == PIGS) {
                 heavy = pig(world, HEAVY, null);
                 pig(world, LIGHT, 1.0D / 64.0D);
@@ -108,23 +104,12 @@ public final class SelfTestR9 implements SelfTestPart {
                 knockback(world);
             } else if (tick == ARCHERS) {
                 archers(world);
-            } else if (tick == WATER_B_AT) {
-                world.setBlockAndUpdate(WATER_B, Blocks.WATER.defaultBlockState());
             } else if (tick == ARCHERS_CHECK) {
                 float lost = golem == null ? 0.0F : golem.getMaxHealth() - golem.getHealth();
                 int arrows = world.getEntitiesOfClass(net.minecraft.world.entity.projectile.arrow.AbstractArrow.class, new AABB(AREA.minX(), AREA.minY(), AREA.minZ(),
                         AREA.maxX(), AREA.maxY() + 8, AREA.maxZ())).size();
                 check(skeleton != null && (lost > 0.0F || arrows > 0), "video finding: a 1/8 skeleton with a 1/8 bow shoots at a 1/8 iron golem by its own AI ("
                         + arrows + " arrows, golem lost " + lost + ", target " + (skeleton == null ? null : skeleton.getTarget()) + ")");
-            } else if (tick == WATER_CHECK) {
-                for (BlockPos at : new BlockPos[]{WATER_A, WATER_B}) {
-                    int wet = 0;
-                    for (int x = 0; x < 6; x++)
-                        for (int z = 1; z <= 6; z++) if (state(w, fine(at.east(), x, 1, z)).getFluidState().is(net.minecraft.tags.FluidTags.WATER)) wet++;
-                    // OPEN (round 9, video finding): today no water flows in; logged, not checked, until the fluid seam is fixed
-                    gulliverblocks.GulliverBlocks.LOGGER.info("selftest open R9: normal water into the open 1/8 channel beside it ({}; {} of 36 cells wet)",
-                            at == WATER_A ? "water first, channel built next to it" : "channel first, water placed next to it", wet);
-                }
             } else if (tick == STORAGE) {
                 storage(world, w);
             } else if (tick == PRESSED) {
@@ -217,17 +202,6 @@ public final class SelfTestR9 implements SelfTestPart {
         double ratio = speed[0] > 0.0D ? speed[1] / speed[0] : Double.NaN;
         check(Math.abs(ratio - 0.125D) < 1.0E-3D, String.format(java.util.Locale.ROOT,
                 "a 1/8 arrow pushes a normal pig an eighth as hard as a normal one (D378): %.4f vs %.4f, ratio %.4f", speed[1], speed[0], ratio));
-    }
-
-    /** A 1/8 channel in a world cell: a stone floor, walls on both long sides and at the far end, open towards -x. */
-    private static void channel(LatticeWorld w, BlockPos cell) {
-        BlockState stone = Blocks.STONE.defaultBlockState();
-        for (int x = 0; x < 8; x++)
-            for (int z = 0; z < 8; z++) {
-                w.place(K, (cell.getX() << 3) + x, cell.getY() << 3, (cell.getZ() << 3) + z, stone, true);
-                boolean wall = z == 0 || z == 7 || x == 7;
-                for (int y = 1; y <= 3 && wall; y++) w.place(K, (cell.getX() << 3) + x, (cell.getY() << 3) + y, (cell.getZ() << 3) + z, stone, true);
-            }
     }
 
     /** A 1/8 skeleton with a 1/8 bow and a 1/8 iron golem four blocks away, both with their own AI. */
