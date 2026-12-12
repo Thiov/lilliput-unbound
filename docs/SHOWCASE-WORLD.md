@@ -43,8 +43,9 @@ light them.
   water fix (R12 water, D422–D426) is merged. The builds are ready for it; the channels are empty on purpose.
 - **"Only a boat of your size or bigger"**: the rule is being built in parallel (R12 boats, D438–D441); until it is
   merged you can still get into a smaller boat. The lake's sign already states the rule.
-- **Sheep smaller than normal** eat a whole normal grass block: a 1/8 or 1/4 sheep turns the normal grass block it
-  grazes on to dirt, so brown squares appear in and around the small pens (seen while checking the world).
+- **Sheep smaller than normal** seem to eat a whole normal grass block: brown squares of normal dirt appeared in and
+  around the 1/8 and 1/4 pens in the screenshot check (most likely their grazing turning the normal grass block under
+  them to dirt).
 - The site is leveled: the rows stand on one flat ground (needed so a 2x, 4x or 8x build sits on whole cells); the
   natural land around it (the sea to the north, a hill with a vanilla village to the south, woods) is untouched. The
   site's own natural animals are removed while it is leveled; the pens and the glass cases hold the showcase's
@@ -62,7 +63,7 @@ GB_GULLIVER_JAR=$PWD/build/showcase-world/gulliver-1.7.0+fabric-26.3.jar scripts
 The seed is 12 and the plaza is at x -256, z -224 (ground top y 71, you stand at y 72): `scripts/showcase-world.sh
 probe 1,30` scored seeds 1 to 30 by the generator's noise and seed 12 had the best site (plains by the sea, woods and
 a hill around). Another seed: `scripts/showcase-world.sh <seed>` searches around its world spawn (`GB_SHOWWORLD_AT=x,z`
-builds at a given spot). The builder levels the site, builds, writes `showcase-world.txt` (where everything is, timings, problems) and `showcase-shots.txt` (the
-viewpoints) into the world folder, saves and stops. The game instance needs Lilliput Unbound and Gulliver Unbound
+builds at a given spot). The builder levels the site, builds, writes `showcase-world.txt` (where everything is,
+timings, problems) and `showcase-shots.txt` (the viewpoints) into the world folder, saves and stops. The game instance needs Lilliput Unbound and Gulliver Unbound
 and a config with `minLattice -3` and `maxLattice 3` (the defaults). The round-9 test park (`docs/TESTPARK.md`) is
 separate and unchanged.
