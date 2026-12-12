@@ -95,8 +95,50 @@ Part 21 (`SelfTestR6Redstone`) updated as in D430.
 
 ## Verification
 
-(filled in below)
+Station first: part 34 was written and run on the unfixed code (`scripts/selftest.sh 26.3 fabric place`, base main
+697b431 + the part): **21 of its 46 checks failed**, every far-side and region check, e.g.
+`selftest FAIL R12 redstone: a 1/8 lever on a normal stone's far side from the normal door doesn't open it: the 1/8
+block it powers is 7 of its blocks from the door (... powered=true], stone's power toward the door 15, ...
+oak_door ... open=true ...)`, the 2x lever's far column (door open), all 11 source kinds on the far side (stone's
+power toward the lamp 15, or 14 for the dust ending on it), all 6 consumer kinds on the far side (dust 15, the
+experimental evaluator 15, piston and quasi-connected piston extended, repeater on, comparator 15, wall torch out), and
+the 1/8 lamps (all three lit); the 25 edge and unchanged checks passed. The old part 21 passed on that run with its
+old expectations. With the fix part 34 passes 46 of 46 on every target below.
+
+| Target | quickcheck (build, JUnit, mixin checker, remapped jar) | self-test place + verify | part 34 |
+|---|---|---|---|
+| 26.3 Fabric | OK | **1233 + 74**, 0 failures | 46/46 |
+| 26.3 NeoForge | OK | **1233 + 74**, 0 failures (rerun; the first place run had 1231 + 2, see below) | 46/46 |
+| 26.3 Fabric with Gulliver c288869 | (as 26.3 Fabric) | **1275 + 74**, 0 failures | 46/46 |
+| 1.21.11 Fabric | OK | **1233 + 74**, 0 failures | 46/46 |
+| 1.21.10 NeoForge | OK | **1233 + 74**, 0 failures | 46/46 |
+| 26.2 Fabric / NeoForge, 26.1.2 Fabric / NeoForge | OK / OK, OK / OK | not run | |
+| 1.21.11 NeoForge, 1.21.10 Fabric | OK, OK | not run | |
+
+Counts are `selftest ok` lines of the place and verify logs (baseline on main 697b431 before this package: 1187 + 74;
+part 34 adds 46, part 21 keeps its count). The first 26.3 NeoForge place run failed the two R7 checks "a normal
+comparator in subtract mode takes a 1/8 redstone block / 1/8 dust at its side" with the comparator's output still 0
+ten ticks after its normal redstone block input was placed (`output 0 -> 0`, `0 -> 1`: the input worked by the next
+check); the same two checks failed in the same minute on another round-12 worktree's Fabric run whose code doesn't
+have this change (machine load about 38 on 14 cores), so it is a load flake of part 26's first scheduled comparator
+tick, not this package; the rerun passed.
 
 ## Open
 
-(filled in below)
+- **Showcase**: the lever scene was re-recorded alone in a scratch run (`GB_SHOWCASE_ONLY=lever`, Gulliver
+  c288869, output outside `_built-jars`): `showcase check ok lever` (camera in a block 0, through a block 0), and its
+  last frame shows the door open with the 1/8 lever on the stone's edge beside it. The actor's use key still doesn't
+  pull the lever (R9-showcase's open item, unchanged); the scene's server-side pull at tick 75 did. The shared
+  showcase video under `_built-jars` was not rebuilt, and the test park was not rebuilt into the Prism instance.
+- **Reads outside `getSignal`.** A mod calling `getDirectSignalTo` directly (vanilla never does outside `getSignal`)
+  still gets the whole-face answer; the client's levels keep vanilla's default (the server's state is synced).
+- **Notifications are wider than the power**: a cover's owner still tells all six neighbours when a finer source on it
+  changes (D330), though only consumers touching the powered cell can switch; each re-reads once for nothing.
+- **Cost**: every conductor read on the server now goes through a ThreadLocal stack push and pop (four array
+  writes), and a split cell's strong signal into a conductor being read walks its face cells as before plus one cell
+  comparison each. Not measured on large redstone builds.
+- **Paged lattices** (1/16, 1/32) and coarse lattices above 2x follow the same code (cells in absolute coordinates,
+  any gap) but are not self-tested with the new rule (`GB_SELFTEST_MIN_LATTICE=-5`, `GB_SELFTEST_MAX_LATTICE=5` not
+  run).
+- The production (intermediary) 1.21.x Fabric jars were checked by `check_remapped_jar.py` (in the 1.21.11 jar the
+  override is `method_49808`, SignalGetter's `getSignal`), not run on a real Fabric server (`prodServer`).
