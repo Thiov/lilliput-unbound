@@ -117,6 +117,9 @@ public final class ClientLattices {
     public static void tick() {
         LatticeGoldenImages.tick();
         TestParkShots.tick(); // round 9: a look at the owner's test park
+        //#if MC >= 26.3
+        ShowcaseWorldShots.tick(); // round 12: a look at the owner's showcase world
+        //#endif
         ClientFrames.tick();
         FramePredictionCheck.tick();
         LatticePlayerScenario.tick();
