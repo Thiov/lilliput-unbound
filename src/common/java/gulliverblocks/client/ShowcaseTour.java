@@ -566,7 +566,8 @@ public final class ShowcaseTour {
                 boolean walk = t >= 30 && stopped < 0;
                 boolean off = t >= 150 && t < 158;
                 mc.options.keyShift.setDown(walk);
-                mc.options.keyUp.setDown(walk || off);
+                mc.options.keyUp.setDown(walk);
+                mc.options.keyDown.setDown(off);
             }
 
             @Override
@@ -703,8 +704,8 @@ public final class ShowcaseTour {
 
             @Override
             Shot camera(Minecraft mc, LocalPlayer p, double t, float pt) {
-                Vec3 pos = path(t, new double[]{0, x0 + 3.7D, G + 1.95D, 3.4D}, new double[]{150, x0 + 3.6D, G + 2.0D, 3.2D},
-                        new double[]{200, x0 + 1.6D, G + 0.9D, 2.6D}, new double[]{length, x0 + 0.1D, G + 0.4D, 1.7D});
+                Vec3 pos = path(t, new double[]{0, x0 - 1.4D, G + 1.9D, 3.3D}, new double[]{150, x0 - 1.0D, G + 1.8D, 2.9D},
+                        new double[]{200, x0 - 0.4D, G + 1.0D, 2.2D}, new double[]{length, x0 + 0.1D, G + 0.4D, 1.7D});
                 Vec3 to = lerp(new Vec3(x0 + 1.9D, G + 0.7D, 0.1D), at(p, pt).add(0.15D, 0.12D, 0.0D), ease(u(t, 150, length - 20)));
                 return look(pos, to);
             }
@@ -1011,6 +1012,21 @@ public final class ShowcaseTour {
             if (Math.abs(dyaw) > half - 3.0D || Math.abs(dpitch) > fov / 2.0F - 2.0F) c.outside.computeIfAbsent(sub.name(), k -> new int[1])[0]++;
             String by = blocked(mc, cam, sub.at(), sub.at(), sub.radius());
             if (by == null) by = bodyBetween(mc, cam, sub);
+            Entity e = sub.entity();
+            if (e != null) {
+                AABB bb = e.getBoundingBox().move(at(e, pt).subtract(e.position())).deflate(e.getBbWidth() * 0.1D, e.getBbHeight() * 0.05D, e.getBbWidth() * 0.1D);
+                boolean out = false;
+                for (int i = 0; i < 8; i++) {
+                    Vec3 corner = new Vec3((i & 1) == 0 ? bb.minX : bb.maxX, (i & 2) == 0 ? bb.minY : bb.maxY, (i & 4) == 0 ? bb.minZ : bb.maxZ);
+                    Shot tc = look(cam, corner);
+                    if (Math.abs(Mth.wrapDegrees(tc.yaw() - s.yaw())) > half - 1.0D || Math.abs(tc.pitch() - s.pitch()) > fov / 2.0F - 1.0F) out = true;
+                    if (by == null) {
+                        String hit = blocked(mc, cam, corner, corner, 0.02D);
+                        if (hit != null) by = "a corner behind " + hit;
+                    }
+                }
+                if (out) c.outside.computeIfAbsent(sub.name() + " (whole body)", k -> new int[1])[0]++;
+            }
             if (by != null) {
                 c.hidden.computeIfAbsent(sub.name(), k -> new int[1])[0]++;
                 c.firstHidden.putIfAbsent(sub.name(), String.format(Locale.ROOT, "t %.1f: %s", v, by));

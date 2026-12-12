@@ -31,7 +31,8 @@ stitch` redoes cards and joining without the game.
   frame tests the camera point against world and lattice block outlines (plants included), the segment from the last
   frame's camera, and for each of the scene's subjects (the player, the mob, the lever and door, the water, the
   placed blocks...) that it is inside the frame and that no block (world or any lattice level) and no body lies
-  between it and the camera. One line per scene: `showcase check ok|FAIL <scene>: ...` with the first offender.
+  between it and the camera; for a body, also every corner of its bounding box (in frame, and no block on the ray to
+  it), so a body cut by the frame's edge or with its legs behind a block fails. One line per scene: `showcase check ok|FAIL <scene>: ...` with the first offender.
 - **Sound (owner).** A vanilla `SoundEventListener` (the subtitles' hook: called with the resolved sound file before
   the engine skips sounds for the run's zero master volume, so the machine stays silent) logs every sound the client
   starts while a scene records: game time, file, volume, pitch, position, range, and the camera (the listener). The
