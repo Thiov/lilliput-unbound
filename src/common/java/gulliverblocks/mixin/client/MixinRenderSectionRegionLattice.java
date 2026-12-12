@@ -22,7 +22,12 @@
 //$$  * D414): its light and tints are the lattice's rules there, every other region is vanilla's.
 //$$  */
 //$$ @Mixin(RenderSectionRegion.class)
+//#if MC >= 26.1
 //$$ public abstract class MixinRenderSectionRegionLattice implements LatticeRegionAccess {
+//#else
+//$$ // the getter's interface declared too, so that Fabric's intermediary jar renames getBrightness with it (D418)
+//$$ public abstract class MixinRenderSectionRegionLattice implements LatticeRegionAccess, net.minecraft.world.level.BlockAndTintGetter {
+//#endif
 //$$     @Unique
 //$$     private @Nullable ClientLatticeLevel gb$latticeLevel;
 //$$

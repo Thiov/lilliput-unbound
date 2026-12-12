@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds every target (which also runs the pure-Java tests) and runs the
-# static mixin checker on each (default: every target). Usage: scripts/quickcheck.sh [<mc>/<loader> ...]
+# static mixin checker on each, and on obfuscated Fabric targets the check
+# that the shipped jar renamed every mixin method (default: every target).
+# Usage: scripts/quickcheck.sh [<mc>/<loader> ...]
 set -u
 cd "$(dirname "$0")/.."
 export JAVA_HOME="${JAVA_HOME:-$HOME/.gradle/jdks/eclipse_adoptium-25-aarch64-os_x.2/jdk-25.0.3+9/Contents/Home}"
@@ -25,6 +27,13 @@ for t in "${targets[@]}"; do
     if ! res=$(python3 scripts/check_mixins.py "versions/$t/build/preprocessed/java" "$jar" 2>&1); then
         echo "MIXIN FAIL $t"; echo "$res" | tail -30; fail=1; continue
     fi
+    # obfuscated Fabric targets ship intermediary names: every mixin method must have been renamed (D418)
+    case "$t" in 26.*) ;; */fabric)
+        built=$(ls "versions/$t/build/libs/"*.jar 2>/dev/null | grep -v -- '-sources' | head -1)
+        if ! res=$(python3 scripts/check_remapped_jar.py "$built" 2>&1); then
+            echo "REMAP FAIL $t"; echo "$res" | tail -10; fail=1; continue
+        fi ;;
+    esac
     echo "OK $t"
 done
 exit $fail
