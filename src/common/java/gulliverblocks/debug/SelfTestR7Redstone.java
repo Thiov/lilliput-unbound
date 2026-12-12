@@ -160,19 +160,6 @@ public final class SelfTestR7Redstone implements SelfTestPart {
             // PORT1211-DEBUG (temporary)
             gulliverblocks.GulliverBlocks.LOGGER.info("PORT1211 K1 at {}: out {} ticked {} pending {}", world.getGameTime(), output(world, K1_COMP),
                     world.getBlockTicks().hasScheduledTick(K1_COMP, Blocks.COMPARATOR), world.getBlockTicks().count());
-            java.util.Map<String, Integer> byType = new java.util.HashMap<>();
-            java.util.Map<String, Integer> byChunk = new java.util.HashMap<>();
-            for (long c : world.getForcedChunks()) {
-                net.minecraft.world.level.chunk.LevelChunk ch = world.getChunkSource().getChunkNow(net.minecraft.world.level.ChunkPos.getX(c),
-                        net.minecraft.world.level.ChunkPos.getZ(c));
-                if (ch == null || !(ch.getBlockTicks() instanceof net.minecraft.world.ticks.LevelChunkTicks<?> t)) continue;
-                t.getAll().forEach(st -> {
-                    byType.merge(String.valueOf(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((Block) st.type())), 1, Integer::sum);
-                    byChunk.merge(new net.minecraft.world.level.ChunkPos(c) + " t" + st.triggerTick(), 1, Integer::sum);
-                });
-            }
-            gulliverblocks.GulliverBlocks.LOGGER.info("PORT1211 pending by type {}", byType.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(10).toList());
-            gulliverblocks.GulliverBlocks.LOGGER.info("PORT1211 pending by chunk/time {}", byChunk.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(10).toList());
         } else if (tick == SIDE) {
             // PORT1211-DEBUG (temporary)
             gulliverblocks.GulliverBlocks.LOGGER.info("PORT1211 K1 cell {} ctrlW {} ctrlE {} side {} input {} comp {} out {} ticked {} K3 cell {} ctrlW {} side {} out {}",
