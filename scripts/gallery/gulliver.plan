@@ -13,4 +13,5 @@ exec gulliver-07-carry.plan
 exec gulliver-01-giant.plan
 exec gulliver-06-sizes.plan
 exec gulliver-08-glide.plan
+exec gulliver-08-glide-front.plan
 quit

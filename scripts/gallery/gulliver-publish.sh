@@ -7,6 +7,8 @@
 #   GB_GALLERY_GLIDE=a:01,...,07   picture 8 as a time-lapse of those moments (composite.py; 00 is hidden behind the
 #                                  post's edge), or b:NN for one frame of the glide filmed from below (08-glideb_NN)
 #   GB_GALLERY_GLIDE_B=03          that single frame also as 08-glide-b.png (an alternative; empty: none)
+#   GB_GALLERY_GLIDE_FRONT=below_03, GB_GALLERY_GLIDE_FRONT_ABOVE=above_05   the glide from in front (08-glidef_*):
+#                                  08-glide-front.png (from below, against the sky) and 08-glide-front-above.png
 # GB_GALLERY_SHOTS=dir (default versions/26.3/fabric/run/gallery/shots), GB_GALLERY_OUT=dir (default
 # minecraft-ports/_curseforge-logos/gulliver-gallery).
 set -eu
@@ -18,6 +20,8 @@ BREATH="${GB_GALLERY_BREATH:-04}"
 CARRY="${GB_GALLERY_CARRY:-j}"
 GLIDE="${GB_GALLERY_GLIDE:-a:01,02,03,04,05,06,07}"
 GLIDE_B="${GB_GALLERY_GLIDE_B:-03}"
+FRONT="${GB_GALLERY_GLIDE_FRONT:-below_03}"
+FRONT_ABOVE="${GB_GALLERY_GLIDE_FRONT_ABOVE:-above_05}"
 mkdir -p "$OUT"
 # the game's screenshots are RGBA with an opaque alpha: saved as RGB
 rgb() { python3 -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2], optimize=True)' "$1" "$2"; }
@@ -40,4 +44,6 @@ case "$GLIDE" in
         python3 scripts/gallery/composite.py "$OUT/08-glide.png" "${frames[@]}" ;;
 esac
 [ -n "$GLIDE_B" ] && rgb "$SHOTS/08-glideb_$GLIDE_B.png" "$OUT/08-glide-b.png"
+[ -n "$FRONT" ] && rgb "$SHOTS/08-glidef_$FRONT.png" "$OUT/08-glide-front.png"
+[ -n "$FRONT_ABOVE" ] && rgb "$SHOTS/08-glidef_$FRONT_ABOVE.png" "$OUT/08-glide-front-above.png"
 ls -la "$OUT"
