@@ -1,0 +1,61 @@
+# 5. Giant's breath: at 4x the player holds G (Gulliver's breath key) and turns its head along a row of fires, candles
+# and campfires on the field; the gust puts them out as it passes. 05-breath_00..09 are the sweep, from the far end
+# of the row to the near one; the publish script takes one (GB_GALLERY_BREATH).
+log picture 5: breath
+cam off
+qcmd kill @e[type=item]
+qcmd item replace entity @p weapon.mainhand with minecraft:air
+view first
+tpg -925.5 -266.5 0 40 22
+qcmd gulliver size @p 4
+wait 60
+tpg -925.5 -266.5 0 40 22
+qcmd clear @p
+setg -934 -258 0 minecraft:campfire
+setg -933 -258 0 minecraft:fire
+setg -932 -258 0 minecraft:candle[candles=4,lit=true]
+setg -931 -258 0 minecraft:campfire
+setg -930 -258 0 minecraft:fire
+setg -929 -258 0 minecraft:candle[candles=3,lit=true]
+setg -928 -258 0 minecraft:fire
+setg -927 -258 0 minecraft:fire
+setg -926 -258 0 minecraft:candle[candles=4,lit=true]
+setg -925 -258 0 minecraft:fire
+setg -924 -258 0 minecraft:fire
+setg -923 -258 0 minecraft:candle[candles=2,lit=true]
+setg -922 -258 0 minecraft:fire
+setg -921 -258 0 minecraft:fire
+setg -920 -258 0 minecraft:candle[candles=4,lit=true]
+view back
+fov 58
+camat -918.5 66.6 -251.5 -926.5 67.8 -264
+wait 30
+settle 300 6
+shot 05-breath_pre
+key key.gulliver.breath down
+look 40 22
+shot 05-breath_00
+look 33 22
+shot 05-breath_01
+look 26 22
+shot 05-breath_02
+look 19 22
+shot 05-breath_03
+look 12 22
+shot 05-breath_04
+look 5 22
+shot 05-breath_05
+look -2 22
+shot 05-breath_06
+look -9 22
+shot 05-breath_07
+look -16 22
+shot 05-breath_08
+look -23 22
+shot 05-breath_09
+key key.gulliver.breath up
+wait 40
+qcmd fill -936 60 -259 -916 72 -257 minecraft:air replace #minecraft:campfires
+qcmd fill -936 60 -259 -916 72 -257 minecraft:air replace #minecraft:candles
+qcmd fill -936 60 -259 -916 72 -257 minecraft:air replace minecraft:fire
+qcmd kill @e[type=item]

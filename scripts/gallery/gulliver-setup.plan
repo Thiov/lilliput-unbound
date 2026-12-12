@@ -1,0 +1,26 @@
+# Daylight that stays, no weather, no monsters, no fire spread, no block breaking by size (a growing giant bursts
+# blocks and picks up their drops); a survival player who can't be hurt (resistance V).
+qcmd difficulty peaceful
+qcmd gamerule advance_time false
+qcmd gamerule advance_weather false
+qcmd gamerule spawn_patrols false
+qcmd gamerule spawn_wandering_traders false
+qcmd gamerule fire_spread_radius_around_player 0
+qcmd gamerule gulliver:size_griefing false
+qcmd time set 7500
+qcmd weather clear
+qcmd gamemode survival @p
+qcmd effect give @p minecraft:resistance infinite 4 true
+qcmd effect give @p minecraft:saturation infinite 0 true
+qcmd effect give @p minecraft:water_breathing infinite 0 true
+qcmd clear @p
+hud off
+fov 70
+view first
+qcmd tp @p -925.5 90 -265.5
+wait 100
+settle 2400 8
+tpg -925.5 -268.5 0 0 0
+wait 40
+settle 600 8
+qcmd kill @e[type=item]

@@ -1,0 +1,92 @@
+# R12 gallery — store-page pictures (round 12; D463–D465)
+
+The owner asked for new gallery pictures for **Gulliver Unbound**'s CurseForge/Modrinth page (phase 1, this note) and
+later for **Lilliput Unbound** (phase 2, not started: it waits for the water and boat fixes and the showcase world).
+Gulliver's pictures show only Gulliver 1.7.0 (the release jar) and vanilla: Lilliput runs in the dev client but
+nothing of it is in view (no scaled blocks or items, badges, wand, Press, lattice). The player wears the owner's own
+skin. `GB/` = `src/common/java/gulliverblocks/`.
+
+## What was built
+
+- **Debug skin** (`GB/client/DebugSkin`, `GB/mixin/client/MixinAbstractClientPlayerDebugSkin`, 26.3 only, whole
+  file): `-Dgulliver_blocks.skin=/abs/skin.png -Dgulliver_blocks.skinModel=classic|slim` (gradle `-Pskin=...
+  -PskinModel=...`; `scripts/gallery.sh` passes `GB_GALLERY_SKIN` / `GB_GALLERY_SKIN_MODEL`). The local player's
+  `AbstractClientPlayer.getSkin()` answers that PNG as a `PlayerSkin` (registered once as a dynamic texture on the
+  client thread, prepared the way vanilla prepares a downloaded skin: 64 x 32 converted, the base layer opaque) with
+  the given model. Everything that draws the player asks there: the body in the world, the first-person arms
+  (`FirstPersonHandsAndItemsRenderer` reads the render state's skin) and screens that draw the player (inventory,
+  Gulliver's starter-size picker). Without the property the mixin returns at once and nothing changes.
+- **Picture client** (`GB/client/GalleryShots`, mixins `MixinMinecraftGallery` (tick, frame), `MixinCameraGallery`
+  (free camera, field of view), `MixinQuickPlayGallery` (creates the world), `MixinMouseHandlerGallery` (where screens think the mouse is), all 26.3
+  only): `-Dgulliver_blocks.gallery=
+  <plan>` (gradle `-Pgallery`, `-PgallerySeed`) opens the singleplayer world "gallery" with normal generation and the
+  seed, and runs a plan of one command per line: server commands (`cmd`/`qcmd`), waits and `settle` (until the
+  client has the chunks around the camera and the meshing queue stayed empty), a free camera (`cam`, `camat`,
+  `campl`/`campy` relative to the player, `camg` above the ground), the camera type, HUD, GUI scale, the player's view
+  and keys (`look`, `lookat`, `key NAME down|up|click`, Gulliver's keys by mapping name), ground-relative `tpg`,
+  `setg`, `sumg`, Gulliver's starter picker by reflection (`starter pick N`) and where screens think the mouse is
+  (`mouse`), and `shot NAME` (the finished frame of the main render target, saved as PNG). A plan ending in `repl` (or
+  the value `repl`) keeps the game open and runs every file put into `run/gallery/inbox` (answers and command
+  feedback in `run/gallery/out.txt`): that is how the shots were framed, one batch at a time. `newworld SEED` leaves
+  and creates "gallery_SEED" (seed scouting in one session). The full command list is the class comment.
+- `scripts/gallery.sh <mc> <loader> <plan|repl>`: fixed client options (960 x 540 window = 1920 x 1080 frames on the
+  Retina screen, no chunk fade-in, clouds on, GUI scale 4), the client lock, Gulliver from `GB_GULLIVER_JAR`.
+- `scripts/gallery/gulliver*.plan`: the seven pictures, one file each, and `gulliver-setup.plan`;
+  `scripts/gallery/composite.py` (picture 6) and `scripts/gallery/gulliver-publish.sh` (copies the chosen frames and
+  composes picture 6 into the output folder).
+
+## Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D463 | The debug skin is a client-only system property for the local player's `getSkin()`, 26.3 only, read once on the client thread with vanilla's skin preparation; off (no lookup, no texture) unless the property is set | the dev client is offline (default skin by UUID); one hook covers world, arms and screens because they all read the same `PlayerSkin`; other players and mannequins keep theirs so a test with two players stays honest |
+| D464 | Store pictures are real game frames only; "every size together" is laid together from frame pairs of the one player taken a few frames apart with the player drawn (third person) and not drawn (first person, HUD hidden), nothing painted or labelled | there is one player; mannequins or armor stands would not be the player; where a pair differs is exactly the player and its shadow, so each body in the picture is the game's own drawing of it |
+| D465 | The pictures are made by a plan-driven client (GalleryShots) rather than a fixed tour like ShowcaseTour | shots need framing by eye; a plan file can be sent piece by piece to an open game (repl) and the same files retake every picture unattended |
+
+## The pictures (phase 1)
+
+Output: `minecraft-ports/_curseforge-logos/gulliver-gallery/` (`01-giant.png` ... `07-carry.png`, `captions.md`).
+World: seed `lilliput`, the plains village around (-896, -288) in a bend of a river with savanna on the far bank;
+time 7500, clear weather, peaceful; Gulliver 1.7.0 (`gulliver-1.7.0+fabric-26.3.jar` from the v1.7.0 release).
+
+| # | File | What | How it was made |
+|---|---|---|---|
+| 1 | `01-giant.png` | Grow up to 8x | 8x (14.4 m) at the village's west edge; the camera low on the far side of the meadow (its tall grass cleared), the nearest house at the giant's distance so its roof is at the giant's knee; four NoAI villagers at its feet looking up. A first framing with the house nearer the camera made the giant look ~3x (integrator feedback), hence this one. |
+| 2 | `02-tiny.png` | Shrink down to 1/8 | 1/8 on a laid-out patch of the field by the river (grass, tall grass, poppy, cornflower, oxeye daisy, dandelion), a NoAI chicken behind it; camera 0.19 above the ground (the 1/8 eye height), FOV 50. |
+| 3 | `03-starter.png` | Pick your starting size | `/gulliver starter reset` opens Gulliver's picker; `starter pick 1` (Normal); the model faces the viewer (`mouse` puts where the game thinks the mouse is on its head); first person behind it so the blurred world shows no body; GUI scale 4. |
+| 4 | `04-raft.png` | Tiny tricks | 1/8 in survival holding a lily pad on the river: Gulliver's raft (the pad drawn as a disc under it); two vanilla lily pads and flowers on the bank for scale. A paper glide was tried too (`p*` frames in the scout runs): in one still it reads as "holding paper", not as flying, so the raft alone. |
+| 5 | `05-breath.png` | Giant's breath | 4x holding G while its head turns along a row of fires, candles and campfires (`look` per frame); frame 04 of ten: the gust leaving the mouth, the far end of the row out and smoking, the near end still burning. |
+| 6 | `06-sizes.png` | Every size together | 8, 2, 1, 1/2, 1/8 on the savanna by the river (grass cleared), one camera; `composite.py` lays the five bodies (each a pair of frames, D464) over one background, far to near. |
+| 7 | `07-carry.png` | Carry | 4x picks up a fox (V: right shoulder), a villager (V: left shoulder) and a white cat (hand) with sneak + use (owner's addition); an elevated camera in front, slightly to the side, so both shoulders and the hand show. |
+
+## How to retake them
+
+```bash
+export JAVA_HOME=$HOME/.gradle/jdks/eclipse_adoptium-25-aarch64-os_x.2/jdk-25.0.3+9/Contents/Home
+GH_TOKEN=$(gh auth token --user Thiov) gh release download v1.7.0 -R Thiov/gulliver -p 'gulliver-1.7.0+fabric-26.3.jar' -D /tmp/gjar
+GB_GALLERY_SEED=lilliput GB_GULLIVER_JAR=/tmp/gjar/gulliver-1.7.0+fabric-26.3.jar \
+  GB_GALLERY_SKIN=/abs/_curseforge-logos/lilliput-gallery/skin-Thioc1.png GB_GALLERY_SKIN_MODEL=classic \
+  scripts/gallery.sh 26.3 fabric scripts/gallery/gulliver.plan        # one game window, ~20 min on a loaded machine
+scripts/gallery/gulliver-publish.sh                                    # GB_GALLERY_BREATH=00..09 GB_GALLERY_CARRY=a..j
+```
+
+To frame a shot by hand: `scripts/gallery.sh 26.3 fabric repl` (same variables, `GB_GALLERY_KEEP=1` keeps the last
+world), then write batches into `versions/26.3/fabric/run/gallery/inbox/<name>.txt` (end one with `ack ID` and wait
+for `run/gallery/ack/ID`) and look at `run/gallery/shots/`; `quit` closes the game.
+
+## Open / notes
+
+- **A small mob standing in grass can't be picked up from above**: a 4x player aiming down at a fox or cat in a
+  short-grass cell hits the grass's outline first (the ray enters the cell above the mob's head and reaches the
+  0.8-high plant box before the mob's), so sneak + use goes to the grass; a villager (taller) is hit. Vanilla
+  picking, not a Gulliver or Lilliput bug, but a giant picking up small animals in a meadow meets it all the time;
+  worth a note to Gulliver (e.g. let a carry click prefer an entity within the plant's cell). The plan clears the
+  plants where the mobs stand.
+- **Growing bursts blocks and the giant picks up the drops**: an 8x growing next to blocks broke them and held a
+  dirt block in hand in the first run; `gulliver:size_griefing false` in the setup and `clear` after growing.
+- Lilliput was loaded in every run (the dev client), with no lattice content anywhere; no Lilliput item, badge or
+  block is in view (vanilla blocks, mobs and items only, HUD hidden except on the picker).
+- The scripted pick-ups are Gulliver's own (keys `use` with `sneak`, Gulliver's `V`), the breath Gulliver's own key
+  (`G`); positions, sizes and mobs are set by commands; a few world edits (the tiny scene's patch, cleared tall grass
+  in two meadows, the fire row) are vanilla blocks.
+- Phase 2 (Lilliput's gallery) is not started; `GalleryShots` is ready for it (plans for the showcase world).

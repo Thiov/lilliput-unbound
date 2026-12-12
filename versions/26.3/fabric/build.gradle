@@ -43,6 +43,11 @@ loom {
             if (project.hasProperty('showcase')) vmArg '-Dgulliver_blocks.showcase=true'
             if (project.hasProperty('showcaseOnly')) vmArg "-Dgulliver_blocks.showcase.only=${project.showcaseOnly}"
             if (project.hasProperty('showcaseRate')) vmArg "-Dgulliver_blocks.showcase.rate=${project.showcaseRate}"
+            // Store-page pictures (scripts/gallery.sh, docs/status/R12-gallery.md) and the debug skin (any run)
+            if (project.hasProperty('gallery')) vmArg "-Dgulliver_blocks.gallery=${project.gallery}"
+            if (project.hasProperty('gallerySeed')) vmArg "-Dgulliver_blocks.gallery.seed=${project.gallerySeed}"
+            if (project.hasProperty('skin')) vmArg "-Dgulliver_blocks.skin=${project.skin}"
+            if (project.hasProperty('skinModel')) vmArg "-Dgulliver_blocks.skinModel=${project.skinModel}"
         }
         server {
             programArgs '--nogui'
@@ -58,6 +63,7 @@ loom {
             if (project.hasProperty('itemcheck')) programArgs '--quickPlaySingleplayer', 'itemcheck'
             if (project.hasProperty('framecheck')) programArgs '--quickPlaySingleplayer', 'framecheck'
             if (project.hasProperty('showcase')) programArgs '--quickPlaySingleplayer', 'showcase'
+            if (project.hasProperty('gallery')) programArgs '--quickPlaySingleplayer', 'gallery'
         }
     }
 }

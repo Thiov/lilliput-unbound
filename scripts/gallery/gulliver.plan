@@ -1,0 +1,15 @@
+# Gulliver Unbound's store gallery (docs/status/R12-gallery.md):
+#   GB_GALLERY_SEED=lilliput GB_GULLIVER_JAR=/abs/gulliver-1.7.0+fabric-26.3.jar GB_GALLERY_SKIN=/abs/skin.png \
+#   scripts/gallery.sh 26.3 fabric scripts/gallery/gulliver.plan        then  scripts/gallery/gulliver-publish.sh
+# The world: seed "lilliput" (normal generation), the plains village around -896 -288 in a bend of a river, savanna
+# on the far bank. Every picture is a file of its own; the order matters where scenes share ground (the field
+# south-west of the village: 2 lays out its patch, 4 adds flowers on the bank, 5 burns a row across it, 7 stands there).
+exec gulliver-setup.plan
+exec gulliver-03-starter.plan
+exec gulliver-02-tiny.plan
+exec gulliver-04-raft.plan
+exec gulliver-05-breath.plan
+exec gulliver-07-carry.plan
+exec gulliver-01-giant.plan
+exec gulliver-06-sizes.plan
+quit

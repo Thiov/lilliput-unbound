@@ -40,6 +40,7 @@ neoForge {
             if (project.hasProperty('itemcheck')) programArguments.addAll('--quickPlaySingleplayer', 'itemcheck')
             if (project.hasProperty('framecheck')) programArguments.addAll('--quickPlaySingleplayer', 'framecheck')
             if (project.hasProperty('showcase')) programArguments.addAll('--quickPlaySingleplayer', 'showcase')
+            if (project.hasProperty('gallery')) programArguments.addAll('--quickPlaySingleplayer', 'gallery')
         }
         server {
             server()
@@ -59,6 +60,11 @@ neoForge {
             if (project.hasProperty('showcase')) systemProperty 'gulliver_blocks.showcase', 'true'
             if (project.hasProperty('showcaseOnly')) systemProperty 'gulliver_blocks.showcase.only', project.showcaseOnly.toString()
             if (project.hasProperty('showcaseRate')) systemProperty 'gulliver_blocks.showcase.rate', project.showcaseRate.toString()
+            // Store-page pictures (scripts/gallery.sh, docs/status/R12-gallery.md) and the debug skin (any run)
+            if (project.hasProperty('gallery')) systemProperty 'gulliver_blocks.gallery', project.gallery.toString()
+            if (project.hasProperty('gallerySeed')) systemProperty 'gulliver_blocks.gallery.seed', project.gallerySeed.toString()
+            if (project.hasProperty('skin')) systemProperty 'gulliver_blocks.skin', project.skin.toString()
+            if (project.hasProperty('skinModel')) systemProperty 'gulliver_blocks.skinModel', project.skinModel.toString()
             logLevel = org.slf4j.event.Level.INFO
         }
     }

@@ -1,0 +1,17 @@
+# 3. Pick your starting size: Gulliver's starter-size picker as it opens in game, on Normal, the model in the player's
+# skin facing the viewer (the picker's model follows the mouse: put where the game thinks the mouse is).
+log picture 3: starter
+view first
+qcmd gulliver size @p 1
+tpg -925.5 -262.5 0 0 -5
+wait 40
+screen keep
+cmd gulliver starter reset @p
+wait 40
+starter pick 1
+mouse 0.385 0.31
+wait 30
+shot 03-starter
+mouse off
+screen close
+wait 10
