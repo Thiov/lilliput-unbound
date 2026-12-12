@@ -37,7 +37,7 @@ public abstract class MixinTntPrimeR6 {
     //$$ @Redirect(method = "explode(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/LivingEntity;)V",
     //$$         at = @At(value = "INVOKE",
     //$$                 target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/player/Player;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
-    //$$ private static void gb$r6FuseAtBlock(Level level, net.minecraft.world.entity.player.@Nullable Player except, double x, double y, double z,
+    //$$ private static void gb$r6FuseAtBlock(Level level, net.minecraft.world.entity.player.Player except, double x, double y, double z,
     //$$                                      SoundEvent sound, SoundSource source, float volume, float pitch, Level primed, BlockPos pos,
     //$$                                      @Nullable LivingEntity by) {
     //#endif

@@ -23,8 +23,9 @@ public abstract class MixinResultSlot {
     //$$ // before 1.21.2 the remainders come from the recipe manager, in onTake
     //$$ @org.spongepowered.asm.mixin.injection.Redirect(method = "onTake", at = @At(value = "INVOKE",
     //$$         target = "Lnet/minecraft/world/item/crafting/RecipeManager;getRemainingItemsFor(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;)Lnet/minecraft/core/NonNullList;"))
-    //$$ private <I extends net.minecraft.world.item.crafting.RecipeInput, T extends net.minecraft.world.item.crafting.Recipe<I>> NonNullList<ItemStack> gb$stampRemainders(
-    //$$         net.minecraft.world.item.crafting.RecipeManager recipes, net.minecraft.world.item.crafting.RecipeType<T> type, I input, Level level) {
+    //$$ @SuppressWarnings({"unchecked", "rawtypes"})
+    //$$ private NonNullList<ItemStack> gb$stampRemainders(net.minecraft.world.item.crafting.RecipeManager recipes, net.minecraft.world.item.crafting.RecipeType type,
+    //$$                                                 net.minecraft.world.item.crafting.RecipeInput input, Level level) {
     //$$     NonNullList<ItemStack> out = recipes.getRemainingItemsFor(type, input, level);
     //$$     if (input instanceof CraftingInput craft) ScaledRecipes.stampAll(ScaledRecipes.scaleOf(craft), out);
     //$$     return out;

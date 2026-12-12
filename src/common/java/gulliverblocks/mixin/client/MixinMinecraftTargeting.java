@@ -44,4 +44,12 @@ public abstract class MixinMinecraftTargeting {
     private void gb$p4bTickHands(CallbackInfo ci) {
         LatticeHandsClient.tick();
     }
+    //#if MC < 1.21.2
+    //$$
+    //$$ /** Pick block on a lattice hit before 1.21.4 (the client's own pick): the hit's position is a lattice position, not a world block. */
+    //$$ @Inject(method = "pickBlock", at = @At("HEAD"), cancellable = true)
+    //$$ private void gb$p4bPickItem(CallbackInfo ci) {
+    //$$     if (this.hitResult instanceof gulliverblocks.hands.LatticeBlockHitResult) ci.cancel();
+    //$$ }
+    //#endif
 }

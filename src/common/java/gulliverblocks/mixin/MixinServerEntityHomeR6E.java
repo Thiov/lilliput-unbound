@@ -30,7 +30,13 @@ public abstract class MixinServerEntityHomeR6E {
     private Entity entity;
 
     @Inject(method = "sendPairingData", at = @At("TAIL"))
+    //#if MC >= 1.21.2 || FABRIC
     private void gb$r6eSendHome(ServerPlayer player, Consumer<Packet<? super ClientGamePacketListener>> broadcast, CallbackInfo ci) {
+    //#else
+    //$$ // NeoForge 21.1 hands its pairing packets to an acceptor of packets and payloads
+    //$$ private void gb$r6eSendHome(ServerPlayer player, net.neoforged.neoforge.network.bundle.PacketAndPayloadAcceptor<ClientGamePacketListener> broadcast,
+    //$$                             CallbackInfo ci) {
+    //#endif
         if (!EntityItems.drawnAtScale(entity)) return;
         int k = EntityItems.home(entity);
         if (k == 0) return;

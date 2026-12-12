@@ -53,10 +53,14 @@ public abstract class MixinMultiPlayerGameModeHands {
     }
 
     /** Pick block on a lattice hit: the hit's position is a lattice position, not a world block (pick with scale: open, 14.5). */
+    //#if MC >= 1.21.2
     @Inject(method = "handlePickItemFromBlock", at = @At("HEAD"), cancellable = true)
     private void gb$p4bPickItem(BlockPos pos, boolean includeData, CallbackInfo ci) {
         if (Minecraft.getInstance().hitResult instanceof LatticeBlockHitResult) ci.cancel();
     }
+    //#else
+    //$$ // (before 1.21.4 pick block is the client's own: MixinMinecraftTargeting)
+    //#endif
 
     /**
      * A scaled item used on a block of the world isn't predicted with vanilla's normal-size result (D282): the

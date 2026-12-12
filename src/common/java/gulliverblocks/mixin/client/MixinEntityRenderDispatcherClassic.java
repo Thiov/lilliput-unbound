@@ -26,12 +26,12 @@
 //$$     private static final String RENDER = "Lnet/minecraft/client/renderer/entity/EntityRenderer;render(Lnet/minecraft/world/entity/Entity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
 //$$
 //$$     @Inject(method = "render", at = @At(value = "INVOKE", target = RENDER))
-//$$     private <E extends Entity> void gb$scaled(E entity, double x, double y, double z, float yaw, float partial, PoseStack pose, MultiBufferSource buffers,
-//$$                                               int light, CallbackInfo ci) {
+//$$     private void gb$scaled(Entity entity, double x, double y, double z, float yaw, float partial, PoseStack pose, MultiBufferSource buffers,
+//$$                            int light, CallbackInfo ci) {
 //$$         pose.pushPose();
 //$$         float thing = ScaledThings.size(entity);
 //$$         if (thing != 1.0F) {
-//$$             EntityRenderer<? super E> renderer = ((EntityRenderDispatcher) (Object) this).getRenderer(entity);
+//$$             EntityRenderer<? super Entity> renderer = ((EntityRenderDispatcher) (Object) this).getRenderer(entity);
 //$$             Vec3 off = renderer.getRenderOffset(entity, partial);
 //$$             pose.translate(-off.x, -off.y, -off.z);
 //$$             pose.scale(thing, thing, thing);
@@ -42,8 +42,8 @@
 //$$     }
 //$$
 //$$     @Inject(method = "render", at = @At(value = "INVOKE", target = RENDER, shift = At.Shift.AFTER))
-//$$     private <E extends Entity> void gb$unscaled(E entity, double x, double y, double z, float yaw, float partial, PoseStack pose,
-//$$                                                 MultiBufferSource buffers, int light, CallbackInfo ci) {
+//$$     private void gb$unscaled(Entity entity, double x, double y, double z, float yaw, float partial, PoseStack pose, MultiBufferSource buffers,
+//$$                              int light, CallbackInfo ci) {
 //$$         pose.popPose();
 //$$     }
 //$$ }
