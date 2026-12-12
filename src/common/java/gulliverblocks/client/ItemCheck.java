@@ -597,8 +597,12 @@ public final class ItemCheck {
         step(60, () -> server(server, p -> {
             check(p.fishing != null, "fishing, " + f.name() + ": the hook is out");
             look(p, FISH_X, TOP + p.getEyeHeight(), FISH_Z, 0.0F, 30.0F);
+            GulliverBlocks.LOGGER.info("item check: fishing, {}: angler on the server at {} eye {} pose {}", f.name(), p.position(),
+                    p.getEyeHeight(), p.getPose());
         }));
-        step(20, ItemCheck::clearProbes);
+        step(10, () -> GulliverBlocks.LOGGER.info("item check: fishing, {}: angler on the client at {} eye {} pose {}", f.name(),
+                mc.player.position(), mc.player.getEyeHeight(), mc.player.getPose()));
+        step(10, ItemCheck::clearProbes);
         step(5, () -> {
             firstPersonLine(mc, f);
             hud(mc, true);
