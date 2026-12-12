@@ -1,6 +1,6 @@
 # Round 12 — water across scales, both directions (play-test 8)
 
-Decisions D422–D424 (D425–D426 unused), self-test part 33 (`debug/SelfTestR12Water`), client picture station
+Decisions D422–D425 (D426 unused), self-test part 33 (`debug/SelfTestR12Water`), client picture station
 `client/WaterShots` (`scripts/watershots.sh`). Branch `worktree-agent-af55517552c8bccee` (from main 697b431).
 
 The owner (play-test 8): "Water across scales: broken, both ways. A 1/8 channel built against a normal pond: the water
@@ -63,6 +63,7 @@ letting the same water flow twice: in the world and as fine water.
 | D422 | **The slices of a coarse fluid follow its surface.** The surface is vanilla's own height of the coarse fluid (amount / 9 of its cell, the whole cell with the same fluid above it; a split cell above doesn't count: finer fluid there lies in its own cells). A slice the fluid fills more than half is full (a source where the coarse cell is one, else falling); the slice the surface cuts thinner is a film of flowing fluid whose own height ends exactly at the coarse surface (a normal source's top 1/8 slice is 1/9 full: amount 1); slices above are empty | A full top slice stood 1/8 above the pond's drawn surface (round 5's open item: a tiny floated a body height above normal water) and pulled the 1/8 water's surface there. An exact film for every partial slice was tried first: a flowing slice on a source slice never spreads sideways (vanilla's water hole), so a 1/2 channel beside a pond stayed dry and a normal bucket missed the top half of a 2x source (P5 round 3). "More than half" keeps every slice that holds a real share of the body a source that feeds and can be taken, and is exact where the error would be large (at 1/8 a full top slice errs 7/9 of a block, at 1/2 only 1/9) |
 | D423 | **Slices are woken as vanilla wakes a liquid, and flow only into cells their lattice owns.** Every cover of the shell that presents fluid gets its fluid tick when the shell is brought in line around it (new, changed or confirmed); the shell is complete around owned cells (a split's children count even where nothing is stored, a changed owner checks its faces towards split neighbours at every finer lattice). A cover's spread into a cell whose parent isn't split is refused | The shell is exactly "a covered cell beside an owned cell", i.e. a liquid beside space it may flow into: keeping it is the natural trigger, and a tick with nothing to do costs one spread. Coarse air beside a coarse fluid is where the coarse fluid flows by itself; a slice splitting it would make the same water flow twice (in the world and as fine water) |
 | D424 | **A fine chunk that starts ticking wakes the covers presenting fluid in it** | Vanilla saves a liquid's pending tick with its chunk; worlds saved before D423 (the owner's test park) have none, and their channels would stay dry until something beside them changed. Only sections holding such covers are read (palette test); a cover with nothing owned beside it ticks once and does nothing |
+| D425 | **What sits on water treats a coarser source's surface film as the source body's top.** A lily pad or frogspawn placed by a finer body on coarser water goes above the film (vanilla places it in the cell above the top source it aims at; on a coarse source that cell is the film, which belongs to the coarse cell), and a film over a source slice supports it like a source | Since D422 a 1/8 lily pad on a normal pond aimed at the top source slice and tried the film's cell (refused: the coarse cell owns it), and the cell above the film has a flowing fluid below it, which vanilla's lily pad and frogspawn refuse. Above the film is where they lay before D422 (a 1/8 pad then sits 1/9 of a block above the pond's drawn surface, as before); placing into the film itself would need the normal source split into 1/8 water |
 
 ## Stations
 
@@ -81,6 +82,7 @@ under a roof so nothing flows or freezes in the world; the biome there is dark f
 | H | 1/8 water poured in the air above a pond: falls in vanilla's plus (five columns) and ends at the surface, no sheet on it, pond unchanged | (its first form expected one column and failed on vanilla's plus, also on main) | 5 falling cells, 0 lying |
 | I | a 2x water source (lattice 1) beside a 1/8 channel; the 2x block stays one source | (added with the fix) | 42 of 42, the 2x source kept |
 | A' | A after the restart | 0 of 42 | 42 of 42 |
+| J | (after the merge into main, the integrator's question) a 1/8 body's uses on H's settled pond, looking straight down: a 1/8 spawn egg (eye 0.46 and 0.25 above the surface) makes a 1/8 pig, a 1/8 bucket fills, a 1/8 boat goes on the water, a 1/8 lily pad lies on it | — | on 38faec9: egg, bucket, boat, lily pad (on 23fa2c9, before D425: the lily pad failed, Fail[]) |
 
 Part 32's open water log is removed (moved here).
 
@@ -134,6 +136,15 @@ scheduled tick had not run (their chunk not yet block-ticking). The same two che
 (no R12 change) with Gulliver under the same load, and they passed in the reruns listed above. Counting: part 33 adds
 20 checks to the place phase and 4 to the verify phase (the place phase counts 1206 lines of checks with it, 1186
 without).
+
+### After the merge (integrator's report: 1.21.11 Fabric once failed R7 entities' "1/8 spawn egg on normal water")
+
+Not reproduced: R7's egg station passed in two 1.21.11 Fabric runs here on main 3fb7214 + station J, and in the
+integrator's next run (gb-verify, 21:14). The egg's clip is SOURCE_ONLY, so it passes the 1/8 film and hits the source
+slice under it (the pig appears at y 104.75, 6/8 into the pond); at R7's eye height that hit is 3.8 1/8 blocks away
+(reach 4.5; before D422 it was 2.8). Station J checks the egg, a bucket and a boat on a settled pond on 26.3 and
+1.21.11, and found the one real break: since D422 a 1/8 lily pad (and frogspawn) could no longer be placed on normal
+water (D425, fixed).
 
 ## Open
 

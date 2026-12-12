@@ -402,7 +402,7 @@ public final class SelfTestR12Water implements SelfTestPart {
         net.minecraft.world.item.ItemStack held = p.getMainHandItem();
         check(held.is(net.minecraft.world.item.Items.WATER_BUCKET) && gulliverblocks.api.ItemScale.of(held) == -3,
                 "J: a 1/8 bucket fills from a settled normal pond (" + r + ", " + held + ")");
-        // from above the boat's own height: vanilla refuses a boat where the user's body is (noCollision)
+        // from above the boat's (and the pad's) own height: vanilla refuses either where the user's body is
         r = use(p, net.minecraft.world.item.Items.OAK_BOAT, PX, ZH + 1, 0.46D);
         net.minecraft.world.phys.Vec3 bc = new net.minecraft.world.phys.Vec3(PX + 0.5D, OY + 0.9D, ZH + 1.5D);
         java.util.List<net.minecraft.world.entity.vehicle.boat.AbstractBoat> boats = world.getEntitiesOfClass(net.minecraft.world.entity.vehicle.boat.AbstractBoat.class,
@@ -410,7 +410,7 @@ public final class SelfTestR12Water implements SelfTestPart {
         made.addAll(boats);
         check(r != null && r.consumesAction() && boats.size() == 1 && gulliverblocks.matter.EntityItems.home(boats.get(0)) == -3,
                 "J: a 1/8 boat is put on a settled normal pond (" + r + ", " + boats + ")");
-        r = use(p, net.minecraft.world.item.Items.LILY_PAD, PX + 1, ZH + 1, 0.25D);
+        r = use(p, net.minecraft.world.item.Items.LILY_PAD, PX + 1, ZH + 1, 0.46D);
         int pads = 0;
         String where = "";
         for (int y = 6; y <= 9; y++)

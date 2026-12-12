@@ -556,7 +556,9 @@ changes beside owned cells), when a fine neighbour changes, and when a fine
 chunk starts ticking, so a world saved without the tick still flows (D424).
 A slice flows only into cells its own lattice owns (inside split cells): coarse
 air beside a coarse fluid is the coarse lattice's, where the coarse fluid flows
-by itself at its own scale.
+by itself at its own scale. What sits on water (a ⅛ lily pad, frogspawn) treats
+a coarse source's film as the top of the body: it goes above the film, on top
+of the coarse cell, and lies on it (D425).
 The coarse fluid itself never enters the split cell (to lattice 0 the split cell
 is solid where its aggregate is solid and fluid where its aggregate is fluid).
 
