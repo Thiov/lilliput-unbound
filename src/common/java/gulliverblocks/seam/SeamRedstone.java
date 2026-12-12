@@ -45,7 +45,10 @@ import java.util.function.BiConsumer;
  *     the real blocks of another scale beside it ({@link #sideInput}, D370);</li>
  * <li>shape updates reach the owner of a cover, so a normal observer, repeater
  *     or dust sees a change of another scale on its face at once
- *     ({@link #coverShapeChanged}, D371).</li>
+ *     ({@link #coverShapeChanged}, D371);</li>
+ * <li>a source's reach counts in its own scale: a finer source powers only its
+ *     own cell of a coarser block, and a consumer reading the coarser block sees
+ *     that power only where the cell touches it ({@link #signalOf}, D427, D428).</li>
  * </ul>
  * Everything is answered from the cells themselves, in each lattice's own units.
  */
@@ -112,7 +115,9 @@ public final class SeamRedstone {
      * the block physically there is the owner of a cover or the content of a split cell: its neighbours are
      * told too, in their own lattice. A cover forwards to its owner; a split cell to the conductors on the
      * face that touches the source (D331). Structural updates (a marker's own write, aggregate refreshes)
-     * are not forwarded.
+     * are not forwarded. A cover's owner tells all six of its neighbours even though a finer source powers
+     * only its own cell of the owner (D427): each neighbour reads what reaches it, and one told for nothing
+     * finds no power.
      */
     public static void centerUpdated(Level level, BlockPos pos, Block source, @Nullable Direction skip) {
         if (level.isClientSide() || source instanceof LatticeMarkerBlock || !(level instanceof ServerLevel sl)) return;
@@ -199,6 +204,115 @@ public final class SeamRedstone {
             BlockPos n = wire.relative(d);
             if (marker(level.getBlockState(n))) centerUpdated(level, n, state.getBlock(), d.getOpposite());
         }
+    }
+
+    // ------------------------------------------------------------------ a source's reach in its own scale (D427, D428)
+
+    /**
+     * The conductors whose power is being collected on this thread (vanilla's getSignal of a conductor, then its
+     * getDirectSignalTo), innermost last: level, position, the direction from the asker to the conductor and, for a
+     * finer asker reading one of the conductor's covers, that cover's cell.
+     */
+    private static final class Reads {
+        final Object[] level = new Object[64];
+        final long[] pos = new long[64];
+        final Direction[] dir = new Direction[64];
+        final Cell[] region = new Cell[64];
+        int depth;
+    }
+
+    private static final ThreadLocal<Reads> READS = ThreadLocal.withInitial(Reads::new);
+
+    /**
+     * Vanilla's getSignal of the block at {@code pos} asked from {@code pos - direction} (SignalGetter's default,
+     * which the levels run through here: mixin/MixinServerLevelSignalR12R): the block's own signal, and for a
+     * conductor the strong power into it, as {@link #conductorPower} counts it. {@code region}: the asker touches only
+     * that cell of the block (a finer asker reading one of its covers); null, its whole face.
+     */
+    public static int signalOf(Level level, BlockPos pos, Direction direction, @Nullable Cell region) {
+        BlockState state = level.getBlockState(pos);
+        int signal = state.getSignal(level, pos, direction);
+        return weakPowered(state, level, pos, direction) ? Math.max(signal, conductorPower(level, pos, direction, region)) : signal;
+    }
+
+    /** Whether vanilla's getSignal adds the strong power into this block: a conductor (NeoForge asks its own hook). */
+    public static boolean weakPowered(BlockState state, Level level, BlockPos pos, Direction direction) {
+        //#if NEOFORGE
+        return state.shouldCheckWeakPower(level, pos, direction);
+        //#else
+        //$$ return state.isRedstoneConductor(level, pos);
+        //#endif
+    }
+
+    /**
+     * The strong power into the conductor at {@code pos} (vanilla's getDirectSignalTo) as the block asking from
+     * {@code pos - direction} sees it: while it runs, a split cell beside the conductor counts only the finer sources
+     * whose powered cell touches the asker (D427, {@link #reachSignal}).
+     */
+    private static int conductorPower(Level level, BlockPos pos, Direction direction, @Nullable Cell region) {
+        Reads r = READS.get();
+        int d = r.depth;
+        if (d >= r.pos.length) return level.getDirectSignalTo(pos);
+        r.level[d] = level;
+        r.pos[d] = pos.asLong();
+        r.dir[d] = direction;
+        r.region[d] = region;
+        r.depth = d + 1;
+        try {
+            return level.getDirectSignalTo(pos);
+        } finally {
+            r.depth = d;
+            r.level[d] = null;
+            r.region[d] = null;
+        }
+    }
+
+    /**
+     * The strong signal of split cell {@code cell} (at {@code pos}) into the conductor at {@code pos - direction}
+     * while vanilla collects that conductor's power for an asker it knows ({@link #conductorPower}), or -1 when it
+     * doesn't (the whole face counts, as before). A finer source on the face powers one cell of its own scale, the
+     * one behind it (vanilla's getDirectSignal toward it): it counts only when that cell lies on the conductor's face
+     * toward the asker and, for a finer asker reading one cover, overlaps that cover (D427).
+     */
+    static int reachSignal(BlockGetter level, BlockPos pos, LatticeWorld w, Cell cell, Direction direction) {
+        Reads r = READS.get();
+        int d = r.depth - 1;
+        if (d < 0 || r.level[d] != level) return -1;
+        int sx = direction.getStepX(), sy = direction.getStepY(), sz = direction.getStepZ();
+        if (r.pos[d] != BlockPos.asLong(pos.getX() - sx, pos.getY() - sy, pos.getZ() - sz)) return -1;
+        Direction toward = r.dir[d].getOpposite();
+        Cell region = r.region[d];
+        Cell conductor = new Cell(cell.k(), cell.x() - sx, cell.y() - sy, cell.z() - sz);
+        int[] best = {0};
+        face(w, cell, direction.getOpposite(), (c, at) -> {
+            if (best[0] >= 15) return;
+            int v = at.level().getDirectSignal(at.pos(), direction);
+            if (v > best[0] && touches(conductor, new Cell(c.k(), c.x() - sx, c.y() - sy, c.z() - sz), toward, region)) best[0] = v;
+        });
+        return best[0];
+    }
+
+    /**
+     * Whether {@code powered}, a finer cell of {@code conductor}, lies on the conductor's face {@code toward} and,
+     * where {@code region} (another cell of the conductor, on that face) is given, overlaps it.
+     */
+    static boolean touches(Cell conductor, Cell powered, Direction toward, @Nullable Cell region) {
+        int gap = conductor.k() - powered.k();
+        if (gap <= 0) return true;
+        int cc = switch (toward.getAxis()) {
+            case X -> conductor.x();
+            case Y -> conductor.y();
+            case Z -> conductor.z();
+        };
+        int pc = switch (toward.getAxis()) {
+            case X -> powered.x();
+            case Y -> powered.y();
+            case Z -> powered.z();
+        };
+        int edge = toward.getAxisDirection() == Direction.AxisDirection.POSITIVE ? ((cc + 1) << gap) - 1 : cc << gap;
+        if (pc != edge) return false;
+        if (region == null) return true;
+        return region.k() >= powered.k() ? powered.ancestor(region.k()).equals(region) : region.ancestor(powered.k()).equals(powered);
     }
 
     // ------------------------------------------------------------------ dust connections (D332)

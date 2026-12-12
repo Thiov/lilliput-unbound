@@ -242,6 +242,9 @@ public final class Seams {
     /**
      * Signal out of a marker towards the block asking (vanilla's direction: from the asker to this block).
      * A split cell gives the strongest signal its children on the facing side give; a cover gives its owner's.
+     * A source's reach counts in its own scale (D427): a split cell's strong signal into a conductor whose power is
+     * being read counts only the finer sources whose powered cell touches that read's asker, and a cover's owner is
+     * read on behalf of an asker touching only the cover.
      */
     public static int signal(boolean split, BlockGetter level, BlockPos pos, Direction direction, boolean direct) {
         Site s = site(level, pos);
@@ -249,6 +252,10 @@ public final class Seams {
         try {
             LatticeWorld w = s.world();
             if (split) {
+                if (direct) {
+                    int reach = SeamRedstone.reachSignal(level, pos, w, s.cell(), direction);
+                    if (reach >= 0) return reach;
+                }
                 int[] best = {0};
                 faceCells(w, s.cell(), direction, at -> {
                     int v = direct ? at.level().getDirectSignal(at.pos(), direction) : at.level().getSignal(at.pos(), direction);
@@ -258,7 +265,8 @@ public final class Seams {
             }
             LatticeWorld.At o = w.ownerOf(s.cell());
             if (o == null) return 0;
-            return direct ? o.level().getDirectSignal(o.pos(), direction) : o.level().getSignal(o.pos(), direction);
+            if (direct) return o.level().getDirectSignal(o.pos(), direction);
+            return SeamRedstone.signalOf(o.level(), o.pos(), direction, s.cell());
         } finally {
             leave();
         }

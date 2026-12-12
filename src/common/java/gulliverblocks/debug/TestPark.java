@@ -265,12 +265,16 @@ public final class TestPark {
     private static void redstone(ServerLevel world, LatticeWorld w) {
         BlockPos p = plot(2, 0);
         pad(world, p);
-        sign(world, p, "REDSTONE", "1/8 lever on a", "normal block", "opens the door");
+        sign(world, p, "REDSTONE", "1/8 lever by the", "door opens it;", "the far one can't");
         BlockPos stone = p.offset(3, 1, 3), door = p.offset(4, 1, 3);
         world.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
         world.setBlock(door, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER).setValue(DoorBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
         world.setBlock(door.above(), Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER).setValue(DoorBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
-        put(w, -3, stone.getX(), stone.getY() + 1, stone.getZ(), 3, 0, 3,
+        // a source's reach counts in its own scale (D427): the 1/8 lever on the stone's edge by the door opens it, the one on
+        // the far side powers only its own 1/8 block of the stone, seven 1/8 blocks from the door
+        put(w, -3, stone.getX(), stone.getY() + 1, stone.getZ(), 7, 0, 3,
+                Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR).setValue(LeverBlock.FACING, Direction.NORTH));
+        put(w, -3, stone.getX(), stone.getY() + 1, stone.getZ(), 0, 0, 3,
                 Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR).setValue(LeverBlock.FACING, Direction.NORTH));
         // a 1/8 lever, eight cells of 1/8 dust and a 1/8 lamp on the normal floor
         int wx = p.getX() + 2, wy = F + 1, wz = p.getZ() + 7;

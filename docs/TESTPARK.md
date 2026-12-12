@@ -10,7 +10,7 @@ the park looking south at it; every station has a sign.
 |---|---|---|---|
 | 1 | START HERE | Three chests. Normal: the Lattice Wand, the Gulliver Press, blocks, redstone, cyan and purple dye (shrink/grow), mushrooms, paper, food, tools, a bow. 1/8: bow, crossbow, trident, arrows (1/8 and 1/4), tools, armor, shield, boat, minecart and rails, fishing rod, snowballs, eggs, pearls, fireworks, food, cake. 1/8 building: chests, furnaces, crafting tables, bed, doors, torches, blocks, redstone, plates, lamps, seeds, bone meal, buckets, spawn eggs; 1/2 planks, 2x stone, a 1/2 boat | shrink with cyan dye or the command, then use the 1/8 gear |
 | 1 | 1/8 HOUSE | A 1/8 room with windows, a doorway, crafting table, furnace, chest and torches | walk in at 1/8, open the 1/8 chest, craft |
-| 1 | REDSTONE | A 1/8 lever on a normal block next to a normal door; a 1/8 lever, 1/8 dust and a 1/8 lamp; a normal lever, dust and lamp | flip the levers |
+| 1 | REDSTONE | Two 1/8 levers on a normal block beside a normal door: the one on the block's edge by the door opens it, the one on the far side doesn't (a source's reach counts in its own scale, D427); a 1/8 lever, 1/8 dust and a 1/8 lamp; a normal lever, dust and lamp | flip the levers |
 | 1 | PLATES | A 1/8 stone plate with a 1/8 lamp, a 2x plate with a normal lamp | step on them at different sizes (you need at least 0.3 x the plate) |
 | 1 | STORAGE | A normal chest holding 1/8 and 1/2 items, a 1/2 chest, furnace and barrel, a 2x chest | put smaller items in chests and barrels; machines take only their size |
 | 2 | WATER & BOATS | A 1/8 pond with a 1/8 boat, a normal pond with a 1/8 boat | steer at 1/8, swim |

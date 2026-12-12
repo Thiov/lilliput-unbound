@@ -457,9 +457,10 @@ public final class ShowcaseTour {
             }
         }.actor("survival", 1.0D, 256 + 5.7D, G, 0.7D, 90.0F).length(260));
 
-        SCENES.add(new Scene("lever", 320, "Redstone across scales", "A 1/8 lever on a normal block opens the normal door beside it") {
+        // A source's reach counts in its own scale (D427): the 1/8 lever stands on the stone's edge, right beside the door
+        SCENES.add(new Scene("lever", 320, "Redstone across scales", "A 1/8 lever right beside a normal door opens it") {
             Vec3 lever() {
-                return new Vec3(x0 + 2 + 2.5D / 8.0D, G + 1 + 0.06D, 3.5D / 8.0D);
+                return new Vec3(x0 + 2 + 7.5D / 8.0D, G + 1 + 0.06D, 3.5D / 8.0D);
             }
 
             @Override
@@ -471,7 +472,7 @@ public final class ShowcaseTour {
                 BlockState door = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.EAST);
                 b.block(x0 + 3, G, 0, door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
                 b.block(x0 + 3, G + 1, 0, door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
-                b.cell(8 * (x0 + 2) + 2, 8 * (G + 1), 3, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
+                b.cell(8 * (x0 + 2) + 7, 8 * (G + 1), 3, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
             }
 
             @Override
@@ -481,7 +482,7 @@ public final class ShowcaseTour {
                 if (t == 75) server.execute(() -> {
                     ServerLevel world = server.overworld();
                     if (world.getBlockState(new BlockPos(x0 + 3, G, 0)).getValue(DoorBlock.OPEN)) return;
-                    LatticeWorld.At a = LatticeWorld.of(world).at(new Cell(-3, 8 * (x0 + 2) + 2, 8 * (G + 1), 3));
+                    LatticeWorld.At a = LatticeWorld.of(world).at(new Cell(-3, 8 * (x0 + 2) + 7, 8 * (G + 1), 3));
                     GulliverBlocks.LOGGER.warn("showcase lever: the actor's use didn't pull it (lever {}), pulling it on the server", a);
                     if (a != null && a.state().is(Blocks.LEVER)) ((LeverBlock) Blocks.LEVER).pull(a.state(), a.level(), a.pos(), null);
                 });
@@ -497,10 +498,10 @@ public final class ShowcaseTour {
             Shot camera(Minecraft mc, LocalPlayer p, double t, float pt) {
                 double u = ease(u(t, 55, 160));
                 Vec3 pos = lerp(new Vec3(x0 + 2.42D, G + 1.27D, 1.08D), new Vec3(x0 + 0.35D, G + 1.6D, 1.55D), u);
-                Vec3 to = lerp(new Vec3(x0 + 2.45D, G + 1.08D, 0.42D), new Vec3(x0 + 2.9D, G + 0.95D, 0.35D), u);
+                Vec3 to = lerp(new Vec3(x0 + 2.8D, G + 1.08D, 0.42D), new Vec3(x0 + 2.9D, G + 0.95D, 0.35D), u);
                 return look(pos, to);
             }
-        }.actor("survival", 0.125D, 320 + 2.66D, G + 1, 3.5D / 8.0D, 90.0F).length(170));
+        }.actor("survival", 0.125D, 320 + 2.5D, G + 1, 3.5D / 8.0D, -90.0F).length(170));
 
         SCENES.add(new Scene("dust", 384, "Dust steps across scales", "Normal dust climbs onto 1/8 dust and lights a 1/8 lamp") {
             @Override
