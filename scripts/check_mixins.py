@@ -43,14 +43,18 @@ JAVA_LANG = {"Object", "String", "Boolean", "Integer", "Float", "Double", "Long"
 
 # Vanilla methods that Sodium and its forks overwrite, or cancel at their head. An injection into one of them crashes
 # the game at startup (an injection point that is gone with the overwritten body) or silently never runs; inject at the
-# place that calls it. From Embeddium 1.0.15 (1.21.1: every @Overwrite on LevelRenderer), their 1.20.1 names, and what
-# Sodium takes over on 1.21.10 and later (the chunk draws' preparation and the terrain groups).
+# place that calls it. Read from Embeddium 0.3.31 (1.20.1) and 1.0.15 (1.21.1) and Sodium 0.8.15 (1.21.1, 1.21.11) and
+# 0.9.4 (26.2).
 REPLACED = {
     "net.minecraft.client.renderer.LevelRenderer": {
         "renderSectionLayer", "renderChunkLayer", "setupRender", "isSectionCompiled", "isChunkCompiled",
         "prepareChunkRenders", "prepareChunkRendersIndirect", "countRenderedSections", "countRenderedChunks",
         "hasRenderedAllSections", "hasRenderedAllChunks", "iterateVisibleBlockEntities", "getSectionStatistics",
-        "getChunkStatistics", "setBlocksDirty", "setBlockDirty", "setSectionDirty", "setSectionDirtyWithNeighbors"},
+        "getChunkStatistics", "setBlocksDirty", "setBlockDirty", "setSectionDirty", "setSectionDirtyWithNeighbors",
+        "cullTerrain", "isSectionCompiledAndVisible", "extractVisibleBlockEntities", "invalidateCompiledGeometry"},
+    "net.minecraft.client.renderer.extract.LevelExtractor": {
+        "countRenderedSections", "sectionStatistics", "setBlocksDirty", "setBlockDirty", "setSectionDirty",
+        "setSectionDirtyWithNeighbors", "iterateVisibleBlockEntities", "extractVisibleBlockEntities"},
     "net.minecraft.client.renderer.chunk.ChunkSectionsToRender": {"renderGroup", "renderOit"},
 }
 
