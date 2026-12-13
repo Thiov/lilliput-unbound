@@ -277,12 +277,15 @@ public final class ScaledItems {
             double[] d = ScaledFishingLine.firstPerson(k, q, right ? 1.0D : -1.0D, aspect);
             return new double[] {0.0D, 0.0D, 0.0D, d[0], d[1]};
         }
-        double scale = 1.0D; // before 1.20.5 vanilla's line doesn't know a scale attribute
+        double yaw = net.minecraft.util.Mth.lerp(partialTicks, owner.yBodyRotO, owner.yBodyRot) * (Math.PI / 180.0D), q = onLook(owner, rod, false, right);
         //#if MC >= 1.20.5
-        scale = owner.getScale();
+        double[] d = ScaledFishingLine.thirdPerson(q, owner.getScale(), yaw);
+        //#else
+        //$$ // Gulliver leaves vanilla's line alone there, so the body's part is this mod's to do too (1 without Gulliver)
+        //$$ float size = drawnSize(owner);
+        //$$ double look = gulliverClassic() && size != 1.0F ? ItemDrawLaw.gulliverThirdPerson(size) : 1.0D;
+        //$$ double[] d = ScaledFishingLine.thirdPersonWhole(size, look * q, right ? 1.0D : -1.0D, owner.isCrouching() ? -0.1875D : 0.0D, yaw);
         //#endif
-        double yaw = net.minecraft.util.Mth.lerp(partialTicks, owner.yBodyRotO, owner.yBodyRot) * (Math.PI / 180.0D);
-        double[] d = ScaledFishingLine.thirdPerson(onLook(owner, rod, false, right), scale, yaw);
         return new double[] {d[0], d[1], d[2], 0.0D, 0.0D};
     }
 

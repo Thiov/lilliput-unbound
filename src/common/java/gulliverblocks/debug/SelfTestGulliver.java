@@ -309,17 +309,17 @@ public final class SelfTestGulliver implements SelfTestPart {
             return;
         }
         float before = control.getHealth();
-        //#if MC >= 1.20.5
+        //#if MC >= 1.21.2
         control.causeFallDamage(Math.scalb(DROP, 1), 1.0F, control.damageSources().fall());
         //#else
-        //$$ // 1.20.1 counts a fall up to the move that lands (D452): the distance of vanilla's own arc before it
+        //$$ // 1.21.1 and 1.20.1 count a fall up to the move that lands (D452): the distance of vanilla's own arc before it
         //$$ double v = 0.0D, fell = 0.0D;
         //$$ while (fell - (v = (v - 0.08D) * 0.98D) < DROP) fell -= v;
         //$$ control.causeFallDamage((float) (fell * 2.0D), 1.0F, control.damageSources().fall());
         //#endif
         controlLoss = before - control.getHealth();
         float bigLoss = big.health0 - big.b.getHealth(), smallLoss = small.health0 - small.b.getHealth();
-        //#if MC >= 1.20.5
+        //#if MC >= 1.21.2
         float frameVanilla = (float) (DROP - 3.0D), worldVanilla = (float) (Math.scalb(DROP, 1) - 3.0D);
         //#else
         //$$ float frameVanilla = (float) Math.ceil(fell - 3.0D), worldVanilla = (float) Math.ceil(fell * 2.0D - 3.0D);
