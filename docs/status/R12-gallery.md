@@ -101,17 +101,17 @@ for `run/gallery/ack/ID`) and look at `run/gallery/shots/`; `quit` closes the ga
   (`G`); positions, sizes and mobs are set by commands; a few world edits (the tiny scene's patch, cleared tall grass
   in two meadows, the fire row) are vanilla blocks.
 
-# Phase 2: Lilliput Unbound's gallery (D510–D511)
+# Phase 2: Lilliput Unbound's gallery (D510–D512)
 
-Six pictures of the showcase world (docs/SHOWCASE-WORLD.md, built fresh by `scripts/showcase-world.sh` from main
+Eight pictures (07 and 08 added on the owner's wish, from main d2b296f) of the showcase world (docs/SHOWCASE-WORLD.md, built fresh by `scripts/showcase-world.sh` from main
 5b6921f: 47 entities, 0 problems), 26.3 Fabric with Gulliver 1.7.0, the owner's skin (classic arms), in
-`docs/store-assets/lilliput/` (`01-houses.png` ... `06-farm.png`, 1920 x 1080, `captions.md`; `readme/*.jpg`: 960 wide
+`docs/store-assets/lilliput/` (`01-houses.png` ... `08-builder.png`, 1920 x 1080, `captions.md`; `readme/*.jpg`: 960 wide
 copies of 1, 3 and 4 for the README). Every picture is one real frame, nothing laid together; HUD hidden.
 
 **Tooling**: no Java changed. `scripts/gallery.sh` takes `GB_GALLERY_WORLD=/abs/world`: the run starts in a fresh copy of
 that saved world, copied to `run/saves/gallery` (the picture client opens an existing "gallery" as it is), so the world in
 `build/showcase-world/world` is never written to. Plans: `scripts/gallery/lilliput-setup.plan`,
-`lilliput-01-houses.plan` ... `lilliput-06-farm.plan`, and `lilliput.plan`, which runs them all and quits;
+`lilliput-01-houses.plan` ... `lilliput-08-builder.plan`, and `lilliput.plan`, which runs them all and quits;
 `scripts/gallery/lilliput-publish.sh` copies the chosen frames and makes the README's copies.
 
 | # | File | What | How it was made |
@@ -122,21 +122,40 @@ that saved world, copied to `run/saves/gallery` (the picture client opens an exi
 | 4 | `04-redstone.png` | Redstone crosses sizes | The "dust joins" demo at dusk (time 12800), so the lamp glows; the 1/8 player flips the 1/8 lever with its own use key. Its reverse demo behind it is cleared (its 1/8 lamp stood behind the player's head like a hat). Frame 04 of a burst of ten; the white patch on the horizon is the rising moon. |
 | 5 | `05-boats.png` | A boat for every size | The lake's own six boats moved into one line, a villager of its size in each, the player in the normal one; from the north shore against the hill (the other way the archery targets and the glass cases draw the eye). |
 | 6 | `06-farm.png` | Farm at 1/8 | A 24 x 8 cell field of 1/8 farmland (wheat, carrots, a channel of 1/8 water) placed into three normal grass blocks, a 1/8 sheep and cow, the player with a 1/8 diamond hoe; normal wheat behind. |
+| 7 | `07-liquids.png` | Scaled water and lava | A rock face 11 x 6 cells with a two-wide waterfall and lava fall into their basins, built twice from the same cells: at normal size and at 1/8 in front of it, the 1/8 player between the small basins. Frame 05 of a burst of twelve: no ember or smoke in view. Also tried: the showcase's waterfall row (too much like picture 1, the small falls a few pixels wide) and the 1/8 channel fed by the pond (it flows, but reads as a ditch). |
+| 8 | `08-builder.png` | Build small at normal size | A normal room (birch, dark oak, a glowstone ceiling just above the frame, time 12400) around a castle of 1/8 blocks (four towers, a keep with lit windows, doors, torches, a moat of 1/8 water) on a table of 1/4 blocks; a 1/4 chair, a 1/8 cherry bonsai, a shelf of 1/4 and 1/8 chests, barrels, books and pots. The player holds the Lattice Wand loaded with stone bricks. Frame 03 of a burst of four (the plan now takes twelve): no drop under the table, the wand's block turned well. |
 
 | # | Decision | Why |
 |---|---|---|
 | D510 | The gallery opens a fresh copy of a saved world by a script option (`GB_GALLERY_WORLD`) instead of a new way to open worlds in the picture client | the client already opens an existing "gallery"; a copy per run means every picture starts from the same untouched world |
 | D511 | Pictures 3 and 6 are small scenes built next to the showcase's rows with `/gulliver_blocks place` and `setblock`, and picture 5 regroups the lake's boats | at 300 px wide one thing has to fill the frame; in the rows the same things stand too far apart to be read |
+| D512 | The scenes of pictures 7 and 8 are written by `scripts/gallery/lilliput_scenes.py` into `lilliput-07-build.plan` and `lilliput-08-build.plan` (both committed), which the two plans run | about 300 and 1500 `place` commands: they are changed in the script, not by hand |
 
 **Looked at and not bugs**
 - A held 4x or 8x sword is drawn far smaller than 4 or 8 times a normal one: Gulliver's square-root law for held items
   (D285). A "giant sword" picture doesn't show the size and was dropped.
 - A red patch in front of the lamp in some frames: the normal dust's own particles (vanilla), different in every frame.
 
-**How far the plans are proven**: pictures 1 to 4 come from one unattended run of `lilliput.plan` in a fresh copy of the
-world. Pictures 5 and 6 were corrected after that run (the order in which the boats are moved, the villagers' heading,
-the farmer's pose and hoe) and taken in a second copy with the open game, from the same lines the plans now hold; the
-six plans as committed were not run once more from start to end. No Java changed, so no quickcheck was needed.
+**A flaw seen: particles that a scaled block's particle makes itself are normal-sized.** Not in any picture (two
+of the four frames of 8 had such a drop, so check the burst); not fixed here.
+- Water: drops that hang under the table below the 1/8 moat are small, as they should be, but the moment they let go they
+  fall as normal-sized drops (about 8 times too big; seen in 24 frames from under the table).
+- Lava: an ember thrown by the 1/8 lava is small, the smoke it trails is normal-sized: one puff covers a quarter of a
+  1/8 rock face that is 1.4 blocks wide.
+- Most likely cause: `MixinParticleEngineScaleR5` scales a particle only while `ClientLatticeLevel.particleScale` is set
+  around the lattice's own call (D287). Vanilla's hanging drop creates the falling one, and the lava ember its smoke,
+  later from the particle's own tick, when the scale is 1 again. The scale would have to pass from a particle to those it
+  makes.
+- The water and lava themselves are right at 1/8 beside normal: no holes, flat walls or flicker in the falls, their tops
+  or the basins. The pond does run into the 1/8 channel (seven 1/8 cells far, as vanilla water goes seven blocks).
+
+**For builders of scenes**: `fill` or `setblock` with air leaves 1/8 blocks standing where the normal block is air already
+(nothing changes for vanilla); take them out with `/gulliver_blocks remove`.
+
+**How far the plans are proven**: all of `lilliput.plan` ran in one go in a fresh copy of the world; 1, 2, 5 and 6 came out
+as published. 7 and 8 were sent once more to the open game (their build files weren't beside the temporary plan of that
+run; picture 3's small blocks were still standing in 7), and the published frames are from there. No Java changed, so no
+quickcheck was needed.
 
 **Retake**
 
@@ -146,5 +165,5 @@ GB_GULLIVER_JAR=$G scripts/showcase-world.sh
 GB_GALLERY_WORLD=$PWD/build/showcase-world/world GB_GULLIVER_JAR=$G \
   GB_GALLERY_SKIN=$PWD/docs/store-assets/logo-tools/owner-skin.png GB_GALLERY_SKIN_MODEL=classic \
   scripts/gallery.sh 26.3 fabric scripts/gallery/lilliput.plan
-GB_GALLERY_REDSTONE=04 scripts/gallery/lilliput-publish.sh      # a burst frame without particles on the lamp: look first
+GB_GALLERY_REDSTONE=04 GB_GALLERY_LIQUIDS=05 GB_GALLERY_BUILDER=03 scripts/gallery/lilliput-publish.sh   # look first: bursts differ
 ```

@@ -1,0 +1,311 @@
+# The scene of picture 7, written by lilliput_scenes.py: change it there.
+qcmd fill -271 72 -354 -254 80 -340 minecraft:air
+qcmd fill -268 70 -351 -258 70 -346 minecraft:stone
+qcmd setblock -268 71 -351 minecraft:stone
+qcmd setblock -268 71 -350 minecraft:stone
+qcmd setblock -268 71 -349 minecraft:cobblestone
+qcmd setblock -268 71 -348 minecraft:cobblestone
+qcmd setblock -268 71 -347 minecraft:cobblestone
+qcmd setblock -268 71 -346 minecraft:cobblestone
+qcmd setblock -268 72 -351 minecraft:mossy_cobblestone
+qcmd setblock -268 73 -351 minecraft:stone
+qcmd setblock -268 74 -351 minecraft:stone
+qcmd setblock -268 75 -351 minecraft:grass_block
+qcmd setblock -268 72 -350 minecraft:cobblestone
+qcmd setblock -268 73 -350 minecraft:stone
+qcmd setblock -268 74 -350 minecraft:mossy_cobblestone
+qcmd setblock -268 75 -350 minecraft:grass_block
+qcmd setblock -267 71 -351 minecraft:stone
+qcmd setblock -267 71 -350 minecraft:stone
+qcmd setblock -267 71 -346 minecraft:cobblestone
+qcmd setblock -267 72 -351 minecraft:stone
+qcmd setblock -267 73 -351 minecraft:cobblestone
+qcmd setblock -267 74 -351 minecraft:stone
+qcmd setblock -267 75 -351 minecraft:grass_block
+qcmd setblock -267 72 -350 minecraft:stone
+qcmd setblock -267 73 -350 minecraft:cobblestone
+qcmd setblock -267 74 -350 minecraft:stone
+qcmd setblock -267 75 -350 minecraft:grass_block
+qcmd setblock -266 71 -351 minecraft:stone
+qcmd setblock -266 71 -350 minecraft:stone
+qcmd setblock -266 71 -346 minecraft:cobblestone
+qcmd setblock -266 72 -351 minecraft:stone
+qcmd setblock -266 73 -351 minecraft:stone
+qcmd setblock -266 74 -351 minecraft:cobblestone
+qcmd setblock -266 75 -351 minecraft:grass_block
+qcmd setblock -266 72 -350 minecraft:stone
+qcmd setblock -266 73 -350 minecraft:mossy_cobblestone
+qcmd setblock -266 74 -350 minecraft:cobblestone
+qcmd setblock -265 71 -351 minecraft:stone
+qcmd setblock -265 71 -350 minecraft:stone
+qcmd setblock -265 71 -346 minecraft:cobblestone
+qcmd setblock -265 72 -351 minecraft:stone
+qcmd setblock -265 73 -351 minecraft:stone
+qcmd setblock -265 74 -351 minecraft:mossy_cobblestone
+qcmd setblock -265 75 -351 minecraft:grass_block
+qcmd setblock -265 72 -350 minecraft:stone
+qcmd setblock -265 73 -350 minecraft:stone
+qcmd setblock -265 74 -350 minecraft:stone
+qcmd setblock -264 71 -351 minecraft:stone
+qcmd setblock -264 71 -350 minecraft:stone
+qcmd setblock -264 71 -346 minecraft:cobblestone
+qcmd setblock -264 72 -351 minecraft:cobblestone
+qcmd setblock -264 73 -351 minecraft:stone
+qcmd setblock -264 74 -351 minecraft:stone
+qcmd setblock -264 75 -351 minecraft:grass_block
+qcmd setblock -264 72 -350 minecraft:mossy_cobblestone
+qcmd setblock -264 73 -350 minecraft:stone
+qcmd setblock -264 74 -350 minecraft:stone
+qcmd setblock -264 75 -350 minecraft:grass_block
+qcmd setblock -263 71 -351 minecraft:stone
+qcmd setblock -263 71 -350 minecraft:stone
+qcmd setblock -263 71 -349 minecraft:cobblestone
+qcmd setblock -263 71 -348 minecraft:cobblestone
+qcmd setblock -263 71 -347 minecraft:cobblestone
+qcmd setblock -263 71 -346 minecraft:cobblestone
+qcmd setblock -263 72 -351 minecraft:stone
+qcmd setblock -263 73 -351 minecraft:mossy_cobblestone
+qcmd setblock -263 74 -351 minecraft:stone
+qcmd setblock -263 75 -351 minecraft:grass_block
+qcmd setblock -263 72 -350 minecraft:stone
+qcmd setblock -263 73 -350 minecraft:cobblestone
+qcmd setblock -263 74 -350 minecraft:stone
+qcmd setblock -263 75 -350 minecraft:grass_block
+qcmd setblock -262 71 -351 minecraft:stone
+qcmd setblock -262 71 -350 minecraft:stone
+qcmd setblock -262 71 -346 minecraft:cobblestone
+qcmd setblock -262 72 -351 minecraft:stone
+qcmd setblock -262 73 -351 minecraft:stone
+qcmd setblock -262 74 -351 minecraft:cobblestone
+qcmd setblock -262 75 -351 minecraft:grass_block
+qcmd setblock -262 72 -350 minecraft:stone
+qcmd setblock -262 73 -350 minecraft:stone
+qcmd setblock -262 74 -350 minecraft:cobblestone
+qcmd setblock -262 75 -350 minecraft:grass_block
+qcmd setblock -261 71 -351 minecraft:stone
+qcmd setblock -261 71 -350 minecraft:stone
+qcmd setblock -261 71 -346 minecraft:cobblestone
+qcmd setblock -261 72 -351 minecraft:mossy_cobblestone
+qcmd setblock -261 73 -351 minecraft:stone
+qcmd setblock -261 74 -351 minecraft:stone
+qcmd setblock -261 75 -351 minecraft:grass_block
+qcmd setblock -261 72 -350 minecraft:stone
+qcmd setblock -261 73 -350 minecraft:stone
+qcmd setblock -261 74 -350 minecraft:mossy_cobblestone
+qcmd setblock -260 71 -351 minecraft:stone
+qcmd setblock -260 71 -350 minecraft:stone
+qcmd setblock -260 71 -346 minecraft:cobblestone
+qcmd setblock -260 72 -351 minecraft:cobblestone
+qcmd setblock -260 73 -351 minecraft:stone
+qcmd setblock -260 74 -351 minecraft:stone
+qcmd setblock -260 75 -351 minecraft:grass_block
+qcmd setblock -260 72 -350 minecraft:cobblestone
+qcmd setblock -260 73 -350 minecraft:stone
+qcmd setblock -260 74 -350 minecraft:stone
+qcmd setblock -259 71 -351 minecraft:stone
+qcmd setblock -259 71 -350 minecraft:stone
+qcmd setblock -259 71 -346 minecraft:cobblestone
+qcmd setblock -259 72 -351 minecraft:stone
+qcmd setblock -259 73 -351 minecraft:cobblestone
+qcmd setblock -259 74 -351 minecraft:stone
+qcmd setblock -259 75 -351 minecraft:grass_block
+qcmd setblock -259 72 -350 minecraft:stone
+qcmd setblock -259 73 -350 minecraft:mossy_cobblestone
+qcmd setblock -259 74 -350 minecraft:stone
+qcmd setblock -259 75 -350 minecraft:grass_block
+qcmd setblock -258 71 -351 minecraft:stone
+qcmd setblock -258 71 -350 minecraft:stone
+qcmd setblock -258 71 -349 minecraft:cobblestone
+qcmd setblock -258 71 -348 minecraft:cobblestone
+qcmd setblock -258 71 -347 minecraft:cobblestone
+qcmd setblock -258 71 -346 minecraft:cobblestone
+qcmd setblock -258 72 -351 minecraft:stone
+qcmd setblock -258 73 -351 minecraft:stone
+qcmd setblock -258 74 -351 minecraft:mossy_cobblestone
+qcmd setblock -258 75 -351 minecraft:grass_block
+qcmd setblock -258 72 -350 minecraft:stone
+qcmd setblock -258 73 -350 minecraft:stone
+qcmd setblock -258 74 -350 minecraft:cobblestone
+qcmd setblock -258 75 -350 minecraft:grass_block
+qcmd setblock -267 71 -349 minecraft:water
+qcmd setblock -267 71 -348 minecraft:water
+qcmd setblock -267 71 -347 minecraft:water
+qcmd setblock -266 71 -349 minecraft:water
+qcmd setblock -266 71 -348 minecraft:water
+qcmd setblock -266 71 -347 minecraft:water
+qcmd setblock -266 75 -350 minecraft:water
+qcmd setblock -265 71 -349 minecraft:water
+qcmd setblock -265 71 -348 minecraft:water
+qcmd setblock -265 71 -347 minecraft:water
+qcmd setblock -265 75 -350 minecraft:water
+qcmd setblock -264 71 -349 minecraft:water
+qcmd setblock -264 71 -348 minecraft:water
+qcmd setblock -264 71 -347 minecraft:water
+qcmd setblock -262 71 -349 minecraft:lava
+qcmd setblock -262 71 -348 minecraft:lava
+qcmd setblock -262 71 -347 minecraft:lava
+qcmd setblock -261 71 -349 minecraft:lava
+qcmd setblock -261 71 -348 minecraft:lava
+qcmd setblock -261 71 -347 minecraft:lava
+qcmd setblock -261 75 -350 minecraft:lava
+qcmd setblock -260 71 -349 minecraft:lava
+qcmd setblock -260 71 -348 minecraft:lava
+qcmd setblock -260 71 -347 minecraft:lava
+qcmd setblock -260 75 -350 minecraft:lava
+qcmd setblock -259 71 -349 minecraft:lava
+qcmd setblock -259 71 -348 minecraft:lava
+qcmd setblock -259 71 -347 minecraft:lava
+qcmd gulliver_blocks place -3 -263.0625 71.9375 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -263.0625 71.9375 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -263.0625 71.9375 -344.6875 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -263.0625 71.9375 -344.5625 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -263.0625 71.9375 -344.4375 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -263.0625 71.9375 -344.3125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -263.0625 72.0625 -344.9375 minecraft:mossy_cobblestone true
+qcmd gulliver_blocks place -3 -263.0625 72.1875 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -263.0625 72.3125 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -263.0625 72.4375 -344.9375 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -263.0625 72.0625 -344.8125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -263.0625 72.1875 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -263.0625 72.3125 -344.8125 minecraft:mossy_cobblestone true
+qcmd gulliver_blocks place -3 -263.0625 72.4375 -344.8125 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.9375 71.9375 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.9375 71.9375 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.9375 71.9375 -344.3125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.9375 72.0625 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.9375 72.1875 -344.9375 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.9375 72.3125 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.9375 72.4375 -344.9375 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.9375 72.0625 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.9375 72.1875 -344.8125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.9375 72.3125 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.9375 72.4375 -344.8125 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.8125 71.9375 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.8125 71.9375 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.8125 71.9375 -344.3125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.8125 72.0625 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.8125 72.1875 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.8125 72.3125 -344.9375 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.8125 72.4375 -344.9375 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.8125 72.0625 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.8125 72.1875 -344.8125 minecraft:mossy_cobblestone true
+qcmd gulliver_blocks place -3 -262.8125 72.3125 -344.8125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.6875 71.9375 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.6875 71.9375 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.6875 71.9375 -344.3125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.6875 72.0625 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.6875 72.1875 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.6875 72.3125 -344.9375 minecraft:mossy_cobblestone true
+qcmd gulliver_blocks place -3 -262.6875 72.4375 -344.9375 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.6875 72.0625 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.6875 72.1875 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.6875 72.3125 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.5625 71.9375 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.5625 71.9375 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.5625 71.9375 -344.3125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.5625 72.0625 -344.9375 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.5625 72.1875 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.5625 72.3125 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.5625 72.4375 -344.9375 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.5625 72.0625 -344.8125 minecraft:mossy_cobblestone true
+qcmd gulliver_blocks place -3 -262.5625 72.1875 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.5625 72.3125 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.5625 72.4375 -344.8125 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.4375 71.9375 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.4375 71.9375 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.4375 71.9375 -344.6875 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.4375 71.9375 -344.5625 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.4375 71.9375 -344.4375 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.4375 71.9375 -344.3125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.4375 72.0625 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.4375 72.1875 -344.9375 minecraft:mossy_cobblestone true
+qcmd gulliver_blocks place -3 -262.4375 72.3125 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.4375 72.4375 -344.9375 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.4375 72.0625 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.4375 72.1875 -344.8125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.4375 72.3125 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.4375 72.4375 -344.8125 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.3125 71.9375 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.3125 71.9375 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.3125 71.9375 -344.3125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.3125 72.0625 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.3125 72.1875 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.3125 72.3125 -344.9375 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.3125 72.4375 -344.9375 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.3125 72.0625 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.3125 72.1875 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.3125 72.3125 -344.8125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.3125 72.4375 -344.8125 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.1875 71.9375 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.1875 71.9375 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.1875 71.9375 -344.3125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.1875 72.0625 -344.9375 minecraft:mossy_cobblestone true
+qcmd gulliver_blocks place -3 -262.1875 72.1875 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.1875 72.3125 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.1875 72.4375 -344.9375 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.1875 72.0625 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.1875 72.1875 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.1875 72.3125 -344.8125 minecraft:mossy_cobblestone true
+qcmd gulliver_blocks place -3 -262.0625 71.9375 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.0625 71.9375 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.0625 71.9375 -344.3125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.0625 72.0625 -344.9375 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.0625 72.1875 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.0625 72.3125 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.0625 72.4375 -344.9375 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.0625 72.0625 -344.8125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -262.0625 72.1875 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -262.0625 72.3125 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.9375 71.9375 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.9375 71.9375 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.9375 71.9375 -344.3125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -261.9375 72.0625 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.9375 72.1875 -344.9375 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -261.9375 72.3125 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.9375 72.4375 -344.9375 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -261.9375 72.0625 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.9375 72.1875 -344.8125 minecraft:mossy_cobblestone true
+qcmd gulliver_blocks place -3 -261.9375 72.3125 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.9375 72.4375 -344.8125 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -261.8125 71.9375 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.8125 71.9375 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.8125 71.9375 -344.6875 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -261.8125 71.9375 -344.5625 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -261.8125 71.9375 -344.4375 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -261.8125 71.9375 -344.3125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -261.8125 72.0625 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.8125 72.1875 -344.9375 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.8125 72.3125 -344.9375 minecraft:mossy_cobblestone true
+qcmd gulliver_blocks place -3 -261.8125 72.4375 -344.9375 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -261.8125 72.0625 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.8125 72.1875 -344.8125 minecraft:stone true
+qcmd gulliver_blocks place -3 -261.8125 72.3125 -344.8125 minecraft:cobblestone true
+qcmd gulliver_blocks place -3 -261.8125 72.4375 -344.8125 minecraft:grass_block true
+qcmd gulliver_blocks place -3 -262.9375 71.9375 -344.6875 minecraft:water true
+qcmd gulliver_blocks place -3 -262.9375 71.9375 -344.5625 minecraft:water true
+qcmd gulliver_blocks place -3 -262.9375 71.9375 -344.4375 minecraft:water true
+qcmd gulliver_blocks place -3 -262.8125 71.9375 -344.6875 minecraft:water true
+qcmd gulliver_blocks place -3 -262.8125 71.9375 -344.5625 minecraft:water true
+qcmd gulliver_blocks place -3 -262.8125 71.9375 -344.4375 minecraft:water true
+qcmd gulliver_blocks place -3 -262.8125 72.4375 -344.8125 minecraft:water true
+qcmd gulliver_blocks place -3 -262.6875 71.9375 -344.6875 minecraft:water true
+qcmd gulliver_blocks place -3 -262.6875 71.9375 -344.5625 minecraft:water true
+qcmd gulliver_blocks place -3 -262.6875 71.9375 -344.4375 minecraft:water true
+qcmd gulliver_blocks place -3 -262.6875 72.4375 -344.8125 minecraft:water true
+qcmd gulliver_blocks place -3 -262.5625 71.9375 -344.6875 minecraft:water true
+qcmd gulliver_blocks place -3 -262.5625 71.9375 -344.5625 minecraft:water true
+qcmd gulliver_blocks place -3 -262.5625 71.9375 -344.4375 minecraft:water true
+qcmd gulliver_blocks place -3 -262.3125 71.9375 -344.6875 minecraft:lava true
+qcmd gulliver_blocks place -3 -262.3125 71.9375 -344.5625 minecraft:lava true
+qcmd gulliver_blocks place -3 -262.3125 71.9375 -344.4375 minecraft:lava true
+qcmd gulliver_blocks place -3 -262.1875 71.9375 -344.6875 minecraft:lava true
+qcmd gulliver_blocks place -3 -262.1875 71.9375 -344.5625 minecraft:lava true
+qcmd gulliver_blocks place -3 -262.1875 71.9375 -344.4375 minecraft:lava true
+qcmd gulliver_blocks place -3 -262.1875 72.4375 -344.8125 minecraft:lava true
+qcmd gulliver_blocks place -3 -262.0625 71.9375 -344.6875 minecraft:lava true
+qcmd gulliver_blocks place -3 -262.0625 71.9375 -344.5625 minecraft:lava true
+qcmd gulliver_blocks place -3 -262.0625 71.9375 -344.4375 minecraft:lava true
+qcmd gulliver_blocks place -3 -262.0625 72.4375 -344.8125 minecraft:lava true
+qcmd gulliver_blocks place -3 -261.9375 71.9375 -344.6875 minecraft:lava true
+qcmd gulliver_blocks place -3 -261.9375 71.9375 -344.5625 minecraft:lava true
+qcmd gulliver_blocks place -3 -261.9375 71.9375 -344.4375 minecraft:lava true

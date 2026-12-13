@@ -1,4 +1,4 @@
-# Lilliput Unbound's six store pictures in one run, in a fresh copy of the showcase world (docs/status/R12-gallery.md,
+# Lilliput Unbound's eight store pictures in one run, in a fresh copy of the showcase world (docs/status/R12-gallery.md,
 # phase 2): GB_GALLERY_WORLD=<abs>/build/showcase-world/world scripts/gallery.sh 26.3 fabric scripts/gallery/lilliput.plan
 exec lilliput-setup.plan
 exec lilliput-01-houses.plan
@@ -7,4 +7,6 @@ exec lilliput-03-workshop.plan
 exec lilliput-04-redstone.plan
 exec lilliput-05-boats.plan
 exec lilliput-06-farm.plan
+exec lilliput-07-liquids.plan
+exec lilliput-08-builder.plan
 quit
