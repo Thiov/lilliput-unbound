@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Store-page pictures (docs/status/R12-gallery.md): starts a game client with -Dgulliver_blocks.gallery=<plan>
+# Store-page pictures (docs/status/R12-gallery.md): starts a game client with -Dlilliput_unbound.gallery=<plan>
 # (gradle -Pgallery), which opens the singleplayer world "gallery" (normal generation, GB_GALLERY_SEED), runs the plan
 # (client/GalleryShots: server commands, a free camera, keys, screenshots) and quits.
 #   scripts/gallery.sh <mc-version> <loader> <plan|repl>
@@ -58,7 +58,7 @@ mkdir -p "$RUN/gallery/inbox" "$RUN/gallery/shots"
     echo "menuBackgroundBlurriness:5"
 } > "$RUN/options.txt"
 mkdir -p "$RUN/config"
-printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/gulliver_blocks.json"
+printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/lilliput_unbound.json"
 
 out="$LOG_DIR/$MC-$LOADER.log"
 . scripts/client-lock.sh
@@ -69,7 +69,7 @@ before=" $(pgrep -f java | tr '\n' ' ') "
     ${GB_GULLIVER_JAR:+-PgulliverJar="$GB_GULLIVER_JAR"} --console=plain > "$out" 2>&1 &
 pid=$!; waited=0
 if [ "$PLAN" = repl ]; then limit="${GB_GALLERY_TIMEOUT:-5400}"; else limit="${GB_GALLERY_TIMEOUT:-2400}"; fi
-tag="GULLIVER BLOCKS GALLERY DONE"
+tag="LILLIPUT UNBOUND GALLERY DONE"
 while kill -0 $pid 2>/dev/null; do
     if grep -q "$tag" "$out"; then break; fi
     sleep 2; waited=$((waited + 2))
@@ -90,4 +90,4 @@ grep -E "Mixin apply failed|InvalidInjectionException|InvalidMixinException|Crit
 [ -f "$RUN/gallery/out.txt" ] && grep -E "FAILED|unknown command|not read|DONE" "$RUN/gallery/out.txt" | head -40
 ls "$RUN/gallery/shots" 2>/dev/null | sed 's/^/  /'
 if grep -q "$tag" "$out"; then echo "[$MC/$LOADER] $tag"; exit 0; fi
-echo "[$MC/$LOADER] GULLIVER BLOCKS GALLERY NO RESULT (see $out)"; exit 1
+echo "[$MC/$LOADER] LILLIPUT UNBOUND GALLERY NO RESULT (see $out)"; exit 1

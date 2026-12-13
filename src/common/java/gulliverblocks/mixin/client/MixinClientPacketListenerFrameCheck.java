@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The frame prediction check (scripts/framecheck.sh) counts the position
  * corrections the server sends the client. Does nothing unless
- * {@code -Dgulliver_blocks.framecheck=true}. The handler runs twice per
+ * {@code -Dlilliput_unbound.framecheck=true}. The handler runs twice per
  * packet (network thread, then client thread): only the second counts.
  */
 @Mixin(ClientPacketListener.class)

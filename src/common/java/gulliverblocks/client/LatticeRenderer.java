@@ -295,7 +295,7 @@ public final class LatticeRenderer {
     private static @Nullable LayerMesh upload(ChunkSectionLayer layer, MeshData data) {
         MeshData.DrawState state = data.drawState();
         if (state.indexCount() == 0) return null;
-        String label = "Gulliver Blocks lattice " + layer.label();
+        String label = "Lilliput Unbound lattice " + layer.label();
         GpuBuffer vertices = RenderSystem.getDevice().createBuffer(() -> label + " vertices", GpuBuffer.USAGE_VERTEX, data.vertexBuffer());
         ByteBuffer sorted = data.indexBuffer();
         GpuBuffer indices = sorted == null ? null
@@ -362,7 +362,7 @@ public final class LatticeRenderer {
     //$$         GulliverBlocks.LOGGER.error("Lattice drawing failed and is off for this session", ex);
     //$$         return;
     //$$     }
-    //$$     try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Gulliver Blocks lattice " + group.label(),
+    //$$     try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Lilliput Unbound lattice " + group.label(),
     //#if MC >= 26.2
     //$$             target.getColorTextureView(), java.util.Optional.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
     //#else
@@ -392,7 +392,7 @@ public final class LatticeRenderer {
     public static void drawOit(GpuSampler sampler, OitStage stage, OitRenderPassProvider.Parameters params, GpuTextureView atlas,
                                GpuTextureView lightmap) {
         if (MESHES.isEmpty() || drawingOff) return;
-        try (RenderPass pass = OitRenderPassProvider.createRenderPass(stage, () -> "Gulliver Blocks lattice terrain", params)) {
+        try (RenderPass pass = OitRenderPassProvider.createRenderPass(stage, () -> "Lilliput Unbound lattice terrain", params)) {
             pass.setUniform("Sampler0", atlas, sampler);
             pass.setUniform("Sampler2", lightmap, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             drawLayers(ChunkSectionLayerGroup.TRANSLUCENT, pass, layer -> LatticePipelines.oit().getPipeline(stage));
@@ -422,10 +422,10 @@ public final class LatticeRenderer {
         //#if MC >= 1.21.11
         if (sectionInfos == null) {
             //#if MC >= 26.3
-            sectionInfos = new DynamicGpuDataStorageMapped<>("Gulliver Blocks lattice sections", DynamicGpuData.CHUNK_SECTION_UBO_SIZE,
+            sectionInfos = new DynamicGpuDataStorageMapped<>("Lilliput Unbound lattice sections", DynamicGpuData.CHUNK_SECTION_UBO_SIZE,
                     GpuBuffer.USAGE_UNIFORM, 8);
             //#else
-            //$$ sectionInfos = new DynamicUniformStorage<>("Gulliver Blocks lattice sections", DynamicUniforms.CHUNK_SECTION_UBO_SIZE, 8);
+            //$$ sectionInfos = new DynamicUniformStorage<>("Lilliput Unbound lattice sections", DynamicUniforms.CHUNK_SECTION_UBO_SIZE, 8);
             //#endif
         }
         //#endif

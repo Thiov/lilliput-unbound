@@ -56,7 +56,7 @@ import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
 /**
- * The Lattice Wand's item model (R6 wand, D360-D364; item model type {@code gulliver_blocks:lattice_wand},
+ * The Lattice Wand's item model (R6 wand, D360-D364; item model type {@code lilliput_unbound:lattice_wand},
  * items/lattice_wand.json): a classic magician's wand, black with a white tip, and the block it carries
  * floating above the tip, small, turning and bobbing, drawn with the block's own model and textures and as
  * big as the size dial says relative to its holder, so the wand shows what it will place. The tip glows while
@@ -308,7 +308,7 @@ public final class WandItemModel implements ItemModel {
     // ---- the JSON side -----------------------------------------------------------------------------
 
     /**
-     * {@code {"type": "gulliver_blocks:lattice_wand", "base": <model with the display transforms>, "charged": <item model>,
+     * {@code {"type": "lilliput_unbound:lattice_wand", "base": <model with the display transforms>, "charged": <item model>,
      * "recharging": <item model>, "sparkle": <model>, "glow": <model>}}: the shaft while charged and while recharging (any
      * item models, e.g. a select on the display context), and the flat sparkle and glow quads, centred on the origin.
      */

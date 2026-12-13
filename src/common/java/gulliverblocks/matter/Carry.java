@@ -28,8 +28,8 @@ import java.util.ArrayDeque;
  * scale (D29).
  */
 public final class Carry {
-    /** Entity tag of an item made in a lattice level for a body of lattice n: {@code gulliver_blocks.carry<n>}. */
-    public static final String TAG = "gulliver_blocks.carry";
+    /** Entity tag of an item made in a lattice level for a body of lattice n: {@code lilliput_unbound.carry<n>}. */
+    public static final String TAG = "lilliput_unbound.carry";
     /** No body (a nested action without one, e.g. a mob dying with no killer inside a player's action). */
     private static final Object NONE = new Object();
     private static final ThreadLocal<ArrayDeque<Object>> BODIES = ThreadLocal.withInitial(ArrayDeque::new);

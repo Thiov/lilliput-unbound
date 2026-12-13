@@ -10,9 +10,9 @@ qcmd fill -270 72 -352 -254 74 -340 minecraft:air
 qcmd setblock -263 72 -346 minecraft:furnace[facing=south,lit=true]
 qcmd setblock -262 72 -346 minecraft:crafting_table
 qcmd setblock -261 72 -346 minecraft:chest[facing=south]
-cmd gulliver_blocks place -3 -261.8125 72.06 -344.4375 minecraft:furnace[facing=south,lit=true]
-cmd gulliver_blocks place -3 -261.5625 72.06 -344.4375 minecraft:crafting_table
-cmd gulliver_blocks place -3 -261.3125 72.06 -344.4375 minecraft:chest[facing=south]
+cmd lilliput_unbound place -3 -261.8125 72.06 -344.4375 minecraft:furnace[facing=south,lit=true]
+cmd lilliput_unbound place -3 -261.5625 72.06 -344.4375 minecraft:crafting_table
+cmd lilliput_unbound place -3 -261.3125 72.06 -344.4375 minecraft:chest[facing=south]
 qcmd gulliver size @p 0.125
 qcmd tp @p -261.05 72 -344.4 13 0
 wait 60

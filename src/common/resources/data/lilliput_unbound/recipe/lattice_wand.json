@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+//#if MC >= 1.21.2
+    "minecraft:dirt"
+//#else
+    { "item": "minecraft:dirt" }
+//#endif
+  ],
+  "result": {
+//#if MC >= 1.20.5
+    "id": "lilliput_unbound:lattice_wand"
+//#else
+    "item": "lilliput_unbound:lattice_wand"
+//#endif
+  }
+}

@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The scale of an item (DESIGN.md 10.1): data component
- * {@code gulliver_blocks:scale}, the lattice k (absent = 0, a normal item).
+ * {@code lilliput_unbound:scale}, the lattice k (absent = 0, a normal item).
  * Every system that stamps, strips or reads item scales goes through here
  * (P6 owns the laws, boundary stamping and recipes; P5's export stamps drops).
  */

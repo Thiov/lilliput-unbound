@@ -61,7 +61,7 @@ public final class Carrying {
     /** {@code ItemEntity.playerTouch}: false, with a rate-limited hint, when the player can't carry the item. */
     public static boolean mayPickUp(Player player, ItemEntity item) {
         if (mayCarry(player, item.getItem())) return true;
-        if (player instanceof ServerPlayer sp && !item.hasPickUpDelay()) hint(sp, "message.gulliver_blocks.too_big_pickup", item.getItem(), TOUCH_GAP);
+        if (player instanceof ServerPlayer sp && !item.hasPickUpDelay()) hint(sp, "message.lilliput_unbound.too_big_pickup", item.getItem(), TOUCH_GAP);
         return false;
     }
 
@@ -75,19 +75,19 @@ public final class Carrying {
         if (slot.container instanceof Inventory inv && inv.player == player) return true;
         ItemStack stack = slot.getItem();
         if (stack.isEmpty() || ItemLaws.canHold(player, stack)) return true;
-        if (player instanceof ServerPlayer sp) hint(sp, "message.gulliver_blocks.too_big_pickup", stack, TRY_GAP);
+        if (player instanceof ServerPlayer sp) hint(sp, "message.lilliput_unbound.too_big_pickup", stack, TRY_GAP);
         return false;
     }
 
     /** A use refused because the stack is too big to hold: the action-bar line (rate-limited). */
     public static void refusedUse(Player player, ItemStack stack) {
         if (player instanceof ServerPlayer sp && !stack.isEmpty() && !ItemLaws.canHold(sp, stack))
-            hint(sp, "message.gulliver_blocks.too_big", stack, TRY_GAP);
+            hint(sp, "message.lilliput_unbound.too_big", stack, TRY_GAP);
     }
 
     /** Armor or a glider put on by use that doesn't fit the body's size (D313). */
     public static void doesntFit(Player player, ItemStack stack) {
-        if (player instanceof ServerPlayer sp) hint(sp, "message.gulliver_blocks.doesnt_fit", stack, TRY_GAP);
+        if (player instanceof ServerPlayer sp) hint(sp, "message.lilliput_unbound.doesnt_fit", stack, TRY_GAP);
     }
 
     /**
@@ -107,11 +107,11 @@ public final class Carrying {
                 if (first.isEmpty()) first = s.copy();
                 dropAtFeet(player, s);
             }
-            if (!first.isEmpty()) hint(player, "message.gulliver_blocks.too_big_dropped", first, 0);
+            if (!first.isEmpty()) hint(player, "message.lilliput_unbound.too_big_dropped", first, 0);
         }
         ItemStack held = player.getMainHandItem();
         boolean tooBig = !held.isEmpty() && !ItemLaws.canHold(player, held);
-        if (tooBig && (held != st.selected || !st.selectedTooBig)) hint(player, "message.gulliver_blocks.too_big", held, 0);
+        if (tooBig && (held != st.selected || !st.selectedTooBig)) hint(player, "message.lilliput_unbound.too_big", held, 0);
         st.selected = held;
         st.selectedTooBig = tooBig;
     }

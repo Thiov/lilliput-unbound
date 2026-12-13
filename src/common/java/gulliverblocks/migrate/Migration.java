@@ -49,7 +49,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * Migration of Gulliver Blocks 1.x worlds (DESIGN.md 18, D170-D175).
+ * Migration of Lilliput Unbound 1.x worlds (DESIGN.md 18, D170-D175).
  *
  * 1.x kept scaled blocks in two block entities. In 2.x neither block
  * exists, so their cells load as air; the block entities are taken out of
@@ -142,10 +142,10 @@ public final class Migration {
             try {
                 run.add(convert(p.level(), p.tag()));
             } catch (RuntimeException e) {
-                GulliverBlocks.LOGGER.error("Couldn't convert a Gulliver Blocks 1.x block entity {}", p.tag(), e);
+                GulliverBlocks.LOGGER.error("Couldn't convert a Lilliput Unbound 1.x block entity {}", p.tag(), e);
             }
         }
-        if (run.any()) GulliverBlocks.LOGGER.info("Converted Gulliver Blocks 1.x content: {}", run);
+        if (run.any()) GulliverBlocks.LOGGER.info("Converted Lilliput Unbound 1.x content: {}", run);
     }
 
     /** Converts one saved 1.x block entity (its {@code x}, {@code y}, {@code z} say where) into lattice content, now. */

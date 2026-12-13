@@ -38,9 +38,9 @@ public final class GulliverFrames {
             });
             set.invoke(null, p);
             installed = true;
-            GulliverBlocks.LOGGER.info("Gulliver Blocks: Scale Frame provider installed into Gulliver");
+            GulliverBlocks.LOGGER.info("Lilliput Unbound: Scale Frame provider installed into Gulliver");
         } catch (ReflectiveOperationException | LinkageError e) {
-            GulliverBlocks.LOGGER.info("Gulliver Blocks: Gulliver has no ScaleFrame API (needs 1.4); its movement rules see full sizes");
+            GulliverBlocks.LOGGER.info("Lilliput Unbound: Gulliver has no ScaleFrame API (needs 1.7.0); its movement rules see full sizes");
         }
         installItemScale();
         installHolding();
@@ -95,9 +95,9 @@ public final class GulliverFrames {
                 return fallback(proxy, m, args, "GulliverBlocksItemScale");
             });
             set.invoke(null, p);
-            GulliverBlocks.LOGGER.info("Gulliver Blocks: item scales installed into Gulliver");
+            GulliverBlocks.LOGGER.info("Lilliput Unbound: item scales installed into Gulliver");
         } catch (ReflectiveOperationException | LinkageError e) {
-            GulliverBlocks.LOGGER.info("Gulliver Blocks: Gulliver has no ItemScale API; paper glides at any scale");
+            GulliverBlocks.LOGGER.info("Lilliput Unbound: Gulliver has no ItemScale API; paper glides at any scale");
         }
     }
 
@@ -129,19 +129,19 @@ public final class GulliverFrames {
             });
             set.invoke(null, h);
             holding = h;
-            GulliverBlocks.LOGGER.info("Gulliver Blocks: the holding law installed into Gulliver (items up to 8x their holder)");
+            GulliverBlocks.LOGGER.info("Lilliput Unbound: the holding law installed into Gulliver (items up to 8x their holder)");
         } catch (ReflectiveOperationException | LinkageError e) {
-            GulliverBlocks.LOGGER.info("Gulliver Blocks: Gulliver has no ItemScale.Holding API; its tiny tools work with items of any size");
+            GulliverBlocks.LOGGER.info("Lilliput Unbound: Gulliver has no ItemScale.Holding API; its tiny tools work with items of any size");
         }
     }
 
     /**
      * 2^k while the body's frame is active, else 1. That is for a body whose
-     * size is Gulliver's. A body sized by Gulliver Blocks itself (a self-test
+     * size is Gulliver's. A body sized by Lilliput Unbound itself (a self-test
      * size, matter of a lattice: {@code Bodies.size} is not Gulliver's size)
      * is framed for a size Gulliver doesn't know: for it the answer is
      * Gulliver's own share, 2^k * external / size, so that Gulliver's residual
-     * size stays size / 2^k as Gulliver Blocks sees it (D231).
+     * size stays size / 2^k as Lilliput Unbound sees it (D231).
      */
     public static float frameScale(Entity e) {
         ScaleFrame.State s = ScaleFrame.activeFrame(e);

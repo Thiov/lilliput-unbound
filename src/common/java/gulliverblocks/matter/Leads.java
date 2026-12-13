@@ -23,7 +23,7 @@ public final class Leads {
     private Leads() {}
 
     /** Saved entity tag prefix: the lattice of the lead a mob is leashed with. */
-    public static final String TAG = "gulliver_blocks.lead.";
+    public static final String TAG = "lilliput_unbound.lead.";
 
     //#if MC >= 1.20.5
     /** Mob.setLeashData: a new leash takes the scale of the lead in its player's hand; a dropped one keeps its holder's. */

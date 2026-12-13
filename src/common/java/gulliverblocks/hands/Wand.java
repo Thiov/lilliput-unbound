@@ -108,11 +108,11 @@ public final class Wand {
         int k = Math.max(w.minLattice(), Math.min(w.maxLattice(), dial(p, w, s) + Integer.signum(delta)));
         stack.set(GBComponents.WAND, s.withDial(k));
         long left = WandState.units(k) == 0 ? 0 : s.volume() / WandState.units(k);
-        p.sendOverlayMessage(Component.translatable("item.gulliver_blocks.lattice_wand.size", LatticeOctree.scaleName(k), left));
+        p.sendOverlayMessage(Component.translatable("item.lilliput_unbound.lattice_wand.size", LatticeOctree.scaleName(k), left));
     }
 
     private static InteractionResult refuse(ServerPlayer p, String why, Object... args) {
-        p.sendOverlayMessage(Component.translatable("item.gulliver_blocks.lattice_wand." + why, args).withStyle(ChatFormatting.RED));
+        p.sendOverlayMessage(Component.translatable("item.lilliput_unbound.lattice_wand." + why, args).withStyle(ChatFormatting.RED));
         return InteractionResult.FAIL;
     }
 }

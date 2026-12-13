@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Client check of frame prediction (R5 frames, docs/status/R5-frames.md):
-# starts a game client with -Dgulliver_blocks.framecheck=true (gradle
+# starts a game client with -Dlilliput_unbound.framecheck=true (gradle
 # -Pframecheck) and Gulliver on the classpath. The client creates the
 # singleplayer world "framecheck", drives a real player at Gulliver sizes
 # 1/8, 1/2, 1, 2 and 8 through scenes of its size (client/FramePredictionCheck),
 # compares the client's position with the integrated server's every tick,
 # counts the server's position corrections, logs
-# "GULLIVER BLOCKS FRAME CHECK PASS|FAIL" and quits.
+# "LILLIPUT UNBOUND FRAME CHECK PASS|FAIL" and quits.
 #   scripts/framecheck.sh <mc-version> <loader> <gulliver.jar> [sizes] [off]
 # sizes: comma-separated Gulliver sizes (default 0.125,0.5,1,2,8).
 # off: run without frame prediction (the D240 behaviour), for comparison.
@@ -38,7 +38,7 @@ rm -rf "$RUN/saves/framecheck"
     echo "guiScale:2"
 } > "$RUN/options.txt"
 mkdir -p "$RUN/config"
-printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096,\n  "framePlayers": true\n}\n' > "$RUN/config/gulliver_blocks.json"
+printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096,\n  "framePlayers": true\n}\n' > "$RUN/config/lilliput_unbound.json"
 
 out="$LOG_DIR/$MC-$LOADER${OFF:+-off}.log"
 . scripts/client-lock.sh
@@ -47,7 +47,7 @@ before=" $(pgrep -f java | tr '\n' ' ') "
 ./gradlew -p "$DIR" runClient -Pframecheck -PgulliverJar="$GULLIVER" ${SIZES:+-PframecheckSizes="$SIZES"} ${OFF:+-PclientFrames=false} \
     --console=plain > "$out" 2>&1 &
 pid=$!; waited=0; limit="${GB_FRAMECHECK_TIMEOUT:-900}"
-tag="GULLIVER BLOCKS FRAME CHECK"
+tag="LILLIPUT UNBOUND FRAME CHECK"
 while kill -0 $pid 2>/dev/null; do
     if grep -q "$tag \(PASS\|FAIL\)" "$out"; then break; fi
     sleep 2; waited=$((waited + 2))

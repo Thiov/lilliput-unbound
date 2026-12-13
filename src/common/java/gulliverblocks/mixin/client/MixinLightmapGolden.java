@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The golden-image harness holds block light steady: vanilla lets it
  * flicker by a random amount every tick, which at night is most of what a
- * picture shows. Only with {@code -Dgulliver_blocks.golden=true}.
+ * picture shows. Only with {@code -Dlilliput_unbound.golden=true}.
  */
 //#if MC >= 26.1
 @Mixin(LightmapRenderStateExtractor.class)

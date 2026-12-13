@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 /**
  * In-game settings, opened from Mod Menu (Fabric) or the mod list's Config
  * button (NeoForge). Edits a copy of the config file's values; Done (or
- * Esc) applies it and writes config/gulliver_blocks.json, Cancel drops it.
+ * Esc) applies it and writes config/lilliput_unbound.json, Cancel drops it.
  * One row per {@link GBConfig#OPTIONS} entry: a slider over the option's
  * range, or an on/off button.
  *
@@ -22,7 +22,7 @@ import net.minecraft.network.chat.Component;
  * (no game windows in this phase): on the play-test list.
  */
 public class GBConfigScreen extends Screen {
-    private static final String KEY = "config.gulliver_blocks.";
+    private static final String KEY = "config.lilliput_unbound.";
     private static final int WIDTH = 310, ROW = 24;
 
     private final Screen parent;

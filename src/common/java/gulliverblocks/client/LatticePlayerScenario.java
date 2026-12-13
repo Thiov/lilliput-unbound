@@ -37,7 +37,7 @@ import java.util.function.Consumer;
  * The player scenario of round 5 (docs/status/R5-client.md): a real local
  * player walks, jumps, swims and mines in scaled content, the way the owner
  * played in play-test 1, and the client checks what the golden pictures
- * never saw. Enabled only with {@code -Dgulliver_blocks.playtest=true}
+ * never saw. Enabled only with {@code -Dlilliput_unbound.playtest=true}
  * (gradle {@code -Pplaytest}, {@code scripts/playtest.sh}) in a singleplayer
  * world named "playtest" (superflat void, created on first use).
  *
@@ -53,11 +53,11 @@ import java.util.function.Consumer;
  *     on top after the jump, rising in 8x water, the block broke after
  *     several ticks with a crack, the drop carries the block's scale).</li>
  * </ul>
- * One line "GULLIVER BLOCKS PLAYER SCENARIO PASS|FAIL", then the game quits.
+ * One line "LILLIPUT UNBOUND PLAYER SCENARIO PASS|FAIL", then the game quits.
  */
 public final class LatticePlayerScenario {
-    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.playtest");
-    static final String TAG = "GULLIVER BLOCKS PLAYER SCENARIO";
+    public static final boolean ENABLED = Boolean.getBoolean("lilliput_unbound.playtest");
+    static final String TAG = "LILLIPUT UNBOUND PLAYER SCENARIO";
 
     /** Server position corrections received on the client thread (MixinClientPacketListenerPlaytest). */
     public static int corrections;
@@ -549,7 +549,7 @@ public final class LatticePlayerScenario {
                 new Cell(-1, 12, 2 * (FLOOR + 1), 256), 4.5D, 128.25D));
         STATIONS.add(new UseClose("open a 1/2 chest from up close", new Cell(-1, 12, 2 * (FLOOR + 1), 2 * 136), 136, null));
         STATIONS.add(new UseClose("open a 1/2 chest from up close holding a 1/2 dirt", new Cell(-1, 12, 2 * (FLOOR + 1), 2 * 138), 138,
-                "minecraft:dirt[gulliver_blocks:scale=-1] 8"));
+                "minecraft:dirt[lilliput_unbound:scale=-1] 8"));
         for (int mode = 1; mode <= 2; mode++) {
             int lane = 136 + 8 * mode;
             STATIONS.add(new Mine(mode == 1 ? "mine a 1/2 log while strafing" : "mine a 1/2 log while stepping about with a fixed aim",
@@ -708,7 +708,7 @@ public final class LatticePlayerScenario {
         // Play-test 4 at 1/8.
         STATIONS.add(new UseClose("1/8: open a 1/8 chest from up close", new Cell(-3, 8 * 6 + 4, 8 * (FLOOR + 1), 8 * 168 + 4), 168, null));
         STATIONS.add(new UseClose("1/8: open a 1/8 chest from up close holding a 1/8 dirt", new Cell(-3, 8 * 6 + 4, 8 * (FLOOR + 1), 8 * 170 + 4), 170,
-                "minecraft:dirt[gulliver_blocks:scale=-3] 8"));
+                "minecraft:dirt[lilliput_unbound:scale=-3] 8"));
         STATIONS.add(new Mine("1/8: mine a 1/8 log while strafing", new Cell(-3, 8 * 6 + 4, 8 * (FLOOR + 1), 8 * 176 + 4), Blocks.OAK_LOG.defaultBlockState(),
                 null, Items.OAK_LOG, 6.25D, 176.5625D) {
             @Override
@@ -1158,7 +1158,7 @@ public final class LatticePlayerScenario {
                 //#endif
             }
             if (type.equals("happy_ghast"))
-                command(server, "item replace entity @e[tag=gbmount] armor.body with minecraft:white_harness[gulliver_blocks:scale=" + k + "]");
+                command(server, "item replace entity @e[tag=gbmount] armor.body with minecraft:white_harness[lilliput_unbound:scale=" + k + "]");
         }
 
         /** Whether the client sees an animal a click asks to ride: saddled, harnessed or tame where it must be. */
@@ -1564,7 +1564,7 @@ public final class LatticePlayerScenario {
             floor(LatticeWorld.of(world), (int) Math.floor(standZ));
             command(server, "gamemode survival @p");
             command(server, "clear @p");
-            command(server, "item replace entity @p weapon.mainhand with minecraft:dirt[gulliver_blocks:scale=" + expect.k() + "] 8");
+            command(server, "item replace entity @p weapon.mainhand with minecraft:dirt[lilliput_unbound:scale=" + expect.k() + "] 8");
             command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f", standX, FLOOR + 1, standZ));
         }
 
@@ -1891,7 +1891,7 @@ public final class LatticePlayerScenario {
             floor(LatticeWorld.of(world), lane);
             command(server, creative ? "gamemode creative @p" : "gamemode survival @p");
             command(server, "clear @p");
-            command(server, "item replace entity @p weapon.mainhand with minecraft:paper" + (k == 0 ? "" : "[gulliver_blocks:scale=" + k + "]"));
+            command(server, "item replace entity @p weapon.mainhand with minecraft:paper" + (k == 0 ? "" : "[lilliput_unbound:scale=" + k + "]"));
         }
 
         @Override
@@ -1989,7 +1989,7 @@ public final class LatticePlayerScenario {
             command(server, "gamemode survival @p");
             command(server, "clear @p");
             command(server, "kill @e[type=arrow]");
-            String scale = k == 0 ? "" : "[gulliver_blocks:scale=" + k + "]";
+            String scale = k == 0 ? "" : "[lilliput_unbound:scale=" + k + "]";
             command(server, "item replace entity @p weapon.mainhand with minecraft:" + weapon + scale);
             if (!weapon.equals("trident")) command(server, "give @p minecraft:arrow" + scale + " 16");
             command(server, String.format(java.util.Locale.ROOT, "tp @p 2.5 %d %.1f -90 -5", FLOOR + 1, z0 + 0.5D));

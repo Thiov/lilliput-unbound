@@ -83,7 +83,7 @@ public final class SelfTestR8Effects implements SelfTestPart {
     }
 
     private static ServerPlayer player(MinecraftServer server, ServerLevel world, String name, double x, double z, boolean gameMaster) {
-        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_r8_" + name).getBytes()), "gb_r8_" + name), ClientInformation.createDefault()) {
+        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes(("lilliput_unbound_r8_" + name).getBytes()), "gb_r8_" + name), ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(net.minecraft.network.chat.Component message, boolean overlay) {
             }
@@ -199,7 +199,7 @@ public final class SelfTestR8Effects implements SelfTestPart {
         Hands.use(gm, InteractionHand.MAIN_HAND, hit(STRUCTURE, Direction.UP));
         boolean remembered = structure.pos().equals(LatticeScreens.editingBlock(gm));
         boolean sRouted = LatticeScreens.route(gm, structure.pos(), () -> {
-            if (gm.level().getBlockEntity(structure.pos()) instanceof StructureBlockEntity s) s.setStructureName("gulliver_blocks:r8_tiny");
+            if (gm.level().getBlockEntity(structure.pos()) instanceof StructureBlockEntity s) s.setStructureName("lilliput_unbound:r8_tiny");
         });
         String name = be(w, STRUCTURE) instanceof StructureBlockEntity s ? s.getStructureName() : "?";
         check(remembered && sRouted && name.contains("r8_tiny"), "a 1/8 structure block's screen edits the lattice block (" + remembered + ", " + sRouted + ", '"

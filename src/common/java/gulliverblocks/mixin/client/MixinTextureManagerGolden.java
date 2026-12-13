@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * The golden-image harness counts the steps of the animated textures:
  * they advance once per rendered frame that ran a tick, not once per tick,
  * so only this count says which water frame a picture shows. Counts only
- * with {@code -Dgulliver_blocks.golden=true}.
+ * with {@code -Dlilliput_unbound.golden=true}.
  */
 @Mixin(TextureManager.class)
 public abstract class MixinTextureManagerGolden {

@@ -39,12 +39,12 @@ import java.util.List;
 
 /**
  * A survival test park for the owner's own play-testing and filming (round 9): a dedicated server started with
- * {@code -Dgulliver_blocks.testpark=true} ({@code scripts/testpark.sh}) flattens a park at the world spawn, builds
+ * {@code -Dlilliput_unbound.testpark=true} ({@code scripts/testpark.sh}) flattens a park at the world spawn, builds
  * one labelled station per feature, fills kit chests with items of every size, sets survival-friendly rules, saves
  * and stops. Not part of the self-test; the world is copied into a game instance afterwards.
  */
 public final class TestPark {
-    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.testpark");
+    public static final boolean ENABLED = Boolean.getBoolean("lilliput_unbound.testpark");
     private static final int W = 60, D = 48, PLOT = 12;
     private static int start = -1;
     private static boolean done;
@@ -69,7 +69,7 @@ public final class TestPark {
             else if (t == 80) finish(server, world);
         } catch (Throwable e) {
             GulliverBlocks.LOGGER.error("test park failed", e);
-            GulliverBlocks.LOGGER.info("GULLIVER BLOCKS TESTPARK FAIL {}", e);
+            GulliverBlocks.LOGGER.info("LILLIPUT UNBOUND TESTPARK FAIL {}", e);
             done = true;
             server.halt(false);
         }
@@ -439,7 +439,7 @@ public final class TestPark {
         SelfTest.forceArea(world, X0 - 16, Z0 - 24, X0 + W + 16, Z0 + D + 16, false);
         GulliverBlocks.LOGGER.info("test park at x {}..{}, z {}..{}, floor y {}; spawn {} {} {}", X0, X0 + W, Z0, Z0 + D, F, X0 + 6, F + 1, Z0 - 3);
         for (String p : problems) GulliverBlocks.LOGGER.info("test park problem: {}", p);
-        GulliverBlocks.LOGGER.info("GULLIVER BLOCKS TESTPARK DONE ({} problems)", problems.size());
+        GulliverBlocks.LOGGER.info("LILLIPUT UNBOUND TESTPARK DONE ({} problems)", problems.size());
         done = true;
         server.halt(false);
     }

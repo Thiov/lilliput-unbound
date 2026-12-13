@@ -360,7 +360,7 @@ def preprocess = tasks.register('gulliverBlocksPreprocess') {
         copyTree(javaRoots, javaOut, true)
         copyTree(resRoots, resOut, false)
 
-        // Generate gulliver_blocks.mixins.json from the mixin classes that exist
+        // Generate lilliput_unbound.mixins.json from the mixin classes that exist
         // for this target (a file counts when an uncommented @Mixin remains).
         def mixinDir = new File(javaOut, 'gulliverblocks/mixin')
         def common = []
@@ -387,7 +387,7 @@ def preprocess = tasks.register('gulliverBlocksPreprocess') {
         json.mixins = common
         json.client = client
         json.injectors = [defaultRequire: 1]
-        new File(resOut, 'gulliver_blocks.mixins.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)), 'UTF-8')
+        new File(resOut, 'lilliput_unbound.mixins.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)), 'UTF-8')
     }
 }
 
@@ -538,7 +538,7 @@ if (loader == 'fabric') {
         minecraftVersion = (project.findProperty('prodMc') ?: project.minecraft_version).toString()
         loaderVersion = project.loader_version.toString()
         installerVersion = '1.1.2'
-        jvmArgs.add('-Dgulliver_blocks.selftest=true')
+        jvmArgs.add('-Dlilliput_unbound.selftest=true')
         programArgs.add('nogui')
         runDir = project.layout.projectDirectory.dir('run-prod')
     }

@@ -19,7 +19,7 @@ public interface Platform {
     /** Fires the loader's level-load event for a level created at runtime (a lattice level). */
     void fireLevelLoad(MinecraftServer server, ServerLevel level);
 
-    /** Sends a packet to one player; does nothing when the player's client lacks Gulliver Blocks' channel. */
+    /** Sends a packet to one player; does nothing when the player's client lacks Lilliput Unbound' channel. */
     void sendToPlayer(ServerPlayer player, GBPayload payload);
 
     /** Whether the player's client takes this packet (R6 entities: a payload put into a vanilla bundle, D343). */

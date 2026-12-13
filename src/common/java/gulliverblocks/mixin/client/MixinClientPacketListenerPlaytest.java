@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * The player scenario (round 5) counts the server's position corrections:
  * every player position packet the client applies (the handler runs once on
  * the network thread, which only hands it on, and once on the client thread).
- * Does nothing unless {@code -Dgulliver_blocks.playtest=true}.
+ * Does nothing unless {@code -Dlilliput_unbound.playtest=true}.
  */
 @Mixin(ClientPacketListener.class)
 public abstract class MixinClientPacketListenerPlaytest {

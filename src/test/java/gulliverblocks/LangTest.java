@@ -27,7 +27,7 @@ class LangTest {
     private static final Pattern PLACEHOLDER = Pattern.compile("%(?:(\\d+)\\$)?[sd%]");
 
     private static Map<String, String> load(String language) throws Exception {
-        try (InputStream in = LangTest.class.getResourceAsStream("/assets/gulliver_blocks/lang/" + language + ".json")) {
+        try (InputStream in = LangTest.class.getResourceAsStream("/assets/lilliput_unbound/lang/" + language + ".json")) {
             assertNotNull(in, language + ".json is missing");
             JsonObject json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             Map<String, String> out = new LinkedHashMap<>();
@@ -75,8 +75,8 @@ class LangTest {
     void theModsNameIsNeverTranslated() throws Exception {
         for (String language : LANGUAGES) {
             Map<String, String> lang = load(language);
-            assertEquals("Lilliput Unbound", lang.get("itemGroup.gulliver_blocks"), language);
-            assertTrue(lang.get("config.gulliver_blocks.title").contains("Lilliput Unbound"), language + ": settings title");
+            assertEquals("Lilliput Unbound", lang.get("itemGroup.lilliput_unbound"), language);
+            assertTrue(lang.get("config.lilliput_unbound.title").contains("Lilliput Unbound"), language + ": settings title");
         }
     }
 
@@ -84,14 +84,14 @@ class LangTest {
     void everySettingHasItsTexts() throws Exception {
         Map<String, String> english = load("en_us");
         for (GBConfig.Option option : GBConfig.OPTIONS) {
-            assertTrue(english.containsKey("config.gulliver_blocks." + option.key()), option.key());
-            assertTrue(english.containsKey("config.gulliver_blocks." + option.key() + ".tooltip"), option.key() + " tooltip");
+            assertTrue(english.containsKey("config.lilliput_unbound." + option.key()), option.key());
+            assertTrue(english.containsKey("config.lilliput_unbound." + option.key() + ".tooltip"), option.key() + " tooltip");
             if (!option.toggle()) {
-                assertEquals(List.of("%s"), placeholders(english.get("config.gulliver_blocks." + option.key())), option.key() + " shows its value");
+                assertEquals(List.of("%s"), placeholders(english.get("config.lilliput_unbound." + option.key())), option.key() + " shows its value");
             }
         }
         for (String key : List.of("title", "note.restart", "note.server", "reset", "randomTickBudgetMs.off")) {
-            assertTrue(english.containsKey("config.gulliver_blocks." + key), key);
+            assertTrue(english.containsKey("config.lilliput_unbound." + key), key);
         }
     }
 }

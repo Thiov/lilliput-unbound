@@ -117,7 +117,7 @@ public final class SelfTestR7Blocks implements SelfTestPart {
     }
 
     private static ServerPlayer player(MinecraftServer server, ServerLevel world, String name, Vec3 at) {
-        GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_r7b_" + name).getBytes()), "gb_r7b_" + name);
+        GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(("lilliput_unbound_r7b_" + name).getBytes()), "gb_r7b_" + name);
         ServerPlayer p = new ServerPlayer(server, world, profile, ClientInformation.createDefault());
         p.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
         ServerGamePacketListenerImpl listener = new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), p, CommonListenerCookie.createInitial(profile, false));

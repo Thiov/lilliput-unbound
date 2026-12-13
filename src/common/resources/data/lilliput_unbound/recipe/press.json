@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+//#if MC >= 1.21.2
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:piston",
+    "A": "minecraft:amethyst_shard"
+//#else
+    "I": { "item": "minecraft:iron_ingot" },
+    "P": { "item": "minecraft:piston" },
+    "A": { "item": "minecraft:amethyst_shard" }
+//#endif
+  },
+  "pattern": [
+    "IAI",
+    "IPI",
+    "III"
+  ],
+  "result": {
+//#if MC >= 1.20.5
+    "id": "lilliput_unbound:press"
+//#else
+    "item": "lilliput_unbound:press"
+//#endif
+  }
+}

@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.function.BiConsumer;
 
 /**
- * What Gulliver Blocks 1.x (mod id {@code gulliverblocks}) left in saves,
+ * What Lilliput Unbound 1.x (mod id {@code gulliverblocks}) left in saves,
  * kept readable (DESIGN.md 18, D23): its two items and its item component
  * are registered under their old ids, so a saved stack still decodes, and
  * every decoded stack is turned into today's item on the spot
@@ -35,7 +35,7 @@ import java.util.function.BiConsumer;
  * block entities are converted by {@link Migration}.
  */
 public final class Legacy {
-    /** The 1.x mod id (2.x is {@code gulliver_blocks}). */
+    /** The 1.x mod id (2.x is {@code lilliput_unbound}). */
     public static final String NAMESPACE = "gulliverblocks";
     public static final String MICRO_HOST = NAMESPACE + ":micro_host";
     public static final String BIG_BLOCK = NAMESPACE + ":big_block";

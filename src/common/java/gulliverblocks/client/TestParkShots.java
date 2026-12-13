@@ -10,12 +10,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * A look at the owner's test park (debug/TestPark, round 9): with {@code -Dgulliver_blocks.testpark.shots=true} the
+ * A look at the owner's test park (debug/TestPark, round 9): with {@code -Dlilliput_unbound.testpark.shots=true} the
  * client opens the park world, flies to a few viewpoints as a spectator, saves {@code screenshots/testpark_<i>.png}
  * and quits. Runs on a copy of the world; the copy for the owner is never opened.
  */
 public final class TestParkShots {
-    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.testpark.shots");
+    public static final boolean ENABLED = Boolean.getBoolean("lilliput_unbound.testpark.shots");
     private static int ticks = -1, shot;
     private static double sx, sy, sz;
     /** Viewpoints relative to the park's corner (spawn x - 6, floor = spawn y - 1, spawn z + 3): x, y, z, yaw, pitch. */
@@ -41,7 +41,7 @@ public final class TestParkShots {
         int view = (ticks - 40) / 60, phase = (ticks - 40) % 60;
         if (ticks < 40 || view > VIEWS.length) return;
         if (view == VIEWS.length) {
-            GulliverBlocks.LOGGER.info("GULLIVER BLOCKS TESTPARK SHOTS DONE ({})", shot);
+            GulliverBlocks.LOGGER.info("LILLIPUT UNBOUND TESTPARK SHOTS DONE ({})", shot);
             mc.stop();
             return;
         }

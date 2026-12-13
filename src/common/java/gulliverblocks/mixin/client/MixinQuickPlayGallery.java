@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The store-page pictures (GalleryShots, docs/status/R12-gallery.md) start with {@code --quickPlaySingleplayer
  * gallery}; when that world doesn't exist yet it is created with normal generation and the gallery's seed. Does
- * nothing unless {@code -Dgulliver_blocks.gallery} is set.
+ * nothing unless {@code -Dlilliput_unbound.gallery} is set.
  */
 @Mixin(QuickPlay.class)
 public abstract class MixinQuickPlayGallery {

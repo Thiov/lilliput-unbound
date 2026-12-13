@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Round 5 item check for one target (docs/status/R5-items.md): starts a game
-# client with -Dgulliver_blocks.itemcheck=true (gradle -Pitemcheck), which
+# client with -Dlilliput_unbound.itemcheck=true (gradle -Pitemcheck), which
 # creates the void world "itemcheck", photographs scaled items (drops side by
 # side, held in first and third person, a hotbar with badges, a 1/2 block
 # mined in survival), checks the numbers the drawing applies, logs
-# "GULLIVER BLOCKS ITEM CHECK PASS|FAIL" and quits.
+# "LILLIPUT UNBOUND ITEM CHECK PASS|FAIL" and quits.
 #   scripts/itemcheck.sh <mc-version> <loader>
 # With Gulliver on the run classpath the size-1/8 steps run too: the jar is
 # GB_GULLIVER_JAR, else the loader's build in _built-jars/lilliput-unbound
@@ -50,7 +50,7 @@ fi
     echo "mainHand:\"right\""
 } > "$RUN/options.txt"
 mkdir -p "$RUN/config"
-printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/gulliver_blocks.json"
+printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/lilliput_unbound.json"
 
 out="$LOG_DIR/$MC-$LOADER.log"
 . scripts/client-lock.sh
@@ -58,7 +58,7 @@ gb_client_lock || exit 1
 before=" $(pgrep -f java | tr '\n' ' ') "
 ./gradlew -p "$DIR" runClient -Pitemcheck ${JAR:+"-PgulliverJar=$JAR"} --console=plain > "$out" 2>&1 &
 pid=$!; waited=0; limit="${GB_ITEMCHECK_TIMEOUT:-600}"
-tag="GULLIVER BLOCKS ITEM CHECK"
+tag="LILLIPUT UNBOUND ITEM CHECK"
 while kill -0 $pid 2>/dev/null; do
     if grep -q "$tag \(PASS\|FAIL\)" "$out"; then break; fi
     sleep 2; waited=$((waited + 2))

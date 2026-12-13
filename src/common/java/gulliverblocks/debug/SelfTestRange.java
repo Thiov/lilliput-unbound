@@ -42,7 +42,7 @@ import java.util.function.Predicate;
  * GB_SELFTEST_MIN_LATTICE=-4 or -5).
  *
  * Coarse end (16x, 32x): geometry of the Overworld and Nether lattices 4
- * and 5, their levels, {@code /gulliver_blocks place} at 4 and 5 across the
+ * and 5, their levels, {@code /lilliput_unbound place} at 4 and 5 across the
  * restart, one block of each size (covers over its whole world volume,
  * collision and outline through the covers, the slices of a slab, what a
  * world block inside it does, the write guard, removal back to plain air),
@@ -229,7 +229,7 @@ public final class SelfTestRange implements SelfTestPart {
             int at = order.indexOf(LatticeLevels.key(world.dimension(), k, 0, 0).identifier().toString());
             int parentAt = order.indexOf(world.dimension().identifier().toString());
             boolean after = at > parentAt;
-            String prefix = "gulliver_blocks:lattice/" + world.dimension().identifier().getNamespace() + "/" + world.dimension().identifier().getPath() + "/";
+            String prefix = "lilliput_unbound:lattice/" + world.dimension().identifier().getNamespace() + "/" + world.dimension().identifier().getPath() + "/";
             for (int i = parentAt + 1; i < at && after; i++) after = order.get(i).startsWith(prefix);
             check(after, "the " + (1 << k) + "x level ticks right after its world, among its lattices (" + parentAt + ", " + at + ")");
             check(!server.levelKeys().contains(LatticeLevels.key(world.dimension(), k, 0, 0)), "the " + (1 << k) + "x level is not offered as a dimension");
@@ -238,8 +238,8 @@ public final class SelfTestRange implements SelfTestPart {
 
     private static void fixturePlace(MinecraftServer server, ServerLevel world, LatticeWorld w, int k) {
         int[] f = fixture(k);
-        SelfTest.command(server, "gulliver_blocks place " + k + " " + f[0] + " " + f[1] + " " + f[2] + " " + BuiltInRegistries.BLOCK.getKey(wool(k)));
-        fixtureCheck(world, w, k, "/gulliver_blocks place puts a block at lattice " + k);
+        SelfTest.command(server, "lilliput_unbound place " + k + " " + f[0] + " " + f[1] + " " + f[2] + " " + BuiltInRegistries.BLOCK.getKey(wool(k)));
+        fixtureCheck(world, w, k, "/lilliput_unbound place puts a block at lattice " + k);
     }
 
     private static void fixtureCheck(ServerLevel world, LatticeWorld w, int k, String what) {

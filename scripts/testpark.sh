@@ -14,13 +14,13 @@ echo "eula=true" > "$RUN/eula.txt"
     echo "level-name=testpark"; echo "level-seed=$SEED"; echo "gamemode=survival"; echo "difficulty=normal"
     echo "max-tick-time=-1"
 } > "$RUN/server.properties"
-printf '{\n  "minLattice": -3,\n  "maxLattice": 3\n}\n' > "$RUN/config/gulliver_blocks.json"
+printf '{\n  "minLattice": -3,\n  "maxLattice": 3\n}\n' > "$RUN/config/lilliput_unbound.json"
 rm -rf "$RUN/testpark"
 before=" $(pgrep -f java | tr '\n' ' ') "
 ./gradlew -p "$DIR" runServer -Ptestpark ${GB_GULLIVER_JAR:+"-PgulliverJar=$GB_GULLIVER_JAR"} --console=plain > "$OUT" 2>&1 &
 pid=$!; waited=0
 while kill -0 $pid 2>/dev/null; do
-    grep -q "GULLIVER BLOCKS TESTPARK \(DONE\|FAIL\)" "$OUT" && break
+    grep -q "LILLIPUT UNBOUND TESTPARK \(DONE\|FAIL\)" "$OUT" && break
     sleep 2; waited=$((waited + 2)); [ $waited -ge 900 ] && { echo "TIMEOUT"; break; }
 done
 settle=0; while kill -0 $pid 2>/dev/null && [ $settle -lt 90 ]; do sleep 2; settle=$((settle + 2)); done
@@ -31,5 +31,5 @@ for p in $(pgrep -f java); do
     kill "$p" >/dev/null 2>&1
 done
 kill $pid >/dev/null 2>&1; wait $pid 2>/dev/null
-grep -E "test park|TESTPARK" "$OUT" | sed 's/.*(Gulliver Blocks) //' | head -50
+grep -E "test park|TESTPARK" "$OUT" | sed 's/.*(Lilliput Unbound) //' | head -50
 [ -f "$RUN/testpark/level.dat" ] && echo "world: $RUN/testpark" || { echo "no world written"; exit 1; }

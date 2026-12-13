@@ -35,7 +35,7 @@ import java.util.stream.Stream;
  *
  * A lattice level is registered in the server's level map, right after its
  * world dimension, so vanilla ticks, saves and closes it with everything
- * else. Its id is {@code gulliver_blocks:lattice/<ns>/<path>/<k>}; it is
+ * else. Its id is {@code lilliput_unbound:lattice/<ns>/<path>/<k>}; it is
  * never offered as a dimension (levelKeys and the dimension argument skip
  * it). Levels created while the server iterates its levels are registered
  * at the end of that tick; until then they already work, they just aren't

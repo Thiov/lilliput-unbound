@@ -11,7 +11,7 @@ public final class Services {
     }
 
     public static Platform platform() {
-        if (platform == null) throw new IllegalStateException("Gulliver Blocks platform not initialised");
+        if (platform == null) throw new IllegalStateException("Lilliput Unbound platform not initialised");
         return platform;
     }
 }

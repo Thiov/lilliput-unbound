@@ -136,7 +136,7 @@ def main():
         return 2
     bad, checked = [], 0
     with zipfile.ZipFile(sys.argv[1]) as jar:
-        config = json.loads(jar.read("gulliver_blocks.mixins.json"))
+        config = json.loads(jar.read("lilliput_unbound.mixins.json"))
         if "refmap" not in config or config["refmap"] not in jar.namelist():
             print("  the mixin config names no refmap that is in the jar")
             return 1

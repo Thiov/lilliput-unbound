@@ -68,7 +68,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * The showcase video tour (docs/status/R9-showcase.md, {@code scripts/showcase.sh}): scenes of what Lilliput
  * Unbound does with Gulliver Unbound, built in a superflat grass world, filmed by a free camera along smooth paths
- * and recorded frame by frame. Enabled only with {@code -Dgulliver_blocks.showcase=true} (gradle {@code -Pshowcase})
+ * and recorded frame by frame. Enabled only with {@code -Dlilliput_unbound.showcase=true} (gradle {@code -Pshowcase})
  * in a singleplayer world named "showcase".
  *
  * Time in a scene is game time: client ticks plus the frame's partial tick. While a scene records, the server runs
@@ -80,13 +80,13 @@ import java.util.concurrent.TimeUnit;
  * own random ticks, a time-lapse).
  */
 public final class ShowcaseTour {
-    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.showcase");
-    static final String TAG = "GULLIVER BLOCKS SHOWCASE";
+    public static final boolean ENABLED = Boolean.getBoolean("lilliput_unbound.showcase");
+    static final String TAG = "LILLIPUT UNBOUND SHOWCASE";
     static final int FPS = 30;
     static final double STEP = 20.0D / FPS;
-    static final int RATE = Integer.getInteger("gulliver_blocks.showcase.rate", 5);
-    static final String FFMPEG = System.getProperty("gulliver_blocks.showcase.ffmpeg", "/opt/homebrew/bin/ffmpeg");
-    static final List<String> ONLY = Arrays.stream(System.getProperty("gulliver_blocks.showcase.only", "").split(","))
+    static final int RATE = Integer.getInteger("lilliput_unbound.showcase.rate", 5);
+    static final String FFMPEG = System.getProperty("lilliput_unbound.showcase.ffmpeg", "/opt/homebrew/bin/ffmpeg");
+    static final List<String> ONLY = Arrays.stream(System.getProperty("lilliput_unbound.showcase.only", "").split(","))
             .map(String::trim).filter(s -> !s.isEmpty()).toList();
     /** Ground: the grass top is y 99 (the world LatticeGoldenImages makes for "showcase"), bodies stand at y 100. */
     static final int G = 100, CY = G * 8;

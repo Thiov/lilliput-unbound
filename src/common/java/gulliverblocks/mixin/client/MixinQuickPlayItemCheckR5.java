@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The round 5 item check (ItemCheck) starts with {@code --quickPlaySingleplayer
  * itemcheck}; the world is created when it doesn't exist yet. Does nothing
- * unless {@code -Dgulliver_blocks.itemcheck=true}.
+ * unless {@code -Dlilliput_unbound.itemcheck=true}.
  */
 @Mixin(QuickPlay.class)
 public abstract class MixinQuickPlayItemCheckR5 {

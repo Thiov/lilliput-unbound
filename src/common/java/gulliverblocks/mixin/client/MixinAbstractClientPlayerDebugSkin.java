@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * The debug skin (DebugSkin, docs/status/R12-gallery.md): the local player's skin is the PNG named by
- * {@code -Dgulliver_blocks.skin}; everything that draws the player (world, first-person arms, screens) asks here.
+ * {@code -Dlilliput_unbound.skin}; everything that draws the player (world, first-person arms, screens) asks here.
  * Does nothing unless that property is set.
  */
 @Mixin(AbstractClientPlayer.class)

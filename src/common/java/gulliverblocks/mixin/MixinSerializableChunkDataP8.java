@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
-/** A chunk read from disk hands its Gulliver Blocks 1.x block entities to the migration (DESIGN.md 18). */
+/** A chunk read from disk hands its Lilliput Unbound 1.x block entities to the migration (DESIGN.md 18). */
 @Mixin(SerializableChunkData.class)
 public abstract class MixinSerializableChunkDataP8 {
     @Shadow

@@ -167,7 +167,7 @@ public final class SelfTestP7Rest2 implements SelfTestPart {
     }
 
     private static void despawn(MinecraftServer server, ServerLevel world) {
-        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_r4l".getBytes()), "gb_r4l"), ClientInformation.createDefault());
+        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("lilliput_unbound_r4l".getBytes()), "gb_r4l"), ClientInformation.createDefault());
         player.setPos(O + 8.0D, Y, O + 16.0D);
         LatticeSpawner.TEST_PLAYERS.add(player);
         try {

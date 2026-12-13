@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@code --quickPlaySingleplayer golden}; when that world does not exist yet
  * it is created (superflat) instead of showing vanilla's "invalid world"
  * screen (D160); so does the round-5 player scenario (world "playtest").
- * Does nothing unless {@code -Dgulliver_blocks.golden=true} or {@code playtest=true}.
+ * Does nothing unless {@code -Dlilliput_unbound.golden=true} or {@code playtest=true}.
  */
 @Mixin(QuickPlay.class)
 public abstract class MixinQuickPlayGolden {

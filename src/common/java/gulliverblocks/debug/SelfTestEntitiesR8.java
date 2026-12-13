@@ -116,7 +116,7 @@ public final class SelfTestEntitiesR8 implements SelfTestPart {
 
     /** A player with a listener but no channel, outside the level's entity sections (as in P3 rest). */
     private static ServerPlayer rider(MinecraftServer server, ServerLevel world, String name, Vec3 at) {
-        GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_r8e_" + name).getBytes()), "gb_r8e_" + name);
+        GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(("lilliput_unbound_r8e_" + name).getBytes()), "gb_r8e_" + name);
         ServerPlayer p = new ServerPlayer(server, world, profile, ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(Component message, boolean overlay) {

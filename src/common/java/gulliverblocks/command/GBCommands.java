@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * {@code /gulliver_blocks} debug commands (DESIGN.md 22, P0). Positions are
+ * {@code /lilliput_unbound} debug commands (DESIGN.md 22, P0). Positions are
  * world coordinates (fractions allowed); the cell is the lattice-k cell
  * containing that point.
  */
@@ -36,7 +36,7 @@ public final class GBCommands {
     private GBCommands() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
-        dispatcher.register(Commands.literal("gulliver_blocks")
+        dispatcher.register(Commands.literal("lilliput_unbound")
                 //#if MC >= 1.21.11
                 .requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                 //#else

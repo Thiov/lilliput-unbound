@@ -239,7 +239,7 @@ public final class SelfTestR13Life implements SelfTestPart {
     }
 
     private void feeding(MinecraftServer server, ServerLevel world) {
-        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_r13l".getBytes()), "gb_r13l"), ClientInformation.createDefault()) {
+        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("lilliput_unbound_r13l".getBytes()), "gb_r13l"), ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(net.minecraft.network.chat.Component message, boolean overlay) {
             }

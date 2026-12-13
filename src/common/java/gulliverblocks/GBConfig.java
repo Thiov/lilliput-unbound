@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.ToIntFunction;
 
 /**
- * config/gulliver_blocks.json. Read once at start; a missing or broken file
+ * config/lilliput_unbound.json. Read once at start; a missing or broken file
  * gives the defaults (and is rewritten with them). The config screen
  * (client/GBConfigScreen) edits a copy and {@link #apply applies} it.
  *
@@ -158,7 +158,7 @@ public final class GBConfig {
     }
 
     public static Path file() {
-        return Services.platform().configDir().resolve("gulliver_blocks.json");
+        return Services.platform().configDir().resolve("lilliput_unbound.json");
     }
 
     /** Reads a config file; the defaults when it is missing or broken. Always in range. */

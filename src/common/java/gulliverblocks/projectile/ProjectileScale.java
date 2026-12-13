@@ -223,7 +223,7 @@ public final class ProjectileScale {
     // ------------------------------------------------------------------ clouds of lingering potions (D346)
 
     /** Entity tag prefix of a scaled lingering potion's cloud (not a home tag: the cloud's radius carries its size). */
-    public static final String CLOUD = "gulliver_blocks.cloud.";
+    public static final String CLOUD = "lilliput_unbound.cloud.";
 
     /** The lattice of the potion that left this cloud, 0 for normal clouds. */
     public static int cloudLattice(Entity cloud) {

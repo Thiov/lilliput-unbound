@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * The store-page pictures (GalleryShots, docs/status/R12-gallery.md): with {@code hide on} the local player is not
  * drawn at all (body, held items, shadow), the same frame otherwise, so a pair of frames differs by exactly the
  * player (D464) even in third person, where Gulliver draws the glider paper in the hand. Does nothing unless
- * {@code -Dgulliver_blocks.gallery} is set and the plan hid the player.
+ * {@code -Dlilliput_unbound.gallery} is set and the plan hid the player.
  */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class MixinEntityRenderDispatcherGallery {

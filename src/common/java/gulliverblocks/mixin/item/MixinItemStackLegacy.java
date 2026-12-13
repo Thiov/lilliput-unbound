@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Stacks saved by Gulliver Blocks 1.x become today's items where every
+ * Stacks saved by Lilliput Unbound 1.x become today's items where every
  * decoded stack is built (the constructor the codecs use; DESIGN.md 18,
  * D174): the item is swapped before the stack exists, the scale component
  * replaces 1.x's own right after.

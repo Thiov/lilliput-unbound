@@ -13,14 +13,14 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.payload.PayloadFlow;
 import net.minecraftforge.network.payload.PayloadProtocol;
 
-/** Gulliver Blocks' packet table as one Forge payload channel (Gulliver's pattern). */
+/** Lilliput Unbound' packet table as one Forge payload channel (Gulliver's pattern). */
 public final class ForgeNetworking {
     private ForgeNetworking() {}
 
     static final Channel<CustomPacketPayload> CHANNEL;
 
     static {
-        // optional(): vanilla clients may still join a Gulliver Blocks server.
+        // optional(): vanilla clients may still join a Lilliput Unbound server.
         PayloadProtocol<RegistryFriendlyByteBuf, CustomPacketPayload> play = ChannelBuilder
                 .named(GulliverBlocks.id("main"))
                 .networkProtocolVersion(1)

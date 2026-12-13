@@ -45,13 +45,13 @@ public final class GBItems {
     }
 
     /**
-     * The Gulliver Blocks tab: the Press, then every item of every registry
+     * The Lilliput Unbound tab: the Press, then every item of every registry
      * at every enabled scale but 0, generated from the registries (modded
      * items included).
      */
     public static void registerTab(BiConsumer<Identifier, CreativeModeTab> registrar) {
         TAB = CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
-                .title(Component.translatable("itemGroup.gulliver_blocks"))
+                .title(Component.translatable("itemGroup.lilliput_unbound"))
                 .icon(() -> ItemScale.with(new ItemStack(PRESS), -3))
                 .displayItems((params, out) -> {
                     out.accept(PRESS);

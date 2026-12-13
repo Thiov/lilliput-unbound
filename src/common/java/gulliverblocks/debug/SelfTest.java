@@ -34,10 +34,10 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Development self-test, enabled with -Dgulliver_blocks.selftest=true. It
+ * Development self-test, enabled with -Dlilliput_unbound.selftest=true. It
  * runs on the server at the end of server ticks, logs one PASS/FAIL line
  * and stops a dedicated server. Two phases, selected with
- * -Dgulliver_blocks.selftest.phase:
+ * -Dlilliput_unbound.selftest.phase:
  * <ul>
  * <li>{@code place} (default): lattice levels, geometry, scenarios, the
  *     write guard, a random-operation property test on the real levels, a
@@ -47,8 +47,8 @@ import java.util.Random;
  * </ul>
  */
 public final class SelfTest {
-    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.selftest");
-    private static final String PHASE = System.getProperty("gulliver_blocks.selftest.phase", "place");
+    public static final boolean ENABLED = Boolean.getBoolean("lilliput_unbound.selftest");
+    private static final String PHASE = System.getProperty("lilliput_unbound.selftest.phase", "place");
 
     /** Everything happens around here, far from spawn. */
     private static final int OX = 4096, OY = 104, OZ = 4096;
@@ -90,7 +90,7 @@ public final class SelfTest {
             if (PHASE.equals("verify")) verifyPhase(server, world, t);
             else placePhase(server, world, t);
         } catch (Throwable e) {
-            GulliverBlocks.LOGGER.error("Gulliver Blocks self-test crashed", e);
+            GulliverBlocks.LOGGER.error("Lilliput Unbound self-test crashed", e);
             failures.add("crash: " + e);
             finish(server);
         }
@@ -100,8 +100,8 @@ public final class SelfTest {
         done = true;
         SelfTestWarmUp.release(server);
         GulliverBlocks.LOGGER.info("selftest torn light reads repeated (D402): {}", gulliverblocks.seam.TornReads.count());
-        if (failures.isEmpty()) GulliverBlocks.LOGGER.info("GULLIVER BLOCKS SELFTEST SERVER PASS ({})", PHASE);
-        else GulliverBlocks.LOGGER.error("GULLIVER BLOCKS SELFTEST SERVER FAIL ({}) {}", PHASE, failures);
+        if (failures.isEmpty()) GulliverBlocks.LOGGER.info("LILLIPUT UNBOUND SELFTEST SERVER PASS ({})", PHASE);
+        else GulliverBlocks.LOGGER.error("LILLIPUT UNBOUND SELFTEST SERVER FAIL ({}) {}", PHASE, failures);
         if (server.isDedicatedServer()) server.halt(false);
     }
 
@@ -241,7 +241,7 @@ public final class SelfTest {
         check(hidden, "lattice levels are not offered as dimensions");
         String refused = null;
         try {
-            server.getCommands().getDispatcher().execute("execute in gulliver_blocks:lattice/minecraft/overworld/-3/0_0 run setblock 0 0 0 minecraft:stone",
+            server.getCommands().getDispatcher().execute("execute in lilliput_unbound:lattice/minecraft/overworld/-3/0_0 run setblock 0 0 0 minecraft:stone",
                     server.createCommandSourceStack().withSuppressedOutput());
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             refused = e.getMessage();
@@ -425,9 +425,9 @@ public final class SelfTest {
     private static void fixtures(MinecraftServer server, LatticeWorld w) {
         for (int k = -3; k <= 3; k++) {
             int x = FX + 16 * (k + 3);
-            command(server, "gulliver_blocks place " + k + " " + x + " " + FY + " " + FZ + " " + BuiltInRegistries.BLOCK.getKey(Blocks.WOOL.pick(COLORS[k + 3])));
+            command(server, "lilliput_unbound place " + k + " " + x + " " + FY + " " + FZ + " " + BuiltInRegistries.BLOCK.getKey(Blocks.WOOL.pick(COLORS[k + 3])));
             Info<BlockState> info = w.classify(k, cell(k, x), cell(k, FY), cell(k, FZ));
-            check(info.kind() == Kind.REAL && info.state().getBlock() == Blocks.WOOL.pick(COLORS[k + 3]), "/gulliver_blocks place puts a block at lattice " + k);
+            check(info.kind() == Kind.REAL && info.state().getBlock() == Blocks.WOOL.pick(COLORS[k + 3]), "/lilliput_unbound place puts a block at lattice " + k);
         }
         int x = cell(-3, FX + 10), y = cell(-3, FY), z = cell(-3, FZ + 10);
         check(w.place(-3, x, y, z, Blocks.FARMLAND.defaultBlockState(), false) == null

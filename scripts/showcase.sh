@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The showcase video (docs/status/R9-showcase.md): starts a game client with -Dgulliver_blocks.showcase=true
+# The showcase video (docs/status/R9-showcase.md): starts a game client with -Dlilliput_unbound.showcase=true
 # (gradle -Pshowcase), which creates the superflat grass world "showcase", builds each scene of
 # client/ShowcaseTour, films it with a free camera and pipes the frames into ffmpeg (one MP4 per scene, game time
 # at 30 frames a second), then quits. This script then draws a title card per scene (python3 + Pillow; Homebrew's
@@ -45,7 +45,7 @@ if [ "$MODE" != "stitch" ]; then
         echo "guiScale:2"
     } > "$RUN/options.txt"
     mkdir -p "$RUN/config"
-    printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/gulliver_blocks.json"
+    printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/lilliput_unbound.json"
 
     out="$LOG_DIR/$MC-$LOADER.log"
     . scripts/client-lock.sh
@@ -54,7 +54,7 @@ if [ "$MODE" != "stitch" ]; then
     ./gradlew -p "$DIR" runClient -Pshowcase ${GB_SHOWCASE_ONLY:+-PshowcaseOnly="$GB_SHOWCASE_ONLY"} ${GB_SHOWCASE_RATE:+-PshowcaseRate="$GB_SHOWCASE_RATE"} \
         ${GB_GULLIVER_JAR:+-PgulliverJar="$GB_GULLIVER_JAR"} --console=plain > "$out" 2>&1 &
     pid=$!; waited=0; limit="${GB_SHOWCASE_TIMEOUT:-3000}"
-    tag="GULLIVER BLOCKS SHOWCASE"
+    tag="LILLIPUT UNBOUND SHOWCASE"
     while kill -0 $pid 2>/dev/null; do
         if grep -q "$tag \(DONE\|FAIL\)" "$out"; then break; fi
         sleep 3; waited=$((waited + 3))

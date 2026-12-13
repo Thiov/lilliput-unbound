@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Round 12 water (docs/status/R12-water.md): the owner's case of play-test 8 on a client. Starts a game client with
-# -Dgulliver_blocks.watershots=true (gradle -PwaterShots), which creates the superflat grass world "watershots",
+# -Dlilliput_unbound.watershots=true (gradle -PwaterShots), which creates the superflat grass world "watershots",
 # digs a normal pond, a 1/8 channel through its bank and a 1/8 bucket of water at the channel's far end
 # (client/WaterShots), photographs where the 1/8 water meets the pond from three viewpoints, checks what the client
-# holds there, logs "GULLIVER BLOCKS WATER SHOTS PASS|FAIL" and quits.
+# holds there, logs "LILLIPUT UNBOUND WATER SHOTS PASS|FAIL" and quits.
 #   scripts/watershots.sh <mc-version> <loader>
 # Opens a game window (one client at a time: scripts/client-lock.sh).
 # Pictures: versions/<mc>/<loader>/run/screenshots/watershots_<i>.png.
@@ -36,7 +36,7 @@ rm -f "$RUN"/screenshots/watershots_*.png
     echo "guiScale:2"
 } > "$RUN/options.txt"
 mkdir -p "$RUN/config"
-printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/gulliver_blocks.json"
+printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/lilliput_unbound.json"
 
 out="$LOG_DIR/$MC-$LOADER.log"
 . scripts/client-lock.sh
@@ -44,7 +44,7 @@ gb_client_lock || exit 1
 before=" $(pgrep -f java | tr '\n' ' ') "
 ./gradlew -p "$DIR" runClient -PwaterShots --console=plain > "$out" 2>&1 &
 pid=$!; waited=0; limit="${GB_WATERSHOTS_TIMEOUT:-600}"
-tag="GULLIVER BLOCKS WATER SHOTS"
+tag="LILLIPUT UNBOUND WATER SHOTS"
 while kill -0 $pid 2>/dev/null; do
     if grep -q "$tag \(PASS\|FAIL\)" "$out"; then break; fi
     sleep 2; waited=$((waited + 2))
@@ -61,7 +61,7 @@ for p in $(pgrep -f java); do
     kill "$p" >/dev/null 2>&1
 done
 kill $pid >/dev/null 2>&1; wait $pid 2>/dev/null
-grep -E "water shots|Mixin apply failed|InvalidInjectionException|InvalidMixinException|Critical injection failure" "$out" | sed 's/.*(Gulliver Blocks) //' | head -40
+grep -E "water shots|Mixin apply failed|InvalidInjectionException|InvalidMixinException|Critical injection failure" "$out" | sed 's/.*(Lilliput Unbound) //' | head -40
 result=$(grep -o "$tag \(PASS\|FAIL\).*" "$out" | tail -1)
 [ -z "$result" ] && result="$tag NO RESULT (see $out)"
 echo "[$MC/$LOADER] $result"

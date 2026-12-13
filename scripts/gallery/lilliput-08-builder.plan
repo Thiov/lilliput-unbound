@@ -11,7 +11,7 @@ exec lilliput-08-build.plan
 wait 10
 qcmd kill @e[type=item]
 qcmd tp @p -229.95 72 -349.0 60 10
-cmd item replace entity @p weapon.mainhand with gulliver_blocks:lattice_wand[gulliver_blocks:wand={block:"minecraft:stone_bricks",volume:2097152L,dial:-3,dial_set:true}]
+cmd item replace entity @p weapon.mainhand with lilliput_unbound:lattice_wand[lilliput_unbound:wand={block:"minecraft:stone_bricks",volume:2097152L,dial:-3,dial_set:true}]
 qcmd time set 12400
 wait 80
 look 60 10

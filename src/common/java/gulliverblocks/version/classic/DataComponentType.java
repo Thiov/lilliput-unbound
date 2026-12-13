@@ -12,7 +12,7 @@
 //$$ /**
 //$$  * An item component before 1.20.5 (D470): a typed key into the stack's NBT tag. The remap turns
 //$$  * {@code stack.get(GBComponents.SCALE)} (and set, has, remove) into {@code GBComponents.SCALE.get(stack)}, so the callers
-//$$  * are the newer versions' lines. A key of ours is stored under its id ("gulliver_blocks:scale") through its codec; the
+//$$  * are the newer versions' lines. A key of ours is stored under its id ("lilliput_unbound:scale") through its codec; the
 //$$  * vanilla ones the self-tests use ({@link DataComponents}) read and write vanilla's own tags.
 //$$  */
 //$$ public class DataComponentType<T> {

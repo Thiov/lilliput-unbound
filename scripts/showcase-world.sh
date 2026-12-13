@@ -14,7 +14,7 @@ ROOT="$(pwd -P)"
 export JAVA_HOME="${JAVA_HOME:-$HOME/.gradle/jdks/eclipse_adoptium-25-aarch64-os_x.2/jdk-25.0.3+9/Contents/Home}"
 MC=26.3; DIR="versions/$MC/fabric"; RUN="$DIR/run"; OUT="build/showcase-world"
 mkdir -p "$RUN/config" "$OUT"
-printf '{\n  "minLattice": -3,\n  "maxLattice": 3\n}\n' > "$RUN/config/gulliver_blocks.json"
+printf '{\n  "minLattice": -3,\n  "maxLattice": 3\n}\n' > "$RUN/config/lilliput_unbound.json"
 before=" $(pgrep -f java | tr '\n' ' ') "
 sweep() { # this checkout's game JVMs started by this script (never Gradle daemons, never other checkouts')
     for p in $(pgrep -f java); do
@@ -49,8 +49,8 @@ if [ "${1:-}" = shots ]; then
     } > "$RUN/options.txt"
     ./gradlew -p "$DIR" runClient -PshowworldShots ${2:+"-PshowworldOnly=$2"} ${GB_GULLIVER_JAR:+"-PgulliverJar=$GB_GULLIVER_JAR"} \
         --console=plain > "$OUT/shots.log" 2>&1 &
-    await $! "$OUT/shots.log" "GULLIVER BLOCKS SHOWWORLD SHOTS DONE" 2400
-    grep -E "SHOWWORLD SHOTS|showcase world shot" "$OUT/shots.log" | sed 's/.*(Gulliver Blocks) //' | tail -5
+    await $! "$OUT/shots.log" "LILLIPUT UNBOUND SHOWWORLD SHOTS DONE" 2400
+    grep -E "SHOWWORLD SHOTS|showcase world shot" "$OUT/shots.log" | sed 's/.*(Lilliput Unbound) //' | tail -5
     mkdir -p "$OUT/shots"
     [ -n "${2:-}" ] || rm -f "$OUT/shots/"*.png
     cp "$RUN/screenshots/showworld_"*.png "$OUT/shots/" 2>/dev/null
@@ -74,11 +74,11 @@ rm -rf "$RUN/showcase-world" "$RUN/showcase-probe"
 start=$(date +%s)
 ./gradlew -p "$DIR" runServer -Pshowworld ${PROBE:+"-PshowworldProbe=$PROBE"} ${GB_SHOWWORLD_AT:+"-PshowworldAt=$GB_SHOWWORLD_AT"} ${GB_GULLIVER_JAR:+"-PgulliverJar=$GB_GULLIVER_JAR"} \
     --console=plain > "$OUT/build.log" 2>&1 &
-await $! "$OUT/build.log" "GULLIVER BLOCKS SHOWWORLD \(DONE\|FAIL\)" 1800
+await $! "$OUT/build.log" "LILLIPUT UNBOUND SHOWWORLD \(DONE\|FAIL\)" 1800
 echo "server run: $(( $(date +%s) - start )) s"
-grep -E "showcase world|SHOWWORLD" "$OUT/build.log" | sed 's/.*(Gulliver Blocks) //' | head -80
+grep -E "showcase world|SHOWWORLD" "$OUT/build.log" | sed 's/.*(Lilliput Unbound) //' | head -80
 [ -n "$PROBE" ] && { rm -rf "$RUN/showcase-probe"; exit 0; }
 [ -f "$RUN/showcase-world/level.dat" ] || { echo "no world written"; exit 1; }
-grep -q "GULLIVER BLOCKS SHOWWORLD DONE" "$OUT/build.log" || { echo "the builder did not finish"; exit 1; }
+grep -q "LILLIPUT UNBOUND SHOWWORLD DONE" "$OUT/build.log" || { echo "the builder did not finish"; exit 1; }
 rm -rf "$OUT/world"; cp -R "$RUN/showcase-world" "$OUT/world"
 echo "world: $OUT/world (seed $SEED)"

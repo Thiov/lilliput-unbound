@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "gulliver_blocks",
+  "id": "lilliput_unbound",
   "version": "${mod_version}",
   "name": "Lilliput Unbound",
   "description": "Every block, every fluid, every item at every size: scaled content runs as real vanilla in its own lattice of the world.",
-  "icon": "assets/gulliver_blocks/icon.png",
+  "icon": "assets/lilliput_unbound/icon.png",
   "authors": ["Thiov"],
   "contact": {
     "sources": "https://github.com/Thiov/lilliput-unbound",
@@ -19,10 +19,10 @@
     "jade": ["gulliverblocks.compat.jade.GBJadePlugin"]
   },
   "mixins": [
-    "gulliver_blocks.mixins.json"
+    "lilliput_unbound.mixins.json"
   ],
 //#if MC < 26.2
-  "accessWidener": "gulliver_blocks.accesswidener",
+  "accessWidener": "lilliput_unbound.accesswidener",
 //#endif
   "depends": {
     "fabricloader": ">=0.15.0",

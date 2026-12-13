@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Round 5 player scenario for one target: starts a game client with
-# -Dgulliver_blocks.playtest=true (gradle -Pplaytest), which creates the
+# -Dlilliput_unbound.playtest=true (gradle -Pplaytest), which creates the
 # singleplayer world "playtest" and drives a real local player through
 # walking, jumping, swimming and mining stations in scaled content
 # (client/LatticePlayerScenario), logs "playtest check ..." lines and
-# "GULLIVER BLOCKS PLAYER SCENARIO PASS|FAIL", and quits.
+# "LILLIPUT UNBOUND PLAYER SCENARIO PASS|FAIL", and quits.
 #   scripts/playtest.sh <mc-version> <loader>
 # GB_GULLIVER_JAR=/abs/gulliver.jar puts Gulliver on the run classpath.
 # Opens a game window (one client at a time: scripts/client-lock.sh).
@@ -39,7 +39,7 @@ rm -f "$RUN"/screenshots/playtest_*.png
     echo "guiScale:2"
 } > "$RUN/options.txt"
 mkdir -p "$RUN/config"
-printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/gulliver_blocks.json"
+printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/lilliput_unbound.json"
 
 out="$LOG_DIR/$MC-$LOADER.log"
 . scripts/client-lock.sh
@@ -48,7 +48,7 @@ before=" $(pgrep -f java | tr '\n' ' ') "
 # GB_COMPAT=sodium,iris,... puts those compat mods on the run classpath (gradle/gulliverblocks.gradle, docs/status/R4-compat.md).
 ./gradlew -p "$DIR" runClient -Pplaytest ${GB_GULLIVER_JAR:+-PgulliverJar="$GB_GULLIVER_JAR"} ${GB_COMPAT:+-Pcompat="$GB_COMPAT"} --console=plain > "$out" 2>&1 &
 pid=$!; waited=0; limit="${GB_GOLDEN_TIMEOUT:-600}"
-tag="GULLIVER BLOCKS PLAYER SCENARIO"
+tag="LILLIPUT UNBOUND PLAYER SCENARIO"
 while kill -0 $pid 2>/dev/null; do
     if grep -q "$tag \(PASS\|FAIL\)" "$out"; then break; fi
     sleep 2; waited=$((waited + 2))

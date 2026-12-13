@@ -20,14 +20,14 @@ import java.util.Locale;
 /**
  * A debug-only skin for the local player (docs/status/R12-gallery.md): the dev client is offline and draws a default
  * skin, so pictures and videos of the player can't show a real one. With
- * {@code -Dgulliver_blocks.skin=/abs/skin.png} (gradle {@code -Pskin=...}) the local player, in the world, in first
+ * {@code -Dlilliput_unbound.skin=/abs/skin.png} (gradle {@code -Pskin=...}) the local player, in the world, in first
  * person (its arms) and in screens that draw it (the inventory, Gulliver's starter-size picker), wears that 64 x 64
- * (or legacy 64 x 32) PNG, with {@code -Dgulliver_blocks.skinModel=classic|slim} (default classic). Read once, the way
+ * (or legacy 64 x 32) PNG, with {@code -Dlilliput_unbound.skinModel=classic|slim} (default classic). Read once, the way
  * vanilla prepares a downloaded skin (legacy layout converted, the base layer opaque). Without the property nothing
  * changes: {@link #skin} answers null and the mixin keeps vanilla's skin.
  */
 public final class DebugSkin {
-    public static final @Nullable String PATH = System.getProperty("gulliver_blocks.skin");
+    public static final @Nullable String PATH = System.getProperty("lilliput_unbound.skin");
     public static final boolean ENABLED = PATH != null && !PATH.isBlank();
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GulliverBlocks.MOD_ID, "debug_skin/local_player");
     private static @Nullable PlayerSkin skin;
@@ -45,7 +45,7 @@ public final class DebugSkin {
         try (InputStream in = Files.newInputStream(Path.of(PATH))) {
             NativeImage image = prepare(NativeImage.read(in));
             mc.getTextureManager().register(TEXTURE, new DynamicTexture(TEXTURE::toString, image));
-            String model = System.getProperty("gulliver_blocks.skinModel", "classic").trim().toLowerCase(Locale.ROOT);
+            String model = System.getProperty("lilliput_unbound.skinModel", "classic").trim().toLowerCase(Locale.ROOT);
             PlayerModelType type = model.equals("slim") || model.equals("alex") ? PlayerModelType.SLIM : PlayerModelType.WIDE;
             skin = new PlayerSkin(new ClientAsset.ResourceTexture(TEXTURE, TEXTURE), null, null, type, true);
             GulliverBlocks.LOGGER.info("debug skin: the local player wears {} ({})", PATH, type.getSerializedName());

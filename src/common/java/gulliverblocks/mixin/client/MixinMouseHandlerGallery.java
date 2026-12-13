@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * The store-page pictures (GalleryShots, docs/status/R12-gallery.md): where screens think the mouse is, while a plan
  * set it ({@code mouse FX FY}), so a screen that follows the mouse (Gulliver's starter picker turns its model toward
- * it) is the same in every picture whatever the real pointer does. Does nothing unless {@code -Dgulliver_blocks.gallery}
+ * it) is the same in every picture whatever the real pointer does. Does nothing unless {@code -Dlilliput_unbound.gallery}
  * is set and the plan placed the mouse.
  */
 @Mixin(MouseHandler.class)

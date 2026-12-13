@@ -7,7 +7,7 @@ version = "${project.mod_version}+forge-${project.minecraft_version}"
 group = 'gulliverblocks'
 
 base {
-    archivesName = 'gulliver_blocks'
+    archivesName = 'lilliput_unbound'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -41,16 +41,16 @@ minecraft {
         configureEach {
             workingDir = layout.projectDirectory.dir('run')
             // The jar's manifest names the mixin config in production; dev runs need it spelled out.
-            args '--mixin.config=gulliver_blocks.mixins.json'
-            if (project.hasProperty('selftest')) systemProperty 'gulliver_blocks.selftest', 'true'
-            if (project.hasProperty('selftestPhase')) systemProperty 'gulliver_blocks.selftest.phase', project.selftestPhase.toString()
-            if (project.hasProperty('golden')) systemProperty 'gulliver_blocks.golden', 'true'
-            if (project.hasProperty('playtest')) systemProperty 'gulliver_blocks.playtest', 'true'
-            if (project.hasProperty('itemcheck')) systemProperty 'gulliver_blocks.itemcheck', 'true'
+            args '--mixin.config=lilliput_unbound.mixins.json'
+            if (project.hasProperty('selftest')) systemProperty 'lilliput_unbound.selftest', 'true'
+            if (project.hasProperty('selftestPhase')) systemProperty 'lilliput_unbound.selftest.phase', project.selftestPhase.toString()
+            if (project.hasProperty('golden')) systemProperty 'lilliput_unbound.golden', 'true'
+            if (project.hasProperty('playtest')) systemProperty 'lilliput_unbound.playtest', 'true'
+            if (project.hasProperty('itemcheck')) systemProperty 'lilliput_unbound.itemcheck', 'true'
             // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)
-            if (project.hasProperty('framecheck')) systemProperty 'gulliver_blocks.framecheck', 'true'
-            if (project.hasProperty('framecheckSizes')) systemProperty 'gulliver_blocks.framecheck.sizes', project.framecheckSizes.toString()
-            if (project.hasProperty('clientFrames')) systemProperty 'gulliver_blocks.clientFrames', project.clientFrames.toString()
+            if (project.hasProperty('framecheck')) systemProperty 'lilliput_unbound.framecheck', 'true'
+            if (project.hasProperty('framecheckSizes')) systemProperty 'lilliput_unbound.framecheck.sizes', project.framecheckSizes.toString()
+            if (project.hasProperty('clientFrames')) systemProperty 'lilliput_unbound.clientFrames', project.clientFrames.toString()
         }
         register('client') {
             // GLFW on macOS must own the first thread.
@@ -77,6 +77,6 @@ dependencies {
 
 jar {
     manifest {
-        attributes('MixinConfigs': 'gulliver_blocks.mixins.json')
+        attributes('MixinConfigs': 'lilliput_unbound.mixins.json')
     }
 }

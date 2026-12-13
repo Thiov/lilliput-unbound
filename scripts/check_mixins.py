@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static check of Gulliver Blocks' mixins against a Minecraft jar.
+"""Static check of Lilliput Unbound' mixins against a Minecraft jar.
 
 For every mixin class in a preprocessed source tree:
   - the @Mixin target classes exist;

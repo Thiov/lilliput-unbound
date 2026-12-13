@@ -1,0 +1,42 @@
+{
+  "model": {
+    "type": "lilliput_unbound:lattice_wand",
+    "base": "lilliput_unbound:item/lattice_wand",
+    "sparkle": "lilliput_unbound:item/lattice_wand_sparkle",
+    "glow": "lilliput_unbound:item/lattice_wand_glow",
+    "charged": {
+      "type": "minecraft:select",
+      "property": "minecraft:display_context",
+      "cases": [
+        {
+          "when": "gui",
+          "model": {
+            "type": "minecraft:model",
+            "model": "lilliput_unbound:item/lattice_wand_gui"
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "lilliput_unbound:item/lattice_wand"
+      }
+    },
+    "recharging": {
+      "type": "minecraft:select",
+      "property": "minecraft:display_context",
+      "cases": [
+        {
+          "when": "gui",
+          "model": {
+            "type": "minecraft:model",
+            "model": "lilliput_unbound:item/lattice_wand_gui_recharging"
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "lilliput_unbound:item/lattice_wand_recharging"
+      }
+    }
+  }
+}

@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * The showcase tour's free camera (ShowcaseTour, docs/status/R9-showcase.md): after vanilla (and Gulliver) placed
  * the camera on its entity, the tour's shot replaces position and rotation, and its field of view. Does nothing
- * unless {@code -Dgulliver_blocks.showcase=true} and a shot is set.
+ * unless {@code -Dlilliput_unbound.showcase=true} and a shot is set.
  */
 @Mixin(Camera.class)
 public abstract class MixinCameraShowcase {

@@ -223,17 +223,17 @@ public final class WandItem extends Item {
     //#endif
         WandState s = state(stack);
         if (s.block().isEmpty()) {
-            builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.empty_hint").withStyle(ChatFormatting.GRAY));
+            builder.accept(Component.translatable("item.lilliput_unbound.lattice_wand.empty_hint").withStyle(ChatFormatting.GRAY));
         } else {
             Block block = BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse(s.block()));
-            builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.holds", block.getName(),
+            builder.accept(Component.translatable("item.lilliput_unbound.lattice_wand.holds", block.getName(),
                     s.volume() / WandState.units(0), s.volume() / WandState.units(-3)).withStyle(ChatFormatting.GRAY));
         }
-        builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.dial_hint",
-                s.dialSet() ? LatticeOctree.scaleName(s.dial()) : Component.translatable("item.gulliver_blocks.lattice_wand.your_size").getString())
+        builder.accept(Component.translatable("item.lilliput_unbound.lattice_wand.dial_hint",
+                s.dialSet() ? LatticeOctree.scaleName(s.dial()) : Component.translatable("item.lilliput_unbound.lattice_wand.your_size").getString())
                 .withStyle(ChatFormatting.GRAY));
-        builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.charges", (int) s.charges(), (int) WandState.capacity(s.bond()))
+        builder.accept(Component.translatable("item.lilliput_unbound.lattice_wand.charges", (int) s.charges(), (int) WandState.capacity(s.bond()))
                 .withStyle(ChatFormatting.DARK_AQUA));
-        builder.accept(Component.translatable("item.gulliver_blocks.lattice_wand.use_hint").withStyle(ChatFormatting.DARK_GRAY));
+        builder.accept(Component.translatable("item.lilliput_unbound.lattice_wand.use_hint").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

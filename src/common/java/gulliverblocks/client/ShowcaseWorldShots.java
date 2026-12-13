@@ -17,13 +17,13 @@ import java.util.Locale;
 
 /**
  * A look at the owner's showcase world (debug/ShowcaseWorld, round 12): with
- * {@code -Dgulliver_blocks.showworld.shots=true} the client opens a copy of the world, reads the viewpoints the
+ * {@code -Dlilliput_unbound.showworld.shots=true} the client opens a copy of the world, reads the viewpoints the
  * builder wrote ({@code showcase-shots.txt}: name, x, y, z, yaw, pitch, field of view), flies to each as a
  * spectator at noon, saves {@code screenshots/showworld_<nn>_<name>.png} and quits. The copy for the owner is never
  * opened.
  */
 public final class ShowcaseWorldShots {
-    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.showworld.shots");
+    public static final boolean ENABLED = Boolean.getBoolean("lilliput_unbound.showworld.shots");
     private static final int FIRST_WAIT = 300, WAIT = 110;
     private static int ticks = -1, shot, view, phase;
     private static final List<String[]> VIEWS = new ArrayList<>();
@@ -44,7 +44,7 @@ public final class ShowcaseWorldShots {
             } catch (Exception e) {
                 GulliverBlocks.LOGGER.error("showcase world shots: no viewpoints", e);
             }
-            String only = System.getProperty("gulliver_blocks.showworld.only", "");
+            String only = System.getProperty("lilliput_unbound.showworld.only", "");
             if (!only.isEmpty()) VIEWS.removeIf(v -> !(("," + only + ",").contains("," + v[0] + ",")));
             if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
             mc.options.renderDistance().set(16);
@@ -59,7 +59,7 @@ public final class ShowcaseWorldShots {
         }
         if (view >= VIEWS.size()) {
             if (phase++ == 20) {
-                GulliverBlocks.LOGGER.info("GULLIVER BLOCKS SHOWWORLD SHOTS DONE ({} of {})", shot, VIEWS.size());
+                GulliverBlocks.LOGGER.info("LILLIPUT UNBOUND SHOWWORLD SHOTS DONE ({} of {})", shot, VIEWS.size());
                 mc.stop();
             }
             return;

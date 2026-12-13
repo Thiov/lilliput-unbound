@@ -5,13 +5,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Gulliver Blocks 2, "the Lattice" (docs/DESIGN.md): every scale of block
+ * Lilliput Unbound 2, "the Lattice" (docs/DESIGN.md): every scale of block
  * lives as ordinary vanilla content in a level of its own lattice, laid
  * over the real world by an ownership octree.
  */
 public final class GulliverBlocks {
-    public static final String MOD_ID = "gulliver_blocks";
-    public static final Logger LOGGER = LoggerFactory.getLogger("Gulliver Blocks");
+    public static final String MOD_ID = "lilliput_unbound";
+    public static final Logger LOGGER = LoggerFactory.getLogger("Lilliput Unbound");
 
     private GulliverBlocks() {}
 

@@ -4,14 +4,14 @@ license = "All Rights Reserved"
 issueTrackerURL = "https://github.com/Thiov/lilliput-unbound/issues"
 
 [[mods]]
-modId = "gulliver_blocks"
+modId = "lilliput_unbound"
 version = "${mod_version}"
 displayName = "Lilliput Unbound"
 displayURL = "https://github.com/Thiov/lilliput-unbound"
 //#if MC >= 26.2
-iconFile = "assets/gulliver_blocks/icon.png"
+iconFile = "assets/lilliput_unbound/icon.png"
 //#else
-logoFile = "assets/gulliver_blocks/icon.png"
+logoFile = "assets/lilliput_unbound/icon.png"
 //#endif
 authors = "Thiov"
 description = '''
@@ -19,23 +19,23 @@ Every block, every fluid, every item at every size: scaled content runs as real 
 '''
 
 [[mixins]]
-config = "gulliver_blocks.mixins.json"
+config = "lilliput_unbound.mixins.json"
 
-[[dependencies.gulliver_blocks]]
+[[dependencies.lilliput_unbound]]
 modId = "neoforge"
 type = "required"
 versionRange = "${loader_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.gulliver_blocks]]
+[[dependencies.lilliput_unbound]]
 modId = "minecraft"
 type = "required"
 versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.gulliver_blocks]]
+[[dependencies.lilliput_unbound]]
 modId = "gulliver"
 type = "optional"
 versionRange = "[1.3,)"

@@ -58,5 +58,5 @@ jobs:
         with:
           name: lilliput-${{ matrix.loader }}-${{ matrix.mc }}
           path: |
-            versions/${{ matrix.mc }}/${{ matrix.loader }}/build/libs/gulliver_blocks-*.jar
+            versions/${{ matrix.mc }}/${{ matrix.loader }}/build/libs/lilliput_unbound-*.jar
             !versions/${{ matrix.mc }}/${{ matrix.loader }}/build/libs/*-sources.jar

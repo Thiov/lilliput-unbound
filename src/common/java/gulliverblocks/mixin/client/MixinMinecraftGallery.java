@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The store-page pictures (GalleryShots, docs/status/R12-gallery.md): the plan runs every client tick, and pending
  * screenshots are taken from the frame the game renderer just finished. Does nothing unless
- * {@code -Dgulliver_blocks.gallery} is set.
+ * {@code -Dlilliput_unbound.gallery} is set.
  */
 @Mixin(Minecraft.class)
 public abstract class MixinMinecraftGallery {

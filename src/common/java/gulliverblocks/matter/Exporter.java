@@ -36,7 +36,7 @@ import java.util.WeakHashMap;
  */
 public final class Exporter implements EntityExport {
     /** Entity tag prefix of the home lattice; the tag is saved with the entity. */
-    public static final String HOME = "gulliver_blocks.home.";
+    public static final String HOME = "lilliput_unbound.home.";
     /** XP below one point per world is carried over until it adds up (a 1/8 ore gives 1/512 of its XP). */
     private static final Map<ServerLevel, double[]> XP_CARRY = new WeakHashMap<>();
     private static Method halve, dbl;

@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 /**
  * The client check of frame prediction (R5 frames; scripts/framecheck.sh,
  * docs/status/R5-frames.md). Enabled only with
- * {@code -Dgulliver_blocks.framecheck=true} (gradle {@code -Pframecheck}),
+ * {@code -Dlilliput_unbound.framecheck=true} (gradle {@code -Pframecheck}),
  * in the singleplayer world "framecheck", with Gulliver on the classpath.
  *
  * A real local player, resized through Gulliver, is driven by key presses
@@ -37,14 +37,14 @@ import java.util.concurrent.ConcurrentLinkedDeque;
  * ladder of its own lattice. Every tick the client's position is compared
  * with the integrated server's player (sampled on the server thread), and
  * the position corrections the server sends are counted. One line per
- * scene, then "GULLIVER BLOCKS FRAME CHECK PASS|FAIL", then the game quits.
+ * scene, then "LILLIPUT UNBOUND FRAME CHECK PASS|FAIL", then the game quits.
  *
  * A scene: {@link #build} (server thread) and {@link #keys}; the driver
  * around them is generic, so scenes can move into another harness as they
  * are.
  */
 public final class FramePredictionCheck {
-    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.framecheck");
+    public static final boolean ENABLED = Boolean.getBoolean("lilliput_unbound.framecheck");
     private static final String[] SCENES = {"jump", "bumps", "swim", "ocean", "ladder"};
     private static final int FLOOR_Y = 104, RUN_TICKS = 90, COOL_TICKS = 12;
 
@@ -77,7 +77,7 @@ public final class FramePredictionCheck {
     }
 
     private static double[] sizes() {
-        String s = System.getProperty("gulliver_blocks.framecheck.sizes", "0.125,0.5,1,2,8");
+        String s = System.getProperty("lilliput_unbound.framecheck.sizes", "0.125,0.5,1,2,8");
         String[] parts = s.split(",");
         double[] out = new double[parts.length];
         for (int i = 0; i < parts.length; i++) out[i] = Double.parseDouble(parts[i].trim());
@@ -283,7 +283,7 @@ public final class FramePredictionCheck {
         stage = Stage.DONE;
         keys(mc.options, false, false);
         for (String line : LINES) GulliverBlocks.LOGGER.info(line);
-        GulliverBlocks.LOGGER.info("GULLIVER BLOCKS FRAME CHECK {}", failed || LINES.isEmpty() ? "FAIL" : "PASS");
+        GulliverBlocks.LOGGER.info("LILLIPUT UNBOUND FRAME CHECK {}", failed || LINES.isEmpty() ? "FAIL" : "PASS");
         mc.stop();
     }
 

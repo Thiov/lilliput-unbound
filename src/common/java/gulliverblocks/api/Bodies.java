@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Body sizes as Gulliver Blocks sees them (DESIGN.md 7.2, 16): Gulliver's
+ * Body sizes as Lilliput Unbound sees them (DESIGN.md 7.2, 16): Gulliver's
  * continuous size when Gulliver is installed, else 1. Self-tests can give a
  * body a size without Gulliver ({@link #setTestSize}); P3's frame and P6's
  * item laws read sizes only through here.

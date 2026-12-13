@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * The store-page pictures' free camera (GalleryShots, docs/status/R12-gallery.md): after vanilla (and Gulliver)
  * placed the camera on its entity, the plan's camera replaces position and rotation, and its field of view. Does
- * nothing unless {@code -Dgulliver_blocks.gallery} is set and the plan set a camera.
+ * nothing unless {@code -Dlilliput_unbound.gallery} is set and the plan set a camera.
  */
 @Mixin(Camera.class)
 public abstract class MixinCameraGallery {

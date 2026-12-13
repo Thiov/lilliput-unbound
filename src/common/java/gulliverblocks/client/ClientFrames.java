@@ -42,8 +42,8 @@ import java.util.Map;
  * rules ({@link FrameHandshake}, D252).
  */
 public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.ClientSource {
-    /** {@code -Dgulliver_blocks.clientFrames=false}: no prediction, the player stays unframed on both sides (D240 behaviour). */
-    private static final boolean ENABLED = !"false".equals(System.getProperty("gulliver_blocks.clientFrames"));
+    /** {@code -Dlilliput_unbound.clientFrames=false}: no prediction, the player stays unframed on both sides (D240 behaviour). */
+    private static final boolean ENABLED = !"false".equals(System.getProperty("lilliput_unbound.clientFrames"));
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
     /** The connection Hello was said on; a new connection starts over. */
@@ -149,7 +149,7 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
         vehicles = same;
         minLattice = rules.minLattice();
         maxLattice = rules.maxLattice();
-        if (!same) GulliverBlocks.LOGGER.info("Gulliver Blocks: the server frames players by other rules (version {}), no frame prediction",
+        if (!same) GulliverBlocks.LOGGER.info("Lilliput Unbound: the server frames players by other rules (version {}), no frame prediction",
                 rules.version());
     }
 

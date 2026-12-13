@@ -11,9 +11,9 @@ wait 80
 qcmd fill -253 72 -359 -236 76 -359 minecraft:air
 qcmd fill -253 72 -355 -236 76 -355 minecraft:air
 # picture 3's three 1/8 blocks: a fill with air leaves them where the normal block is air already
-qcmd gulliver_blocks remove -3 -261.8125 72.06 -344.4375
-qcmd gulliver_blocks remove -3 -261.5625 72.06 -344.4375
-qcmd gulliver_blocks remove -3 -261.3125 72.06 -344.4375
+qcmd lilliput_unbound remove -3 -261.8125 72.06 -344.4375
+qcmd lilliput_unbound remove -3 -261.5625 72.06 -344.4375
+qcmd lilliput_unbound remove -3 -261.3125 72.06 -344.4375
 exec lilliput-07-build.plan
 wait 5
 qcmd gulliver size @p 0.125

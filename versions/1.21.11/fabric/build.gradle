@@ -7,7 +7,7 @@ version = "${project.mod_version}+fabric-${project.minecraft_version}"
 group = 'gulliverblocks'
 
 base {
-    archivesName = 'gulliver_blocks'
+    archivesName = 'lilliput_unbound'
 }
 
 apply from: '../../../gradle/gulliverblocks.gradle'
@@ -28,18 +28,18 @@ dependencies {
 loom {
     runtimeOnlyLog4j = true
     // before 26.2: the goal selector the self-tests use (see the file)
-    accessWidenerPath = file('src/resources/gulliver_blocks.accesswidener')
+    accessWidenerPath = file('src/resources/lilliput_unbound.accesswidener')
     runs {
         configureEach {
-            if (project.hasProperty('selftest')) vmArg '-Dgulliver_blocks.selftest=true'
-            if (project.hasProperty('selftestPhase')) vmArg "-Dgulliver_blocks.selftest.phase=${project.selftestPhase}"
-            if (project.hasProperty('golden')) vmArg '-Dgulliver_blocks.golden=true'
-            if (project.hasProperty('playtest')) vmArg '-Dgulliver_blocks.playtest=true'
-            if (project.hasProperty('itemcheck')) vmArg '-Dgulliver_blocks.itemcheck=true'
+            if (project.hasProperty('selftest')) vmArg '-Dlilliput_unbound.selftest=true'
+            if (project.hasProperty('selftestPhase')) vmArg "-Dlilliput_unbound.selftest.phase=${project.selftestPhase}"
+            if (project.hasProperty('golden')) vmArg '-Dlilliput_unbound.golden=true'
+            if (project.hasProperty('playtest')) vmArg '-Dlilliput_unbound.playtest=true'
+            if (project.hasProperty('itemcheck')) vmArg '-Dlilliput_unbound.itemcheck=true'
             // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)
-            if (project.hasProperty('framecheck')) vmArg '-Dgulliver_blocks.framecheck=true'
-            if (project.hasProperty('framecheckSizes')) vmArg "-Dgulliver_blocks.framecheck.sizes=${project.framecheckSizes}"
-            if (project.hasProperty('clientFrames')) vmArg "-Dgulliver_blocks.clientFrames=${project.clientFrames}"
+            if (project.hasProperty('framecheck')) vmArg '-Dlilliput_unbound.framecheck=true'
+            if (project.hasProperty('framecheckSizes')) vmArg "-Dlilliput_unbound.framecheck.sizes=${project.framecheckSizes}"
+            if (project.hasProperty('clientFrames')) vmArg "-Dlilliput_unbound.clientFrames=${project.clientFrames}"
         }
         server {
             programArgs '--nogui'

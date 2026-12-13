@@ -35,8 +35,8 @@ import java.util.stream.Stream;
 
 /**
  * Store-page pictures (docs/status/R12-gallery.md, {@code scripts/gallery.sh}): a client that opens the singleplayer
- * world "gallery" (normal world generation, the seed of {@code -Dgulliver_blocks.gallery.seed}) and runs a plan, one
- * command per line, from the file named by {@code -Dgulliver_blocks.gallery=/abs/plan}: server commands, waits, a free
+ * world "gallery" (normal world generation, the seed of {@code -Dlilliput_unbound.gallery.seed}) and runs a plan, one
+ * command per line, from the file named by {@code -Dlilliput_unbound.gallery=/abs/plan}: server commands, waits, a free
  * camera, the camera type, the HUD, keys held or clicked for the player, and screenshots of the finished frame (the
  * game's own render target: a 960 x 540 window on a Retina screen gives 1920 x 1080). A plan that ends with {@code repl}
  * (or the value {@code repl}) keeps the game open and runs every file that appears in {@code <game dir>/gallery/inbox},
@@ -66,9 +66,9 @@ import java.util.stream.Stream;
  * </pre>
  */
 public final class GalleryShots {
-    public static final @Nullable String PLAN = System.getProperty("gulliver_blocks.gallery");
+    public static final @Nullable String PLAN = System.getProperty("lilliput_unbound.gallery");
     public static final boolean ENABLED = PLAN != null && !PLAN.isBlank();
-    static final String TAG = "GULLIVER BLOCKS GALLERY";
+    static final String TAG = "LILLIPUT UNBOUND GALLERY";
 
     public record Shot(double x, double y, double z, float yaw, float pitch) {}
 
@@ -623,7 +623,7 @@ public final class GalleryShots {
     /** Creates the gallery world when quick play asks for it and it doesn't exist (MixinQuickPlayGallery): normal generation, the seed. */
     public static boolean createWorld(Minecraft mc, @Nullable String id) {
         if (!ENABLED || id == null || !id.startsWith("gallery") || mc.getLevelSource().levelExists(id)) return false;
-        String s = worldSeed != null ? worldSeed : System.getProperty("gulliver_blocks.gallery.seed", "gallery").trim();
+        String s = worldSeed != null ? worldSeed : System.getProperty("lilliput_unbound.gallery.seed", "gallery").trim();
         long seed;
         try {
             seed = Long.parseLong(s);

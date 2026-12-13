@@ -7,7 +7,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 //#endif
 
-/** Registers Gulliver Blocks' packet table with Fabric's networking API (Gulliver's pattern). */
+/** Registers Lilliput Unbound' packet table with Fabric's networking API (Gulliver's pattern). */
 public final class FabricNetworking {
     private FabricNetworking() {}
 

@@ -7,7 +7,7 @@
   `docs/status/R12-gallery.md`, phase 2.
 - `logo-tools/`: `make_logos.py` draws both logos and in-game icons as SVG (idea B was chosen: the same thing big and
   small; idea A, a round badge scene, was the alternative); `owner-skin.png` is the owner's public skin (classic
-  arms) for `-Dgulliver_blocks.skin`.
+  arms) for `-Dlilliput_unbound.skin`.
 
-The in-game icons are `src/common/resources/assets/gulliver_blocks/icon.png` here and
+The in-game icons are `src/common/resources/assets/lilliput_unbound/icon.png` here and
 `src/common/resources/assets/gulliver/icon.png` in Gulliver.

@@ -70,7 +70,7 @@ import java.util.Set;
 
 /**
  * The owner's showcase world (round 12, play-test 8, docs/SHOWCASE-WORLD.md): a dedicated server started with
- * {@code -Dgulliver_blocks.showworld=true} ({@code scripts/showcase-world.sh}) picks a flat, grassy site by the
+ * {@code -Dlilliput_unbound.showworld=true} ({@code scripts/showcase-world.sh}) picks a flat, grassy site by the
  * generator's own noise (plains or meadow, water and a hill near it), levels it to a ground whose top is aligned to
  * 8 blocks, and builds every feature as a row of the same build at all seven sizes, 1/8 to 8x, smallest by the main
  * street: houses with furniture, redstone (door, button, plate, lever, dust, lamp), ponds with waterfalls and a boat
@@ -81,7 +81,7 @@ import java.util.Set;
  * separate and unchanged.
  */
 public final class ShowcaseWorld {
-    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.showworld");
+    public static final boolean ENABLED = Boolean.getBoolean("lilliput_unbound.showworld");
     static final int[] KS = {-3, -2, -1, 0, 1, 2, 3};
     static final String[] SIZE = {"1/8", "1/4", "1/2", "1x normal", "2x", "4x", "8x"};
     /** The site around the plaza (relative, inclusive) and the leveled margin around it. */
@@ -115,7 +115,7 @@ public final class ShowcaseWorld {
         try {
             switch (t) {
                 case 0 -> {
-                    String range = System.getProperty("gulliver_blocks.showworld.probe", "");
+                    String range = System.getProperty("lilliput_unbound.showworld.probe", "");
                     if (!range.isEmpty()) {
                         probe(server, world, range);
                         return;
@@ -143,7 +143,7 @@ public final class ShowcaseWorld {
             }
         } catch (Throwable e) {
             GulliverBlocks.LOGGER.error("showcase world failed", e);
-            GulliverBlocks.LOGGER.info("GULLIVER BLOCKS SHOWWORLD FAIL {}", e);
+            GulliverBlocks.LOGGER.info("LILLIPUT UNBOUND SHOWWORLD FAIL {}", e);
             done = true;
             server.halt(false);
         }
@@ -257,9 +257,9 @@ public final class ShowcaseWorld {
         return best;
     }
 
-    /** Picks the plaza (overridable with {@code -Dgulliver_blocks.showworld.at=x,z}). */
+    /** Picks the plaza (overridable with {@code -Dlilliput_unbound.showworld.at=x,z}). */
     private static void chooseSite(ServerLevel world) {
-        String at = System.getProperty("gulliver_blocks.showworld.at", "");
+        String at = System.getProperty("lilliput_unbound.showworld.at", "");
         BlockPos sp = world.getRespawnData().pos();
         int cx, cz;
         if (!at.isEmpty()) {
@@ -268,7 +268,7 @@ public final class ShowcaseWorld {
             cz = Integer.parseInt(p[1].trim());
             report.add("site given: " + cx + ", " + cz);
         } else {
-            Site s = bestSite(world, world.getChunkSource().randomState(), sp.getX(), sp.getZ(), Integer.getInteger("gulliver_blocks.showworld.radius", 1200), 24);
+            Site s = bestSite(world, world.getChunkSource().randomState(), sp.getX(), sp.getZ(), Integer.getInteger("lilliput_unbound.showworld.radius", 1200), 24);
             if (s == null) {
                 cx = sp.getX();
                 cz = sp.getZ();
@@ -284,7 +284,7 @@ public final class ShowcaseWorld {
     }
 
     /**
-     * {@code -Dgulliver_blocks.showworld.probe=from,to}: the best site of each numeric seed in the range, by the
+     * {@code -Dlilliput_unbound.showworld.probe=from,to}: the best site of each numeric seed in the range, by the
      * noise alone (a seed's world is never generated), logged; then the server stops. Used to pick the seed.
      */
     private static void probe(MinecraftServer server, ServerLevel world, String range) {
@@ -294,7 +294,7 @@ public final class ShowcaseWorld {
         var noises = world.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.NOISE);
         List<String> out = new ArrayList<>();
         for (long seed = from; seed <= to; seed++) {
-            Site s = bestSite(world, RandomState.create(noises, seed, settings), 0, 0, Integer.getInteger("gulliver_blocks.showworld.radius", 800), 32);
+            Site s = bestSite(world, RandomState.create(noises, seed, settings), 0, 0, Integer.getInteger("lilliput_unbound.showworld.radius", 800), 32);
             String line = "probe seed " + seed + ": " + (s == null ? "no site" : s.toString());
             out.add(line);
             GulliverBlocks.LOGGER.info("showcase world {}", line);
@@ -303,7 +303,7 @@ public final class ShowcaseWorld {
             Files.write(server.getWorldPath(LevelResource.ROOT).resolve("showcase-probe.txt"), out, StandardCharsets.UTF_8);
         } catch (java.io.IOException ignored) {
         }
-        GulliverBlocks.LOGGER.info("GULLIVER BLOCKS SHOWWORLD DONE (probe)");
+        GulliverBlocks.LOGGER.info("LILLIPUT UNBOUND SHOWWORLD DONE (probe)");
         done = true;
         server.halt(false);
     }
@@ -1489,7 +1489,7 @@ public final class ShowcaseWorld {
         GulliverBlocks.LOGGER.info("showcase world: plaza at {} {} {}, ground y {}", PX, G + 1, PZ, G);
         for (String l : report) GulliverBlocks.LOGGER.info("showcase world: {}", l);
         for (String p : problems) GulliverBlocks.LOGGER.info("showcase world problem: {}", p);
-        GulliverBlocks.LOGGER.info("GULLIVER BLOCKS SHOWWORLD DONE ({} problems)", problems.size());
+        GulliverBlocks.LOGGER.info("LILLIPUT UNBOUND SHOWWORLD DONE ({} problems)", problems.size());
         done = true;
         server.halt(false);
     }

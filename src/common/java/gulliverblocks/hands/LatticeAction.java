@@ -23,7 +23,7 @@ public record LatticeAction(int action, int k, int x, int y, int z, int face, do
 
     /** How the client sends this packet; each loader's client entrypoint supplies one. */
     public interface Sender {
-        /** Whether the server we are connected to takes lattice actions (it runs Gulliver Blocks). */
+        /** Whether the server we are connected to takes lattice actions (it runs Lilliput Unbound). */
         boolean available();
 
         void send(LatticeAction action);

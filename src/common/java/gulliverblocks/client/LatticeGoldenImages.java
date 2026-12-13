@@ -22,7 +22,7 @@ import java.util.Set;
 /**
  * The golden-image harness of DESIGN.md 21.5 "Client" (P1's exit test, R2).
  * Prepared, NOT run during development (no game windows until the owner's
- * play-test, D37). Enabled only with {@code -Dgulliver_blocks.golden=true}
+ * play-test, D37). Enabled only with {@code -Dlilliput_unbound.golden=true}
  * (gradle {@code -Pgolden}, see docs/status/P1.md), in a singleplayer world
  * named "golden".
  *
@@ -34,7 +34,7 @@ import java.util.Set;
  * {@code screenshots/golden_<k>.png}. One PASS/FAIL line, then the game quits.
  */
 public final class LatticeGoldenImages {
-    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.golden");
+    public static final boolean ENABLED = Boolean.getBoolean("lilliput_unbound.golden");
     static final int[] LATTICES = {0, -3, -1, 1, 3};
     /**
      * The scene's origin in level cells, the same in every lattice level (D162): block models with random
@@ -576,7 +576,7 @@ public final class LatticeGoldenImages {
             GulliverBlocks.LOGGER.info("client check {}: {}", c[0], c[1]);
             ok &= c[0].equals("ok");
         }
-        GulliverBlocks.LOGGER.info("GULLIVER BLOCKS GOLDEN IMAGES {}", ok ? "PASS" : "FAIL");
+        GulliverBlocks.LOGGER.info("LILLIPUT UNBOUND GOLDEN IMAGES {}", ok ? "PASS" : "FAIL");
         mc.stop();
     }
 

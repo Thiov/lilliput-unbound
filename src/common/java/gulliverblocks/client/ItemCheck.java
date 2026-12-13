@@ -49,7 +49,7 @@ import java.util.TreeSet;
 
 /**
  * Round 5 item check (R5 items, docs/status/R5-items.md): an unattended
- * client run ({@code -Dgulliver_blocks.itemcheck=true}, gradle -Pitemcheck,
+ * client run ({@code -Dlilliput_unbound.itemcheck=true}, gradle -Pitemcheck,
  * scripts/itemcheck.sh) that photographs scaled items as a player sees them
  * and checks the numbers the drawing applies:
  * <ol>
@@ -65,11 +65,11 @@ import java.util.TreeSet;
  *       mined in survival: the drop's item, scale, light and look, also drawn
  *       the vanilla way (play-test 1, report 3).</li>
  * </ol>
- * Logs "GULLIVER BLOCKS ITEM CHECK PASS|FAIL" and quits. Kept in its own file
+ * Logs "LILLIPUT UNBOUND ITEM CHECK PASS|FAIL" and quits. Kept in its own file
  * so it can be folded into the general player-scenario harness later.
  */
 public final class ItemCheck {
-    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.itemcheck");
+    public static final boolean ENABLED = Boolean.getBoolean("lilliput_unbound.itemcheck");
     public static final String WORLD = "itemcheck";
     /** GB_ITEMCHECK_ONLY=fishing runs only the fishing line stations (round 12), for quick runs. */
     private static final boolean FISHING_ONLY = "fishing".equals(System.getenv("GB_ITEMCHECK_ONLY"));
@@ -394,8 +394,8 @@ public final class ItemCheck {
             });
         }
         step(2, () -> server(server, p -> {
-            command(server, "gulliver_blocks remove -3 7.05 " + TOP + ".05 7.05");
-            command(server, "gulliver_blocks remove 1 6.5 " + TOP + ".5 6.5");
+            command(server, "lilliput_unbound remove -3 7.05 " + TOP + ".05 7.05");
+            command(server, "lilliput_unbound remove 1 6.5 " + TOP + ".5 6.5");
         }));
     }
 
@@ -443,8 +443,8 @@ public final class ItemCheck {
                     "pitch: vanilla's own sounds keep vanilla's limit");
             WidePitch.made = null;
             server(server, p -> {
-                command(server, "gulliver_blocks remove -3 5.05 " + TOP + ".05 5.05");
-                command(server, "gulliver_blocks remove 3 -4 " + (TOP + 8) + " 12");
+                command(server, "lilliput_unbound remove -3 5.05 " + TOP + ".05 5.05");
+                command(server, "lilliput_unbound remove 3 -4 " + (TOP + 8) + " 12");
             });
         });
         step(5, () -> {});
@@ -477,7 +477,7 @@ public final class ItemCheck {
                     "brush: 1/8 suspicious sand is " + now + " after " + ClientBrushing.bursts + " bursts of dust");
             server(server, p -> {
                 check(p.getMainHandItem().getDamageValue() == 1, "brush: worn by " + p.getMainHandItem().getDamageValue());
-                command(server, "gulliver_blocks remove -3 0.55 " + TOP + ".05 1.55");
+                command(server, "lilliput_unbound remove -3 0.55 " + TOP + ".05 1.55");
                 command(server, "kill @e[type=item]");
                 p.setGameMode(GameType.SPECTATOR);
                 hands(p, ItemStack.EMPTY, ItemStack.EMPTY);
@@ -1305,7 +1305,7 @@ public final class ItemCheck {
             GulliverBlocks.LOGGER.info("item check {}: {}", c[0], c[1]);
             ok &= c[0].equals("ok");
         }
-        GulliverBlocks.LOGGER.info("GULLIVER BLOCKS ITEM CHECK {}", ok ? "PASS" : "FAIL");
+        GulliverBlocks.LOGGER.info("LILLIPUT UNBOUND ITEM CHECK {}", ok ? "PASS" : "FAIL");
         mc.stop();
     }
 

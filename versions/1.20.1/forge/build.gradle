@@ -7,7 +7,7 @@ version = "${project.mod_version}+${project.jar_loader_name}-${project.minecraft
 group = 'gulliverblocks'
 
 base {
-    archivesName = 'gulliver_blocks'
+    archivesName = 'lilliput_unbound'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -68,21 +68,21 @@ legacyForge {
             programArgument '--nogui'
         }
         configureEach {
-            if (project.hasProperty('selftest')) systemProperty 'gulliver_blocks.selftest', 'true'
-            if (project.hasProperty('selftestPhase')) systemProperty 'gulliver_blocks.selftest.phase', project.selftestPhase.toString()
-            if (project.hasProperty('golden')) systemProperty 'gulliver_blocks.golden', 'true'
-            if (project.hasProperty('playtest')) systemProperty 'gulliver_blocks.playtest', 'true'
-            if (project.hasProperty('itemcheck')) systemProperty 'gulliver_blocks.itemcheck', 'true'
+            if (project.hasProperty('selftest')) systemProperty 'lilliput_unbound.selftest', 'true'
+            if (project.hasProperty('selftestPhase')) systemProperty 'lilliput_unbound.selftest.phase', project.selftestPhase.toString()
+            if (project.hasProperty('golden')) systemProperty 'lilliput_unbound.golden', 'true'
+            if (project.hasProperty('playtest')) systemProperty 'lilliput_unbound.playtest', 'true'
+            if (project.hasProperty('itemcheck')) systemProperty 'lilliput_unbound.itemcheck', 'true'
             // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)
-            if (project.hasProperty('framecheck')) systemProperty 'gulliver_blocks.framecheck', 'true'
-            if (project.hasProperty('framecheckSizes')) systemProperty 'gulliver_blocks.framecheck.sizes', project.framecheckSizes.toString()
-            if (project.hasProperty('clientFrames')) systemProperty 'gulliver_blocks.clientFrames', project.clientFrames.toString()
+            if (project.hasProperty('framecheck')) systemProperty 'lilliput_unbound.framecheck', 'true'
+            if (project.hasProperty('framecheckSizes')) systemProperty 'lilliput_unbound.framecheck.sizes', project.framecheckSizes.toString()
+            if (project.hasProperty('clientFrames')) systemProperty 'lilliput_unbound.clientFrames', project.clientFrames.toString()
             logLevel = org.slf4j.event.Level.INFO
         }
     }
 
     mods {
-        gulliver_blocks {
+        lilliput_unbound {
             sourceSet(sourceSets.main)
         }
     }
@@ -93,8 +93,8 @@ legacyForge.addModdingDependenciesTo(sourceSets.test)
 
 // The mixins' refmap (Mojang names to SRG) and the shipped jar's mixin configs.
 mixin {
-    add sourceSets.main, 'gulliver_blocks.refmap.json'
-    config 'gulliver_blocks.mixins.json'
+    add sourceSets.main, 'lilliput_unbound.refmap.json'
+    config 'lilliput_unbound.mixins.json'
 }
 
 dependencies {
@@ -103,6 +103,6 @@ dependencies {
 
 jar {
     manifest {
-        attributes('MixinConfigs': 'gulliver_blocks.mixins.json')
+        attributes('MixinConfigs': 'lilliput_unbound.mixins.json')
     }
 }

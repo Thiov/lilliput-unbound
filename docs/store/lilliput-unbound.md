@@ -35,6 +35,6 @@ Build at every scale. Any block, fluid or item, from vanilla or any mod, can exi
 - Works in singleplayer and on servers (install on both).
 - Built as the companion of **[Gulliver Unbound](https://www.curseforge.com/minecraft/mc-mods/gulliver-unbound)**: Gulliver changes your size, Lilliput Unbound builds the world at every size. Each works on its own; together, a ⅛ player lives in a ⅛ world, and Gulliver's paper glides only when the sheet is big next to you (at least about 4 times your size).
 
-Settings are in-game (Mods → Lilliput Unbound) and in `config/gulliver_blocks.json`.
+Settings are in-game (Mods → Lilliput Unbound) and in `config/lilliput_unbound.json`.
 
 [Source](https://github.com/Thiov/lilliput-unbound) · [Issues](https://github.com/Thiov/lilliput-unbound/issues)

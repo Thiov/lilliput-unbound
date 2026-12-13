@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
  * Food and potions at scale (DESIGN.md 10.3): a bite takes
  * {@code min(portion, 1/D)} of the item (D = r^3) and gives the vanilla
  * effect times {@code taken * D}; what is left stays in the item as the
- * {@code gulliver_blocks:portion} component. The bite in progress is kept
+ * {@code lilliput_unbound:portion} component. The bite in progress is kept
  * per thread (client and integrated server both consume).
  */
 public final class Portions {

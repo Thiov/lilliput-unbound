@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The showcase tour records the frame the game renderer just finished (before it is blitted and presented), at most
- * once per video frame of game time (ShowcaseTour). Does nothing unless {@code -Dgulliver_blocks.showcase=true}.
+ * once per video frame of game time (ShowcaseTour). Does nothing unless {@code -Dlilliput_unbound.showcase=true}.
  */
 @Mixin(Minecraft.class)
 public abstract class MixinMinecraftShowcase {

@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "gulliver_blocks:item/lattice_wand"
+    "model": "lilliput_unbound:item/lattice_wand"
   }
 }

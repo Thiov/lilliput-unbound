@@ -2,7 +2,7 @@
 # The shipped Forge (or NeoForge 1.20.1) jar on a real server, self-test place
 # phase (Fabric has gradle's prodServer): installs the server with the loader's
 # own installer into versions/<mc>/<loader>/run-prod (gitignored), puts the
-# built jar into its mods folder, runs it with -Dgulliver_blocks.selftest=true on a fresh world
+# built jar into its mods folder, runs it with -Dlilliput_unbound.selftest=true on a fresh world
 # and waits for the PASS/FAIL line.
 #   scripts/prodserver.sh <mc-version> forge|neoforge
 # Downloads the installer from maven.minecraftforge.net (maven.neoforged.net) once (checked against
@@ -55,11 +55,11 @@ echo "eula=true" > "$RUN/eula.txt"
     echo "max-tick-time=-1"
     case "$MC" in 1.21.1|1.20.1) echo "initial-enabled-packs=vanilla,bundle"; echo "enable-command-block=true" ;; esac # D456
 } > "$RUN/server.properties"
-printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/gulliver_blocks.json"
+printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/lilliput_unbound.json"
 
-(cd "$RUN" && exec "$JAVA" -Dgulliver_blocks.selftest=true -Dgulliver_blocks.selftest.phase=place "@$args" nogui) > "$out" 2>&1 < /dev/null &
+(cd "$RUN" && exec "$JAVA" -Dlilliput_unbound.selftest=true -Dlilliput_unbound.selftest.phase=place "@$args" nogui) > "$out" 2>&1 < /dev/null &
 pid=$!; waited=0; limit="${GB_SELFTEST_PLACE_TIMEOUT:-900}"
-tag="GULLIVER BLOCKS SELFTEST SERVER"
+tag="LILLIPUT UNBOUND SELFTEST SERVER"
 while kill -0 $pid 2>/dev/null; do
     if grep -q "$tag \(PASS\|FAIL\)" "$out"; then sleep 8; break; fi
     sleep 2; waited=$((waited + 2))

@@ -28,16 +28,16 @@ import java.util.Set;
  * The owner's case of play-test 8 as a client picture station (round 12, docs/status/R12-water.md): a normal pond
  * dug into superflat grass, a 1/8 channel dug through the bank east of it (1/8 grass and dirt, the channel two 1/8
  * blocks wide and seven deep through two normal blocks) and a 1/8 bucket of water at the channel's far end. With
- * {@code -Dgulliver_blocks.watershots=true} (gradle {@code -PwaterShots}, {@code scripts/watershots.sh}) the client
+ * {@code -Dlilliput_unbound.watershots=true} (gradle {@code -PwaterShots}, {@code scripts/watershots.sh}) the client
  * creates the grass world "watershots", builds the scene, waits for the water, saves
  * {@code screenshots/watershots_<i>.png} from three viewpoints and checks what the client holds where the 1/8 water
  * meets the pond: the channel's floor layer is wet from the pond's side to the far end, and the cells of the pond
  * beside the channel's mouth present water (so the 1/8 water draws no wall towards the pond and its surface meets
- * the pond's). One line "GULLIVER BLOCKS WATER SHOTS PASS|FAIL", then the game quits.
+ * the pond's). One line "LILLIPUT UNBOUND WATER SHOTS PASS|FAIL", then the game quits.
  */
 public final class WaterShots {
-    public static final boolean ENABLED = Boolean.getBoolean("gulliver_blocks.watershots");
-    private static final String TAG = "GULLIVER BLOCKS WATER SHOTS";
+    public static final boolean ENABLED = Boolean.getBoolean("lilliput_unbound.watershots");
+    private static final String TAG = "LILLIPUT UNBOUND WATER SHOTS";
     /** The pond: world x X0..X0+2, z Z0-1..Z0+1, in the grass layer y 99 (LatticeGoldenImages.grassWorld). */
     private static final int X0 = 40, Y = 99, Z0 = 40;
     /** The channel's first world cell (the two bank blocks east of the pond's middle row). */

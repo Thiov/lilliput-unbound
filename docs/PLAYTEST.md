@@ -14,12 +14,12 @@ commit named in that folder's `BUILD.txt`).
 **Fabric**
 - Minecraft 26.3, Fabric Loader 0.20.1 or newer
 - Fabric API for 26.3 (0.165.0+26.3 or newer)
-- `gulliver_blocks-2.0.0-alpha.0+fabric-26.3.jar`
+- `lilliput_unbound-2.0.0-alpha.0+fabric-26.3.jar`
 - Optional: Mod Menu for 26.3 (opens the settings screen)
 
 **NeoForge**
 - Minecraft 26.3, NeoForge 26.3.0.97 or newer
-- `gulliver_blocks-2.0.0-alpha.0+neoforge-26.3.jar`
+- `lilliput_unbound-2.0.0-alpha.0+neoforge-26.3.jar`
 
 **Also new (round 7):** scaled boats steer smoothly (they couldn't move before: a server bug); a 1/8 skeleton has a 1/8 bow; a normal disc can't go into a 1/8 jukebox (1/8 discs can, and come back 1/8); 1/8 water buckets in 1/8 cauldrons; a 1/8 cake feeds a tiny; a 1/2 cactus pricks a normal player, a 1/8 one doesn't; 1/8 magma burns; 1/8 cobwebs hold tinies only; a 1/8 block placed into grass replaces it; compasses point to 1/8 lodestones; 1/8 repeaters lock against normal ones; 1/8 observers see normal blocks change; explosions and splashes of scaled things have scaled particles.
 
@@ -75,11 +75,11 @@ Blocks 1.x content in it. Play once without any optional mod, then add them.
   10 s at first, up to 1 per second.
 - **Gulliver Press** (powered): presses one item on top per second, 1 → 8 one scale
   smaller, or 8 → 1 one scale bigger; use toggles the mode.
-- **Command** (op): `/gulliver_blocks place <scale> <x y z> <block>` where scale is
+- **Command** (op): `/lilliput_unbound place <scale> <x y z> <block>` where scale is
   −3 = 1/8, −1 = 1/2, 1 = 2x, 3 = 8x (−5 … 5 when enabled). Also
-  `/gulliver_blocks remove|owner|verify|stats`.
+  `/lilliput_unbound remove|owner|verify|stats`.
 - **16x, 32x** (experimental): off by default. Settings screen (Mod Menu on Fabric,
-  Mods → Lilliput Unbound → Config on NeoForge) or `config/gulliver_blocks.json`:
+  Mods → Lilliput Unbound → Config on NeoForge) or `config/lilliput_unbound.json`:
   `maxLattice` up to 5. Restart the world after changing. They work on the server
   (self-tested) but have never been looked at in a game.
 - **1/16, 1/32** (`minLattice` −4/−5): work on the server, but the client can't draw them
@@ -172,9 +172,9 @@ plain, crumbling, transparency, improved transparency, an opening chest and nigh
 ### Settings and old worlds
 20. Settings screen: nine rows (two columns if the window is small) with values and
     tooltips, slider stops, Defaults, Done
-    writes `config/gulliver_blocks.json`, Cancel doesn't, Esc keeps edits, the note at
+    writes `config/lilliput_unbound.json`, Cancel doesn't, Esc keeps edits, the note at
     the bottom, the remote-server note, the screen in German and Russian (long rows).
-21. A world from Gulliver Blocks 1.x: scaled blocks come back as lattice blocks, items
+21. A world from Lilliput Unbound 1.x: scaled blocks come back as lattice blocks, items
     become scaled items, nothing is lost.
 
 ## Known limits (not bugs to report)

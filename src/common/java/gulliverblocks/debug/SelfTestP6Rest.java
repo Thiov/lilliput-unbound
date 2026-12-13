@@ -126,7 +126,7 @@ public final class SelfTestP6Rest implements SelfTestPart {
     }
 
     private ServerPlayer newPlayer(MinecraftServer server, ServerLevel world) {
-        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_r4t".getBytes()), "gb_r4t"), ClientInformation.createDefault()) {
+        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("lilliput_unbound_r4t".getBytes()), "gb_r4t"), ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(Component message, boolean overlay) {
             }
@@ -516,7 +516,7 @@ public final class SelfTestP6Rest implements SelfTestPart {
             //#if MC >= 1.21.2
             for (Component line : lines) {
                 if (!(line.getContents() instanceof TranslatableContents t)) continue;
-                scale |= t.getKey().equals("tooltip.gulliver_blocks.scale");
+                scale |= t.getKey().equals("tooltip.lilliput_unbound.scale");
                 listed |= t.getKey().equals("item.container.item_count");
             }
             //#else
@@ -524,7 +524,7 @@ public final class SelfTestP6Rest implements SelfTestPart {
             //$$     // before 1.21.2 the box lists its contents as "<name> x<count>"
             //$$     listed |= line.getString().endsWith(" x5");
             //$$     if (!(line.getContents() instanceof TranslatableContents t)) continue;
-            //$$     scale |= t.getKey().equals("tooltip.gulliver_blocks.scale");
+            //$$     scale |= t.getKey().equals("tooltip.lilliput_unbound.scale");
             //$$ }
             //#endif
             check(scale && listed, "a 1/8 shulker box item's tooltip lists its contents and its scale (" + lines.size() + " lines)");

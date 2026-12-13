@@ -65,7 +65,7 @@ class GBConfigTest {
 
     @Test
     void fileRoundTrip(@TempDir Path dir) throws Exception {
-        Path file = dir.resolve("config").resolve("gulliver_blocks.json");
+        Path file = dir.resolve("config").resolve("lilliput_unbound.json");
         GBConfig c = new GBConfig();
         c.minLattice = -5;
         c.maxLattice = 4;
@@ -83,7 +83,7 @@ class GBConfigTest {
 
     @Test
     void aFileOfAnOlderVersionKeepsItsValuesAndGetsTheNewDefaults(@TempDir Path dir) throws Exception {
-        Path file = dir.resolve("gulliver_blocks.json");
+        Path file = dir.resolve("lilliput_unbound.json");
         // What scripts/selftest.sh writes, and what every 2.0 alpha wrote.
         Files.writeString(file, "{\n  \"minLattice\": -5,\n  \"maxLattice\": 3,\n  \"splitsPerTick\": 4096\n}\n");
         GBConfig c = GBConfig.read(file);
@@ -116,7 +116,7 @@ class GBConfigTest {
 
     @Test
     void theLevelListsRoundTripAndAreCleaned(@TempDir Path dir) throws Exception {
-        Path file = dir.resolve("gulliver_blocks.json");
+        Path file = dir.resolve("lilliput_unbound.json");
         Files.writeString(file, "{\n  \"latticeLevelsDeny\": [\"somemod\", \" other.pkg. \", \"\", null, \"somemod\"],\n  \"maxSplitCellsPerChunk\": 7\n}\n");
         GBConfig c = GBConfig.read(file);
         assertEquals(java.util.List.of("somemod", "other.pkg."), c.latticeLevelsDeny);

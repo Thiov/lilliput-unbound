@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Runtime self-test for one target: boots a dedicated server with
-# -Dgulliver_blocks.selftest=true twice on the same world - phase "place"
+# -Dlilliput_unbound.selftest=true twice on the same world - phase "place"
 # on a fresh world, then phase "verify" after the restart - and waits for
 # the PASS/FAIL line of each.
 #   scripts/selftest.sh <mc-version> <loader> [both|place|verify]
-# The run's config/gulliver_blocks.json is written every time: the defaults
+# The run's config/lilliput_unbound.json is written every time: the defaults
 # (-3..+3), or minLattice from GB_SELFTEST_MIN_LATTICE (e.g. -5 enables the
 # P8 page self-test, debug/SelfTestPages) and maxLattice from
 # GB_SELFTEST_MAX_LATTICE (4 or 5 enables the 16x/32x part, debug/SelfTestRange).
@@ -37,7 +37,7 @@ echo "eula=true" > "$RUN/eula.txt"
     case "$MC" in 1.21.1|1.20.1) echo "initial-enabled-packs=vanilla,bundle"; echo "enable-command-block=true" ;; esac
 } > "$RUN/server.properties"
 mkdir -p "$RUN/config"
-printf '{\n  "minLattice": %d,\n  "maxLattice": %d,\n  "splitsPerTick": 4096\n}\n' "${GB_SELFTEST_MIN_LATTICE:--3}" "${GB_SELFTEST_MAX_LATTICE:-3}" > "$RUN/config/gulliver_blocks.json"
+printf '{\n  "minLattice": %d,\n  "maxLattice": %d,\n  "splitsPerTick": 4096\n}\n' "${GB_SELFTEST_MIN_LATTICE:--3}" "${GB_SELFTEST_MAX_LATTICE:-3}" > "$RUN/config/lilliput_unbound.json"
 
 status=0
 run_phase() { # phase timeout-seconds
@@ -46,7 +46,7 @@ run_phase() { # phase timeout-seconds
     before=" $(pgrep -f java | tr '\n' ' ') "
     ./gradlew -p "$DIR" runServer -Pselftest -PselftestPhase="$phase" ${GB_SELFTEST_GULLIVER_JAR:+"-PgulliverJar=$GB_SELFTEST_GULLIVER_JAR"} --console=plain > "$out" 2>&1 &
     local pid=$! waited=0
-    local tag="GULLIVER BLOCKS SELFTEST SERVER"
+    local tag="LILLIPUT UNBOUND SELFTEST SERVER"
     while kill -0 $pid 2>/dev/null; do
         if grep -q "$tag \(PASS\|FAIL\)" "$out"; then sleep 8; break; fi
         sleep 2; waited=$((waited + 2))

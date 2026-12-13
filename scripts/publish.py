@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Upload a release's jars to CurseForge and Modrinth.
 
-Every jar in the dist folder named `gulliver_blocks-<version>+<loader>-<minecraft>.jar`
+Every jar in the dist folder named `lilliput_unbound-<version>+<loader>-<minecraft>.jar`
 becomes one file on CurseForge and one version on Modrinth, tagged with its
 loader and the Minecraft versions it runs on. Jars that are byte-identical for
 the same Minecraft version (the 1.20.1 Forge and NeoForge builds) go up once,
@@ -61,7 +61,7 @@ MR_MOD_MENU = "mOgUt4GM"
 # Files a platform couldn't take (unknown game versions); reported at the end.
 SKIPPED = []
 
-JAR_RE = re.compile(r"^gulliver_blocks-(?P<version>[^+]+)\+(?P<loader>fabric|neoforge|forge)-(?P<mc>[0-9.]+)\.jar$")
+JAR_RE = re.compile(r"^lilliput_unbound-(?P<version>[^+]+)\+(?P<loader>fabric|neoforge|forge)-(?P<mc>[0-9.]+)\.jar$")
 
 
 def request(method, url, headers=None, data=None, raise_on=()):
@@ -118,7 +118,7 @@ def jars(dist, version):
         found.append({"path": path, "name": name, "loader": loader, "loaders": [loader], "mc": mc,
                       "games": games, "sha1": sha1})
     if not found:
-        raise SystemExit(f"no gulliver_blocks-{version}+*.jar files in {dist}")
+        raise SystemExit(f"no lilliput_unbound-{version}+*.jar files in {dist}")
     return merge_identical(found)
 
 

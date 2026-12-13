@@ -1,4 +1,4 @@
-<p align="center"><img src="src/common/resources/assets/gulliver_blocks/icon.png" width="128" alt="Lilliput Unbound"></p>
+<p align="center"><img src="src/common/resources/assets/lilliput_unbound/icon.png" width="128" alt="Lilliput Unbound"></p>
 
 # Lilliput Unbound
 
@@ -54,15 +54,15 @@ Current version: **1.0.0** ([changelog](CHANGELOG.md)).
 
 ## Configuration and commands
 
-Settings are in game (Mods → Lilliput Unbound) and in `config/gulliver_blocks.json`.
+Settings are in game (Mods → Lilliput Unbound) and in `config/lilliput_unbound.json`.
 
 | Command (operators) | Does |
 |---|---|
-| `/gulliver_blocks place <lattice> <x y z> <block> [force]` | puts a block of lattice k (−3 = ⅛ … 3 = 8×) into the cell containing the point |
-| `/gulliver_blocks remove <lattice> <x y z>` | empties that cell |
-| `/gulliver_blocks owner <lattice> <x y z>` | what owns that cell |
-| `/gulliver_blocks verify [radius]` | checks the ownership invariant around you |
-| `/gulliver_blocks stats [radius]` | lattice levels, chunks with data, cells around you |
+| `/lilliput_unbound place <lattice> <x y z> <block> [force]` | puts a block of lattice k (−3 = ⅛ … 3 = 8×) into the cell containing the point |
+| `/lilliput_unbound remove <lattice> <x y z>` | empties that cell |
+| `/lilliput_unbound owner <lattice> <x y z>` | what owns that cell |
+| `/lilliput_unbound verify [radius]` | checks the ownership invariant around you |
+| `/lilliput_unbound stats [radius]` | lattice levels, chunks with data, cells around you |
 
 ## Building
 

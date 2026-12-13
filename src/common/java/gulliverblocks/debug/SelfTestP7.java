@@ -81,7 +81,7 @@ public final class SelfTestP7 implements SelfTestPart {
     /** The 1/8 village: a 16 x 16 floor of 1/8 stone with a bed, a fletching table and a bell on it. */
     private static final int VX = (O + 16) << 3, VZ = (O + 8) << 3, VY = FY + 1;
     private static final int[] BED_HEAD = {VX + 3, VY, VZ + 2}, BED_FOOT = {VX + 2, VY, VZ + 2}, TABLE = {VX + 2, VY, VZ + 9}, BELL = {VX + 10, VY, VZ + 5};
-    private static final String VILLAGER_TAG = "gulliver_blocks.selftest.p7";
+    private static final String VILLAGER_TAG = "lilliput_unbound.selftest.p7";
 
     @Override
     public String name() {
@@ -405,7 +405,7 @@ public final class SelfTestP7 implements SelfTestPart {
 
         // proximity is answered by the world, in lattice blocks
         int none = forced(l, MobCategory.MONSTER, own, 60, 1);
-        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p7".getBytes()), "gb_p7"), ClientInformation.createDefault());
+        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("lilliput_unbound_p7".getBytes()), "gb_p7"), ClientInformation.createDefault());
         LatticeSpawner.TEST_PLAYERS.add(player);
         try {
             player.setPos(cave.x + 1.0D, Y, cave.z);
@@ -459,7 +459,7 @@ public final class SelfTestP7 implements SelfTestPart {
     }
 
     private static void caps(MinecraftServer server, ServerLevel world, LatticeWorld w) {
-        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p7".getBytes()), "gb_p7"), ClientInformation.createDefault());
+        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("lilliput_unbound_p7".getBytes()), "gb_p7"), ClientInformation.createDefault());
         Vec3 cave = worldAt(CX + 3.5D, FY + 1, CZ + 6.5D);
         player.setPos(cave.x, Y, cave.z + 8.0D);
         check(LatticeSpawner.tickWorld(world) == 0, "P7: a spawning pass without players does nothing");

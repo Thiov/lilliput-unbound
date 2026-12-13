@@ -22,7 +22,7 @@ import java.util.Map;
 /**
  * The terrain pipelines for lattice meshes (D61): vanilla's solid, cutout
  * and translucent terrain pipelines (same snippet, defines and blending)
- * with one change, the vertex shader {@code gulliver_blocks:core/lattice_terrain},
+ * with one change, the vertex shader {@code lilliput_unbound:core/lattice_terrain},
  * which multiplies the section-relative position by the lattice scale
  * before fog and projection (the scale travels in the ChunkSection UBO's
  * visibility slot; lattice sections are drawn fully visible). Fog distances
@@ -46,7 +46,7 @@ public final class LatticePipelines {
      */
     public static OitPipelineSet oit() {
         if (oit == null) {
-            oit = OitPipelineSet.builder("gulliver_blocks_lattice_terrain", RenderPipeline.builder(RenderPipelines.GENERIC_BLOCKS_SNIPPET)
+            oit = OitPipelineSet.builder("lilliput_unbound_lattice_terrain", RenderPipeline.builder(RenderPipelines.GENERIC_BLOCKS_SNIPPET)
                             .withVertexShader(GulliverBlocks.id("core/lattice_terrain"))
                             .withFragmentShader("core/terrain")
                             .withBindGroupLayout(BindGroupLayouts.CHUNK_SECTION)

@@ -3,7 +3,7 @@
 
   scripts/gallery/lilliput_scenes.py      writes lilliput-07-build.plan and lilliput-08-build.plan beside itself
 
-Normal blocks with setblock and fill, scaled ones with the mod's own /gulliver_blocks place <lattice> <x y z> <block>.
+Normal blocks with setblock and fill, scaled ones with the mod's own /lilliput_unbound place <lattice> <x y z> <block>.
 """
 import os
 
@@ -30,7 +30,7 @@ def falls():
     MX,MZ=-263.125,-345.0    # 1/8
     out=[f"qcmd fill {BX-3} 72 {BZ-3} {BX+14} 80 -340 minecraft:air", f"qcmd fill {BX} 70 {BZ} {BX+10} 70 {BZ+5} minecraft:stone"]
     for x,y,z,b in cells(): out.append(f"qcmd setblock {BX+x} {72+y} {BZ+z} minecraft:{b}")
-    for x,y,z,b in cells(): out.append(f"qcmd gulliver_blocks place -3 {MX+(x+.5)/8:.4f} {72+(y+.5)/8:.4f} {MZ+(z+.5)/8:.4f} minecraft:{b} true")
+    for x,y,z,b in cells(): out.append(f"qcmd lilliput_unbound place -3 {MX+(x+.5)/8:.4f} {72+(y+.5)/8:.4f} {MZ+(z+.5)/8:.4f} minecraft:{b} true")
     return out
 
 
@@ -43,7 +43,7 @@ def room():
     def setb(x,y,z,bl): c(f"setblock {x} {y} {z} minecraft:{bl}")
     def P(k,ox,oy,oz):
         s=2.0**k
-        return lambda x,y,z,bl: c(f"gulliver_blocks place {k} {ox+(x+.5)*s:.4f} {oy+(y+.5)*s:.4f} {oz+(z+.5)*s:.4f} minecraft:{bl} true")
+        return lambda x,y,z,bl: c(f"lilliput_unbound place {k} {ox+(x+.5)*s:.4f} {oy+(y+.5)*s:.4f} {oz+(z+.5)*s:.4f} minecraft:{bl} true")
     # the normal room: x -237..-228, z -352..-345, open to the south
     fill((-242,72,-356),(-223,82,-338),"air")
     fill((-238,71,-353),(-227,71,-344),"spruce_planks")

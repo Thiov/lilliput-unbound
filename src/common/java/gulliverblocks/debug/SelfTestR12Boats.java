@@ -81,7 +81,7 @@ public final class SelfTestR12Boats implements SelfTestPart {
 
     /** A player with a listener but no channel, outside the level's entity sections (as in R8 entities). */
     private ServerPlayer rider(MinecraftServer server, ServerLevel world, String name, double size, Vec3 at) {
-        GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_r12b_" + name).getBytes()), "gb_r12b_" + name);
+        GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(("lilliput_unbound_r12b_" + name).getBytes()), "gb_r12b_" + name);
         ServerPlayer p = new ServerPlayer(server, world, profile, ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(Component message, boolean overlay) {
