@@ -50,7 +50,7 @@ echo "eula=true" > "$RUN/eula.txt"
 } > "$RUN/server.properties"
 printf '{\n  "minLattice": -3,\n  "maxLattice": 3,\n  "splitsPerTick": 4096\n}\n' > "$RUN/config/gulliver_blocks.json"
 
-(cd "$RUN" && exec "$JAVA" -Xmx3G -Dgulliver_blocks.selftest=true -Dgulliver_blocks.selftest.phase=place "@$args" nogui) > "$out" 2>&1 < /dev/null &
+(cd "$RUN" && exec "$JAVA" -Dgulliver_blocks.selftest=true -Dgulliver_blocks.selftest.phase=place "@$args" nogui) > "$out" 2>&1 < /dev/null &
 pid=$!; waited=0; limit="${GB_SELFTEST_PLACE_TIMEOUT:-900}"
 tag="GULLIVER BLOCKS SELFTEST SERVER"
 while kill -0 $pid 2>/dev/null; do

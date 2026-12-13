@@ -71,7 +71,7 @@ public abstract class MixinLevelRendererLattice {
                                  CallbackInfo ci) {
         LatticeRenderer.beginFrame(levelRenderState.cameraRenderState.viewRotationMatrix);
     }
-    //#elif MC >= 26.2 && FABRIC
+    //#elif MC >= 26.2 && (FABRIC || FORGE)
     //$$ @Inject(method = "render", at = @At(value = "INVOKE",
     //$$         target = "Lnet/minecraft/client/renderer/LevelRenderer;addMainPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/util/profiling/ProfilerFiller;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;)V"))
     //$$ private void gb$latticeFrame(CallbackInfo ci) {

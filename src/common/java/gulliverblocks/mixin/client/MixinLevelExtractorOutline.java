@@ -17,7 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelExtractor.class)
 public abstract class MixinLevelExtractorOutline {
     @Inject(method = "extractBlockOutline", at = @At("HEAD"), cancellable = true)
+    //#if FORGE && MC < 26.1
+    //$$ // Forge runs it for hidden outlines too (its own event) and says so
+    //$$ private void gb$p4bLatticeOutline(Camera camera, LevelRenderState levelRenderState, boolean shown, CallbackInfo ci) {
+    //$$     if (!shown) return;
+    //#else
     private void gb$p4bLatticeOutline(Camera camera, LevelRenderState levelRenderState, CallbackInfo ci) {
+    //#endif
         if (LatticeTargeting.extractOutline(camera, levelRenderState)) ci.cancel();
     }
 }
