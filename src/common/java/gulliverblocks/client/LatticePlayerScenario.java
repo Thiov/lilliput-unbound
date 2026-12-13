@@ -1050,7 +1050,7 @@ public final class LatticePlayerScenario {
         final double size, half;
         final boolean want;
         int id = -1, rodeAt = -1, swungAt = -1;
-        boolean aimed;
+        boolean aimed, ready;
         String aim = "";
 
         Mount(String name, int lane, String type, double size, double half, boolean want) {
@@ -1060,6 +1060,38 @@ public final class LatticePlayerScenario {
             this.size = size;
             this.half = half;
             this.want = want;
+        }
+
+        /** Saddle or harness of the animal's own size, once it has it (a normal one falls off a 1/8 animal, D313). */
+        private void gear(MinecraftServer server, net.minecraft.world.entity.Mob m) {
+            int k = (int) Math.round(Math.log(size) / Math.log(2.0D));
+            if (type.equals("pig") || type.equals("strider")) {
+                //#if MC >= 1.21.2
+                m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.SADDLE, gulliverblocks.api.ItemScale.with(new ItemStack(Items.SADDLE), k));
+                //#elif MC >= 1.20.5
+                //$$ ((net.minecraft.world.entity.Saddleable) m).equipSaddle(new ItemStack(Items.SADDLE), null);
+                //#else
+                //$$ ((net.minecraft.world.entity.Saddleable) m).equipSaddle(null);
+                //#endif
+            }
+            if (type.equals("happy_ghast"))
+                command(server, "item replace entity @e[tag=gbmount] armor.body with minecraft:white_harness[gulliver_blocks:scale=" + k + "]");
+        }
+
+        /** Whether the client sees an animal a click asks to ride: saddled, harnessed or tame where it must be. */
+        private boolean ready(net.minecraft.world.entity.Mob m) {
+            //#if MC >= 1.21.10
+            if (type.equals("happy_ghast")) return m.isWearingBodyArmor();
+            //#endif
+            //#if MC >= 1.21.11
+            if (type.equals("nautilus")) return ((net.minecraft.world.entity.TamableAnimal) m).isTame();
+            //#endif
+            //#if MC >= 1.21.2
+            if (type.equals("pig") || type.equals("strider")) return m.isSaddled();
+            //#else
+            //$$ if (type.equals("pig") || type.equals("strider")) return ((net.minecraft.world.entity.Saddleable) m).isSaddled();
+            //#endif
+            return true;
         }
 
         private net.minecraft.world.entity.@Nullable Mob create(ServerLevel world) {
@@ -1090,15 +1122,6 @@ public final class LatticePlayerScenario {
             m.snapTo(VX, FLOOR + 1, lane + 0.5D, -90.0F, 0.0F);
             m.setNoAi(true);
             m.addTag("gbmount");
-            if (type.equals("pig") || type.equals("strider")) {
-                //#if MC >= 1.21.2
-                m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
-                //#elif MC >= 1.20.5
-                //$$ ((net.minecraft.world.entity.Saddleable) m).equipSaddle(new ItemStack(Items.SADDLE), null);
-                //#else
-                //$$ ((net.minecraft.world.entity.Saddleable) m).equipSaddle(null);
-                //#endif
-            }
             //#if MC >= 1.21.11
             if (m instanceof net.minecraft.world.entity.TamableAnimal t && type.equals("nautilus")) t.setTame(true, true);
             //#endif
@@ -1113,13 +1136,14 @@ public final class LatticePlayerScenario {
             MinecraftServer server = mc.getSingleplayerServer();
             if (t == SIZE_AT && server != null) server.execute(() -> {
                 if (size != 1.0D) command(server, "gulliver size @e[tag=gbmount] " + size);
-                if (type.equals("happy_ghast")) command(server, "item replace entity @e[tag=gbmount] armor.body with minecraft:white_harness");
+                if (server.overworld().getEntity(id) instanceof net.minecraft.world.entity.Mob m) gear(server, m);
             });
             if (p.getVehicle() != null && rodeAt < 0) rodeAt = t;
             if (t > CLICK && p.isSwinging() && swungAt < 0) swungAt = t;
             if (v != null && t <= CLICK) look(p, v.getBoundingBox().getCenter());
             if (t == CLICK) {
                 aimed = v != null && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult eh && eh.getEntity() == v;
+                ready = v instanceof net.minecraft.world.entity.Mob m && ready(m);
                 aim = describe(mc) + (v == null ? ", the client has no mount" : String.format(java.util.Locale.ROOT, ", mount size %.4f, arm %s",
                         gulliverblocks.api.Bodies.size(v), p.isSwinging() ? "already swinging" : "still"));
                 KeyMapping.click(mc.options.keyUse.getDefaultKey());
@@ -1132,8 +1156,9 @@ public final class LatticePlayerScenario {
             boolean rides = p.getVehicle() != null && p.getVehicle().getId() == id;
             String server = serverVehicle(mc, id);
             boolean serverRides = server.endsWith("riding true"), swung = swungAt >= 0;
-            boolean ok = aimed && rides == want && serverRides == want && swung == want && (want || rodeAt < 0);
-            check(ok, name + ": " + (rides ? "riding" : "not riding") + (rodeAt >= 0 ? " (seated on the client at tick " + rodeAt + ")" : "")
+            // not geared up, the click would ask for no ride and the station would prove nothing
+            boolean ok = aimed && ready && rides == want && serverRides == want && swung == want && (want || rodeAt < 0);
+            check(ok, name + ": " + (ready ? "" : "NOT A MOUNT on the client (no saddle, harness or owner); ") + (rides ? "riding" : "not riding") + (rodeAt >= 0 ? " (seated on the client at tick " + rodeAt + ")" : "")
                     + ", the arm " + (swung ? "swung at tick " + swungAt : "stayed still") + "; aim " + aim + "; " + server);
             dropVehicle(mc, id);
         }
