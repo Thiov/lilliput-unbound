@@ -220,6 +220,9 @@ public final class SelfTestP6 implements SelfTestPart {
         // with Gulliver its draw rule goes by the holder next to the weapon (D405, owner's play-test 6 rule for Gulliver's
         // size tools): a normal body cranks a 2x crossbow as a 1/2 body cranks a normal one, twice as long
         boolean gulliver = gulliverblocks.platform.Services.platform().isModLoaded("gulliver");
+        //#if MC < 1.20.5
+        //$$ gulliver = false; // Gulliver's own draw rule is in the crossbow's use there, not in the charge time (D478)
+        //#endif
         check(charge2 == (gulliver ? 2 * charge : charge), "a 2x crossbow charges as a normal one in a normal hand (ratio 1, D310), with Gulliver "
                 + "as a 1/2 body's normal one (D405; " + charge + " -> " + charge2 + ", Gulliver " + gulliver + ")");
 

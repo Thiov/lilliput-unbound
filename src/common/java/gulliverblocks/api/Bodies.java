@@ -15,14 +15,16 @@ import java.util.WeakHashMap;
  * item laws read sizes only through here.
  */
 public final class Bodies {
-    private static final Map<Entity, Double> TEST = new WeakHashMap<>();
+    /** Sizes of self-test bodies. World generation asks for sizes on its own threads (entities born with a chunk): locked, and not asked before a test gave one. */
+    private static final Map<Entity, Double> TEST = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+    private static volatile boolean tested;
     private static Method gulliverSize;
     private static boolean looked;
 
     private Bodies() {}
 
     public static double size(Entity e) {
-        Double t = TEST.isEmpty() ? null : TEST.get(e);
+        Double t = tested ? TEST.get(e) : null;
         if (t != null) return t;
         // matter: a non-living body exported from lattice k, an item entity of scale k (P3 gaps, D110)
         int matter = gulliverblocks.frame.Matter.lattice(e);
@@ -50,13 +52,16 @@ public final class Bodies {
 
     /** The self-test size of a body, or null (only bodies given one by {@link #setTestSize}). */
     public static Double testSize(Entity e) {
-        return TEST.isEmpty() ? null : TEST.get(e);
+        return tested ? TEST.get(e) : null;
     }
 
     /** Self-test hook: a size for this body, independent of Gulliver (null clears it). */
     public static void setTestSize(Entity e, Double size) {
         if (size == null) TEST.remove(e);
-        else TEST.put(e, size);
+        else {
+            tested = true;
+            TEST.put(e, size);
+        }
     }
 
     private static Method gulliver() {

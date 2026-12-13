@@ -309,10 +309,21 @@ public final class SelfTestGulliver implements SelfTestPart {
             return;
         }
         float before = control.getHealth();
+        //#if MC >= 1.20.5
         control.causeFallDamage(Math.scalb(DROP, 1), 1.0F, control.damageSources().fall());
+        //#else
+        //$$ // 1.20.1 counts a fall up to the move that lands (D452): the distance of vanilla's own arc before it
+        //$$ double v = 0.0D, fell = 0.0D;
+        //$$ while (fell - (v = (v - 0.08D) * 0.98D) < DROP) fell -= v;
+        //$$ control.causeFallDamage((float) (fell * 2.0D), 1.0F, control.damageSources().fall());
+        //#endif
         controlLoss = before - control.getHealth();
         float bigLoss = big.health0 - big.b.getHealth(), smallLoss = small.health0 - small.b.getHealth();
+        //#if MC >= 1.20.5
         float frameVanilla = (float) (DROP - 3.0D), worldVanilla = (float) (Math.scalb(DROP, 1) - 3.0D);
+        //#else
+        //$$ float frameVanilla = (float) Math.ceil(fell - 3.0D), worldVanilla = (float) Math.ceil(fell * 2.0D - 3.0D);
+        //#endif
         SelfTest.check(bigLoss > 0.0F && bigLoss == controlLoss && bigLoss != frameVanilla && bigLoss != worldVanilla && smallLoss == 0.0F,
                 "R4 Gulliver: fall damage is Gulliver's rule for the real size at the world distance: the 2x body falling " + DROP
                         + " frame blocks takes " + bigLoss + " (Gulliver unframed " + controlLoss + ", vanilla " + frameVanilla + " in the frame, "
