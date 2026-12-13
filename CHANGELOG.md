@@ -21,4 +21,8 @@ Minecraft 26.3, 26.2, 26.1.2, 1.21.11, 1.21.10, 1.21.1 and 1.20.1, each for Fabr
 
 ### Known issues
 
-<!-- filled in from the last test runs before the tag -->
+- **Sodium and Embeddium** work, but scaled water can look slightly lighter or darker than normal water next to it. Iris and shader packs are not tested yet.
+- A tiny player standing on a normal boat that bobs on the water can be nudged by a hair now and then.
+- Bees growing crops, ravagers trampling them, and the destruction of the Wither and the Ender Dragon still work in normal blocks, whatever the creature's size.
+- With Gulliver's "proportional" held-item look, a normal sword in a ⅛ player's hand is drawn at its true size and fills much of the view. The default look is not affected.
+- On **Forge** 26.1.2 and 26.2 bundles of normal size misbehave, and on Forge 1.21.1 stripping a log makes no sound; both are bugs in Forge and happen without this mod too.
