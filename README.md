@@ -38,18 +38,19 @@ Lilliput Unbound is the building companion of [Gulliver Unbound](https://github.
 
 ## Versions
 
-| Minecraft | Fabric | NeoForge |
-|-----------|:------:|:--------:|
-| 26.3      | ✓ | ✓ |
-| 26.2      | ✓ | ✓ |
-| 26.1.2    | ✓ | ✓ |
-| 1.21.11   | ✓ | ✓ |
-| 1.21.10   | ✓ | ✓ |
-| 1.21.1    | ✓ | ✓ |
+| Minecraft | Fabric | NeoForge | Forge |
+|-----------|:------:|:--------:|:-----:|
+| 26.3      | ✓ | ✓ | ✓ |
+| 26.2      | ✓ | ✓ | ✓ |
+| 26.1.2    | ✓ | ✓ | ✓ |
+| 1.21.11   | ✓ | ✓ | ✓ |
+| 1.21.10   | ✓ | ✓ | ✓ |
+| 1.21.1    | ✓ | ✓ | ✓ |
+| 1.20.1    | ✓ | ✓ | ✓ |
 
-Alpha, not released yet. Minecraft 1.20.1 and Forge are in progress.
+Alpha, not released yet.
 
-**Requirements**: Fabric API on Fabric; nothing on NeoForge. Install on the server and on every client. Optional: [Gulliver Unbound](https://github.com/Thiov/gulliver-unbound) 1.7.0 or newer to play at other sizes yourself, Mod Menu for the settings button on Fabric.
+**Requirements**: Fabric API on Fabric; nothing on NeoForge and Forge. Install on the server and on every client. Optional: [Gulliver Unbound](https://github.com/Thiov/gulliver-unbound) 1.7.0 or newer to play at other sizes yourself, Mod Menu for the settings button on Fabric.
 
 ## Configuration and commands
 
@@ -65,13 +66,14 @@ Settings are in game (Mods → Lilliput Unbound) and in `config/gulliver_blocks.
 
 ## Building
 
-One source tree (`src/common`, `src/fabric`, `src/neoforge`) builds every target through a preprocessor (`gradle/gulliverblocks.gradle`: `//#if MC >= …` blocks, whole-file conditions and `versions/<mc>/remap.txt` renames); each `versions/<mc>/<loader>` folder is a standalone Gradle build. Gradle runs on JDK 25; jars land in `versions/<mc>/<loader>/build/libs/`.
+One source tree (`src/common`, `src/fabric`, `src/neoforge`, `src/forge`) builds every target through a preprocessor (`gradle/gulliverblocks.gradle`: `//#if MC >= …` blocks, whole-file conditions and `versions/<mc>/remap.txt` renames); each `versions/<mc>/<loader>` folder is a standalone Gradle build. Gradle runs on JDK 25; jars land in `versions/<mc>/<loader>/build/libs/`.
 
 ```bash
 ./gradlew -p versions/26.3/fabric build   # one target
 scripts/quickcheck.sh                     # every target: build, unit tests, static mixin checks
 scripts/selftest.sh 26.3 fabric           # dedicated-server self-test: place, restart, verify
 scripts/golden.sh 26.3 fabric             # client golden images of scaled blocks
+scripts/prodserver.sh 1.20.1 forge        # the built jar on a real Forge server
 ```
 
 The self-test builds stations for every feature in a fresh world, restarts the server and checks them again (more than 1,300 checks). The design, with every decision and the reasons for it, is in [docs/DESIGN.md](docs/DESIGN.md).

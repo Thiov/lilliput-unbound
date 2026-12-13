@@ -100,7 +100,13 @@ public final class SelfTestR5Fluid implements SelfTestPart {
             // The scan reads the cells the body's box touches, as vanilla's does: a body 0.9 of its blocks tall with
             // water over its head measures one full block of its own, 1/8 here, in world units after the frame (D276).
             // (Unframed it measured the world cell's aggregate water in the pond and a whole world block in the ocean.)
+            //#if MC >= 1.20.5
             double own = 0.125D;
+            //#else
+            //$$ // 1.20.1 measures from the box less 0.001 blocks (here 0.001 of its own)
+            //$$ double own = 0.125D * (1.0D - 0.001D);
+            //$$ for (int i : new int[]{POND, OCEAN}) if (Math.abs(height[i] - own) < 1.0E-9D) height[i] = own;
+            //#endif
             SelfTest.check(sized && fluidFramed[POND] && unframed[POND] && wet[POND] && height[POND] == own,
                     "R5 fluid frames: a 1/8 Gulliver body moving by its own rules is under water on the floor of a 1/8 pond (water "
                             + height[POND] + " above its feet, expected " + own + "; fluid frame " + fluidFramed[POND] + ", moves in the world "

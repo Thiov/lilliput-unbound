@@ -30,8 +30,8 @@ Build at every scale. Any block, fluid or item, from vanilla or any mod, can exi
 
 ## Compatibility
 
-- Minecraft **26.3, 26.2, 26.1.2, 1.21.11, 1.21.10 and 1.21.1**
-- **Fabric** (needs Fabric API; Mod Menu optional) and **NeoForge**
+- Minecraft **26.3, 26.2, 26.1.2, 1.21.11, 1.21.10, 1.21.1 and 1.20.1**
+- **Fabric** (needs Fabric API; Mod Menu optional), **NeoForge** and **Forge**
 - Works in singleplayer and on servers (install on both).
 - Built as the companion of **[Gulliver Unbound](https://www.curseforge.com/minecraft/mc-mods/gulliver-unbound)**: Gulliver changes your size, Lilliput Unbound builds the world at every size. Each works on its own; together, a ⅛ player lives in a ⅛ world, and Gulliver's paper glides only when the sheet is big next to you (at least about 4 times your size).
 - Worlds from Gulliver Blocks 1.x are converted automatically.

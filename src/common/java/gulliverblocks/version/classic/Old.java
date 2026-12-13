@@ -124,12 +124,10 @@
 //$$         data.setSaturation(Math.min(data.getSaturationLevel() + saturation, data.getFoodLevel()));
 //$$     }
 //$$
-//$$     /** A normal arrow made from an arrow item, as a bow makes it (the self-tests' arrow without owner). */
+//$$     /** A normal arrow without owner, born of an arrow item (a bow's arrow has its shooter for good: 1.20.1 can't take an owner away). */
 //$$     public static net.minecraft.world.entity.projectile.Arrow arrow(Level level, double x, double y, double z, ItemStack stack) {
-//$$         var shooter = new net.minecraft.world.entity.decoration.ArmorStand(level, x, y, z);
-//$$         var arrow = (net.minecraft.world.entity.projectile.Arrow) ((net.minecraft.world.item.ArrowItem) stack.getItem()).createArrow(level, stack, shooter);
-//$$         arrow.setOwner(null);
-//$$         arrow.setPos(x, y, z);
+//$$         var arrow = new net.minecraft.world.entity.projectile.Arrow(level, x, y, z);
+//$$         gulliverblocks.projectile.ProjectileScale.born(arrow, stack);
 //$$         return arrow;
 //$$     }
 //$$
