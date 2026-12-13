@@ -1,0 +1,27 @@
+# 3. The same blocks, an eighth of the size: a normal furnace, crafting table and chest, the same three at 1/8 in front of
+# them and the player at 1/8. On the meadow west of the houses row.
+log picture 3: workshop
+cam off
+view first
+qcmd gulliver size @p 1
+qcmd tp @p -261.0 72 -342.5 0 0
+wait 60
+qcmd fill -270 72 -352 -254 74 -340 minecraft:air
+qcmd setblock -263 72 -346 minecraft:furnace[facing=south,lit=true]
+qcmd setblock -262 72 -346 minecraft:crafting_table
+qcmd setblock -261 72 -346 minecraft:chest[facing=south]
+cmd gulliver_blocks place -3 -261.8125 72.06 -344.4375 minecraft:furnace[facing=south,lit=true]
+cmd gulliver_blocks place -3 -261.5625 72.06 -344.4375 minecraft:crafting_table
+cmd gulliver_blocks place -3 -261.3125 72.06 -344.4375 minecraft:chest[facing=south]
+qcmd gulliver size @p 0.125
+qcmd tp @p -261.05 72 -344.4 13 0
+wait 60
+qcmd kill @e[type=item]
+look 13 0
+wait 10
+view back
+fov 54
+camat -261.35 72.5 -343.15 -261.5 72.42 -345
+settle 900 6
+burst 03-workshop 4 10
+wait 60
