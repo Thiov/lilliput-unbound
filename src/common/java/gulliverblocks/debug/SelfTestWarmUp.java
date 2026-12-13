@@ -25,7 +25,7 @@ final class SelfTestWarmUp {
     private static final java.util.Set<Integer> NOT = java.util.Set.of(6, 8, 9);
     private static final int LAST = 37;
 
-    private static int since = -1;
+    private static int since = -1, ticking = -1;
 
     private SelfTestWarmUp() {}
 
@@ -55,10 +55,11 @@ final class SelfTestWarmUp {
             });
             return false;
         }
-        boolean ready = all((x0, z0, x1, z1) -> SelfTest.entitiesTick(world, x0, z0, x1, z1) && quiet(world, x0, z0, x1, z1));
+        if (ticking < 0 && all((x0, z0, x1, z1) -> SelfTest.entitiesTick(world, x0, z0, x1, z1))) ticking = now - since;
+        boolean ready = ticking >= 0 && all((x0, z0, x1, z1) -> quiet(world, x0, z0, x1, z1));
         if (!ready && now - since < DEADLINE) return false;
         if (!ready) SelfTest.check(false, "the self-test's chunks tick and their worldgen ticks are done " + DEADLINE + " ticks after they were forced");
-        GulliverBlocks.LOGGER.info("selftest warm-up: {} after {} ticks", ready ? "quiet" : "NOT quiet", now - since);
+        GulliverBlocks.LOGGER.info("selftest warm-up: every area ticks its entities after {} ticks, {} after {}", ticking, ready ? "quiet" : "NOT quiet", now - since);
         return true;
     }
 
