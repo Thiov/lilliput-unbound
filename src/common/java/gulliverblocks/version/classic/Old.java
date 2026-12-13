@@ -37,7 +37,7 @@
         //#if FORGE
 //$$         return gulliverblocks.matter.ItemUse.reach(p, p.getBlockReach());
         //#else
-//$$         return gulliverblocks.matter.ItemUse.reach(p, p.isCreative() ? 5.0D : 4.5D);
+//$$         return gulliverblocks.matter.ItemUse.reach(p, (p.isCreative() ? 5.0D : 4.5D) * gulliverblocks.api.Bodies.external(p)); // Gulliver scales the reach with the size
         //#endif
 //$$     }
 //$$

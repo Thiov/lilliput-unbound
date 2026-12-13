@@ -601,7 +601,13 @@ final class SelfTestP3Rest {
                 boolean a = stateA(world, p, 1, -1, 1).isAir(), b = !real(infoB(w, p, 1, -1, 1), Blocks.STONE);
                 // entity damage is (e^2 + e) / 2 x 7 x 2 x power + 1 with the same e in both: B's power is 4 x 2^k
                 float eb = (la - 1.0F) * (float) f + 1.0F;
+                //#if MC >= 1.20.5
                 return a && b && la > 5.0F && Math.abs(lb - eb) <= 0.03F * eb + 0.01F ? null
+                //#else
+                //$$ // before 1.20.5 vanilla cuts the damage to whole points: A's true damage is between la and la + 1, B's that times the power (cut too)
+                //$$ double low = Math.floor((la - 1.0F) * f) + 1.0D, high = Math.floor(la * f) + 1.0D;
+                //$$ return a && b && la > 5.0F && lb >= low && lb <= high ? null
+                //#endif
                         : "floor under the TNT gone: world " + a + ", lattice " + b + "; the bodies 4 blocks away took " + la + " and " + lb
                         + " (expected " + eb + " for power " + p.tntPower + ")" + p.hits;
             }
