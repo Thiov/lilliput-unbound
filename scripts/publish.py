@@ -11,7 +11,7 @@ warning instead of failing the upload.
 
 Usage:
   publish.py --dist dist --version 1.2.0 --changelog notes.md [--dry-run]
-             --curseforge-project <id> [--modrinth-project <slug>]
+             [--curseforge-project 1615641] [--modrinth-project <slug>]
 
 Tokens come from the environment (CURSEFORGE_TOKEN, MODRINTH_TOKEN). A
 platform without a token is skipped. --dry-run resolves everything (and
@@ -294,7 +294,7 @@ def main():
     p.add_argument("--dist", default="dist")
     p.add_argument("--version", required=True)
     p.add_argument("--changelog", required=True, help="markdown file with this release's notes")
-    p.add_argument("--curseforge-project", required=True)
+    p.add_argument("--curseforge-project", default="1615641")
     p.add_argument("--modrinth-project", default="lilliput-unbound")
     p.add_argument("--release-type", choices=["release", "beta", "alpha"], help="default: from the version (-alpha, -beta)")
     p.add_argument("--dry-run", action="store_true")

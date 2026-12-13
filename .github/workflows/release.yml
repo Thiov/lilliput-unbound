@@ -80,5 +80,4 @@ jobs:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
         run: |
           python3 scripts/publish.py --dist dist --version "$VERSION" --changelog notes.md \
-            --curseforge-project "${{ vars.CURSEFORGE_PROJECT }}" \
             $([ "$DRY_RUN" = true ] && echo --dry-run)

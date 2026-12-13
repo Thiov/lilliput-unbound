@@ -1,10 +1,10 @@
 # Changelog
 
-## 2.0.0-beta.1
+## 2.0.0
 
-The first public version of **Lilliput Unbound**: build at every scale. Any block, fluid or item can exist at ⅛, ¼, ½, 2, 4 or 8 times its size, right next to normal blocks.
+The first release of **Lilliput Unbound**: build at every scale. Any block, fluid or item can exist at ⅛, ¼, ½, 2, 4 or 8 times its size, right next to normal blocks.
 
-It is a **beta**: please back up your world before you add it, and report what breaks.
+Back up your world before you add it, as with any mod that adds blocks, and tell us in the comments if something breaks.
 
 ### What it does
 

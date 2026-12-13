@@ -116,6 +116,20 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
     }
 
     /** Puts the player's eye at {@code eye}, looking straight down. */
+    /** What fills the spot where the normal boat should appear (vanilla refuses it when anything collides there). */
+    private static String inTheWay(ServerLevel world) {
+        AABB spot = new AABB(BIG_POOL.getX() + 0.5D, OY + 0.8D, BIG_POOL.getZ() + 0.5D, BIG_POOL.getX() + 0.5D, OY + 1.5D, BIG_POOL.getZ() + 0.5D).inflate(0.7D, 0.0D, 0.7D);
+        StringBuilder out = new StringBuilder("in the way: ");
+        for (Entity e : world.getEntities((Entity) null, spot.inflate(0.5D))) out.append(e).append(' ').append(e.getBoundingBox()).append("; ");
+        for (int dy = 0; dy <= 2; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+                for (int dz = -2; dz <= 2; dz++) {
+                    BlockPos at = BIG_POOL.offset(dx, dy, dz);
+                    if (!world.getBlockState(at).getCollisionShape(world, at).isEmpty() && spot.intersects(new AABB(at))) out.append(world.getBlockState(at)).append(" at ").append(at).append("; ");
+                }
+        return out.append("player ").append(world.getFluidState(BIG_POOL)).toString();
+    }
+
     private static void lookDown(ServerPlayer p, Vec3 eye) {
         p.refreshDimensions();
         p.setPos(eye.x, eye.y - p.getEyeHeight(), eye.z);
@@ -222,7 +236,7 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
         InteractionResult v = normalBoat.use(world, normal, InteractionHand.MAIN_HAND);
         List<AbstractBoat> c = near(world, AbstractBoat.class, BIG_POOL, 1.2D);
         check(vanilla && v.consumesAction() && c.size() == 1 && EntityItems.home(c.get(0)) == 0 && Math.abs(c.get(0).getBbWidth() - 1.375D) < 1.0E-3D,
-                "a normal body's normal boat is vanilla's (" + vanilla + ", " + v + ", " + c + ")");
+                "a normal body's normal boat is vanilla's (" + vanilla + ", " + v + ", " + c + (v.consumesAction() ? "" : "; " + inTheWay(world)) + ")");
         c.forEach(Entity::discard);
 
         // a 1/8 chest boat holds 1/8 items only, stored without the scale (12.3, D341)
