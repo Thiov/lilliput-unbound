@@ -604,7 +604,9 @@ e.portalProcess\s=\snull; \e
 p.pickupBlock(null,\s p.pickupBlock(
 ~(\((?:Button|Lever)Block\)\sBlocks\.\w+\)\.(?:press|pull)\(.*),\snull\) $1)
 .setTame(true,\sfalse) .setTame(true)
-new\sArrow(world,\sat.x,\sat.y,\sat.z,\sstack,\snull) new\sArrow(world,\sat.x,\sat.y,\sat.z)
+new\sArrow(world,\sat.x,\sat.y,\sat.z,\sstack,\snull) gulliverblocks.version.classic.Old.arrow(world,\sat.x,\sat.y,\sat.z,\sstack)
+.spawnOffspringFromSpawnEgg(null,\smother .spawnOffspringFromSpawnEgg(gulliverblocks.version.classic.Old.bystander(mother.level()),\smother
+world.damageSources().arrow(arrow,\snull) world.damageSources().arrow(arrow,\sarrow)
 sword.enchant(world.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT) sword.enchant(
 .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS),\s5) net.minecraft.world.item.enchantment.Enchantments.SHARPNESS,\s5)
 ,\s7,\snet.minecraft.core.component.DataComponentPatch.EMPTY) ,\s7)
@@ -618,5 +620,6 @@ Holder<net.minecraft.world.effect.MobEffect> net.minecraft.world.effect.MobEffec
 # a level's dimension type needs a key (D475)
 ~Holder\.direct\((\S+\.dimensionType\(parent\.dimensionType\(\)\))\) new\sgulliverblocks.version.classic.OwnDimensionType($1,\sparent.dimensionTypeId())
 "sendChanges",\s"handleMinecartPosRot" "sendChanges"
-"serverTick" "tick"
+{"serverTick",\s"getDimensions"} {"tick",\s"getDimensions"}
 createRecipeInput() gb$recipeInput()
+tag.putString("primary_effect",\s"minecraft:speed") tag.putInt("Primary",\s1)

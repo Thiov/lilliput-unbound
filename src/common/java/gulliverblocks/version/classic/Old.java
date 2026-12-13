@@ -124,6 +124,20 @@
 //$$         data.setSaturation(Math.min(data.getSaturationLevel() + saturation, data.getFoodLevel()));
 //$$     }
 //$$
+//$$     /** A normal arrow made from an arrow item, as a bow makes it (the self-tests' arrow without owner). */
+//$$     public static net.minecraft.world.entity.projectile.Arrow arrow(Level level, double x, double y, double z, ItemStack stack) {
+//$$         var shooter = new net.minecraft.world.entity.decoration.ArmorStand(level, x, y, z);
+//$$         var arrow = (net.minecraft.world.entity.projectile.Arrow) ((net.minecraft.world.item.ArrowItem) stack.getItem()).createArrow(level, stack, shooter);
+//$$         arrow.setOwner(null);
+//$$         arrow.setPos(x, y, z);
+//$$         return arrow;
+//$$     }
+//$$
+//$$     /** Somebody, where vanilla asks for a player it only looks at (self-tests). */
+//$$     public static Player bystander(Level level) {
+//$$         return new ServerPlayer(level.getServer(), (net.minecraft.server.level.ServerLevel) level, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("bystander".getBytes()), "bystander"));
+//$$     }
+//$$
 //$$     public static void encode(net.minecraft.network.FriendlyByteBuf buf, net.minecraft.network.protocol.Packet<?> packet) {
 //$$         packet.write(buf);
 //$$     }
