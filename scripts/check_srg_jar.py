@@ -43,7 +43,7 @@ class Reader:
 
 
 def parse(data):
-    """(fields, methods) of a class file: lists of (name, descriptor, annotations)."""
+    """((fields, methods), data, the @Mixin's values) of a class file; members as (name, descriptor, annotations)."""
     r = Reader(data)
     r.p = 8
     pool, i, n = {}, 1, r.u2()
@@ -91,14 +91,21 @@ def parse(data):
                 r.p = end
             members.append((name, desc, notes))
         out.append(members)
-    return out, data
+    own = {}
+    for _ in range(r.u2()):
+        attr, size = pool[r.u2()], r.u4()
+        end = r.p + size
+        if attr in ("RuntimeVisibleAnnotations", "RuntimeInvisibleAnnotations"):
+            own.update({k: v for k, v in (annotation() for _ in range(r.u2()))})
+        r.p = end
+    return out, data, own.get(MIXIN + "Mixin;", {})
 
 
-def off(data, values):
-    """Whether an annotation says remap = false (a boolean is an index of an Integer constant)."""
+def off(data, values, outer=False):
+    """Whether an annotation says remap = false (a boolean is an index of an Integer constant), or the one around it does."""
     v = values.get("remap")
     if not isinstance(v, tuple):
-        return False
+        return outer
     r = Reader(data)
     r.p = 8
     i, n = 1, r.u2()
@@ -138,8 +145,9 @@ def main():
             bad.append("META-INF/MANIFEST.MF names no MixinConfigs")
         for name in config["mixins"] + config["client"]:
             path = (config["package"] + "." + name).replace(".", "/")
-            (fields, methods), data = parse(jar.read(path + ".class"))
+            (fields, methods), data, mixin = parse(jar.read(path + ".class"))
             known = refmap.get(path, {})
+            plain = off(data, mixin)  # a mixin into the loader's own class
 
             def need(key, what):
                 nonlocal checked
@@ -150,26 +158,26 @@ def main():
             for kind, members, srg in (("field", fields, r"f_\d+_"), ("method", methods, r"m_\d+_")):
                 for member, desc, notes in members:
                     shadow = [v for k, v in notes if k == MIXIN + "Shadow;"]
-                    if shadow and not re.fullmatch(srg, member) and not off(data, shadow[0]):
+                    if shadow and not re.fullmatch(srg, member) and not off(data, shadow[0], plain):
                         bad.append("%s: @Shadow %s kept its Mojang name: %s" % (name, kind, member))
                     elif kind == "method" and not shadow and not member.startswith(OURS):
                         bad.append("%s: method kept its Mojang name: %s" % (name, member))
                     for k, v in notes:
-                        if not k.startswith(MIXIN) or k.endswith(("/Shadow;", "/Unique;", "/Final;", "/Mutable;", "/Overwrite;")) or off(data, v):
+                        if not k.startswith(MIXIN) or k.endswith(("/Shadow;", "/Unique;", "/Final;", "/Mutable;", "/Overwrite;")) or off(data, v, plain):
                             if not any(True for _ in ats((k, v))) or not k.startswith(MIXIN):
                                 continue
                         if k.endswith(("gen/Accessor;", "gen/Invoker;")):
                             if not v.get("value", "").startswith("<init>"):
                                 need(v.get("value") or member, k.split("/")[-1][:-1])
                             continue
-                        if not off(data, v):
+                        if not off(data, v, plain):
                             for target in v.get("method") or []:
                                 if not target.startswith(("<init>", "<clinit>", "lambda$")) or "net/minecraft/" in target:
                                     if target not in ("<init>", "<clinit>"):
                                         need(target, "injected method")
                         for at in ats((k, v)):
                             target = at.get("target")
-                            if target and "net/minecraft/" in target.split("(")[0].split(":")[0] and "<init>" not in target and not off(data, at):
+                            if target and "net/minecraft/" in target.split("(")[0].split(":")[0] and "<init>" not in target and not off(data, at, off(data, v, plain)):
                                 need(target, "@At target")
     for b in bad:
         print("  " + b)
