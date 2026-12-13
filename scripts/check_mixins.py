@@ -6,7 +6,7 @@ For every mixin class in a preprocessed source tree:
   - every `method = ...` exists in the target (by name, or by exact
     descriptor when one is given);
   - INVOKE / FIELD targets exist on the owner or one of its supertypes;
-  - @Shadow methods and fields and @Accessor fields exist;
+  - @Shadow methods and fields, @Accessor fields and @Invoker methods exist;
   - handler signatures fit the target: @Inject arguments and
     CallbackInfo/CallbackInfoReturnable, @Redirect and @ModifyArg against
     the invoked method, @ModifyVariable(argsOnly) ordinals and indices,
@@ -437,6 +437,10 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                 checked += 1
                 if acc not in info.fields:
                     bad(f"accessor field {cls}.{acc} missing")
+            for inv in re.findall(r'@Invoker\("([^"<]+)"\)', live):
+                checked += 1
+                if not any(n == inv for n, _ in info.methods):
+                    bad(f"invoker method {cls}.{inv} missing")
 
         # multi-target mixins: Mixin applies the injector to each target on its own, so (unless it says
         # require = 0) one of its listed methods must exist in every target
