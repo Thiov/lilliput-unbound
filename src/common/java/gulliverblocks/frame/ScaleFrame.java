@@ -884,7 +884,7 @@ public final class ScaleFrame {
     }
 
     //#if MC < 1.20.5
-    //$$ /** The factor {@link #bodyDimensions} applies to a body now (before 1.20.5 an eye height is no part of the dimensions, D475). */
+    //$$ /** The factor {@link #bodyDimensions} applies to a body now (before 1.20.5 an eye height is no part of the dimensions, D476). */
     //$$ public static float bodyFactor(Entity e) {
     //$$     State s = state(e);
     //$$     float f = (float) sizeFactor(e);

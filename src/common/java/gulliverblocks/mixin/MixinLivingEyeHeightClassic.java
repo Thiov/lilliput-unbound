@@ -14,7 +14,7 @@
 //$$ /**
 //$$  * A body's eye height before 1.20.5 is asked with its dimensions, and many bodies answer blocks of their own (a player 1.62):
 //$$  * a scaled or framed body is asked with its unscaled dimensions and the answer is scaled, as the newer versions scale the
-//$$  * eye height in the dimensions (D475).
+//$$  * eye height in the dimensions (D476).
 //$$  */
 //$$ @Mixin(LivingEntity.class)
 //$$ public abstract class MixinLivingEyeHeightClassic {
