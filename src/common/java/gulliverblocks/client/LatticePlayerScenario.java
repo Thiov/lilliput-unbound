@@ -794,7 +794,7 @@ public final class LatticePlayerScenario {
                         boolean rim = x == 0 || x == 10 || z == z0 - 2 || z == z0 + 2;
                         w.place(0, x, FLOOR + 1, z, rim ? stone : water, true);
                     }
-                surface = FLOOR + 2;
+                surface = FLOOR + 1 + 8.0D / 9.0D; // normal water's own surface, where a finer body floats (D422)
             }
             command(server, "gamemode survival @p");
             command(server, "clear @p");
