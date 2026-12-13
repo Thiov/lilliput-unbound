@@ -19,6 +19,8 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 public abstract class MixinLivingEntityClimbOutR13G {
     //#if MC >= 1.21.11
     @ModifyConstant(method = "jumpOutOfFluid", constant = @Constant(doubleValue = 0.6000000238418579D))
+    //#elif MC >= 1.21.2 && (NEOFORGE || FORGE)
+    //$$ @ModifyConstant(method = "travelInFluid(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/material/FluidState;)V", constant = @Constant(doubleValue = 0.6000000238418579D))
     //#elif MC >= 1.21.2
     //$$ @ModifyConstant(method = "travelInFluid(Lnet/minecraft/world/phys/Vec3;)V", constant = @Constant(doubleValue = 0.6000000238418579D))
     //#else
@@ -30,6 +32,8 @@ public abstract class MixinLivingEntityClimbOutR13G {
 
     //#if MC >= 1.21.11
     @ModifyConstant(method = "jumpOutOfFluid", constant = @Constant(doubleValue = 0.30000001192092896D))
+    //#elif MC >= 1.21.2 && (NEOFORGE || FORGE)
+    //$$ @ModifyConstant(method = "travelInFluid(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/material/FluidState;)V", constant = @Constant(doubleValue = 0.30000001192092896D))
     //#elif MC >= 1.21.2
     //$$ @ModifyConstant(method = "travelInFluid(Lnet/minecraft/world/phys/Vec3;)V", constant = @Constant(doubleValue = 0.30000001192092896D))
     //#else

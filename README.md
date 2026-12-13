@@ -48,7 +48,7 @@ Lilliput Unbound is the building companion of [Gulliver Unbound](https://github.
 | 1.21.1    | ✓ | ✓ | ✓ |
 | 1.20.1    | ✓ | ✓ | ✓ |
 
-Current version: **1.0.0** ([changelog](CHANGELOG.md)).
+Current version: **1.0.0** ([changelog](CHANGELOG.md)). Download: [CurseForge](https://www.curseforge.com/projects/1615641).
 
 **Requirements**: Fabric API on Fabric; nothing on NeoForge and Forge. Install on the server and on every client. Optional: [Gulliver Unbound](https://github.com/Thiov/gulliver-unbound) 1.7.0 or newer to play at other sizes yourself, Mod Menu for the settings button on Fabric.
 
