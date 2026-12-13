@@ -85,7 +85,7 @@ public final class ItemCheck {
     /** An item render state was submitted with this scale and Gulliver undo, anchored here (MixinItemStackRenderStateR5). */
     public static void submitted(ItemDisplayContext context, float scale, float undo, org.joml.Matrix4fc pose) {
         HELD.put(context, new float[] {scale, undo});
-        ANCHOR.put(context, pose.getTranslation(new Vector3f()));
+        ANCHOR.put(context, inWorld(pose).getTranslation(new Vector3f()));
     }
 
     /** A drop was drawn at this size (MixinItemEntityRendererR5), with its extracted shadow. */
@@ -132,9 +132,23 @@ public final class ItemCheck {
 
     // ---- world ---------------------------------------------------------------
 
+    //#if FORGE && MC < 1.21.2
+    //$$ /** The world waits for the title screen (createWorld), and was opened from it. */
+    //$$ private static boolean fromTitle, opened;
+    //$$
+    //#endif
     /** Creates the check's world when --quickPlaySingleplayer names it and it doesn't exist (MixinQuickPlayItemCheckR5). */
     public static boolean createWorld(Minecraft mc, @Nullable String id) {
         if (!WORLD.equals(id) || mc.getLevelSource().levelExists(id)) return false;
+        //#if FORGE && MC < 1.21.2
+        //$$ // Forge 1.21.1 runs quick play before its event bus starts: a world opened there has no mod commands and no loot
+        //$$ // modifiers. It is opened from the title screen, as a player does (as Gulliver's client self-test there).
+        //$$ if (!fromTitle) {
+        //$$     fromTitle = true;
+        //$$     mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+        //$$     return true;
+        //$$ }
+        //#endif
         //#if MC >= 26.1
         net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(id, GameType.CREATIVE,
                 net.minecraft.world.level.LevelSettings.DifficultySettings.DEFAULT, true, net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
@@ -181,6 +195,13 @@ public final class ItemCheck {
     public static void tick() {
         if (!ENABLED) return;
         Minecraft mc = Minecraft.getInstance();
+        //#if FORGE && MC < 1.21.2
+        //$$ if (fromTitle && !opened && mc.getOverlay() == null && mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
+        //$$     opened = true;
+        //$$     createWorld(mc, WORLD);
+        //$$     return;
+        //$$ }
+        //#endif
         MinecraftServer server = mc.getSingleplayerServer();
         if (mc.level == null || mc.player == null || server == null) return;
         if (STEPS.isEmpty()) script(mc, server);
@@ -562,7 +583,27 @@ public final class ItemCheck {
 
     /** An item model was submitted with this pose (MixinSubmitNodeCollectionR12F). */
     public static void itemPose(ItemDisplayContext context, org.joml.Matrix4fc pose) {
-        ITEM_POSE.put(context, new Matrix4f(pose));
+        ITEM_POSE.put(context, inWorld(pose));
+    }
+
+    /** A pose items are drawn with, along the world's axes: from 1.20.5 on it is; 1.20.1's has the camera's turn in it. */
+    private static Matrix4f inWorld(org.joml.Matrix4fc pose) {
+        //#if MC >= 1.20.5
+        return new Matrix4f(pose);
+        //#else
+        //$$ return new Matrix4f().rotation(view()).mul(pose);
+        //#endif
+    }
+
+    /** The camera's rotation, from its view (looking along -z) to the world. */
+    private static Quaternionf view() {
+        net.minecraft.client.Camera c = Minecraft.getInstance().gameRenderer.mainCamera();
+        //#if MC >= 1.20.5
+        return new Quaternionf(c.rotation());
+        //#else
+        //$$ // 1.20.1 turns its poses by the pitch and the yaw + 180 (GameRenderer.renderLevel); Camera.rotation looks along +z
+        //$$ return new Quaternionf().rotationY((float) Math.toRadians(-(c.getYRot() + 180.0F))).rotateX((float) Math.toRadians(-c.getXRot()));
+        //#endif
     }
 
     /** The fishing line drawn this frame starts here (world coordinates; MixinFishingHookRendererR12F). */
@@ -571,7 +612,7 @@ public final class ItemCheck {
         Vec3 at = c.position();
         line = new Vector3d(start.x - at.x, start.y - at.y, start.z - at.z);
         lineEye = new Vector3d(eye.x - at.x, eye.y - at.y, eye.z - at.z);
-        LINE_CAMERA.set(c.rotation());
+        LINE_CAMERA.set(view());
         //#if MC >= 26.1
         lineFov = c.getFov();
         //#else
