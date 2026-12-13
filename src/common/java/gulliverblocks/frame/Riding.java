@@ -16,8 +16,6 @@ public final class Riding {
 
     /** A rider fits a vehicle up to this many times the vehicle's size: the vehicle is of the rider's own lattice or bigger. */
     public static final double OWN = Math.sqrt(2.0D);
-    /** One step of vanilla's quantized entity tracking (1/4096 of a block), with room for rounding. */
-    private static final double TRACKING_STEP = 1.05D / 4096.0D;
     /** Rounding of continuous sizes (powers of two are exact). */
     private static final double EPS = 1.0E-9D;
 
@@ -92,9 +90,8 @@ public final class Riding {
      * millionth of a block now and then; vanilla's collision ignores a box a body's feet are already inside, and a 1/8
      * player standing on a 1/8 boat on 1/8 water fell through it. A scaled boat whose top is above the feet of a moving
      * body by at most a thousandth of the body's size counts with its top at the feet. For a body of another size than 1 a
-     * normal boat counts too, and one step of vanilla's quantized tracking is always allowed (round 13, D469): the client
-     * sees a bobbing normal boat rise by 1/4096 of a block at a time, twice a thousandth of a 1/8 body, and a 1/8 player
-     * fell through it. Bodies moving in the world only (not framed: frame boxes are another unit), never a boat itself.
+     * normal boat counts too, up to 0.008 of a block a tick, and the body is carried up with it ({@link #rise}; round 13,
+     * D469): a 1/8 player fell through a normal boat as soon as it bobbed up under its feet. Bodies moving in the world only (not framed: frame boxes are another unit), never a boat itself.
      */
     public static java.util.List<net.minecraft.world.phys.shapes.VoxelShape> standOnBoats(Entity body,
             java.util.List<net.minecraft.world.phys.shapes.VoxelShape> shapes) {
@@ -111,7 +108,7 @@ public final class Riding {
             if (eps < 0.0D) {
                 double size = Bodies.size(body);
                 anyBoat = size != 1.0D;
-                eps = Math.max(0.001D * Math.min(8.0D, size), TRACKING_STEP);
+                eps = size == 1.0D ? 0.001D : 0.008D;
             }
             if (in > eps) continue;
             boolean any = anyBoat;
@@ -128,6 +125,16 @@ public final class Riding {
             out.set(i, net.minecraft.world.phys.shapes.Shapes.create(new net.minecraft.world.phys.AABB(s.minX, s.minY, s.minZ, s.maxX, bb.minY, s.maxZ)));
         }
         return out == null ? shapes : out;
+    }
+
+    /** How far {@link #standOnBoats} found a body's feet under the top of the boat it stands on: what the boat rose by (D469). */
+    public static double rise(Entity body, java.util.List<net.minecraft.world.phys.shapes.VoxelShape> shapes,
+                              java.util.List<net.minecraft.world.phys.shapes.VoxelShape> stood) {
+        double rise = 0.0D;
+        if (stood != shapes)
+            for (int i = 0; i < shapes.size(); i++)
+                if (stood.get(i) != shapes.get(i)) rise = Math.max(rise, shapes.get(i).bounds().maxY - body.getBoundingBox().minY);
+        return rise;
     }
 
     private static java.lang.reflect.@org.jspecify.annotations.Nullable Method gulliverShare;

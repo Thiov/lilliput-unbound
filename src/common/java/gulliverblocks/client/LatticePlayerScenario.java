@@ -663,6 +663,7 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Near("1/8: walk into a normal boat on land, up to its drawn box", 348, 0, false, true));
         STATIONS.add(new OnTop("1/8: stand on a 1/8 boat on 1/8 water", 352, -3, false, 2));
         STATIONS.add(new OnTop("1/8: stand on a normal boat on water", 356, 0, false, 1));
+        STATIONS.add(new OnTop("1/8: stand on a normal boat that rises by a tracking step a tick", 392, 0, false, 1).rising());
         // Up close (play-test 3: a tiny right beside a tiny block couldn't break it, only from further away), D281.
         STATIONS.add(new Mine("1/8: mine a 1/8 dirt up close", new Cell(-3, 48, 8 * (FLOOR + 1), 8 * 104 + 4), Blocks.DIRT.defaultBlockState(),
                 null, Items.DIRT, 6.3D, 104.56D) {
@@ -1290,6 +1291,13 @@ public final class LatticePlayerScenario {
         double boatMin = Double.POSITIVE_INFINITY, boatMax = Double.NEGATIVE_INFINITY;
         String trace = "";
         final StringBuilder stand = new StringBuilder();
+        /** The client sees the boat rise by 1/4096 of a block a tick, twenty times, as a boat still settling on the water does (D469). */
+        boolean rise;
+
+        OnTop rising() {
+            rise = true;
+            return this;
+        }
 
         OnTop(String name, int lane, int k, boolean get) {
             this(name, lane, k, get, 0);
@@ -1374,6 +1382,7 @@ public final class LatticePlayerScenario {
             } else {
                 stand.append(String.format(java.util.Locale.ROOT, " [x %.4f y %+.5f%s]", p.getX(), p.getY() - b.maxY, p.onGround() ? "" : "a"));
             }
+            if (rise && t >= landedAt + 10 && t < landedAt + 30) v.setPos(v.getX(), v.getY() + 1.0D / 4096.0D, v.getZ());
             if (t == landedAt + 48) mc.options.keyShift.setDown(false);
             return t >= landedAt + 48;
         }
@@ -1384,9 +1393,10 @@ public final class LatticePlayerScenario {
             net.minecraft.world.entity.Entity v = mc.level == null ? null : mc.level.getEntity(id);
             boolean still = landedAt >= 0 && v != null && Math.abs(p.getY() - v.getBoundingBox().maxY) < 1.0E-3D;
             // a body standing still on a resting boat: no correction, no height or place change beyond a thousandth of the
-            // bigger of the two (a normal boat's last settling reaches clients in vanilla's steps)
-            double tol = Math.max(size, Math.scalb(1.0D, k));
-            boolean ok = still && corr == 0 && maxY - minY < 1.0E-3D * tol && drift < 0.01D * size;
+            // bigger of the two (a normal boat's last settling reaches clients in vanilla's steps) and the boat's own rise or fall
+            double tol = Math.max(size, Math.scalb(1.0D, k)), boatMoved = boatMax - boatMin;
+            // the rising boat must really have risen: eight steps at least (the server's regular position update ends the rise at 13 or so)
+            boolean ok = still && corr == 0 && maxY - minY < 1.0E-3D * tol + boatMoved && drift < 0.01D * size && (!rise || boatMoved > 8.0D / 4096.0D);
             check(ok, name + ": " + (landedAt < 0 ? "never got on top (" + trace + ")" : String.format(java.util.Locale.ROOT,
                     "on top at tick %d, then y %.5f..%.5f (top %.5f, the boat's top %.5f..%.5f), moved %.4f, %d corrections, still on top %s; top/player-top:%s",
                     landedAt, minY, maxY, top, boatMin, boatMax, drift, corr, still, stand))
@@ -1948,12 +1958,18 @@ public final class LatticePlayerScenario {
      * the body (1/8 in a normal body: 1/8; normal in a 1/8 body: Gulliver's cap of 2, #35).
      */
     private static final class Stuck extends Station {
+        /** The attribute's id; "generic." before 1.21.2, where the command failed unseen and the first arrow threw the body away. */
+        //#if MC >= 1.21.2
+        static final String KNOCKBACK_RESISTANCE = "knockback_resistance";
+        //#else
+        //$$ static final String KNOCKBACK_RESISTANCE = "generic.knockback_resistance";
+        //#endif
         final int z0;
         final int[] lattices;
         final float[] want;
         int next, firedAt = -100, count;
         volatile int lastArrow = -1;
-        final StringBuilder seen = new StringBuilder();
+        final StringBuilder seen = new StringBuilder(), flight = new StringBuilder();
 
         Stuck(String name, int z0, int[] lattices, float[] want) {
             super(name);
@@ -1970,7 +1986,7 @@ public final class LatticePlayerScenario {
             command(server, "effect give @p minecraft:regeneration 30 4 true");
             command(server, "effect give @p minecraft:absorption 30 4 true");
             // the arrows' knockback is its own station's matter: here the body stays where the arrows are aimed
-            command(server, "attribute @p minecraft:knockback_resistance base set 1");
+            command(server, "attribute @p minecraft:" + KNOCKBACK_RESISTANCE + " base set 1");
             command(server, String.format(java.util.Locale.ROOT, "tp @p 2.5 %d %.1f -90 0", FLOOR + 1, z0 + 0.5D));
             ServerPlayer sp = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
             if (sp != null) sp.setArrowCount(0);
@@ -1984,7 +2000,9 @@ public final class LatticePlayerScenario {
                 net.minecraft.world.entity.projectile.arrow.Arrow a = net.minecraft.world.entity.EntityTypes.ARROW.create(w, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
                 if (a == null) return;
                 double s = Math.scalb(1.0D, k);
-                a.snapTo(sp.getX() + 1.5D, sp.getY() + sp.getBbHeight() * 0.5D, sp.getZ(), 90.0F, 0.0F);
+                // 1.45 away, not 1.5: vanilla 1.21.10 widens its targets by 0.05 a tick in an arrow's first ticks, and an arrow that
+                // ends a tick between the two edges starts the next one inside and flies through (from 1.5 a 1/8 arrow did)
+                a.snapTo(sp.getX() + 1.45D, sp.getY() + sp.getBbHeight() * 0.5D, sp.getZ(), 90.0F, 0.0F);
                 a.setDeltaMovement(-0.6D * Math.max(s, 0.5D), 0.0D, 0.0D);
                 a.pickup = net.minecraft.world.entity.projectile.arrow.AbstractArrow.Pickup.DISALLOWED;
                 a.setNoGravity(true); // straight at the body: a normal arrow dropped under a 1/8 player's 0.2-block height
@@ -2010,6 +2028,18 @@ public final class LatticePlayerScenario {
                             a.getX(), a.getY(), a.getZ(), a.getDeltaMovement(), a.getDeltaMovement().lengthSqr() < 1.0E-8D));
                 });
             }
+            // what the server has of the arrow and the body while it flies past: a missed arrow's diagnosis
+            if (firedAt >= 0 && t - firedAt >= 2 && t - firedAt <= 8) {
+                int id = lastArrow;
+                server.execute(() -> {
+                    ServerPlayer sp = player(server);
+                    net.minecraft.world.entity.Entity a = id < 0 ? null : server.overworld().getEntity(id);
+                    if (a != null && sp != null) flight.append(String.format(java.util.Locale.ROOT, " [%.3f box %.2f..%.2f y %.2f..%.2f %s%s%s%s]", a.getX(),
+                            sp.getBoundingBox().minX, sp.getBoundingBox().maxX, sp.getBoundingBox().minY, sp.getBoundingBox().maxY,
+                            sp.canBeHitByProjectile() ? "hittable" : "NOT HITTABLE", sp.isPassenger() ? " riding" : "", sp.isSpectator() ? " spectator" : "",
+                            sp.isVehicle() ? " carrying " + sp.getPassengers() : ""));
+                });
+            }
             // past the body's hurt invulnerability (10 ticks): an arrow that hits then bounces off instead of sticking
             if (next < lattices.length && count == next && t - firedAt > 25) {
                 fire(server, lattices[next]);
@@ -2028,10 +2058,10 @@ public final class LatticePlayerScenario {
                         i, lattices[i], got, want[i], ClientProjectiles.stuckFactor(p.getId(), i)));
                 ok &= Math.abs(got - want[i]) < 1.0E-3F;
             }
-            check(ok, name + ": " + p.getArrowCount() + " stuck;" + seen);
+            check(ok, name + ": " + p.getArrowCount() + " stuck;" + seen + (ok ? "" : " flight:" + flight));
             MinecraftServer server = mc.getSingleplayerServer();
             if (server != null) server.execute(() -> {
-                command(server, "attribute @p minecraft:knockback_resistance base set 0");
+                command(server, "attribute @p minecraft:" + KNOCKBACK_RESISTANCE + " base set 0");
                 ServerPlayer s = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
                 if (s != null) s.setArrowCount(0);
             });
