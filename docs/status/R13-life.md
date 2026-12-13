@@ -20,7 +20,7 @@ for 1.21.1–26.3). `GB/` = `src/common/java/gulliverblocks/`.
 
 | # | Decision | Why |
 |---|---|---|
-| D515 | An animal takes food of its own size or bigger; smaller food is no food to it: nothing happens, nothing is used up (love, growing, taming, healing; also parrots, dolphins, tadpoles, the golden apple of a zombie villager, a mooshroom's flower). "Smaller" = the item's 2^k is below the animal's size and k below the lattice of that size; an animal of a size between lattices (Gulliver's) counts as lattice 0, as its loot does (D341) | The owner's request and the recommendation of `R12-life.md`: a crumb isn't a meal, bigger food is plenty. Both sides know the animal's size and the item's scale, so the client predicts the refusal. A Gulliver animal of size 1.1 or 3, whose produce is normal, goes on eating normal food |
+| D515 | An animal takes food of its own size or bigger; smaller food is no food to it: nothing happens, nothing is used up (love, growing, taming, healing; also parrots, dolphins, tadpoles, the golden apple of a zombie villager, a mooshroom's flower). "Smaller" = the item's 2^k is below the animal's size and k below the lattice of that size; an animal of a size between lattices (Gulliver's) counts as lattice 0, as its loot does (D341) | The owner's request and the recommendation of `R12-life.md`: a crumb isn't a meal, bigger food is plenty. Both sides know the animal's size and the item's scale, so the client can predict the refusal. A Gulliver animal of size 1.1 or 3, whose produce is normal, goes on eating normal food |
 | D516 | Turtles lay eggs of their own lattice, on sand of it or on coarser sand; home distances count in their size. A bigger turtle lays only on cells of its lattice (its egg is its matter), never a normal egg | As D434/D435: their kind at their size, in vanilla's own distances. Normal beaches are where a start-tiny world's turtles live, so coarser sand must do |
 | D517 | Goals about blocks run in the mob's frame: `MoveToBlockGoal` and every subclass (modded ones, too), the door goals (breaking and opening), an enderman's two, a silverfish's two; a snow golem's trail. They see blocks of their lattice; a block of another scale is a marker there and is left alone, only the ground is read through markers (a 1/8 crop's normal farmland, a turtle's sand). Two cases look in the world when the frame has nothing: a bigger mob, as D435's bigger grazers (its frame shows normal blocks as split cells), except endermen, silverfish and turtles, which would turn one scale's matter into another's; and goals that only go to a block (cats' beds and chests, striders' lava, turtles' water), which change nothing. A drowned's way to the beach stays in world units (it compares its height with the sea level). What a fox takes into its mouth is stamped with its bush's lattice. A goal whose mob changes size ends | One rule in one place instead of a fix per animal: the goal selector is the one caller of all of them, and inside a frame vanilla's code, its distances and its path search are right as they are (D136). A path asked for by such a goal ends in the named cell, not "within one block" of it (the frame's path follower aims at cell centres and would stop out of vanilla's reach of 1) |
 | D518 | A splitting slime's children appear at vanilla's offsets in the slime's units | As D436's fixed offsets |
@@ -74,13 +74,34 @@ part 37**: 6 for feeding, 7 for turtles, 13 for the mobs, 1 for slimes; vanilla'
 | 1/8 silverfish on normal / beside 1/8 stone | infests the normal stone | infests a 1/8 stone |
 | 1/8 slime's children above it | 4.0 of its blocks | 0.5 |
 
-RUNS
+The old count is 1332 + 80; part 37 adds 44 + 1. Every run: both phases, zero failures.
+
+| Run (`scripts/selftest.sh`) | Place | Verify | Areas tick entities / quiet after |
+|---|---|---|---|
+| 26.3 Fabric, three in a row | 1376, 1376, 1376 | 81, 81, 81 | 4, 4, 3 / 12 ticks |
+| 26.3 Fabric, NeoForge, Forge | 1376 each | 81 each | 4 / 12 |
+| 26.3 Fabric with Gulliver 1.7.1 | 1418 | 81 | 5 / 12 |
+| 26.2 NeoForge | 1376 | 81 | 5 / 12 |
+| 1.21.1 Fabric / NeoForge | 1376 / 1376 | 81 / 81 | 23 / 25 and 21 / 22 |
+| 1.20.1 Forge | 1376 | 81 | 25 / 27 |
+| 26.1.2 NeoForge, 1.21.11 Fabric, 1.21.10 NeoForge | 1376 each | 81 each | 5 / 11, 4 / 12, 4 / 12 |
+
+`scripts/quickcheck.sh` (build, JUnit, mixin checker, renamed-jar check): OK on all 21 targets. Only compiled and
+checked there, not run: 26.2 Fabric and Forge, 26.1.2 Fabric and Forge, 1.21.11 NeoForge and Forge, 1.21.10 Fabric and
+Forge, 1.21.1 Forge, 1.20.1 Fabric and NeoForge.
+
+The three in a row ran before the feeding stations counted pieces exactly and before a turtle's home was read from its
+field (below); the second row is the final code. 26.2 NeoForge, 1.21.1 and 1.20.1 ran before the latter only (on 26.2 the
+home came from the getter, on 1.21.1 and 1.20.1 it still does).
+
+Two things only a run found: 26.1.2 NeoForge didn't start at first (`TurtleInvokerR13L` asked for `Turtle.getHomePos`,
+which 26.1.2, 1.21.11 and 1.21.10 don't have; the static mixin check passed, as it looked at `@Accessor` fields but not at
+`@Invoker` methods: it does now, and names that mistake), and NeoForge's double use of a dog's meat (below).
 
 ## Found in NeoForge, not ours
 
 NeoForge 26.1.2, 26.2 and 26.3 use up two pieces when a tamed animal that heals through `TamableAnimal.feed` (a hurt dog)
-is fed one: their patched `feed` calls `usePlayerItem` twice (the patch that adds the `EAT` game event repeats the call;
-read in the patched sources of 26.1.2.112, 26.2.0.88 and 26.3.0.97, seen in the self-test). NeoForge 1.21.1, 1.21.10 and
+is fed one: their patched `feed` calls `usePlayerItem` twice, the second time next to the `EAT` game event the patch adds (read in the patched sources of 26.1.2.112, 26.2.0.88 and 26.3.0.97, seen in the self-test). NeoForge 1.21.1, 1.21.10 and
 1.21.11 have no `feed`, Fabric and Forge use one. Lilliput leaves it alone. The feeding stations count pieces exactly
 (a stack of eight: one used, none on a refusal); only the dog's meat on NeoForge 26.1+ must be exactly two, so the
 station fails, and says so, once NeoForge fixes it.
@@ -96,5 +117,6 @@ station fails, and says so, once NeoForge fixes it.
 - An iron golem takes a 1/8 ingot's repair (not food).
 - A hungry player who holds a refused crumb on an animal starts eating it itself, as vanilla does with any food the animal
   doesn't want.
-- Not run: a client with Gulliver (the refusal's prediction uses the same method on both sides), the wider lattice ranges
+- Not run: a client (with Gulliver or without) (the refusal's prediction uses the same method on both sides), the wider lattice ranges
   (parts 6 and 9 are outside the warm-up and force their own areas as before).
+- P5's failure on 26.3 Forge was explained from the code, not reproduced.
