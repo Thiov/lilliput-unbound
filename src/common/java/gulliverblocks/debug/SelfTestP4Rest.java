@@ -315,8 +315,7 @@ final class SelfTestP4Rest {
         Cell stone = worldCell(WAND_STONE);
         // D401 (owner): the wand's place sound is the lattice's, scaled per listener like a hand placement (D288)
         ServerPlayer tinyEar = new ServerPlayer(world.getServer(), world,
-                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("gb_wand_ear".getBytes()), "gb_wand_ear"),
-                net.minecraft.server.level.ClientInformation.createDefault());
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("gb_wand_ear".getBytes()), "gb_wand_ear"), net.minecraft.server.level.ClientInformation.createDefault());
         // both listeners beside the stone: a 0.5-volume sound carries 16 blocks, and the test player stands ~16.5 away
         net.minecraft.world.phys.Vec3 stood = p.position();
         p.setPos(WAND_STONE.getX() + 0.5D, OY, WAND_STONE.getZ() - 1.5D);

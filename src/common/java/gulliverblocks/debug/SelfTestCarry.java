@@ -55,8 +55,7 @@ public final class SelfTestCarry implements SelfTestPart {
     }
 
     private static ServerPlayer player(MinecraftServer server, ServerLevel world, String name) {
-        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_" + name).getBytes()), name),
-                ClientInformation.createDefault()) {
+        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_" + name).getBytes()), name), ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(net.minecraft.network.chat.Component message, boolean overlay) {
             }

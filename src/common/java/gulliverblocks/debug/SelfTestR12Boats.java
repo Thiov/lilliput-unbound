@@ -88,8 +88,7 @@ public final class SelfTestR12Boats implements SelfTestPart {
             }
         };
         p.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
-        ServerGamePacketListenerImpl listener = new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), p,
-                CommonListenerCookie.createInitial(profile, false));
+        ServerGamePacketListenerImpl listener = new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), p, CommonListenerCookie.createInitial(profile, false));
         listener.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
         if (size != 1.0D) {
             Bodies.setTestSize(p, size);

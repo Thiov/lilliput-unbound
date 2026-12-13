@@ -133,10 +133,12 @@ public final class StampedView implements Container {
         return inner.getMaxStackSize();
     }
 
+    //#if MC >= 1.20.5
     @Override
     public int getMaxStackSize(ItemStack stack) {
         return inner.getMaxStackSize(Boundary.in(k, stack));
     }
+    //#endif
 
     /** Writes back every shown stack the menu changed. */
     public void flush() {

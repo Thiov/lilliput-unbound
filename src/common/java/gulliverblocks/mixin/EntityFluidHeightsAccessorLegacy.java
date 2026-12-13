@@ -12,7 +12,7 @@ public interface EntityFluidHeightsAccessorLegacy {
     @Accessor("fluidHeight")
     Object2DoubleMap<?> gb$r5wFluidHeights();
 
-    //#if NEOFORGE
+    //#if NEOFORGE || FORGE
     //$$ /** NeoForge measures by fluid type. */
     //$$ @Accessor("forgeFluidTypeHeight")
     //$$ Object2DoubleMap<?> gb$r5wFluidTypeHeights();

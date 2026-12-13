@@ -139,8 +139,7 @@ public final class SelfTestP4 implements SelfTestPart {
 
     /** A real server player without a connection (messages to it go nowhere). */
     private static ServerPlayer player(MinecraftServer server, ServerLevel world) {
-        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p4".getBytes()), "gb_p4"),
-                ClientInformation.createDefault()) {
+        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p4".getBytes()), "gb_p4"), ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(net.minecraft.network.chat.Component message, boolean overlay) {
             }

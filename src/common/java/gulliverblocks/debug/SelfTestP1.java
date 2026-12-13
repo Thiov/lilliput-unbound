@@ -67,8 +67,7 @@ public final class SelfTestP1 implements SelfTestPart {
         } else if (tick == 40) {
             rangeChecks(world, w);
             encodingChecks(world, w, "");
-            viewer = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gb_p1".getBytes()), "gb_p1_viewer"),
-                    ClientInformation.createDefault());
+            viewer = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gb_p1".getBytes()), "gb_p1_viewer"), ClientInformation.createDefault());
             viewer.setPos(X + 0.5D, Y, Z + 0.5D);
             LatticeChunkTracker.setSink((p, payload) -> {
                 if (p == viewer) captured.add(payload);

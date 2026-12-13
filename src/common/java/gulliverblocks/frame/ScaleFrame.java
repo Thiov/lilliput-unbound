@@ -886,7 +886,11 @@ public final class ScaleFrame {
     /** Dimensions times a power of two (exact), also for fixed dimensions. */
     public static EntityDimensions scale(EntityDimensions d, float s) {
         if (s == 1.0F) return d;
+        //#if MC >= 1.20.5
         return new EntityDimensions(d.width() * s, d.height() * s, d.eyeHeight() * s, d.attachments().scale(s, s, s), d.fixed());
+        //#else
+        //$$ return new EntityDimensions(d.width * s, d.height * s, d.fixed);
+        //#endif
     }
 
     /** While framed, the body's section callback drops moves (the exit moves it once) and passes removal on. */

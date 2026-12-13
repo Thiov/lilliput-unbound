@@ -357,10 +357,18 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         return parent.getBiome(Climate.toWorld(this, pos));
     }
 
+    //#if MC >= 1.20.5
     @Override
     public void tickPrecipitation(BlockPos pos) {
         Climate.run(this, () -> super.tickPrecipitation(pos));
     }
+    //#else
+    //$$ /** Before 1.20.5 the precipitation is part of the chunk's tick. */
+    //$$ @Override
+    //$$ public void tickChunk(net.minecraft.world.level.chunk.LevelChunk chunk, int randomTickSpeed) {
+    //$$     Climate.run(this, () -> super.tickChunk(chunk, randomTickSpeed));
+    //$$ }
+    //#endif
 
     //#if MC < 1.21.2
     //$$ /**
@@ -596,6 +604,20 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         gulliverblocks.frame.ScaleFrame.outside(framed, () -> parent.explode(source, damageSource, damageCalculator, at.x, at.y, at.z, power, fire,
                 interactionType, smallExplosionParticles, largeExplosionParticles, blockParticles, explosionSound));
     }
+    //#elif MC < 1.20.5
+    //$$ @Override
+    //$$ public net.minecraft.world.level.Explosion explode(@Nullable Entity source, net.minecraft.world.damagesource.@Nullable DamageSource damageSource,
+    //$$         net.minecraft.world.level.@Nullable ExplosionDamageCalculator damageCalculator, double x, double y, double z, float r, boolean fire,
+    //$$         Level.ExplosionInteraction interactionType) {
+    //$$     Entity framed = gulliverblocks.frame.ScaleFrame.framedIn(this);
+    //$$     if (framed == null || gulliverblocks.matter.Explosions.inPass()) return super.explode(source, damageSource, damageCalculator, x, y, z, r, fire, interactionType);
+    //$$     net.minecraft.world.phys.Vec3 at = gulliverblocks.frame.ScaleFrame.toWorld(this, new net.minecraft.world.phys.Vec3(x, y, z));
+    //$$     float power = (float) (r * scale());
+    //$$     if (blastProbe != null && source != null) blastProbe.accept(source, power);
+    //$$     net.minecraft.world.level.Explosion[] out = new net.minecraft.world.level.Explosion[1];
+    //$$     gulliverblocks.frame.ScaleFrame.outside(framed, () -> out[0] = parent.explode(source, damageSource, damageCalculator, at.x, at.y, at.z, power, fire, interactionType));
+    //$$     return out[0];
+    //$$ }
     //#else
     //$$ @Override
     //$$ public net.minecraft.world.level.Explosion explode(@Nullable Entity source, net.minecraft.world.damagesource.@Nullable DamageSource damageSource,

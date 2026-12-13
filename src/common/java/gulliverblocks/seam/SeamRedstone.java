@@ -237,7 +237,7 @@ public final class SeamRedstone {
 
     /** Whether vanilla's getSignal adds the strong power into this block: a conductor (NeoForge asks its own hook). */
     public static boolean weakPowered(BlockState state, Level level, BlockPos pos, Direction direction) {
-        //#if NEOFORGE
+        //#if NEOFORGE || FORGE
         return state.shouldCheckWeakPower(level, pos, direction);
         //#else
         //$$ return state.isRedstoneConductor(level, pos);
@@ -347,7 +347,7 @@ public final class SeamRedstone {
         if (at.state().getBlock() instanceof RedstoneWireBlock) return sameFloor;
         //#if MC >= 26.3
         return at.state().shouldRedstoneWireConnectTo(at.level(), at.pos(), direction);
-        //#elif NEOFORGE
+        //#elif NEOFORGE || FORGE
         //$$ return at.state().canRedstoneConnectTo(at.level(), at.pos(), direction);
         //#else
         //$$ return wireConnectsVanilla(at.state(), direction);

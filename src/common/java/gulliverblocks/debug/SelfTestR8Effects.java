@@ -83,8 +83,7 @@ public final class SelfTestR8Effects implements SelfTestPart {
     }
 
     private static ServerPlayer player(MinecraftServer server, ServerLevel world, String name, double x, double z, boolean gameMaster) {
-        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_r8_" + name).getBytes()), "gb_r8_" + name),
-                ClientInformation.createDefault()) {
+        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_r8_" + name).getBytes()), "gb_r8_" + name), ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(net.minecraft.network.chat.Component message, boolean overlay) {
             }

@@ -29,7 +29,12 @@ public abstract class MixinThreadedLightBatch implements LightView.Batch {
     public void gb$r3mCheck(long[] nodes, int chunkX, int chunkZ) {
         this.gb$r3mNodes.add(nodes);
         // an (empty) task of vanilla's own makes the engine schedule an update
+        //#if MC >= 1.20.5
         ((ThreadedLevelLightEngine) (Object) this).waitForPendingTasks(chunkX, chunkZ);
+        //#else
+        //$$ // (before 1.20.5 there is no such task: one ordinary check of the first node)
+        //$$ if (nodes.length > 0) ((ThreadedLevelLightEngine) (Object) this).checkBlock(BlockPos.of(nodes[0]));
+        //#endif
     }
 
     @Inject(method = "runUpdate", at = @At("HEAD"))

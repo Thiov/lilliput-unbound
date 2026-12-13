@@ -17,7 +17,7 @@ public final class FluidFrameLegacy {
         double f = Math.scalb(1.0D, k);
         EntityFluidHeightsAccessorLegacy a = (EntityFluidHeightsAccessorLegacy) e;
         scale(a.gb$r5wFluidHeights(), f);
-        //#if NEOFORGE
+        //#if NEOFORGE || FORGE
         //$$ scale(a.gb$r5wFluidTypeHeights(), f);
         //#endif
     }

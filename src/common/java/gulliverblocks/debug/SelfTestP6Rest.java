@@ -126,8 +126,7 @@ public final class SelfTestP6Rest implements SelfTestPart {
     }
 
     private ServerPlayer newPlayer(MinecraftServer server, ServerLevel world) {
-        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_r4t".getBytes()), "gb_r4t"),
-                ClientInformation.createDefault()) {
+        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_r4t".getBytes()), "gb_r4t"), ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(Component message, boolean overlay) {
             }

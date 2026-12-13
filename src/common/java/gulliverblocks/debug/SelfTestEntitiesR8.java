@@ -123,8 +123,7 @@ public final class SelfTestEntitiesR8 implements SelfTestPart {
             }
         };
         p.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
-        ServerGamePacketListenerImpl listener = new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), p,
-                CommonListenerCookie.createInitial(profile, false));
+        ServerGamePacketListenerImpl listener = new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), p, CommonListenerCookie.createInitial(profile, false));
         listener.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
         return p;
     }
@@ -336,7 +335,13 @@ public final class SelfTestEntitiesR8 implements SelfTestPart {
     // ------------------------------------------------------------------ D393: a leashed boat
 
     private void leashedBoat(ServerLevel world) {
+        //#if MC >= 1.20.5
         AbstractBoat b = (AbstractBoat) EntityTypes.OAK_BOAT.create(world, EntitySpawnReason.COMMAND);
+        //#else
+        //$$ // boats take no leads before 1.20.5: the same law on a mob (D478)
+        //$$ net.minecraft.world.entity.Mob b = EntityTypes.CHICKEN.create(world);
+        //$$ b.setNoAi(true);
+        //#endif
         b.snapTo(OX + 36.5D, OY, OZ + 6.5D, 0.0F, 0.0F);
         world.addFreshEntity(b);
         made.add(b);

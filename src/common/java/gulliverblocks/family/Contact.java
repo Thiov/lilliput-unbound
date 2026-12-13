@@ -466,6 +466,12 @@ public final class Contact {
                     new net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent(h.level(), h.pos(), h.state(), fd, e);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
             if (event.isCanceled()) continue;
+            //#elif FORGE
+            //$$ // Forge's own rules (D386), as NeoForge's above
+            //$$ boolean griefing = e instanceof Player p ? !world.getServer().isUnderSpawnProtection(h.level(), h.pos(), p)
+            //$$         : net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(world, e);
+            //$$ if (!griefing || (OWN_TRAMPLE.get(e.getClass()) && !e.canTrample(h.state(), h.pos(), fd))) continue;
+            //$$ if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.FarmlandTrampleEvent(h.level(), h.pos(), h.state(), fd, e))) continue;
             //#else
             //$$ if (!(e instanceof Player || world.getGameRules().get(GameRules.MOB_GRIEFING))) continue;
             //#endif
@@ -477,13 +483,18 @@ public final class Contact {
         }
     }
 
-    //#if NEOFORGE
+    //#if NEOFORGE || FORGE
     /** Whether an entity class overrides NeoForge's {@code canTrample} (vanilla's test in its own units otherwise; ours is in the farmland's). */
     private static final ClassValue<Boolean> OWN_TRAMPLE = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
+                //#if NEOFORGE
                 return type.getMethod("canTrample", ServerLevel.class, BlockState.class, BlockPos.class, double.class).getDeclaringClass() != Entity.class;
+                //#else
+                //$$ Class<?> owner = type.getMethod("canTrample", BlockState.class, BlockPos.class, float.class).getDeclaringClass();
+                //$$ return owner != Entity.class && !owner.isInterface();
+                //#endif
             } catch (NoSuchMethodException ex) {
                 return false;
             }

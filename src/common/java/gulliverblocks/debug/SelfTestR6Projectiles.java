@@ -101,8 +101,7 @@ public final class SelfTestR6Projectiles implements SelfTestPart {
     }
 
     private static ServerPlayer player(MinecraftServer server, ServerLevel world, String name, @Nullable Double size) {
-        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_" + name).getBytes()), name),
-                ClientInformation.createDefault()) {
+        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_" + name).getBytes()), name), ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(Component message, boolean overlay) {
             }

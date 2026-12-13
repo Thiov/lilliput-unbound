@@ -359,8 +359,7 @@ public final class SelfTestR12Water implements SelfTestPart {
 
     private static net.minecraft.server.level.ServerPlayer tiny(MinecraftServer server, ServerLevel world, String name) {
         net.minecraft.server.level.ServerPlayer p = new net.minecraft.server.level.ServerPlayer(server, world,
-                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(("gulliver_blocks_r12w_" + name).getBytes()), "gb_r12w_" + name),
-                net.minecraft.server.level.ClientInformation.createDefault()) {
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(("gulliver_blocks_r12w_" + name).getBytes()), "gb_r12w_" + name), net.minecraft.server.level.ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(net.minecraft.network.chat.Component message, boolean overlay) {
             }

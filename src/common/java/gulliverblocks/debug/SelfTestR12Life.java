@@ -303,8 +303,7 @@ public final class SelfTestR12Life implements SelfTestPart {
             //$$ // before 1.21.2 only a player drops from its hand (Player.drop, which adds the item itself): the body is a
             //$$ // player of that size (D452)
             //$$ com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(("r12l_hand" + i).getBytes()), "r12l_hand" + i);
-            //$$ net.minecraft.server.level.ServerPlayer z = new net.minecraft.server.level.ServerPlayer(world.getServer(), world, profile,
-            //$$         net.minecraft.server.level.ClientInformation.createDefault());
+            //$$ net.minecraft.server.level.ServerPlayer z = new net.minecraft.server.level.ServerPlayer(world.getServer(), world, profile, net.minecraft.server.level.ClientInformation.createDefault());
             //$$ if (size != 1.0D) Bodies.setTestSize(z, size);
             //$$ z.refreshDimensions();
             //$$ z.moveTo(OX + 2.5D + 6.0D * i, OY, OZ + 10.5D, 0.0F, 0.0F);

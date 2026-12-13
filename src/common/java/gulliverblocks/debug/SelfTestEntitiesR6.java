@@ -102,8 +102,7 @@ public final class SelfTestEntitiesR6 implements SelfTestPart {
     }
 
     private static ServerPlayer player(MinecraftServer server, ServerLevel world, String name) {
-        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_r6e_" + name).getBytes()), "gb_r6e_" + name),
-                ClientInformation.createDefault()) {
+        ServerPlayer p = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes(("gulliver_blocks_r6e_" + name).getBytes()), "gb_r6e_" + name), ClientInformation.createDefault()) {
             @Override
             public void sendSystemMessage(Component message, boolean overlay) {
             }

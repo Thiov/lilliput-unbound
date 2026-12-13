@@ -222,7 +222,11 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
                                                           net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
     //#else
     //$$ @Override
+    //#if MC >= 1.20.5
     //$$ public net.minecraft.world.item.ItemStack pickupBlock(net.minecraft.world.entity.player.@Nullable Player user,
+    //#else
+    //$$ public net.minecraft.world.item.ItemStack pickupBlock(
+    //#endif
     //$$                                                       net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
     //#endif
         return gulliverblocks.matter.FluidMatter.pickup(level, pos, state);
@@ -254,7 +258,11 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
     }
     //#else
     //$$ @Override
+    //#if MC >= 1.20.5
     //$$ public boolean isValidBonemealTarget(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
+    //#else
+    //$$ public boolean isValidBonemealTarget(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state, boolean clientSide) {
+    //#endif
     //$$     return gulliverblocks.matter.Escalation.bonemealTarget(level, pos, state);
     //$$ }
     //$$

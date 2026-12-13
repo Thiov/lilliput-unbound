@@ -136,8 +136,7 @@ final class SelfTestP5R3 {
             for (int x = AREA.minX(); x < AREA.maxX(); x++)
                 for (int z = AREA.minZ(); z < AREA.maxZ(); z++)
                     for (int y = AREA.minY(); y < AREA.maxY(); y++) world.setBlock(p.set(x, y, z), y == Y - 1 ? STONE : AIR, Block.UPDATE_CLIENTS);
-            player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p5r3".getBytes()), "gb_p5r3"),
-                    ClientInformation.createDefault()) {
+            player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p5r3".getBytes()), "gb_p5r3"), ClientInformation.createDefault()) {
                 @Override
                 public void sendSystemMessage(net.minecraft.network.chat.Component message, boolean overlay) {
                 }

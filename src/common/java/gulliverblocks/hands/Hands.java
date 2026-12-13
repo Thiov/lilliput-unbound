@@ -224,7 +224,12 @@ public final class Hands {
             if (block instanceof GameMasterBlock && !p.canUseGameMasterBlocks()) return false;
             if (p.blockActionRestricted(level, pos, p.gameMode.getGameModeForPlayer())) return false;
             if (!p.getMainHandItem().canDestroyBlock(state, level, pos, p)) return false;
+            //#if MC >= 1.20.5
             BlockState adjusted = block.playerWillDestroy(level, pos, state, p);
+            //#else
+            //$$ BlockState adjusted = state;
+            //$$ block.playerWillDestroy(level, pos, state, p);
+            //#endif
             boolean changed = level.removeBlock(pos, false);
             if (changed) block.destroy(level, pos, adjusted);
             if (p.preventsBlockDrops()) return changed;
@@ -425,9 +430,11 @@ public final class Hands {
         framed(p, level, () -> {
             BlockState state = level.getBlockState(pos);
             if (state.isAir() || gulliverblocks.block.LatticeMarkerBlock.is(state)) return false;
+            //#if MC >= 1.20.5
             net.minecraft.world.item.enchantment.EnchantmentHelper.onHitBlock(level, p.getMainHandItem(), p, p,
                     net.minecraft.world.entity.EquipmentSlot.MAINHAND, Vec3.atCenterOf(pos), state,
                     item -> p.onEquippedItemBroken(item, net.minecraft.world.entity.EquipmentSlot.MAINHAND));
+            //#endif
             state.attack(level, pos, p);
             if (attackProbe != null) attackProbe.accept(state);
             return true;

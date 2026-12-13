@@ -76,6 +76,11 @@ public final class ScaledEffects {
                 //$$ : new ClientboundExplodePacket(p.center(), p.radius(), p.blockCount(), p.playerKnockback(), particle, p.explosionSound(), p.blockParticles());
                 //#endif
         ProjectilePayloads.Effect effect = new ProjectilePayloads.Effect(b.lattice(), q.center().x, q.center().y, q.center().z, q, null);
+        //#elif MC < 1.20.5
+        //$$ // the client makes particles and sound from the power: in the explosion's own units
+        //$$ ClientboundExplodePacket q = new ClientboundExplodePacket(p.getX(), p.getY(), p.getZ(), b.interacts() ? b.radius() / Math.scalb(1.0F, b.lattice()) : 1.0F, p.getToBlow(),
+        //$$         new net.minecraft.world.phys.Vec3(p.getKnockbackX(), p.getKnockbackY(), p.getKnockbackZ()));
+        //$$ ProjectilePayloads.Effect effect = new ProjectilePayloads.Effect(b.lattice(), q.getX(), q.getY(), q.getZ(), q, null);
         //#else
         //$$ // vanilla picks the big emitter from radius 2 on: in the explosion's own units; before 1.21.2 the client picks it from the
         //$$ // packet's power, so the packet names the chosen one as both

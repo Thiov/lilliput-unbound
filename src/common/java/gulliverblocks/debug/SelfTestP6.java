@@ -103,8 +103,7 @@ public final class SelfTestP6 implements SelfTestPart {
                 for (int z = OZ - 2; z <= OZ + 12; z++)
                     for (int y = OY - 1; y <= OY + 6; y++)
                         world.setBlock(m.set(x, y, z), y == OY - 1 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p6".getBytes()), "gb_p6"),
-                    ClientInformation.createDefault());
+            player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p6".getBytes()), "gb_p6"), ClientInformation.createDefault());
             player.setPos(OX + 0.5D, OY, OZ + 0.5D);
             laws(world);
             portions(world);

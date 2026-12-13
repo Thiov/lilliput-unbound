@@ -203,7 +203,7 @@ public abstract class MixinServerGamePacketListenerVehicle {
         ScaleFrame.State s = ScaleFrame.activeFrame(this.player.getRootVehicle());
         handlePlayerKnownMovement(s == null ? movement : movement.scale(Math.scalb(1.0D, s.lattice())));
     }
-    //#else
+    //#elif MC >= 1.20.5
     //$$ @Redirect(method = "handleMoveVehicle", at = @At(value = "INVOKE",
     //$$         target = "Lnet/minecraft/server/level/ServerPlayer;setKnownMovement(Lnet/minecraft/world/phys/Vec3;)V"))
     //$$ private void gb$p3cKnownMovementInWorld(ServerPlayer p, Vec3 movement) {

@@ -180,8 +180,7 @@ public final class SelfTestCompat implements SelfTestPart {
             Cell inside = new Cell(-1, (X + 34) << 1, Y << 1, (Z + 34) << 1), outside = new Cell(-1, (X - 8) << 1, Y << 1, (Z - 8) << 1);
             check(w.place(-1, inside.x(), inside.y(), inside.z(), STONE, true) == null
                     && w.place(-1, outside.x(), outside.y(), outside.z(), STONE, true) == null, "R4 compat (OPAC): two 1/2 stones placed");
-            ServerPlayer stranger = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gb_r4x_stranger".getBytes()), "gb_r4x_stranger"),
-                    ClientInformation.createDefault()) {
+            ServerPlayer stranger = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gb_r4x_stranger".getBytes()), "gb_r4x_stranger"), ClientInformation.createDefault()) {
                 @Override
                 public void sendSystemMessage(net.minecraft.network.chat.Component message, boolean overlay) {
                 }
@@ -211,8 +210,7 @@ public final class SelfTestCompat implements SelfTestPart {
     }
 
     private static void bandwidth(MinecraftServer server, ServerLevel world, LatticeWorld w) {
-        ServerPlayer viewer = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gb_r4x".getBytes()), "gb_r4x_viewer"),
-                ClientInformation.createDefault());
+        ServerPlayer viewer = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gb_r4x".getBytes()), "gb_r4x_viewer"), ClientInformation.createDefault());
         viewer.setPos(X + 24.5D, Y, Z + 24.5D);
         List<LatticePayloads.Chunk> chunks = new ArrayList<>();
         BiConsumer<ServerPlayer, GBPayload> before = LatticeChunkTracker.sink();

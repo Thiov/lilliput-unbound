@@ -405,8 +405,7 @@ public final class SelfTestP7 implements SelfTestPart {
 
         // proximity is answered by the world, in lattice blocks
         int none = forced(l, MobCategory.MONSTER, own, 60, 1);
-        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p7".getBytes()), "gb_p7"),
-                ClientInformation.createDefault());
+        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p7".getBytes()), "gb_p7"), ClientInformation.createDefault());
         LatticeSpawner.TEST_PLAYERS.add(player);
         try {
             player.setPos(cave.x + 1.0D, Y, cave.z);
@@ -460,8 +459,7 @@ public final class SelfTestP7 implements SelfTestPart {
     }
 
     private static void caps(MinecraftServer server, ServerLevel world, LatticeWorld w) {
-        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p7".getBytes()), "gb_p7"),
-                ClientInformation.createDefault());
+        ServerPlayer player = new ServerPlayer(server, world, new GameProfile(UUID.nameUUIDFromBytes("gulliver_blocks_p7".getBytes()), "gb_p7"), ClientInformation.createDefault());
         Vec3 cave = worldAt(CX + 3.5D, FY + 1, CZ + 6.5D);
         player.setPos(cave.x, Y, cave.z + 8.0D);
         check(LatticeSpawner.tickWorld(world) == 0, "P7: a spawning pass without players does nothing");

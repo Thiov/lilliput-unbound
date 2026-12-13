@@ -366,8 +366,7 @@ final class SelfTestP3Gaps {
         if (size != null) Bodies.setTestSize(p, size);
         p.refreshDimensions();
         p.snapTo(at.x, at.y, at.z, -90.0F, 0.0F);
-        ServerGamePacketListenerImpl listener = new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), p,
-                CommonListenerCookie.createInitial(profile, false));
+        ServerGamePacketListenerImpl listener = new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), p, CommonListenerCookie.createInitial(profile, false));
         listener.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
         return p;
     }

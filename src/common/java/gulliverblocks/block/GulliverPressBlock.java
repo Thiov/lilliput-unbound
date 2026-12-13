@@ -58,7 +58,7 @@ public final class GulliverPressBlock extends HorizontalDirectionalBlock {
     /** Ticks per pressed item. */
     public static final int PERIOD = 20;
 
-    //#if MC < 26.3
+    //#if MC < 26.3 && MC >= 1.20.5
     //$$ public static final com.mojang.serialization.MapCodec<GulliverPressBlock> CODEC = simpleCodec(GulliverPressBlock::new);
     //$$
     //$$ @Override
@@ -96,7 +96,11 @@ public final class GulliverPressBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    //#if MC >= 1.20.5
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    //#else
+    //$$ public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+    //#endif
         if (!level.isClientSide()) level.setBlock(pos, state.cycle(SHRINK), Block.UPDATE_ALL);
         return InteractionResult.SUCCESS;
     }

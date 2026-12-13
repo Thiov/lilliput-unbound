@@ -215,6 +215,8 @@ public final class Insertion {
         float saturation = (float) (FoodConstants.saturationByModifier(nutrition, modifier) * dose);
         //#if MC >= 1.21.2
         food.eat(new FoodProperties(n, saturation, false));
+        //#elif MC < 1.20.5
+        //$$ gulliverblocks.version.classic.Old.feed(food, n, saturation);
         //#else
         //$$ food.eat(new FoodProperties(n, saturation, false, 1.6F, java.util.Optional.empty(), java.util.List.of()));
         //#endif

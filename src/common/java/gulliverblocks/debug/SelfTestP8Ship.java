@@ -191,6 +191,7 @@ public final class SelfTestP8Ship implements SelfTestPart {
         return be instanceof Container c ? c.getItem(0) : ItemStack.EMPTY;
     }
 
+    //#if MC >= 1.20.5
     private static ItemStack decode(ServerLevel world, ItemStack legacy) {
         RegistryOps<Tag> ops = world.registryAccess().createSerializationContext(NbtOps.INSTANCE);
         Tag saved = ItemStack.CODEC.encodeStart(ops, legacy).getOrThrow();
@@ -198,6 +199,14 @@ public final class SelfTestP8Ship implements SelfTestPart {
         ItemStack out = ItemStack.OPTIONAL_CODEC.parse(ops, saved).result().orElse(null);
         return oldId ? out : null;
     }
+    //#else
+    //$$ private static ItemStack decode(ServerLevel world, ItemStack legacy) {
+    //$$     net.minecraft.nbt.CompoundTag saved = legacy.save(new net.minecraft.nbt.CompoundTag());
+    //$$     boolean oldId = saved.toString().contains(Legacy.NAMESPACE + ":");
+    //$$     ItemStack out = ItemStack.of(saved);
+    //$$     return oldId ? out : null;
+    //$$ }
+    //#endif
 
     private static boolean is(ItemStack stack, Item item, int scale, int count) {
         return stack != null && stack.is(item) && ItemScale.of(stack) == scale && stack.getCount() == count
