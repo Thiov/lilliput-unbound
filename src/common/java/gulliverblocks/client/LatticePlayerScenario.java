@@ -860,7 +860,7 @@ public final class LatticePlayerScenario {
                         boolean rim = x == 0 || x == 10 || z == z0 - 2 || z == z0 + 2;
                         w.place(0, x, FLOOR + 1, z, rim ? stone : water, true);
                     }
-                surface = FLOOR + 2;
+                surface = FLOOR + 1 + 8.0D / 9.0D; // normal water's own surface, where a finer body floats (D422)
             }
             command(server, "gamemode survival @p");
             command(server, "clear @p");
@@ -1142,7 +1142,11 @@ public final class LatticePlayerScenario {
         /** Saddle or harness of the animal's own size, once it has it (a normal one falls off a 1/8 animal, D313). */
         private void gear(MinecraftServer server, net.minecraft.world.entity.Mob m) {
             int k = (int) Math.round(Math.log(size) / Math.log(2.0D));
-            if (m instanceof net.minecraft.world.entity.animal.equine.AbstractHorse h && steered) h.setTamed(true);
+            if (m instanceof net.minecraft.world.entity.animal.equine.AbstractHorse h && steered) {
+                h.setTamed(true);
+                // horses are born with a speed of their own, up to three times another's
+                h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.225D);
+            }
             if (type.equals("pig") || type.equals("strider") || steered) {
                 //#if MC >= 1.21.2
                 m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.SADDLE, gulliverblocks.api.ItemScale.with(new ItemStack(Items.SADDLE), k));
@@ -1212,13 +1216,21 @@ public final class LatticePlayerScenario {
             //#endif
             world.addFreshEntity(m);
             id = m.getId();
-            command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f -90 0", VX - half - 0.8D, FLOOR + 1, lane + 0.5D));
+            beside(server);
+        }
+
+        /** The player beside the mount, within its own reach. */
+        private void beside(MinecraftServer server) {
+            double gap = 0.8D * (steered ? Math.min(1.0D, size) : 1.0D);
+            command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f -90 0", VX - half - gap, FLOOR + 1, lane + 0.5D));
         }
 
         @Override
         boolean drive(Minecraft mc, LocalPlayer p, int t) {
             net.minecraft.world.entity.Entity v = mc.level == null ? null : mc.level.getEntity(id);
             MinecraftServer server = mc.getSingleplayerServer();
+            // once more when the mount has its size: the normal one it was born as has pushed a 1/8 rider away
+            if (steered && t == 15 && server != null) server.execute(() -> beside(server));
             if (t == SIZE_AT && server != null) server.execute(() -> {
                 if (size != 1.0D) command(server, "gulliver size @e[tag=gbmount] " + size);
                 if (server.overworld().getEntity(id) instanceof net.minecraft.world.entity.Mob m) gear(server, m);
@@ -1252,17 +1264,18 @@ public final class LatticePlayerScenario {
             high = Math.max(high, v.getY());
             p.setYRot(-90.0F);
             p.setXRot(0.0F);
-            mc.options.keyUp.setDown(d < 60);
+            // over the step and no further: the lane ends, and below it is the void
+            mc.options.keyUp.setDown(d < 60 && last.subtract(from).horizontalDistance() < 6.0D * size);
             return d >= 75;
         }
 
         private void judgeSteered(Minecraft mc) {
-            double moved = from == null || last == null ? 0.0D : last.distanceTo(from);
+            double moved = from == null || last == null ? 0.0D : last.subtract(from).horizontalDistance();
             String server = serverVehicle(mc, id);
-            boolean ok = moved > 3.0D * size && Math.abs(high - (FLOOR + 1 + size)) < 0.01D * size && predicted > 60 && vehicleCorrections == 0 && corrections == 0
+            boolean ok = moved > 3.0D * size && moved < 12.0D * size && Math.abs(high - (FLOOR + 1 + size)) < 0.01D * size && predicted > 60 && vehicleCorrections == 0 && corrections == 0
                     && server.endsWith("riding true");
-            check(ok, String.format(java.util.Locale.ROOT, "%s: moved %.4f (%.2f of its blocks), up to y %.4f, predicted %d ticks, %d vehicle corrections, %d player corrections; %s",
-                    name, moved, moved / size, high, predicted, vehicleCorrections, corrections, server));
+            check(ok, String.format(java.util.Locale.ROOT, "%s: moved %.4f (%.2f of its blocks), up to y %.4f, predicted %d ticks, %d vehicle corrections, %d player corrections; %s; aim %s",
+                    name, moved, moved / size, high, predicted, vehicleCorrections, corrections, server, aim));
             dropVehicle(mc, id);
         }
 

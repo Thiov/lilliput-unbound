@@ -360,7 +360,8 @@ public final class ItemCheck {
                 check(splash.size / s > 0.09D && splash.size / s < 0.21D, what + "the splash's size " + splash.size);
                 check(fall.died >= 0 && Math.abs(fall.low - TOP) < 0.05D && Math.abs(t - NORMAL[0]) <= 1.0D,
                         what + "fell to " + fall.low + " in " + t + " ticks, at size 1 " + NORMAL[0]);
-                check(splash.top - splash.y0 < 0.6D * s, what + "the splash rose " + (splash.top - splash.y0));
+                // vanilla's fastest splash (0.3 a tick, gravity 0.04, drag 0.98) rises 0.902 of its blocks
+                check(splash.top - splash.y0 < 0.91D * s, what + "the splash rose " + (splash.top - splash.y0));
             });
             step(20, () -> {
                 TRACKS.clear();
@@ -418,7 +419,8 @@ public final class ItemCheck {
                     made.clear();
                     for (ClientLatticeLevel l : ClientLattices.levels()) {
                         if (l.transform().scale() != Math.scalb(1.0D, k)) continue;
-                        l.playSeededSound(null, l.transform().toLevelX(0.5D), l.transform().toLevelY(TOP + 1.0D), l.transform().toLevelZ(0.5D), note,
+                        // a client level plays only what its own player causes (the rest is the server's)
+                        l.playSeededSound(mc.player, l.transform().toLevelX(0.5D), l.transform().toLevelY(TOP + 1.0D), l.transform().toLevelZ(0.5D), note,
                                 net.minecraft.sounds.SoundSource.RECORDS, 1.0F, pitch, 1L);
                         break;
                     }
