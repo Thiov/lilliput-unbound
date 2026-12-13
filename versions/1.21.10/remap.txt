@@ -225,3 +225,9 @@ mc.options.cutoutLeaves().get() (mc.options.graphicsMode().get()\s!=\snet.minecr
 TryLaySpawnOnFluidNearLand TryLaySpawnOnWaterNearLand
 net.minecraft.world.entity.animal.equine net.minecraft.world.entity.animal.horse
 net.minecraft.world.entity.animal.golem.CopperGolem net.minecraft.world.entity.animal.coppergolem.CopperGolem
+# R13 life: mobs that change blocks
+CatLieOnBlockGoal CatLieOnBedGoal
+Enderman EnderMan
+net.minecraft.world.entity.animal.turtle.Turtle net.minecraft.world.entity.animal.Turtle
+net.minecraft.world.entity.animal.rabbit.Rabbit net.minecraft.world.entity.animal.Rabbit
+net.minecraft.world.entity.animal.golem.SnowGolem net.minecraft.world.entity.animal.SnowGolem

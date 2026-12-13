@@ -452,3 +452,10 @@ net.minecraft.world.entity.animal.wolf.Wolf net.minecraft.world.entity.animal.Wo
 .is(BlockTags.EDIBLE_FOR_SHEEP) .is(Blocks.SHORT_GRASS)
 s.shear(world,\sSoundSource.PLAYERS,\snew\sItemStack(Items.SHEARS)) s.shear(SoundSource.PLAYERS)
 zombie.convertTo(EntityType.VILLAGER,\snet.minecraft.world.entity.ConversionParams.single(zombie,\sfalse,\sfalse),\sx\s->\s{\s}) zombie.convertTo(EntityType.VILLAGER,\sfalse)
+# R13 life: mobs that change blocks
+CatLieOnBlockGoal CatLieOnBedGoal
+Enderman EnderMan
+net.minecraft.world.entity.animal.turtle.Turtle net.minecraft.world.entity.animal.Turtle
+net.minecraft.world.entity.animal.rabbit.Rabbit net.minecraft.world.entity.animal.Rabbit
+net.minecraft.world.entity.animal.golem.SnowGolem net.minecraft.world.entity.animal.SnowGolem
+isWithinHome isWithinRestriction

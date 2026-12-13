@@ -19,6 +19,7 @@ public abstract class MixinServerLevelCarry {
     private void gb$r5Carry(Entity entity, CallbackInfoReturnable<Boolean> cir) {
         ServerLevel level = (ServerLevel) (Object) this;
         gulliverblocks.life.Breeding.onAdd(level, entity);
+        gulliverblocks.life.CubeSplit.onAdd(level, entity);
         Carry.onSpawn(level, entity);
         gulliverblocks.matter.DropVelocity.onAdd(level, entity);
     }

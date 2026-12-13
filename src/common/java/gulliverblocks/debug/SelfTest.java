@@ -76,6 +76,7 @@ public final class SelfTest {
         if (!ENABLED || done) return;
         if (startTick < 0) {
             if (server.getTickCount() < 40) return;
+            if (!PHASE.equals("verify") && !SelfTestWarmUp.done(server)) return;
             startTick = server.getTickCount();
         }
         int t = server.getTickCount() - startTick;
@@ -97,6 +98,7 @@ public final class SelfTest {
 
     private static void finish(MinecraftServer server) {
         done = true;
+        SelfTestWarmUp.release(server);
         GulliverBlocks.LOGGER.info("selftest torn light reads repeated (D402): {}", gulliverblocks.seam.TornReads.count());
         if (failures.isEmpty()) GulliverBlocks.LOGGER.info("GULLIVER BLOCKS SELFTEST SERVER PASS ({})", PHASE);
         else GulliverBlocks.LOGGER.error("GULLIVER BLOCKS SELFTEST SERVER FAIL ({}) {}", PHASE, failures);
@@ -125,6 +127,18 @@ public final class SelfTest {
     public static void forceArea(ServerLevel world, int x0, int z0, int x1, int z1, boolean forced) {
         for (int cx = x0 >> 4; cx <= x1 >> 4; cx++)
             for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) world.setChunkForced(cx, cz, forced);
+    }
+
+    /**
+     * Whether an entity added anywhere in these chunks is found at once (by id, by box) and ticks: the chunks are loaded
+     * <i>and</i> their promotion has reached the entity sections, which happens in a later main-thread task, not inside
+     * the call that loads them (R13 life, D519).
+     */
+    public static boolean entitiesTick(ServerLevel world, int x0, int z0, int x1, int z1) {
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++)
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++)
+                if (!world.isPositionEntityTicking(new BlockPos((cx << 4) + 8, OY, (cz << 4) + 8))) return false;
+        return true;
     }
 
     private static int cell(int k, int world) {
