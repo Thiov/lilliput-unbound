@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0
+## 1.0.0
 
 The first release of **Lilliput Unbound**: build at every scale. Any block, fluid or item can exist at ⅛, ¼, ½, 2, 4 or 8 times its size, right next to normal blocks.
 
