@@ -45,5 +45,12 @@
 //$$         if (ItemCheck.ENABLED) ItemCheck.submitted(context, s, 1.0F, pose.last().pose());
 //$$         if (s != 1.0F) pose.scale(s, s, s);
 //$$     }
+//$$
+//$$     /** The item check's probe of where the item's quads are drawn (round 13; MixinSubmitNodeCollectionR12F on 1.21.2+). */
+//$$     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V", ordinal = 0, shift = At.Shift.AFTER))
+//$$     private void gb$r13cItemPose(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose, MultiBufferSource buffers, int light,
+//$$                                  int overlay, BakedModel model, CallbackInfo ci) {
+//$$         if (ItemCheck.ENABLED) ItemCheck.itemPose(context, pose.last().pose());
+//$$     }
 //$$ }
 //#endif

@@ -388,6 +388,7 @@ public final class ItemCheck {
                         "third person, size 1/8, 1/8 sword: " + drawn + " x " + g + " x " + str(h) + " = 0.125");
                 shot(mc, "third_tiny");
             });
+            proportionalStations(mc, server);
             step(2, () -> {
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
                 server(server, p -> command(server, "basesize 1 " + p.getScoreboardName()));
@@ -501,6 +502,51 @@ public final class ItemCheck {
         step(2, () -> ScaledItems.enabled = true);
     }
 
+    /**
+     * Gulliver's "proportional" held-item look (round 13, D467): what is drawn, all factors together, is the item at its
+     * true size next to the body, in third person (checked first, the camera is there) and in first person: a 1/8
+     * player's normal sword is 8 times a sword of its own size, its 1/8 sword looks like vanilla's; then at size 1 a
+     * 1/8 block is an eighth. The player is 1/8 when this starts.
+     */
+    private static void proportionalStations(Minecraft mc, MinecraftServer server) {
+        step(2, () -> gulliverHeldItems(true));
+        for (int k : new int[] {0, -3}) {
+            double size = ItemDrawLaw.size(k);
+            step(2, () -> {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                server(server, p -> hands(p, at(Items.IRON_SWORD, k), ItemStack.EMPTY));
+            });
+            step(30, ItemCheck::clearProbes);
+            step(5, () -> {
+                float drawn = ScaledItems.drawnSize(mc.player);
+                float[] h = HELD.get(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
+                check(h != null && Math.abs(drawn * h[0] * h[1] - size) < 1.0e-3D * size,
+                        "proportional, third person, size 1/8, sword of size " + size + ": body " + drawn + " x " + str(h) + " = the sword's own size");
+                shot(mc, "prop_third_k" + k);
+            });
+            step(2, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+            step(30, ItemCheck::clearProbes);
+            step(5, () -> {
+                float[] h = HELD.get(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
+                check(h != null && Math.abs(h[0] * h[1] - size / 0.125D) < 1.0e-3D * size / 0.125D,
+                        "proportional, first person, size 1/8, sword of size " + size + ": drawn at " + str(h) + ", want item / body = " + size / 0.125D);
+                shot(mc, "prop_first_k" + k);
+            });
+        }
+        step(2, () -> server(server, p -> {
+            command(server, "basesize 1 " + p.getScoreboardName());
+            hands(p, at(Items.COBBLESTONE, -3), at(Items.COBBLESTONE, 1));
+        }));
+        step(60, ItemCheck::clearProbes);
+        step(5, () -> {
+            checkHeld(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, 0.125F, "proportional, first person, size 1, 1/8 block");
+            checkHeld(ItemDisplayContext.FIRST_PERSON_LEFT_HAND, 2.0F, "proportional, first person, size 1, 2x block in the offhand");
+            gulliverHeldItems(false);
+        });
+        step(10, ItemCheck::clearProbes);
+        step(5, () -> checkHeld(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, (float) Math.sqrt(0.125D), "back to classic, first person, size 1, 1/8 block"));
+    }
+
     // ---- the fishing line (round 12, docs/status/R12-fishline.md) ------------------------------------------
 
     /** The last pose each display context's item model was submitted with (MixinSubmitNodeCollectionR12F). */
@@ -541,7 +587,19 @@ public final class ItemCheck {
     private static final double FISH_X = -4.5D, FISH_Z = -6.5D;
 
     /** A fishing station: the angler's size, the rod's scale, Gulliver's held-item look. */
-    private record Fishing(String name, String picture, double body, int rod, boolean proportional) {}
+    private record Fishing(String name, String picture, double body, int rod, boolean proportional) {
+        /** What the rod is drawn at relative to a normal rod in a normal hand: D285's law, or the true ratio (D467). */
+        double look(boolean firstPerson) {
+            double r = ItemDrawLaw.size(rod) / body, root = Math.sqrt(r);
+            return proportional ? r : firstPerson ? Math.max(0.35D, Math.min(2.83D, root)) : root;
+        }
+    }
+
+    private static void checkLook(Fishing f, boolean firstPerson, double k) {
+        double want = f.look(firstPerson);
+        check(Math.abs(k - want) <= 0.01D * want, String.format(java.util.Locale.ROOT, "fishing %s person, %s: the rod is drawn at %.3f of vanilla's, want %.3f",
+                firstPerson ? "first" : "third", f.name(), k, want));
+    }
 
     /** The vanilla station's numbers, which the others are measured against (null until it ran). */
     private static @Nullable Vector3d fishRefThird;
@@ -668,6 +726,7 @@ public final class ItemCheck {
             fishRefScaleThird = scale;
         }
         double k = scale / (fishRefScaleThird * f.body());
+        checkLook(f, false, k);
         // Off the tip by vanilla's own miss at the rod's size, and by the drawn arm's idle sway: vanilla's arm swings
         // up to 0.05 radians about the shoulder while the line is placed from the arm at rest, which moves the tip by
         // up to 0.05 x its distance from the shoulder (about 0.6 of a body to the hand, 0.7 more per rod length k).
@@ -708,6 +767,7 @@ public final class ItemCheck {
             fishRefScaleFirst = scale;
         }
         double k = scale / fishRefScaleFirst;
+        checkLook(f, true, k);
         // Off the tip as vanilla's line is off its rod's tip, give or take 4 pixels of an 854 wide picture.
         double off = Math.hypot(d[0] - fishRefFirst[0], d[1] - fishRefFirst[1]), want = 4.0D * w / 854.0D;
         check(ref || off <= want, String.format(java.util.Locale.ROOT,
@@ -736,6 +796,25 @@ public final class ItemCheck {
                 java.util.Optional.of(p.getUUID()), 0L, 5.0F);
         stack.set(gulliverblocks.init.GBComponents.WAND, s);
         return stack;
+    }
+
+    /**
+     * Before 1.21.2 the wand's other models (its GUI shafts, the sparkle, the glow) are extra models the loader's client
+     * start registers (D455): each must be loaded, and the GUI's and the recharging shaft must be the ones drawn.
+     */
+    private static void checkWandModels(ServerPlayer p) {
+        //#if MC < 1.21.2
+        //$$ net.minecraft.client.resources.model.BakedModel missing = Minecraft.getInstance().getModelManager().getMissingModel();
+        //$$ for (net.minecraft.resources.ResourceLocation id : WandRendererClassic.MODELS) {
+        //$$     net.minecraft.client.resources.model.BakedModel m = WandRendererClassic.models == null ? null : WandRendererClassic.models.apply(id);
+        //$$     check(m != null && m != missing, "wand extra model " + id + ": " + (WandRendererClassic.models == null ? "no loader hook" : m == null ? "not loaded"
+        //$$             : m == missing ? "the missing model" : "loaded"));
+        //$$ }
+        //$$ ItemStack full = wand(null, null, false, p), empty = wand(null, null, true, p);
+        //$$ check(WandRendererClassic.shaft(full, ItemDisplayContext.GUI, missing) != missing, "wand in the GUI: its short shaft is drawn");
+        //$$ check(WandRendererClassic.shaft(empty, ItemDisplayContext.GUI, missing) != missing, "recharging wand in the GUI: its short grey shaft is drawn");
+        //$$ check(WandRendererClassic.shaft(empty, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, missing) != missing, "recharging wand in the hand: its grey shaft is drawn");
+        //#endif
     }
 
     private static void hud(Minecraft mc, boolean shown) {
@@ -852,7 +931,10 @@ public final class ItemCheck {
             });
         });
         step(40, () -> hud(mc, true));
-        step(5, () -> shot(mc, "wand_hud"));
+        step(5, () -> {
+            shot(mc, "wand_hud");
+            server(server, ItemCheck::checkWandModels);
+        });
         step(2, () -> server(server, p -> hands(p, ItemStack.EMPTY, ItemStack.EMPTY)));
     }
 
