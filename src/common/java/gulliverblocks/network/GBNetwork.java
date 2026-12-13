@@ -7,9 +7,7 @@ import gulliverblocks.network.LatticePayloads.Chunk;
 import gulliverblocks.network.LatticePayloads.Forget;
 import gulliverblocks.network.LatticePayloads.SectionUpdate;
 import net.minecraft.network.FriendlyByteBuf;
-//#if MC >= 1.20.5
 import net.minecraft.network.codec.StreamCodec;
-//#endif
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
@@ -32,11 +30,9 @@ public final class GBNetwork {
             return payloadType.id();
         }
 
-        //#if MC >= 1.20.5
         public StreamCodec<FriendlyByteBuf, T> codec() {
             return StreamCodec.ofMember((T p, FriendlyByteBuf b) -> p.write(b), reader::apply);
         }
-        //#endif
     }
 
     public static final List<Spec<?>> CLIENTBOUND = List.of(

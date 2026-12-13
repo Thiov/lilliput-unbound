@@ -466,6 +466,7 @@ net.minecraft.world.item.alchemy.PotionContents gulliverblocks.version.classic.P
 .networkSynchronized(ByteBufCodecs.fromCodec(gulliverblocks.item.WandState.CODEC)) .networkSynchronized()
 # no payload types: version/classic's are ids the loaders' channels use (D471)
 net.minecraft.network.protocol.common.custom.CustomPacketPayload gulliverblocks.version.classic.CustomPacketPayload
+net.minecraft.network.codec.StreamCodec gulliverblocks.version.classic.StreamCodec
 RegistryFriendlyByteBuf FriendlyByteBuf
 net.minecraft.network.protocol.common. net.minecraft.network.protocol.game.
 # recipes read containers
@@ -586,8 +587,6 @@ level.getChunkSource().drop(pos) level.getChunkSource().drop(pos.x,\spos.z)
 ~([\w.]+)\.STREAM_CODEC\.decode\( new\s$1(
 new\sFriendlyByteBuf(Unpooled.buffer(),\sl.registryAccess()) new\sFriendlyByteBuf(Unpooled.buffer())
 # self-tests
-spec.codec().encode(buf,\sp) p.write(buf)
-spec.codec().decode(buf) spec.reader().apply(buf)
 pull(st,\slevel,\spos,\snull) pull(st,\slevel,\spos)
 e.getItem().getComponentsPatch() e.getItem().getTag()
 Item.TooltipContext.EMPTY,\s \e
@@ -616,3 +615,5 @@ net/minecraft/world/entity/LivingEntity;getInBlockState() net/minecraft/world/en
 "doKnockback" "onHitEntity"
 Holder<MobEffect> MobEffect
 Holder<net.minecraft.world.effect.MobEffect> net.minecraft.world.effect.MobEffect
+# a level's dimension type needs a key (D475)
+~Holder\.direct\((\S+\.dimensionType\(parent\.dimensionType\(\)\))\) new\sgulliverblocks.version.classic.OwnDimensionType($1,\sparent.dimensionTypeId())

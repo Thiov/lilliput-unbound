@@ -34,11 +34,19 @@ public final class FabricPlatform implements Platform {
 
     @Override
     public void sendToPlayer(ServerPlayer player, GBPayload payload) {
+        //#if MC >= 1.20.5
         if (ServerPlayNetworking.canSend(player, payload.type())) ServerPlayNetworking.send(player, payload);
+        //#else
+        //$$ if (canSend(player, payload)) ServerPlayNetworking.send(player, payload.type().id(), FabricNetworking.buffer(payload));
+        //#endif
     }
 
     @Override
     public boolean canSend(ServerPlayer player, GBPayload payload) {
+        //#if MC >= 1.20.5
         return ServerPlayNetworking.canSend(player, payload.type());
+        //#else
+        //$$ return player.connection != null && ServerPlayNetworking.canSend(player, payload.type().id());
+        //#endif
     }
 }
