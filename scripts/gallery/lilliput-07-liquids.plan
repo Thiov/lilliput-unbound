@@ -1,0 +1,31 @@
+# 7. Scaled liquids: a rock face with a waterfall and a lava fall, and the same rock face at 1/8 in front of it with the
+# player at 1/8 between its two basins. On the meadow west of the houses row (over picture 3's blocks).
+log picture 7: liquids
+cam off
+view first
+qcmd clear @p
+qcmd gamerule fire_spread_radius_around_player 0
+qcmd gulliver size @p 1
+qcmd tp @p -262.5 72 -342 0 0
+wait 80
+qcmd fill -253 72 -359 -236 76 -359 minecraft:air
+qcmd fill -253 72 -355 -236 76 -355 minecraft:air
+# picture 3's three 1/8 blocks: a fill with air leaves them where the normal block is air already
+qcmd gulliver_blocks remove -3 -261.8125 72.06 -344.4375
+qcmd gulliver_blocks remove -3 -261.5625 72.06 -344.4375
+qcmd gulliver_blocks remove -3 -261.3125 72.06 -344.4375
+exec lilliput-07-build.plan
+wait 5
+qcmd gulliver size @p 0.125
+qcmd tp @p -262.44 72 -344.2 0 0
+# the lava needs its time to fall
+wait 240
+qcmd kill @e[type=item]
+look -5 0
+view back
+fov 64
+camat -262.5 72.46 -343.2 -262.44 72.7 -346
+settle 900 6
+# a burst: the lava throws embers with big puffs of smoke; take a frame without
+burst 07-liquids 12 8
+wait 130

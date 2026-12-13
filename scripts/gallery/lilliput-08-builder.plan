@@ -1,0 +1,27 @@
+# 8. Building small at normal size: the normal player in a normal room beside a castle of 1/8 blocks, the Lattice Wand with
+# stone bricks loaded in its hand; early evening, lit by the room. On the meadow before the houses row (over picture 6's field).
+log picture 8: builder
+cam off
+view first
+qcmd clear @p
+qcmd gulliver size @p 1
+qcmd tp @p -232 72 -340 180 0
+wait 80
+exec lilliput-08-build.plan
+wait 10
+qcmd kill @e[type=item]
+qcmd tp @p -229.95 72 -349.0 60 10
+cmd item replace entity @p weapon.mainhand with gulliver_blocks:lattice_wand[gulliver_blocks:wand={block:"minecraft:stone_bricks",volume:2097152L,dial:-3,dial_set:true}]
+qcmd time set 12400
+wait 80
+look 60 10
+wait 10
+view back
+fov 43
+camat -231.9 74.45 -344.6 -232.0 73.72 -349
+settle 900 6
+# a burst: drops fall from under the table below the moat; take a frame without, the wand's block turned well
+burst 08-builder 12 8
+wait 130
+qcmd time set 7500
+qcmd clear @p

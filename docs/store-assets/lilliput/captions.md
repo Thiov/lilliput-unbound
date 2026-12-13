@@ -20,3 +20,9 @@ Boats at 1/8, 1/4, 1/2, 1, 2 and 4 times their size float on the same lake, each
 
 ## 06-farm.png — Farm at 1/8
 1/8 wheat and carrots on 1/8 farmland, a 1/8 sheep and a 1/8 cow. The tall wheat behind them is normal wheat.
+
+## 07-liquids.png — Scaled water and lava
+Water and lava pour down a rock face of 1/8 blocks, in front of the same falls at normal size.
+
+## 08-builder.png — Build small at normal size
+A castle of 1/8 blocks with a moat of 1/8 water, on a table of 1/4 blocks. The Lattice Wand holds the stone bricks: one normal block makes 512 of the 1/8 ones.
