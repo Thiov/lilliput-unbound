@@ -614,6 +614,22 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Command("become 2x", "basesize 2 @p", 100));
         STATIONS.add(new Board("2x: click a normal boat, stay out", 304, false, 0, false));
         STATIONS.add(new Board("2x: click a 2x boat, board it", 308, false, 1, true));
+        STATIONS.add(new Command("become 4x", "basesize 4 @p", 120));
+        STATIONS.add(new Board("4x: click a 4x boat, board it", 430, false, 2, true));
+        STATIONS.add(new Board("4x: click an 8x boat, board it", 470, false, 3, true));
+        STATIONS.add(new Command("become 8x", "basesize 8 @p", 140));
+        STATIONS.add(new Board("8x: click an 8x boat, board it", 510, false, 3, true));
+        STATIONS.add(new Board("8x: click an 8x boat from 1.8 of its blocks away, board it", 530, false, 3, true).from(1.8D).onAir());
+        STATIONS.add(new Board("8x: click a 4x boat, stay out", 550, false, 2, false));
+        // An 8x pool one 8x block deep: the giant pushes against its shore, jumps and stands on the 8x bank (D543).
+        STATIONS.add(new Walk("8x: climb out of an 8x pool", 68.0D, 104.5D, 572.0D, 160, 0, 160, w -> {
+            for (int x = 7; x <= 24; x++) // a bank long enough for the walk: the next stations need a living player
+                for (int z = 70; z <= 72; z++) {
+                    w.place(3, x, 12, z, Blocks.STONE.defaultBlockState(), true);
+                    if (x != 8 || z != 71) w.place(3, x, 13, z, Blocks.STONE.defaultBlockState(), true);
+                }
+            w.place(3, 8, 13, 71, Blocks.WATER.defaultBlockState(), true);
+        }, s -> s.maxY >= 112.0D && s.maxX > 73.0D ? null : "expected to climb out of the 8x pool onto its bank (y 112, x beyond 73)"));
         STATIONS.add(new Command("become 1/8", "basesize 0.125 @p", 120));
         STATIONS.add(new Walk("1/8: walk into a wall of 1/4 blocks", 3.5D, FLOOR + 1, 56.5D, 40, -1, -1, w -> {
             floor(w, 56);
@@ -1057,6 +1073,22 @@ public final class LatticePlayerScenario {
         boolean aimed;
         String aim = "";
 
+        /** How far the player stands from the vehicle, in its own blocks. */
+        double gap = 0.5D;
+
+        /** Stands on a block of its own: the lane is too short for a giant that far off. */
+        boolean air;
+
+        Board onAir() {
+            air = true;
+            return this;
+        }
+
+        Board from(double blocks) {
+            gap = blocks;
+            return this;
+        }
+
         Board(String name, int lane, boolean cart, int k, boolean want) {
             super(name);
             this.lane = lane;
@@ -1075,7 +1107,9 @@ public final class LatticePlayerScenario {
             sp.stopRiding();
             id = vehicle(world, cart, k, FLOOR + 1, lane + 0.5D);
             double size = gulliverblocks.api.Bodies.size(sp);
-            double px = VX - half(cart, k) - sp.getBbWidth() / 2.0D - 0.5D * size;
+            double px = VX - half(cart, k) - sp.getBbWidth() / 2.0D - gap * size;
+            if (air) for (int x = (int) Math.floor(px) - 4; x <= px + 4; x++)
+                for (int z = lane - 3; z <= lane + 4; z++) LatticeWorld.of(world).place(0, x, FLOOR, z, Blocks.STONE.defaultBlockState(), true);
             command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f -90 0", px, FLOOR + 1, lane + 0.5D));
         }
 
