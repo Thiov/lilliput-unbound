@@ -119,3 +119,6 @@ net.neoforged.neoforge.event.level.block.BreakBlockEvent net.neoforged.neoforge.
 BreakBlockEvent BlockEvent.BreakEvent
 # round 12 life: the frog's spawn-laying behaviour before 26.1
 TryLaySpawnOnFluidNearLand TryLaySpawnOnWaterNearLand
+# R13 life: mobs that change blocks
+CatLieOnBlockGoal CatLieOnBedGoal
+Enderman EnderMan

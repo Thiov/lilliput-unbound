@@ -42,7 +42,10 @@ public abstract class MixinPathNavigationFrame {
                                      CallbackInfoReturnable<Path> cir) {
         if (targets.isEmpty()) return;
         FramePaths.FramedPath fp;
-        if (mob.level() instanceof LatticeLevel) fp = FramePaths.findInFrame(mob, targets, reachRange, maxPathLength);
+        if (mob.level() instanceof LatticeLevel)
+            // a goal about a block (round 13, D517) wants to stand in the cell it names: vanilla's "within one block" would
+            // end the path beside it, where the follower, aiming at cell centres, stays out of the goal's reach
+            fp = FramePaths.findInFrame(mob, targets, gulliverblocks.life.BlockGoals.active(mob) != null ? 0 : reachRange, maxPathLength);
         else if (FramePaths.framed(mob)) fp = FramePaths.find(mob, Vec3.atBottomCenterOf(targets.iterator().next()), reachRange, maxPathLength);
         else return;
         cir.setReturnValue(fp == null ? null : fp.path());

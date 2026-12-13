@@ -124,6 +124,8 @@ public final class Exporter implements EntityExport {
         }
         out.snapTo(at.x, at.y, at.z, e.getYRot(), e.getXRot());
         out.setDeltaMovement(v);
+        // round 13 (D516): a hatched turtle's home is a block of the lattice level it came from
+        if (out instanceof net.minecraft.world.entity.animal.turtle.Turtle turtle) gulliverblocks.life.Turtles.exported(turtle, from);
         // Items inside a lattice carry no scale (D29): the stack leaving lattice k is stamped k (P6's Boundary.out at merge).
         // ... or with the scale of the body it was made for, when it was too big for it (D247): then the item is
         // matter of that lattice, and its home tag and size are that lattice's too.

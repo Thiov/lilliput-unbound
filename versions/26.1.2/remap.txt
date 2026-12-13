@@ -67,3 +67,6 @@ com.mojang.blaze3d.IndexType com.mojang.blaze3d.vertex.VertexFormat.IndexType
 com.mojang.blaze3d.PrimitiveTopology com.mojang.blaze3d.vertex.VertexFormat
 PrimitiveTopology.QUADS VertexFormat.Mode.QUADS
 lm.vertices().slice() lm.vertices()
+# R13 life: mobs that change blocks
+CatLieOnBlockGoal CatLieOnBedGoal
+Enderman EnderMan
