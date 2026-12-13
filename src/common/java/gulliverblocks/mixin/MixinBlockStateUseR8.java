@@ -17,8 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class MixinBlockStateUseR8 {
+    //#if MC >= 1.20.5
     @Inject(method = "useWithoutItem", at = @At("RETURN"))
     private void gb$r8GameMasterBlockUsed(Level level, Player player, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> cir) {
+    //#else
+    //$$ @Inject(method = "use", at = @At("RETURN"))
+    //$$ private void gb$r8GameMasterBlockUsed(Level level, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> cir) {
+    //#endif
         LatticeScreens.used(level, player, hit.getBlockPos(), cir.getReturnValue());
     }
 }

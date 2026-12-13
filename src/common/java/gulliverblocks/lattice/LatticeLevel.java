@@ -698,6 +698,7 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
         parent.broadcastEntityEvent(copy != null ? copy : entity, event);
     }
 
+    //#if MC >= 1.20.5
     /**
      * No path type cache (P7, D93): the view also depends on the world's
      * content, which never invalidates a cache keyed by lattice positions.
@@ -706,6 +707,7 @@ public final class LatticeLevel extends ServerLevel implements gulliverblocks.fr
     public net.minecraft.world.level.pathfinder.@Nullable PathTypeCache getPathTypeCache() {
         return null;
     }
+    //#endif
 
     // ------------------------------------------------------------------ saving
 

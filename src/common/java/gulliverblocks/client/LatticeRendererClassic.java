@@ -2,13 +2,19 @@
 //$$ package gulliverblocks.client;
 //$$
 //$$ import com.mojang.blaze3d.systems.RenderSystem;
+//#if MC >= 1.20.5
 //$$ import com.mojang.blaze3d.vertex.MeshData;
+//#else
+//$$ import com.mojang.blaze3d.vertex.BufferBuilder;
+//#endif
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
 //$$ import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 //$$ import com.mojang.blaze3d.vertex.VertexBuffer;
 //$$ import com.mojang.blaze3d.vertex.VertexConsumer;
 //$$ import com.mojang.blaze3d.vertex.VertexFormat;
+//#if MC >= 1.20.5
 //$$ import com.mojang.blaze3d.vertex.VertexFormatElement;
+//#endif
 //$$ import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 //$$ import gulliverblocks.GulliverBlocks;
 //$$ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -22,7 +28,9 @@
 //$$ import net.minecraft.client.renderer.RenderType;
 //$$ import net.minecraft.client.renderer.ShaderInstance;
 //$$ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+//#if MC >= 1.20.5
 //$$ import net.minecraft.client.renderer.chunk.SectionCompiler;
+//#endif
 //$$ import net.minecraft.client.renderer.culling.Frustum;
 //$$ import net.minecraft.client.renderer.texture.OverlayTexture;
 //$$ import net.minecraft.client.resources.model.ModelBakery;
@@ -60,7 +68,11 @@
 //$$     private static final Map<ClientLatticeLevel, LongLinkedOpenHashSet> DIRTY = new IdentityHashMap<>();
 //$$     /** Lattice section of the camera when each level's translucent quads were last sorted. */
 //$$     private static final Map<ClientLatticeLevel, Long> SORTED_AT = new IdentityHashMap<>();
+//#if MC >= 1.20.5
 //$$     private static @Nullable LatticeSectionCompiler compiler;
+//#else
+//$$     private static @Nullable LatticeSectionMesherClassic compiler;
+//#endif
 //$$     /** Set when drawing failed once (logged); lattice content then stays invisible instead of crashing every frame. */
 //$$     private static boolean drawingOff;
 //$$     /** Sections drawn in the last frame (self-test, debug). */
@@ -182,7 +194,11 @@
 //$$     static void compileDirty(Vec3 camera) {
 //$$         resortTranslucent(camera);
 //$$         if (DIRTY.isEmpty()) return;
+//#if MC >= 1.20.5
 //$$         if (compiler == null) compiler = new LatticeSectionCompiler();
+//#else
+//$$         if (compiler == null) compiler = new LatticeSectionMesherClassic();
+//#endif
 //$$         int budget = COMPILES_PER_TICK;
 //$$         for (var it = DIRTY.entrySet().iterator(); it.hasNext() && budget > 0; ) {
 //$$             var e = it.next();
@@ -206,7 +222,11 @@
 //$$         if (level.isBandChunk(pos.x(), pos.z())) return false; // bands are read for culling and AO, drawn by their own tile
 //$$         if (level.getChunkSource().getChunk(pos.x(), pos.z(), false) == null) return false;
 //$$         if (level.getChunk(pos.x(), pos.z()).getSection(level.getSectionIndexFromSectionY(pos.y())).hasOnlyAir()) return false;
+//#if MC >= 1.20.5
 //$$         SectionCompiler.Results results;
+//#else
+//$$         LatticeSectionMesherClassic.Results results;
+//#endif
 //$$         try {
 //$$             results = compiler.compile(level, pos, cx, cy, cz);
 //$$         } catch (RuntimeException ex) {
@@ -217,10 +237,17 @@
 //$$         Mesh mesh = new Mesh();
 //$$         float s = (float) level.transform().scale();
 //$$         try {
+//#if MC >= 1.20.5
 //$$             for (Map.Entry<RenderType, MeshData> le : results.renderedLayers.entrySet()) {
+//#else
+//$$             for (Map.Entry<RenderType, BufferBuilder.RenderedBuffer> le : results.renderedLayers.entrySet()) {
+//#endif
 //$$                 VertexBuffer vb = upload(le.getValue(), s);
 //$$                 if (vb != null) mesh.layers.put(le.getKey(), vb);
 //$$             }
+//#if MC < 1.20.5
+//$$             results.renderedLayers.clear(); // each buffer went with its upload
+//#endif
 //$$             mesh.blockEntities.addAll(results.blockEntities);
 //$$         } catch (RuntimeException ex) {
 //$$             GulliverBlocks.LOGGER.warn("Couldn't upload lattice section {} of lattice {}: {}", pos, level.key(), ex.toString());
@@ -234,16 +261,27 @@
 //$$     }
 //$$
 //$$     /** Scales the section-relative positions (cells) to world blocks and uploads the mesh into a vertex buffer of its own. */
+//#if MC >= 1.20.5
 //$$     private static @Nullable VertexBuffer upload(MeshData data, float s) {
 //$$         MeshData.DrawState state = data.drawState();
 //$$         if (state.indexCount() == 0) {
 //$$             data.close();
+//#else
+//$$     private static @Nullable VertexBuffer upload(BufferBuilder.RenderedBuffer data, float s) {
+//$$         BufferBuilder.DrawState state = data.drawState();
+//$$         if (state.indexCount() == 0) {
+//$$             data.release();
+//#endif
 //$$             return null;
 //$$         }
 //$$         if (s != 1.0F) {
 //$$             VertexFormat format = state.format();
 //$$             ByteBuffer buf = data.vertexBuffer();
+//#if MC >= 1.20.5
 //$$             int stride = format.getVertexSize(), at = format.getOffset(VertexFormatElement.POSITION);
+//#else
+//$$             int stride = format.getVertexSize(), at = 0; // the chunk format starts with the position
+//#endif
 //$$             for (int i = 0; i < state.vertexCount(); i++) {
 //$$                 int b = i * stride + at;
 //$$                 buf.putFloat(b, buf.getFloat(b) * s);
@@ -298,6 +336,24 @@
 //$$         }
 //$$     }
 //$$
+//$$     /** The pose lattice things are drawn from, relative to the camera. */
+//$$     static PoseStack basePose() {
+//$$         PoseStack pose = new PoseStack();
+//#if MC < 1.20.5
+//$$         // before 1.20.5 the view's rotation is in renderLevel's pose stack, not in the render system's matrix
+//$$         if (view != null) {
+//$$             pose.last().pose().set(view.pose());
+//$$             pose.last().normal().set(view.normal());
+//$$         }
+//#endif
+//$$         return pose;
+//$$     }
+//#if MC < 1.20.5
+//$$
+//$$     /** The frame's base pose (MixinLevelRendererLatticeNbtClassic). */
+//$$     public static PoseStack.@Nullable Pose view;
+//#endif
+//$$
 //$$     /** A new frame (MixinLevelRendererLatticeClassic). */
 //$$     public static void beginFrame() {
 //$$         sectionsDrawn = 0;
@@ -313,7 +369,7 @@
 //$$         var dispatcher = mc.getBlockEntityRenderDispatcher();
 //$$         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
 //$$         Vec3 cam = camera.getPosition();
-//$$         PoseStack pose = new PoseStack();
+//$$         PoseStack pose = basePose();
 //$$         for (Map.Entry<ClientLatticeLevel, Long2ObjectOpenHashMap<Mesh>> e : MESHES.entrySet()) {
 //$$             ClientLatticeLevel level = e.getKey();
 //$$             LatticeTransform t = level.transform();
@@ -357,7 +413,7 @@
 //$$         if (MESHES.isEmpty() || drawingOff) return;
 //$$         Minecraft mc = Minecraft.getInstance();
 //$$         Vec3 cam = camera.getPosition();
-//$$         PoseStack pose = new PoseStack();
+//$$         PoseStack pose = basePose();
 //$$         for (ClientLatticeLevel level : MESHES.keySet()) {
 //$$             if (level.breaking().isEmpty()) continue;
 //$$             LatticeTransform t = level.transform();

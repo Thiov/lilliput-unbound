@@ -103,7 +103,11 @@ public final class LatticeRenderRegion extends RenderSectionRegion {
 //#else
 //$$     /** Before 1.21.2 the region is vanilla's chunk region, null for an empty section. */
 //$$     public static @org.jspecify.annotations.Nullable RenderSectionRegion create(ClientLatticeLevel level, SectionPos centre) {
+//#if MC >= 1.20.5
 //$$         RenderSectionRegion region = new RenderRegionCache().createRegion(level, centre);
+//#else
+//$$         RenderSectionRegion region = new RenderRegionCache().createRegion(level, centre.origin().offset(-1, -1, -1), centre.origin().offset(16, 16, 16), 1);
+//#endif
 //$$         if (region != null) ((LatticeRegionAccess) region).gb$setLattice(level);
 //$$         return region;
 //$$     }

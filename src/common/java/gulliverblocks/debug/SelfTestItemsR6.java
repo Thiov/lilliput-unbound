@@ -201,6 +201,9 @@ public final class SelfTestItemsR6 implements SelfTestPart {
         //#if MC >= 1.21.2
         InteractionResult c = cauldron.useItemOn(bigBucket, world, p, InteractionHand.MAIN_HAND, cHit);
         check(c instanceof InteractionResult.TryEmptyHandInteraction && world.getBlockState(CAULDRON).is(Blocks.WATER_CAULDRON)
+        //#elif MC < 1.20.5
+        //$$ InteractionResult c = cauldron.use(world, p, InteractionHand.MAIN_HAND, cHit);
+        //$$ check(!c.consumesAction() && world.getBlockState(CAULDRON).is(Blocks.WATER_CAULDRON)
         //#else
         //$$ net.minecraft.world.ItemInteractionResult c = cauldron.useItemOn(bigBucket, world, p, InteractionHand.MAIN_HAND, cHit);
         //$$ check(c == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && world.getBlockState(CAULDRON).is(Blocks.WATER_CAULDRON)
@@ -211,6 +214,8 @@ public final class SelfTestItemsR6 implements SelfTestPart {
         hold(p, bucket, ItemStack.EMPTY);
         //#if MC >= 1.21.2
         InteractionResult c2 = world.getBlockState(CAULDRON).useItemOn(bucket, world, p, InteractionHand.MAIN_HAND, cHit);
+        //#elif MC < 1.20.5
+        //$$ InteractionResult c2 = world.getBlockState(CAULDRON).use(world, p, InteractionHand.MAIN_HAND, cHit);
         //#else
         //$$ net.minecraft.world.ItemInteractionResult c2 = world.getBlockState(CAULDRON).useItemOn(bucket, world, p, InteractionHand.MAIN_HAND, cHit);
         //#endif

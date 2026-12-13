@@ -470,6 +470,7 @@ RegistryFriendlyByteBuf FriendlyByteBuf
 net.minecraft.network.protocol.common. net.minecraft.network.protocol.game.
 # recipes read containers
 net.minecraft.world.item.crafting.RecipeInput net.minecraft.world.Container
+net/minecraft/world/item/crafting/RecipeInput net/minecraft/world/Container
 RecipeInput Container
 net.minecraft.world.item.crafting.CraftingInput gulliverblocks.version.classic.CraftingInput
 net.minecraft.world.item.crafting.SingleRecipeInput gulliverblocks.version.classic.SingleRecipeInput
@@ -480,14 +481,37 @@ BlockAttachedEntity HangingEntity
 net/minecraft/world/level/chunk/status/ChunkStatus net/minecraft/world/level/chunk/ChunkStatus
 net/minecraft/core/dispenser/BlockSource net/minecraft/core/BlockSource
 # ids
+net.minecraft.resources.ResourceLocation.withDefaultNamespace( new\snet.minecraft.resources.ResourceLocation(
+net.minecraft.resources.ResourceLocation.fromNamespaceAndPath( new\snet.minecraft.resources.ResourceLocation(
+net.minecraft.resources.ResourceLocation.parse( new\snet.minecraft.resources.ResourceLocation(
 ResourceLocation.withDefaultNamespace( new\sResourceLocation(
 ResourceLocation.fromNamespaceAndPath( new\sResourceLocation(
 ResourceLocation.parse( new\sResourceLocation(
 # Java 17
 ~([\w.]+(?:\([^()]*\))?(?:\.\w+\([^()]*\))*)\.getFirst\(\) $1.get(0)
-net/minecraft/world/item/crafting/RecipeInput net/minecraft/world/Container
 ~(\w+)\.asCraftInput\(\) $1
 getRecipeFor(RecipeType.CRAFTING,\s getRecipeFor(RecipeType.CRAFTING,\s
 # arrivals and respawns (D475)
 net.minecraft.world.level.portal.DimensionTransition gulliverblocks.version.classic.DimensionTransition
 p.findRespawnPositionAndUseSpawnBlock(false,\sDimensionTransition.DO_NOTHING) gulliverblocks.hands.Beds.respawnOf(p)
+# self-tests: players are made of their server, level and profile
+~,\s*(?:net\.minecraft\.server\.level\.)?ClientInformation\.createDefault\(\) \e
+~,\s*(?:net\.minecraft\.server\.network\.)?CommonListenerCookie\.createInitial\(profile,\sfalse\) \e
+net.minecraft.server.level.ClientInformation net.minecraft.server.level.ServerPlayer
+net.minecraft.server.network.CommonListenerCookie net.minecraft.server.level.ServerPlayer
+# client
+net.minecraft.client.renderer.SectionBufferBuilderPack net.minecraft.client.renderer.ChunkBufferBuilderPack
+Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false) Minecraft.getInstance().getFrameTime()
+mc.getTimer().getGameTimeDeltaPartialTick(false) mc.getFrameTime()
+pose.last(),\s1.0F) pose.last().pose(),\spose.last().normal(),\s1.0F)
+# game events, effects and particles are no holders
+Holder<GameEvent> GameEvent
+(Lnet/minecraft/core/Holder;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/gameevent/GameEvent$Context;) (Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/gameevent/GameEvent$Context;)
+"inBlockState" "feetBlockState"
+# self-tests: what 1.20.1 lacks is tested on what it has (D478)
+net.minecraft.world.level.block.entity.CrafterBlockEntity net.minecraft.world.level.block.entity.DispenserBlockEntity
+CrafterBlockEntity DispenserBlockEntity
+Blocks.CRAFTER Blocks.DROPPER
+net.minecraft.world.item.crafting.RecipeHolder net.minecraft.world.item.crafting.CraftingRecipe
+RecipeHolder<CraftingRecipe> CraftingRecipe
+r.value().assemble( r.assemble(

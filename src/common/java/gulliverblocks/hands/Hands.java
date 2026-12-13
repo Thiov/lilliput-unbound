@@ -325,14 +325,19 @@ public final class Hands {
                     InteractionResult itemUse = state.useItemOn(p.getItemInHand(hand), level, p, hand, framedHit);
                     if (itemUse.consumesAction()) return itemUse;
                     if (itemUse instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
+                    //#elif MC < 1.20.5
+                    //$$ InteractionResult blockUse = gulliverblocks.version.classic.BlockUse.use(state, level, p, hand, framedHit);
+                    //$$ if (blockUse.consumesAction()) return blockUse;
                     //#else
                     //$$ net.minecraft.world.ItemInteractionResult itemUse = state.useItemOn(p.getItemInHand(hand), level, p, hand, framedHit);
                     //$$ if (itemUse.consumesAction()) return itemUse.result();
                     //$$ if (itemUse == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == InteractionHand.MAIN_HAND) {
                     //#endif
+                    //#if MC >= 1.20.5
                         InteractionResult use = state.useWithoutItem(level, p, framedHit);
                         if (use.consumesAction()) return use;
                     }
+                    //#endif
                     return InteractionResult.PASS;
                 });
             }, InteractionResult.FAIL);

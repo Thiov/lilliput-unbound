@@ -44,7 +44,9 @@ import net.minecraft.world.level.block.ShelfBlock;
 //$$
 //#endif
 import net.minecraft.world.level.block.TurtleEggBlock;
+//#if MC >= 1.20.5
 import net.minecraft.world.level.block.VaultBlock;
+//#endif
 import net.minecraft.world.level.block.entity.CampfireBlockEntity;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
@@ -53,7 +55,9 @@ import net.minecraft.world.level.block.entity.ShelfBlockEntity;
 //#else
 //$$
 //#endif
+//#if MC >= 1.20.5
 import net.minecraft.world.level.block.entity.vault.VaultState;
+//#endif
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SculkSensorPhase;
 import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
@@ -341,6 +345,7 @@ public final class SelfTestR8Blocks implements SelfTestPart {
         //$$     return h.isEmpty() && state(w, c).is(Blocks.CANDLE_CAKE) ? null : "1/8 candle: hand " + h + ", " + state(w, c);
         //$$ });
         //#endif
+        //#if MC >= 1.20.5
         step("a 1/8 decorated pot refuses a normal item and takes a 1/8 one", () -> {
             Cell c = block(POT);
             ItemStack h = use(new ItemStack(Items.FLINT, 2), top(c));
@@ -351,6 +356,17 @@ public final class SelfTestR8Blocks implements SelfTestPart {
             return h.getCount() == 1 && ItemScale.of(h) == K && inside.is(Items.FLINT) && ItemScale.of(inside) == 0 ? null
                     : "1/8 flint: hand " + at(h) + ", inside " + inside;
         });
+        //#else
+        //$$ // decorated pots hold nothing before 1.20.3: the same law on a lava cauldron (D478)
+        //$$ step("a 1/8 lava cauldron refuses a normal bucket and fills a 1/8 one", () -> {
+        //$$     Cell c = block(POT);
+        //$$     if (!put(w, c, Blocks.LAVA_CAULDRON.defaultBlockState())) return "no cauldron";
+        //$$     ItemStack h = use(new ItemStack(Items.BUCKET), top(c));
+        //$$     if (!state(w, c).is(Blocks.LAVA_CAULDRON) || !h.is(Items.BUCKET)) return "normal bucket: " + state(w, c) + ", " + h;
+        //$$     h = use(small(new ItemStack(Items.BUCKET)), top(c));
+        //$$     return state(w, c).is(Blocks.CAULDRON) && h.is(Items.LAVA_BUCKET) && ItemScale.of(h) == K ? null : "1/8 bucket: " + state(w, c) + ", " + at(h);
+        //$$ });
+        //#endif
         step("a 1/8 flower pot refuses a normal poppy, takes a 1/8 one and gives it back at 1/8", () -> {
             Cell c = block(FLOWER);
             ItemStack h = use(new ItemStack(Items.POPPY), top(c));
@@ -383,6 +399,7 @@ public final class SelfTestR8Blocks implements SelfTestPart {
             return state(w, c).getValue(BeehiveBlock.HONEY_LEVEL) == 0 && h.is(Items.HONEY_BOTTLE) && ItemScale.of(h) == K ? null
                     : "1/8 bottle: " + state(w, c) + ", " + at(h);
         });
+        //#if MC >= 1.20.5
         step("an active 1/8 vault refuses a normal trial key and takes a 1/8 one", () -> {
             Cell c = block(VAULT);
             if (!put(w, c, Blocks.VAULT.defaultBlockState().setValue(VaultBlock.STATE, VaultState.ACTIVE))) return "no vault";
@@ -391,6 +408,18 @@ public final class SelfTestR8Blocks implements SelfTestPart {
             h = use(small(new ItemStack(Items.TRIAL_KEY)), top(c));
             return h.isEmpty() && state(w, c).getValue(VaultBlock.STATE) == VaultState.UNLOCKING ? null : "1/8 key: " + h + ", " + state(w, c);
         });
+        //#else
+        //$$ // no vaults before 1.21: the same law on a cauldron (D478)
+        //$$ step("a full 1/8 water cauldron refuses a normal bottle and fills a 1/8 one", () -> {
+        //$$     Cell c = block(VAULT);
+        //$$     if (!put(w, c, Blocks.WATER_CAULDRON.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 3))) return "no cauldron";
+        //$$     ItemStack h = use(new ItemStack(Items.GLASS_BOTTLE), top(c));
+        //$$     if (state(w, c).getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL) != 3 || !h.is(Items.GLASS_BOTTLE)) return "normal bottle: " + state(w, c) + ", " + h;
+        //$$     h = use(small(new ItemStack(Items.GLASS_BOTTLE)), top(c));
+        //$$     return state(w, c).getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL) == 2 && h.is(Items.POTION) && ItemScale.of(h) == K ? null
+        //$$             : "1/8 bottle: " + state(w, c) + ", " + at(h);
+        //$$ });
+        //#endif
         step("a lit 1/8 campfire refuses normal beef and cooks 1/8 beef", () -> {
             Cell c = block(CAMP);
             ItemStack h = use(new ItemStack(Items.BEEF), top(c));

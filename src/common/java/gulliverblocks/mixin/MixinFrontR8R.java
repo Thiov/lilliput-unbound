@@ -16,7 +16,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * front carries no source, and a diode being removed is already gone when it arrives. Seams remembers the side for
  * this tick, so a split cell in front tells only the finer blocks on that face.
  */
+//#if !FORGE
 @Mixin({DiodeBlock.class, ObserverBlock.class})
+//#else
+//$$ @Mixin(DiodeBlock.class) // MixinObserverFrontForge has the other: they are two names in SRG
+//#endif
 public abstract class MixinFrontR8R {
     @Inject(method = "updateNeighborsInFront", at = @At("HEAD"))
     private void gb$r8rFront(Level level, BlockPos pos, BlockState state, CallbackInfo ci) {

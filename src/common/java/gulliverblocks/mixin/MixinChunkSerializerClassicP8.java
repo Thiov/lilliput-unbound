@@ -10,7 +10,9 @@
 //$$ import net.minecraft.world.level.ChunkPos;
 //$$ import net.minecraft.world.level.chunk.ProtoChunk;
 //$$ import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+//#if MC >= 1.20.5
 //$$ import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+//#endif
 //$$ import org.spongepowered.asm.mixin.Mixin;
 //$$ import org.spongepowered.asm.mixin.injection.At;
 //$$ import org.spongepowered.asm.mixin.injection.Inject;
@@ -26,7 +28,11 @@
 //$$ @Mixin(ChunkSerializer.class)
 //$$ public abstract class MixinChunkSerializerClassicP8 {
 //$$     @Inject(method = "read", at = @At("HEAD"))
+    //#if MC >= 1.20.5
 //$$     private static void gb$p8sLegacyBlockEntities(ServerLevel level, PoiManager poiManager, RegionStorageInfo regionStorageInfo, ChunkPos pos,
+    //#else
+//$$     private static void gb$p8sLegacyBlockEntities(ServerLevel level, PoiManager poiManager, ChunkPos pos,
+    //#endif
 //$$                                                   CompoundTag tag, CallbackInfoReturnable<ProtoChunk> cir) {
 //$$         ListTag list = tag.getList("block_entities", Tag.TAG_COMPOUND);
 //$$         if (list.isEmpty()) return;

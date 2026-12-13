@@ -89,6 +89,12 @@ public abstract class MixinMultiPlayerGameModeHands {
             target = "Lnet/minecraft/world/level/block/state/BlockState;useItemOn(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"))
     private InteractionResult gb$p4bOperate(BlockState state, ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!Hands.mayOperate(player, state, 0)) return InteractionResult.PASS;
+    //#elif MC < 1.20.5
+    //$$ @Redirect(method = "performUseItemOn", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/level/block/state/BlockState;use(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"))
+    //$$ private InteractionResult gb$p4bOperate(BlockState state, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
+    //$$     return Hands.mayOperate(player, state, 0) ? state.use(level, player, hand, hit) : InteractionResult.PASS;
+    //$$ }
     //#else
     //$$ @Redirect(method = "performUseItemOn", at = @At(value = "INVOKE",
     //$$         target = "Lnet/minecraft/world/level/block/state/BlockState;useItemOn(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/ItemInteractionResult;"))
@@ -96,6 +102,8 @@ public abstract class MixinMultiPlayerGameModeHands {
     //$$                                                                  BlockHitResult hit) {
     //$$     if (!Hands.mayOperate(player, state, 0)) return net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
     //#endif
+    //#if MC >= 1.20.5
         return state.useItemOn(stack, level, player, hand, hit);
     }
+    //#endif
 }

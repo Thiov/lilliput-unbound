@@ -197,14 +197,19 @@ public final class LatticeHandsClient {
             InteractionResult itemUse = state.useItemOn(player.getItemInHand(hand), w.level(), player, hand, levelHit);
             if (itemUse.consumesAction()) return itemUse;
             if (itemUse instanceof InteractionResult.TryEmptyHandInteraction && hand == InteractionHand.MAIN_HAND) {
+            //#elif MC < 1.20.5
+            //$$ InteractionResult blockUse = gulliverblocks.version.classic.BlockUse.use(state, w.level(), player, hand, levelHit);
+            //$$ if (blockUse.consumesAction()) return blockUse;
             //#else
             //$$ net.minecraft.world.ItemInteractionResult itemUse = state.useItemOn(player.getItemInHand(hand), w.level(), player, hand, levelHit);
             //$$ if (itemUse.consumesAction()) return itemUse.result();
             //$$ if (itemUse == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == InteractionHand.MAIN_HAND) {
             //#endif
+            //#if MC >= 1.20.5
                 InteractionResult use = state.useWithoutItem(w.level(), player, levelHit);
                 if (use.consumesAction()) return use;
             }
+            //#endif
         } catch (RuntimeException e) {
             GulliverBlocks.LOGGER.warn("Predicting the use of {} in lattice {} failed: {}", state, hit.lattice(), e.toString());
             return InteractionResult.SUCCESS;

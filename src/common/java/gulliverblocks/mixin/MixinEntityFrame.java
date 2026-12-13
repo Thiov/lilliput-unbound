@@ -3,7 +3,9 @@ package gulliverblocks.mixin;
 import gulliverblocks.frame.ScaleFrame;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.damagesource.DamageSource;
+//#if MC >= 1.20.5
 import net.minecraft.world.entity.PortalProcessor;
+//#endif
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -47,11 +49,19 @@ public abstract class MixinEntityFrame implements ScaleFrame.Body {
         if (d != null) cir.setReturnValue(d);
     }
 
+    //#if MC >= 1.20.5
     @Shadow
     public @Nullable PortalProcessor portalProcess;
 
     @Shadow
     protected abstract void handlePortal();
+    //#else
+    //$$ @Shadow
+    //$$ protected boolean isInsidePortal;
+    //$$
+    //$$ @Shadow
+    //$$ protected abstract void handleNetherPortal();
+    //#endif
 
     /**
      * A fall of a framed non-living body (a boat, a minecart) reaches its
@@ -72,11 +82,19 @@ public abstract class MixinEntityFrame implements ScaleFrame.Body {
      * (D114): a framed body standing in a portal runs its portal step
      * outside the frame, with the portal's position in world blocks.
      */
+    //#if MC >= 1.20.5
     @Inject(method = "handlePortal", at = @At("HEAD"), cancellable = true)
     private void gb$p3bPortalOutside(CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
         if (portalProcess == null || ScaleFrame.activeFrame(self) == null) return;
         ScaleFrame.outside(self, this::handlePortal);
+    //#else
+    //$$ @Inject(method = "handleNetherPortal", at = @At("HEAD"), cancellable = true)
+    //$$ private void gb$p3bPortalOutside(CallbackInfo ci) {
+    //$$     Entity self = (Entity) (Object) this;
+    //$$     if (!isInsidePortal || ScaleFrame.activeFrame(self) == null) return;
+    //$$     ScaleFrame.outside(self, this::handleNetherPortal);
+    //#endif
         ci.cancel();
     }
 
@@ -91,14 +109,22 @@ public abstract class MixinEntityFrame implements ScaleFrame.Body {
         Entity self = (Entity) (Object) this;
         if (ScaleFrame.activeFrame(self) == null || ScaleFrame.activeFrame(passenger) != null) return;
         ScaleFrame.outside(self, () -> {
+            //#if MC >= 1.20.5
             Vec3 seat = self.getPassengerRidingPosition(passenger);
             Vec3 offset = passenger.getVehicleAttachmentPoint(self);
             moveFunction.accept(passenger, seat.x - offset.x, seat.y - offset.y, seat.z - offset.z);
+            //#else
+            //$$ ((EntityRideInvokerClassic) self).gb$positionRider(passenger, moveFunction);
+            //#endif
         });
         ci.cancel();
     }
 
+    //#if MC >= 1.20.5
     @ModifyVariable(method = "setAsInsidePortal", at = @At("HEAD"), argsOnly = true)
+    //#else
+    //$$ @ModifyVariable(method = "handleInsidePortal", at = @At("HEAD"), argsOnly = true)
+    //#endif
     private BlockPos gb$p3bPortalPos(BlockPos pos) {
         ScaleFrame.State s = ScaleFrame.activeFrame((Entity) (Object) this);
         if (s == null || s.frameLevel() == null) return pos;

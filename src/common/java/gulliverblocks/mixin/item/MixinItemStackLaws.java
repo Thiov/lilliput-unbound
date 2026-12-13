@@ -73,6 +73,24 @@ public abstract class MixinItemStackLaws {
     //$$                     java.util.function.Consumer<net.minecraft.world.item.Item> onBreak) {
     //$$     return ItemLaws.wear(user, stack, net.minecraft.world.item.enchantment.EnchantmentHelper.processDurabilityChange(level, stack, amount));
     //$$ }
+    //#elif MC < 1.20.5
+    //$$ /** Before 1.20.5 hurt(..) takes the enchantments off and adds the rest to the damage: the wear is what it adds (D474). */
+    //$$ @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "hurt", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/item/ItemStack;getDamageValue()I", ordinal = 1), argsOnly = true)
+    //$$ private int gb$wear(int amount, int amountAgain, net.minecraft.util.RandomSource random, net.minecraft.server.level.ServerPlayer user) {
+    //$$     return ItemLaws.wear(user != null ? user : ItemLaws.wearUser(), (ItemStack) (Object) this, amount);
+    //$$ }
+    //$$
+    //$$ /** Vanilla passes no user for mobs' equipment: remember it around the breaking overload. */
+    //$$ @Inject(method = "hurtAndBreak", at = @At("HEAD"))
+    //$$ private void gb$wearUserStart(int amount, LivingEntity owner, java.util.function.Consumer<?> onBreak, CallbackInfo ci) {
+    //$$     ItemLaws.setWearUser(owner);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "hurtAndBreak", at = @At("RETURN"))
+    //$$ private void gb$wearUserEnd(int amount, LivingEntity owner, java.util.function.Consumer<?> onBreak, CallbackInfo ci) {
+    //$$     ItemLaws.setWearUser(null);
+    //$$ }
     //#elif MC < 1.21.2
     //$$ // before 1.21.2 the enchantments' durability change is hurtAndBreak's
     //$$ @org.spongepowered.asm.mixin.injection.Redirect(method = "hurtAndBreak(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V",

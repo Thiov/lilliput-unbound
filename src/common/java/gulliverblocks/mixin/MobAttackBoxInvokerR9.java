@@ -1,4 +1,4 @@
-//#if MC < 1.21.11
+//#if MC < 1.21.11 && MC >= 1.20.5
 //$$ package gulliverblocks.mixin;
 //$$
 //$$ import net.minecraft.world.entity.Mob;

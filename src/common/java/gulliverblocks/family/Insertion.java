@@ -35,7 +35,9 @@ import net.minecraft.world.level.block.ShelfBlock;
 //#else
 //$$
 //#endif
+//#if MC >= 1.20.5
 import net.minecraft.world.level.block.VaultBlock;
+//#endif
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.jspecify.annotations.Nullable;
 
@@ -77,6 +79,10 @@ public final class Insertion {
         return b instanceof JukeboxBlock || b instanceof LecternBlock || b instanceof ChiseledBookShelfBlock || b instanceof DecoratedPotBlock
                 || b instanceof CampfireBlock || b instanceof ShelfBlock || b instanceof FlowerPotBlock || b instanceof ComposterBlock
                 || b instanceof RespawnAnchorBlock || b instanceof AbstractCauldronBlock || b instanceof VaultBlock || b instanceof CakeBlock;
+        //#elif MC < 1.20.5
+        //$$ return b instanceof JukeboxBlock || b instanceof LecternBlock || b instanceof ChiseledBookShelfBlock || b instanceof DecoratedPotBlock
+        //$$         || b instanceof CampfireBlock || b instanceof FlowerPotBlock || b instanceof ComposterBlock
+        //$$         || b instanceof RespawnAnchorBlock || b instanceof AbstractCauldronBlock || b instanceof CakeBlock;
         //#else
         //$$ // (no shelves before 1.21.9)
         //$$ return b instanceof JukeboxBlock || b instanceof LecternBlock || b instanceof ChiseledBookShelfBlock || b instanceof DecoratedPotBlock

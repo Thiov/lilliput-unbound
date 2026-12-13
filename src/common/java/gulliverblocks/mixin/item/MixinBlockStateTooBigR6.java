@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.item.ItemLaws;
@@ -33,3 +34,4 @@ public abstract class MixinBlockStateTooBigR6 {
     //#endif
     }
 }
+//#endif

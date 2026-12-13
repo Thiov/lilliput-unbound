@@ -303,7 +303,7 @@ public final class LatticeTargeting {
     //$$     Minecraft mc = Minecraft.getInstance();
     //$$     try {
     //$$         Vec3 cam = camera.getPosition();
-    //$$         com.mojang.blaze3d.vertex.PoseStack pose = new com.mojang.blaze3d.vertex.PoseStack();
+    //$$         com.mojang.blaze3d.vertex.PoseStack pose = LatticeRendererClassic.basePose();
     //$$         com.mojang.blaze3d.vertex.PoseStack.Pose last = pose.last();
     //$$         com.mojang.blaze3d.vertex.VertexConsumer lines = mc.renderBuffers().bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.lines());
     //$$         double ox = placed.base().getX() - cam.x, oy = placed.base().getY() - cam.y, oz = placed.base().getZ() - cam.z;
@@ -314,8 +314,13 @@ public final class LatticeTargeting {
     //$$             dx /= len;
     //$$             dy /= len;
     //$$             dz /= len;
+    //#if MC >= 1.20.5
     //$$             lines.addVertex(last, (float) (x0 + ox), (float) (y0 + oy), (float) (z0 + oz)).setColor(0.0F, 0.0F, 0.0F, 0.4F).setNormal(last, dx, dy, dz);
     //$$             lines.addVertex(last, (float) (x1 + ox), (float) (y1 + oy), (float) (z1 + oz)).setColor(0.0F, 0.0F, 0.0F, 0.4F).setNormal(last, dx, dy, dz);
+    //#else
+    //$$             gulliverblocks.version.classic.Draw.lineVertex(lines, last, (float) (x0 + ox), (float) (y0 + oy), (float) (z0 + oz), 0.4F, dx, dy, dz);
+    //$$             gulliverblocks.version.classic.Draw.lineVertex(lines, last, (float) (x1 + ox), (float) (y1 + oy), (float) (z1 + oz), 0.4F, dx, dy, dz);
+    //#endif
     //$$         });
     //$$     } catch (RuntimeException e) {
     //$$         failed = true;

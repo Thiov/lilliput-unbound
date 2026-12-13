@@ -152,7 +152,11 @@
 //$$         VertexConsumer out = buffers.getBuffer(Sheets.translucentItemSheet());
 //$$         RANDOM.setSeed(42L);
 //$$         for (BakedQuad q : model.getQuads(null, null, RANDOM))
+//#if MC >= 1.20.5
 //$$             out.putBulkData(pose.last(), q, 1.0F, 1.0F, 1.0F, alpha, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+//#else
+//$$             gulliverblocks.version.classic.Draw.quad(out, pose.last(), q, alpha, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+//#endif
 //$$     }
 //$$
 //$$     // ---- the look (WandItemModel.update's) ----------------------------------------------------------------------

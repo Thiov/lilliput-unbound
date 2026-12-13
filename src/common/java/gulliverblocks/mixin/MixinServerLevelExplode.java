@@ -35,6 +35,14 @@ public abstract class MixinServerLevelExplode {
                                   WeightedList<ExplosionParticleInfo> particles, Holder<SoundEvent> sound, CallbackInfo ci) {
         Explosions.after((ServerLevel) (Object) this, source, damage, calc, x, y, z, r, fire, interaction, small, large, particles, sound);
     }
+    //#elif MC < 1.20.5
+    //$$ /** Before 1.20.5 an explosion has no particles or sound of its own: the client picks them by size. */
+    //$$ @Inject(method = "explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)Lnet/minecraft/world/level/Explosion;", at = @At("TAIL"))
+    //$$ private void gb$latticePasses(Entity source, DamageSource damage, ExplosionDamageCalculator calc, double x, double y, double z, float r, boolean fire, Level.ExplosionInteraction interaction,
+    //$$                               org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.level.Explosion> cir) {
+    //$$     Explosions.after((ServerLevel) (Object) this, source, damage, calc, x, y, z, r, fire, interaction, net.minecraft.core.particles.ParticleTypes.EXPLOSION, net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER,
+    //$$             net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE));
+    //$$ }
     //#else
     //$$ @Inject(method = "explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/Holder;)Lnet/minecraft/world/level/Explosion;",
     //$$         at = @At("TAIL"))

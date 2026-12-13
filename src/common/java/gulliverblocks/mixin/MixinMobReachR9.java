@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.api.Bodies;
@@ -42,3 +43,4 @@ public abstract class MixinMobReachR9 {
     //$$ }
     //#endif
 }
+//#endif

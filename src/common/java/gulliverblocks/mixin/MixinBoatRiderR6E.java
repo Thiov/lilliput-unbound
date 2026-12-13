@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.matter.EntityItems;
@@ -19,3 +20,4 @@ public abstract class MixinBoatRiderR6E {
         return k == 0 ? offset : Math.scalb(offset, k);
     }
 }
+//#endif

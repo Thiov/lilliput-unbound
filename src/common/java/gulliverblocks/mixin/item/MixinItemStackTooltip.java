@@ -18,7 +18,11 @@ import java.util.List;
 @Mixin(ItemStack.class)
 public abstract class MixinItemStackTooltip {
     @Inject(method = "getTooltipLines", at = @At("RETURN"))
+    //#if MC >= 1.20.5
     private void gb$scaleLine(Item.TooltipContext context, @Nullable Player player, TooltipFlag flag, CallbackInfoReturnable<List<Component>> cir) {
+    //#else
+    //$$ private void gb$scaleLine(@Nullable Player player, TooltipFlag flag, CallbackInfoReturnable<List<Component>> cir) {
+    //#endif
         try {
             ItemTooltip.append((ItemStack) (Object) this, player, cir.getReturnValue());
         } catch (UnsupportedOperationException hidden) {

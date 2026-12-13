@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.matter.EntityItems;
@@ -27,3 +28,4 @@ public abstract class MixinScaledDropsR6E {
         return EntityItems.stamp((Entity) (Object) this, stack);
     }
 }
+//#endif

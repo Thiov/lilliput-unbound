@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.hands.Hands;
@@ -27,3 +28,4 @@ public interface MixinContainerStillValidR6 {
         if (in != null) cir.setReturnValue(in && level.getBlockEntity(be.getBlockPos()) == be);
     }
 }
+//#endif

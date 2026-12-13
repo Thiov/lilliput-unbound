@@ -4,7 +4,9 @@ import gulliverblocks.matter.EntityItems;
 import gulliverblocks.network.EntityPayloads;
 import gulliverblocks.platform.Services;
 import net.minecraft.network.protocol.Packet;
+//#if MC >= 1.20.5
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+//#endif
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +31,7 @@ public abstract class MixinServerEntityHomeR6E {
     @Final
     private Entity entity;
 
+    //#if MC >= 1.20.5
     @Inject(method = "sendPairingData", at = @At("TAIL"))
     //#if MC >= 1.21.2 || FABRIC
     private void gb$r6eSendHome(ServerPlayer player, Consumer<Packet<? super ClientGamePacketListener>> broadcast, CallbackInfo ci) {
@@ -43,4 +46,13 @@ public abstract class MixinServerEntityHomeR6E {
         EntityPayloads.Home home = new EntityPayloads.Home(entity.getId(), k);
         if (Services.platform().canSend(player, home)) broadcast.accept(new ClientboundCustomPayloadPacket(home));
     }
+    //#else
+    //$$ /** Before 1.20.5 the pairing packets are vanilla's only: ours goes right after their bundle. */
+    //$$ @Inject(method = "addPairing", at = @At("TAIL"))
+    //$$ private void gb$r6eSendHome(ServerPlayer player, CallbackInfo ci) {
+    //$$     if (!EntityItems.drawnAtScale(entity)) return;
+    //$$     int k = EntityItems.home(entity);
+    //$$     if (k != 0) Services.platform().sendToPlayer(player, new EntityPayloads.Home(entity.getId(), k));
+    //$$ }
+    //#endif
 }

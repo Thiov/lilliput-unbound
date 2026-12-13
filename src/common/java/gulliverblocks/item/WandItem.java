@@ -214,6 +214,9 @@ public final class WandItem extends Item {
     @Override
     //#if MC >= 1.21.2
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+    //#elif MC < 1.20.5
+    //$$ public void appendHoverText(ItemStack stack, net.minecraft.world.level.@org.jspecify.annotations.Nullable Level level, java.util.List<Component> lines, TooltipFlag flag) {
+    //$$     Consumer<Component> builder = lines::add;
     //#else
     //$$ public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> lines, TooltipFlag flag) {
     //$$     Consumer<Component> builder = lines::add;

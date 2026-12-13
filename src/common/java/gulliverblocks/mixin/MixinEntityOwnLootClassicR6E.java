@@ -21,6 +21,11 @@
 //$$     @ModifyVariable(method = "spawnAtLocation(Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;",
 //$$             at = @At("HEAD"), argsOnly = true)
 //$$     private ItemStack gb$r6eOwnLoot(ItemStack stack) {
+//#if MC < 1.20.5
+//$$         // a boat or cart drops its own item here too (MixinScaledDropsR6E on the newer versions)
+//$$         if ((Object) this instanceof net.minecraft.world.entity.vehicle.Boat || (Object) this instanceof net.minecraft.world.entity.vehicle.AbstractMinecart)
+//$$             return EntityItems.stamp((Entity) (Object) this, stack);
+//#endif
 //$$         if (!((Object) this instanceof LivingEntity body) || body.level().isClientSide() || stack.is(Items.LEAD)) return stack;
 //$$         return EntityItems.loot(EntityItems.lootLattice(body), stack);
 //$$     }

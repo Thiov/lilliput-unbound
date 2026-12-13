@@ -36,6 +36,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinServerLevelScaledEffectsR7E {
     //#if MC >= 1.21.2
     private static final String EXPLODE = "explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/util/random/WeightedList;Lnet/minecraft/core/Holder;)V";
+    //#elif MC < 1.20.5
+    //$$ private static final String EXPLODE = "explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)Lnet/minecraft/world/level/Explosion;";
     //#else
     //$$ private static final String EXPLODE = "explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/Holder;)Lnet/minecraft/world/level/Explosion;";
     //#endif
@@ -54,6 +56,18 @@ public abstract class MixinServerLevelScaledEffectsR7E {
                                 WeightedList<ExplosionParticleInfo> particles, Holder<SoundEvent> sound, CallbackInfo ci) {
         ScaledEffects.endExplosion();
     }
+    //#elif MC < 1.20.5
+    //$$ @Inject(method = EXPLODE, at = @At("HEAD"))
+    //$$ private void gb$r7eBlastBegin(Entity source, DamageSource damage, ExplosionDamageCalculator calc, double x, double y, double z, float r, boolean fire, Level.ExplosionInteraction interaction,
+    //$$                               org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.level.Explosion> cir) {
+    //$$     ScaledEffects.beginExplosion((ServerLevel) (Object) this, source, r, net.minecraft.core.particles.ParticleTypes.EXPLOSION, net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, interaction);
+    //$$ }
+    //$$
+    //$$ @Inject(method = EXPLODE, at = @At("RETURN"))
+    //$$ private void gb$r7eBlastEnd(Entity source, DamageSource damage, ExplosionDamageCalculator calc, double x, double y, double z, float r, boolean fire, Level.ExplosionInteraction interaction,
+    //$$                               org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.level.Explosion> cir) {
+    //$$     ScaledEffects.endExplosion();
+    //$$ }
     //#else
     //$$ @Inject(method = EXPLODE, at = @At("HEAD"))
     //$$ private void gb$r7eBlastBegin(Entity source, DamageSource damage, ExplosionDamageCalculator calc, double x, double y, double z, float r,

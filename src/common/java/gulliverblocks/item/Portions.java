@@ -96,6 +96,7 @@ public final class Portions {
         EATER.remove();
     }
 
+    //#if MC >= 1.20.5
     /** The food the current bite gives: nutrition (stochastically rounded) and saturation times the effect. */
     public static FoodProperties food(FoodProperties food) {
         Bite b = CURRENT.get();
@@ -109,6 +110,20 @@ public final class Portions {
         //$$ return new FoodProperties(nutrition, saturation, food.canAlwaysEat(), food.eatSeconds(), food.usingConvertsTo(), food.effects());
         //#endif
     }
+    //#else
+    //$$ /** Feeds the food data the current bite's share (before 1.20.5 a food's saturation is a factor of its nutrition). */
+    //$$ public static void feed(net.minecraft.world.food.FoodData data, FoodProperties food) {
+    //$$     Bite b = CURRENT.get();
+    //$$     LivingEntity user = EATER.get();
+    //$$     if (b == null || user == null) {
+    //$$         data.eat(food.getNutrition(), food.getSaturationModifier());
+    //$$         return;
+    //$$     }
+    //$$     data.eat(HandlingLaw.stochastic(food.getNutrition() * b.effect(), () -> user.getRandom().nextDouble()), 0.0F);
+    //$$     float saturation = (float) (food.getNutrition() * food.getSaturationModifier() * 2.0F * b.effect());
+    //$$     data.setSaturation(Math.min(data.getSaturationLevel() + saturation, data.getFoodLevel()));
+    //$$ }
+    //#endif
 
     /** Potion duration multiplier of the current bite (amplifier unchanged: same concentration). */
     public static float duration(float scale) {

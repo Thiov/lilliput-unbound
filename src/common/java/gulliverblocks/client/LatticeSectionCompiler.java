@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.client;
 
 import com.mojang.blaze3d.vertex.VertexSorting;
@@ -55,3 +56,4 @@ public final class LatticeSectionCompiler {
         compiler = null;
     }
 }
+//#endif
