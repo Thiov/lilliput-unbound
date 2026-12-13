@@ -33,9 +33,50 @@
 //$$         LatticeRendererClassic.view = poseStack.last();
 //$$     }
 //$$
-//$$     @Inject(method = "renderChunkLayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ShaderInstance;clear()V"))
-//$$     private void gb$latticeLayer(RenderType layer, PoseStack poseStack, double camX, double camY, double camZ, Matrix4f projection, CallbackInfo ci) {
-//$$         LatticeRendererClassic.drawLayer(layer, camX, camY, camZ, cullingFrustum);
+//$$     /**
+//$$      * The lattice sections of a terrain layer, after each of vanilla's calls that draw that layer: solid, cutout mipped,
+//$$      * cutout, then translucent and tripwire in either transparency branch. At the call, never inside renderChunkLayer:
+//$$      * Sodium, Embeddium and their kin overwrite that method (D541).
+//$$      */
+//$$     @Inject(method = "renderLevel", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 0,
+//$$             target = "Lnet/minecraft/client/renderer/LevelRenderer;renderChunkLayer(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V"))
+//$$     private void gb$latticeSolid(PoseStack poseStack, float partialTick, long finishNanos, boolean renderBlockOutline, Camera camera,
+//$$             GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+//$$         LatticeRendererClassic.drawLayer(RenderType.solid(), camera.getPosition(), cullingFrustum, poseStack.last().pose(), projectionMatrix);
+//$$     }
+//$$
+//$$     @Inject(method = "renderLevel", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 1,
+//$$             target = "Lnet/minecraft/client/renderer/LevelRenderer;renderChunkLayer(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V"))
+//$$     private void gb$latticeCutoutMipped(PoseStack poseStack, float partialTick, long finishNanos, boolean renderBlockOutline, Camera camera,
+//$$             GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+//$$         LatticeRendererClassic.drawLayer(RenderType.cutoutMipped(), camera.getPosition(), cullingFrustum, poseStack.last().pose(), projectionMatrix);
+//$$     }
+//$$
+//$$     @Inject(method = "renderLevel", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 2,
+//$$             target = "Lnet/minecraft/client/renderer/LevelRenderer;renderChunkLayer(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V"))
+//$$     private void gb$latticeCutout(PoseStack poseStack, float partialTick, long finishNanos, boolean renderBlockOutline, Camera camera,
+//$$             GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+//$$         LatticeRendererClassic.drawLayer(RenderType.cutout(), camera.getPosition(), cullingFrustum, poseStack.last().pose(), projectionMatrix);
+//$$     }
+//$$
+//$$     @Inject(method = "renderLevel", at = {
+//$$             @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 3,
+//$$             target = "Lnet/minecraft/client/renderer/LevelRenderer;renderChunkLayer(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V"),
+//$$             @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 5,
+//$$             target = "Lnet/minecraft/client/renderer/LevelRenderer;renderChunkLayer(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V")})
+//$$     private void gb$latticeTranslucent(PoseStack poseStack, float partialTick, long finishNanos, boolean renderBlockOutline, Camera camera,
+//$$             GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+//$$         LatticeRendererClassic.drawLayer(RenderType.translucent(), camera.getPosition(), cullingFrustum, poseStack.last().pose(), projectionMatrix);
+//$$     }
+//$$
+//$$     @Inject(method = "renderLevel", at = {
+//$$             @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 4,
+//$$             target = "Lnet/minecraft/client/renderer/LevelRenderer;renderChunkLayer(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V"),
+//$$             @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 6,
+//$$             target = "Lnet/minecraft/client/renderer/LevelRenderer;renderChunkLayer(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V")})
+//$$     private void gb$latticeTripwire(PoseStack poseStack, float partialTick, long finishNanos, boolean renderBlockOutline, Camera camera,
+//$$             GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+//$$         LatticeRendererClassic.drawLayer(RenderType.tripwire(), camera.getPosition(), cullingFrustum, poseStack.last().pose(), projectionMatrix);
 //$$     }
 //$$
 //$$     /** After the world's block entities, before their batches end (the second pose-stack check of renderLevel). */

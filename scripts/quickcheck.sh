@@ -41,13 +41,13 @@ for t in "${targets[@]}"; do
     fi
     # obfuscated Fabric targets ship intermediary names: every mixin method must have been renamed (D418)
     case "$t" in 26.*) ;; */fabric)
-        built=$(ls "versions/$t/build/libs/"*.jar 2>/dev/null | grep -v -- '-sources' | head -1)
+        built=$(ls "versions/$t/build/libs/"lilliput_unbound-*.jar 2>/dev/null | grep -v -- '-sources' | head -1)
         if ! res=$(python3 scripts/check_remapped_jar.py "$built" 2>&1); then
             echo "REMAP FAIL $t"; echo "$res" | tail -10; fail=1; continue
         fi ;;
     # Forge and NeoForge 1.20.1 ship SRG names and a refmap
     1.20.1/*)
-        built=$(ls "versions/$t/build/libs/"*.jar 2>/dev/null | grep -v -- '-sources' | head -1)
+        built=$(ls "versions/$t/build/libs/"lilliput_unbound-*.jar 2>/dev/null | grep -v -- '-sources' | head -1)
         if ! res=$(python3 scripts/check_srg_jar.py "$built" 2>&1); then
             echo "SRG FAIL $t"; echo "$res" | tail -10; fail=1; continue
         fi ;;
