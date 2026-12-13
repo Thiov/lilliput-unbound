@@ -342,7 +342,7 @@ public final class LatticeRenderer {
     //$$ /**
     //$$  * Before 26.3 (D411): vanilla's {@code ChunkSectionsToRender.renderGroup} opens and closes its own pass, so the
     //$$  * lattice layers of {@code group} are drawn in a pass of their own right after it, into the same target, with
-    //$$  * the bindings vanilla's pass had (MixinChunkSectionsToRenderLattice).
+    //$$  * the bindings vanilla's pass had (MixinLevelRendererLattice).
     //$$  */
     //#if MC >= 1.21.11
     //$$ public static void draw(ChunkSectionLayerGroup group, GpuSampler sampler) {
