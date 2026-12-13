@@ -1,0 +1,20 @@
+# The showcase world (docs/SHOWCASE-WORLD.md; GB_GALLERY_WORLD=build/showcase-world/world): noon light that stays, no
+# weather, no monsters, no block breaking by size; a survival player who can't be hurt, with empty hands.
+qcmd difficulty peaceful
+qcmd gamerule advance_time false
+qcmd gamerule advance_weather false
+qcmd gamerule spawn_patrols false
+qcmd gamerule spawn_wandering_traders false
+qcmd gamerule gulliver:size_griefing false
+qcmd time set 7500
+qcmd weather clear
+qcmd gamemode survival @p
+qcmd effect give @p minecraft:resistance infinite 4 true
+qcmd effect give @p minecraft:saturation infinite 0 true
+qcmd effect give @p minecraft:water_breathing infinite 0 true
+qcmd clear @p
+hud off
+fov 70
+view first
+qcmd gulliver size @p 1
+wait 60

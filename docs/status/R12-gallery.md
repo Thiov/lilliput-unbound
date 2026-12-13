@@ -1,7 +1,7 @@
 # R12 gallery — store-page pictures (round 12; D463–D465)
 
-The owner asked for new gallery pictures for **Gulliver Unbound**'s CurseForge/Modrinth page (phase 1, this note) and
-later for **Lilliput Unbound** (phase 2, not started: it waits for the water and boat fixes and the showcase world).
+The owner asked for new gallery pictures for **Gulliver Unbound**'s CurseForge/Modrinth page (phase 1) and
+later for **Lilliput Unbound** (phase 2, at the end of this note).
 Gulliver's pictures show only Gulliver 1.7.0 (the release jar) and vanilla: Lilliput runs in the dev client but
 nothing of it is in view (no scaled blocks or items, badges, wand, Press, lattice). The player wears the owner's own
 skin. `GB/` = `src/common/java/gulliverblocks/`.
@@ -100,4 +100,51 @@ for `run/gallery/ack/ID`) and look at `run/gallery/shots/`; `quit` closes the ga
 - The scripted pick-ups are Gulliver's own (keys `use` with `sneak`, Gulliver's `V`), the breath Gulliver's own key
   (`G`); positions, sizes and mobs are set by commands; a few world edits (the tiny scene's patch, cleared tall grass
   in two meadows, the fire row) are vanilla blocks.
-- Phase 2 (Lilliput's gallery) is not started; `GalleryShots` is ready for it (plans for the showcase world).
+
+# Phase 2: Lilliput Unbound's gallery (D510–D511)
+
+Six pictures of the showcase world (docs/SHOWCASE-WORLD.md, built fresh by `scripts/showcase-world.sh` from main
+5b6921f: 47 entities, 0 problems), 26.3 Fabric with Gulliver 1.7.0, the owner's skin (classic arms), in
+`docs/store-assets/lilliput/` (`01-houses.png` ... `06-farm.png`, 1920 x 1080, `captions.md`; `readme/*.jpg`: 960 wide
+copies of 1, 3 and 4 for the README). Every picture is one real frame, nothing laid together; HUD hidden.
+
+**Tooling**: no Java changed. `scripts/gallery.sh` takes `GB_GALLERY_WORLD=/abs/world`: the run starts in a fresh copy of
+that saved world, copied to `run/saves/gallery` (the picture client opens an existing "gallery" as it is), so the world in
+`build/showcase-world/world` is never written to. Plans: `scripts/gallery/lilliput-setup.plan`,
+`lilliput-01-houses.plan` ... `lilliput-06-farm.plan`, and `lilliput.plan`, which runs them all and quits;
+`scripts/gallery/lilliput-publish.sh` copies the chosen frames and makes the README's copies.
+
+| # | File | What | How it was made |
+|---|---|---|---|
+| 1 | `01-houses.png` | Build at every size | The houses row seen along its length, the normal player between the 1/4 and the 1/2 house. From straight ahead the player is a few pixels tall and the 8x house doesn't fit. The size signs, the lanterns in front and the meadow's plants are cleared. |
+| 2 | `02-village.png` | Live at 1/8 | The 1/8 village's square (well, house, lamp), the player and two 1/8 villagers; a normal NoAI cow behind the house gives the scale at once. |
+| 3 | `03-workshop.png` | The same blocks, an eighth of the size | Furnace, crafting table and chest at 1/8 in front of the same three at normal size, built on the meadow west of the houses. The small ones stand a little forward so they are seen against the grass, not against the big furnace's flames. |
+| 4 | `04-redstone.png` | Redstone crosses sizes | The "dust joins" demo at dusk (time 12800), so the lamp glows; the 1/8 player flips the 1/8 lever with its own use key. Its reverse demo behind it is cleared (its 1/8 lamp stood behind the player's head like a hat). Frame 04 of a burst of ten; the white patch on the horizon is the rising moon. |
+| 5 | `05-boats.png` | A boat for every size | The lake's own six boats moved into one line, a villager of its size in each, the player in the normal one; from the north shore against the hill (the other way the archery targets and the glass cases draw the eye). |
+| 6 | `06-farm.png` | Farm at 1/8 | A 24 x 8 cell field of 1/8 farmland (wheat, carrots, a channel of 1/8 water) placed into three normal grass blocks, a 1/8 sheep and cow, the player with a 1/8 diamond hoe; normal wheat behind. |
+
+| # | Decision | Why |
+|---|---|---|
+| D510 | The gallery opens a fresh copy of a saved world by a script option (`GB_GALLERY_WORLD`) instead of a new way to open worlds in the picture client | the client already opens an existing "gallery"; a copy per run means every picture starts from the same untouched world |
+| D511 | Pictures 3 and 6 are small scenes built next to the showcase's rows with `/gulliver_blocks place` and `setblock`, and picture 5 regroups the lake's boats | at 300 px wide one thing has to fill the frame; in the rows the same things stand too far apart to be read |
+
+**Looked at and not bugs**
+- A held 4x or 8x sword is drawn far smaller than 4 or 8 times a normal one: Gulliver's square-root law for held items
+  (D285). A "giant sword" picture doesn't show the size and was dropped.
+- A red patch in front of the lamp in some frames: the normal dust's own particles (vanilla), different in every frame.
+
+**How far the plans are proven**: pictures 1 to 4 come from one unattended run of `lilliput.plan` in a fresh copy of the
+world. Pictures 5 and 6 were corrected after that run (the order in which the boats are moved, the villagers' heading,
+the farmer's pose and hoe) and taken in a second copy with the open game, from the same lines the plans now hold; the
+six plans as committed were not run once more from start to end. No Java changed, so no quickcheck was needed.
+
+**Retake**
+
+```bash
+G=/abs/gulliver-1.7.0+fabric-26.3.jar
+GB_GULLIVER_JAR=$G scripts/showcase-world.sh
+GB_GALLERY_WORLD=$PWD/build/showcase-world/world GB_GULLIVER_JAR=$G \
+  GB_GALLERY_SKIN=$PWD/docs/store-assets/logo-tools/owner-skin.png GB_GALLERY_SKIN_MODEL=classic \
+  scripts/gallery.sh 26.3 fabric scripts/gallery/lilliput.plan
+GB_GALLERY_REDSTONE=04 scripts/gallery/lilliput-publish.sh      # a burst frame without particles on the lamp: look first
+```

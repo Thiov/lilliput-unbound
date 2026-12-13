@@ -1,0 +1,19 @@
+# 1. Every size: the houses row (1/8, 1/4, 1/2, 1, 2, 4, 8), the normal player between the 1/4 and the 1/2 house. The
+# size signs, the lanterns before the row and the plants on the meadow are cleared. Runs before 3 and 6 (they build here).
+log picture 1: houses
+cam off
+view first
+qcmd gulliver size @p 1
+qcmd tp @p -243.4 72 -357.4 38 0
+wait 100
+qcmd fill -253 72 -355 -100 76 -355 minecraft:air
+qcmd fill -250 72 -359 -100 72 -359 minecraft:air
+qcmd fill -262 72 -354 -190 74 -342 minecraft:air
+qcmd kill @e[type=item]
+look 38 0
+wait 10
+view back
+fov 70
+camat -247.2 73.5 -352.6 -239.0 76.2 -363.3
+settle 2400 10
+shot 01-houses

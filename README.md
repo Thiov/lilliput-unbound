@@ -6,6 +6,8 @@
 
 A ⅛ furnace smelts, ⅛ wheat grows, ⅛ redstone runs and ⅛ water flows, because every scale runs as real vanilla in a level of its own, laid over the world. Modded blocks behave the way their mod intends. Scales touch each other: redstone, water, pistons, light, pressure plates and hazards work across sizes, and items, mobs, boats and projectiles have sizes too.
 
+<p align="center"><img src="docs/store-assets/lilliput/readme/01-houses.jpg" width="720" alt="The same house at ⅛, ¼, ½, 1, 2, 4 and 8 times its size in one row, with a normal player standing between the small ones"></p>
+
 Lilliput Unbound is the building companion of [Gulliver Unbound](https://github.com/Thiov/gulliver-unbound), which resizes players and mobs. Each works on its own; together, a ⅛ player lives in a ⅛ world.
 
 ## Features
@@ -21,6 +23,11 @@ Lilliput Unbound is the building companion of [Gulliver Unbound](https://github.
 - **Sounds at your size**: a ⅛ player hears ⅛ chests and doors like normal ones, a giant hears them small and quiet.
 - **Living tiny worlds**: tiny caves spawn tiny monsters, tiny villagers claim tiny beds and work at tiny workstations, and you can sleep and respawn in a bed of your own size.
 - **Conserved matter**: one block is eight blocks one size smaller, never more. Lava and other non-renewable fluids stay non-renewable at every scale.
+
+<p align="center">
+<img src="docs/store-assets/lilliput/readme/03-workshop.jpg" width="49%" alt="A ⅛ player beside a ⅛ furnace, crafting table and chest, in front of the same three blocks at normal size">
+<img src="docs/store-assets/lilliput/readme/04-redstone.jpg" width="49%" alt="A ⅛ player beside a ⅛ lever whose ⅛ redstone dust runs into normal dust and lights a normal redstone lamp">
+</p>
 
 ## Getting scaled things
 
