@@ -1,7 +1,9 @@
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.item.ScaledRecipes;
+//#if MC >= 1.20.5
 import net.minecraft.world.item.crafting.RecipeHolder;
+//#endif
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -21,11 +23,19 @@ import java.util.Optional;
  */
 @Mixin(RecipeManager.class)
 public abstract class MixinRecipeManager {
+    //#if MC >= 1.20.5
     private static final String HINTED = "getRecipeFor(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/crafting/RecipeHolder;)Ljava/util/Optional;";
+    //#else
+    //$$ private static final String HINTED = "getRecipeFor(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;Lnet/minecraft/resources/Identifier;)Ljava/util/Optional;";
+    //#endif
     private static final String PLAIN = "getRecipeFor(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;";
 
     @Inject(method = {HINTED}, at = @At("HEAD"), cancellable = true)
+    //#if MC >= 1.20.5
     private void gb$mixedHinted(RecipeType<?> type, RecipeInput input, Level level, RecipeHolder<?> hint, CallbackInfoReturnable<Optional<?>> cir) {
+    //#else
+    //$$ private void gb$mixedHinted(RecipeType<?> type, RecipeInput input, Level level, net.minecraft.resources.Identifier hint, CallbackInfoReturnable<Optional<?>> cir) {
+    //#endif
         if (ScaledRecipes.scaleOf(input) == ScaledRecipes.MIXED) cir.setReturnValue(Optional.empty());
     }
 

@@ -22,6 +22,7 @@ public abstract class MixinServerPlayerHands {
         Hands.tickMining((ServerPlayer) (Object) this);
     }
 
+    //#if MC >= 1.20.5
     @Inject(method = "findRespawnPositionAndUseSpawnBlock", at = @At("RETURN"), cancellable = true)
     private void gb$p4bLatticeRespawn(boolean consumeSpawnBlock, TeleportTransition.PostTeleportTransition postTeleportTransition,
                                       CallbackInfoReturnable<TeleportTransition> cir) {
@@ -29,4 +30,5 @@ public abstract class MixinServerPlayerHands {
         TeleportTransition mapped = Beds.respawn((ServerPlayer) (Object) this, t);
         if (mapped != t) cir.setReturnValue(mapped);
     }
+    //#endif
 }

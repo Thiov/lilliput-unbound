@@ -11,7 +11,9 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+//#if MC >= 1.20.5
 import net.minecraft.world.level.block.entity.trialspawner.PlayerDetector;
+//#endif
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -61,6 +63,7 @@ public final class Watchers {
         return false;
     }
 
+    //#if MC >= 1.20.5
     /**
      * {@code PlayerDetector.detect} for a trial spawner or vault of a lattice level: vanilla's three detectors (no
      * creative players, with creative players, sheep) on the world's bodies around the mapped block, range in lattice
@@ -95,6 +98,7 @@ public final class Watchers {
         }
         return out;
     }
+    //#endif
 
     /** Vanilla's line of sight from a body's eye to the block, through the world's ray (which sees scaled blocks). */
     private static boolean seen(ServerLevel world, AABB cell, Vec3 center, Vec3 eye) {
@@ -104,6 +108,7 @@ public final class Watchers {
         return !(hit instanceof LatticeBlockHitResult) && hit.getBlockPos().equals(BlockPos.containing(center)) && cell.getXsize() >= 1.0D;
     }
 
+    //#if MC >= 1.20.5
     /** {@code TrialSpawner.shouldMobBeUntracked} for a lattice trial spawner: its mob lives in the world (47 lattice blocks). */
     public static boolean untracked(LatticeLevel l, BlockPos pos, UUID id) {
         Entity e = l.parent().getEntity(id);
@@ -111,4 +116,5 @@ public final class Watchers {
         double r = 47.0D * l.scale();
         return e.position().distanceToSqr(ScaleFrame.toWorld(l, Vec3.atCenterOf(pos))) > r * r;
     }
+    //#endif
 }

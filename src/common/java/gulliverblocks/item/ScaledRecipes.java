@@ -5,8 +5,12 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeInput;
+//#if MC >= 1.20.5
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+//#endif
+//#if MC >= 1.20.5
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
+//#endif
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +33,12 @@ public final class ScaledRecipes {
     public static int scaleOf(RecipeInput input) {
         int k = 0;
         boolean any = false;
+        //#if MC >= 1.20.5
         for (int i = 0; i < input.size(); i++) {
+        //#else
+        //$$ // a furnace is its own recipe input: its fuel and result slots are no ingredients
+        //$$ for (int i = 0, n = input instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity ? 1 : input.getContainerSize(); i < n; i++) {
+        //#endif
             ItemStack s = input.getItem(i);
             if (s.isEmpty()) continue;
             int ks = ItemScale.of(s);
@@ -48,6 +57,7 @@ public final class ScaledRecipes {
     public static <I extends RecipeInput> I strip(I input) {
         int k = scaleOf(input);
         if (k == 0 || k == MIXED) return input;
+        //#if MC >= 1.20.5
         if (input instanceof CraftingInput c) {
             List<ItemStack> items = new ArrayList<>(c.size());
             for (ItemStack s : c.items()) items.add(Boundary.in(s));
@@ -58,6 +68,17 @@ public final class ScaledRecipes {
             return (I) new SmithingRecipeInput(Boundary.in(s.template()), Boundary.in(s.base()), Boundary.in(s.addition()));
         }
         return input;
+        //#else
+        //$$ boolean grid = input instanceof net.minecraft.world.inventory.CraftingContainer;
+        //$$ List<ItemStack> items = new ArrayList<>(input.getContainerSize());
+        //$$ for (int i = 0; i < input.getContainerSize(); i++) items.add(Boundary.in(input.getItem(i)));
+        //$$ // recipes cast to the crafting container only; every other lookup reads slots
+        //$$ if (grid) {
+        //$$     net.minecraft.world.inventory.CraftingContainer c = (net.minecraft.world.inventory.CraftingContainer) input;
+        //$$     return (I) CraftingInput.of(c.getWidth(), c.getHeight(), items);
+        //$$ }
+        //$$ return (I) new net.minecraft.world.SimpleContainer(items.toArray(new ItemStack[0]));
+        //#endif
     }
 
     /** A result at scale k (k = 0 or mixed: unchanged). */

@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.projectile;
 
 import gulliverblocks.lattice.LatticeLevel;
@@ -24,3 +25,4 @@ public abstract class MixinWindChargeScaleR6P {
         return k == 0 || self.level() instanceof LatticeLevel ? radius : radius * (float) ProjectileScale.size(k);
     }
 }
+//#endif

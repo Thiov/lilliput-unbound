@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.family;
 
 import gulliverblocks.family.Watchers;
@@ -24,3 +25,4 @@ public abstract class MixinTrialSpawnerWatchR6B {
         return detector.detect(level, selector, pos, range, lineOfSight);
     }
 }
+//#endif

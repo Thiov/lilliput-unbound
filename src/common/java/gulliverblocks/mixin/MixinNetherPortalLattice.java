@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.frame.LatticePortals;
@@ -25,3 +26,4 @@ public abstract class MixinNetherPortalLattice {
         if (t != null) cir.setReturnValue(t);
     }
 }
+//#endif

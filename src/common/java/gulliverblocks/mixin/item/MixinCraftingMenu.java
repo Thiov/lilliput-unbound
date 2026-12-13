@@ -9,7 +9,9 @@ import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+//#if MC >= 1.20.5
 import net.minecraft.world.item.crafting.RecipeHolder;
+//#endif
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -30,7 +32,11 @@ public abstract class MixinCraftingMenu {
     //#else
     //$$ private static void gb$gridScale(AbstractContainerMenu menu, net.minecraft.world.level.Level level, Player player, CraftingContainer container,
     //#endif
+    //#if MC >= 1.20.5
                                      ResultContainer result, @Nullable RecipeHolder<CraftingRecipe> hint, CallbackInfo ci) {
+    //#else
+    //$$                                  ResultContainer result, CallbackInfo ci) {
+    //#endif
         gb$scale = ScaledRecipes.scaleOf(container.asCraftInput());
     }
 

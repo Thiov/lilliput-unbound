@@ -27,7 +27,11 @@ public abstract class MixinResultSlot {
     //$$ private NonNullList<ItemStack> gb$stampRemainders(net.minecraft.world.item.crafting.RecipeManager recipes, net.minecraft.world.item.crafting.RecipeType type,
     //$$                                                 net.minecraft.world.item.crafting.RecipeInput input, Level level) {
     //$$     NonNullList<ItemStack> out = recipes.getRemainingItemsFor(type, input, level);
+    //#if MC >= 1.20.5
     //$$     if (input instanceof CraftingInput craft) ScaledRecipes.stampAll(ScaledRecipes.scaleOf(craft), out);
+    //#else
+    //$$     ScaledRecipes.stampAll(ScaledRecipes.scaleOf(input), out);
+    //#endif
     //$$     return out;
     //$$ }
     //#endif

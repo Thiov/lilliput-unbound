@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.block.LatticeMarkerBlock;
@@ -29,3 +30,4 @@ public abstract class MixinSectionCompilerMarkers {
         return LatticeMarkerBlock.is(state) ? Fluids.EMPTY.defaultFluidState() : state.getFluidState();
     }
 }
+//#endif

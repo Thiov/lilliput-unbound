@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.item.Containers;
@@ -40,3 +41,4 @@ public abstract class MixinBundleContentsMutable {
         if (stamped != out) cir.setReturnValue(stamped);
     }
 }
+//#endif

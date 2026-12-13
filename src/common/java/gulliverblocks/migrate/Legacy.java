@@ -5,8 +5,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gulliverblocks.init.GBComponents;
 import gulliverblocks.init.GBItems;
 import net.minecraft.core.Holder;
+//#if MC >= 1.20.5
 import net.minecraft.core.component.DataComponentMap;
+//#endif
+//#if MC >= 1.20.5
 import net.minecraft.core.component.DataComponentPatch;
+//#endif
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -80,6 +84,7 @@ public final class Legacy {
 
     // ------------------------------------------------------------------ stacks
 
+    //#if MC >= 1.20.5
     private static @Nullable ScaledBlock data(DataComponentPatch patch) {
         //#if MC >= 26.1
         return SCALED_BLOCK_DATA == null ? null : patch.get(DataComponentMap.EMPTY, SCALED_BLOCK_DATA);
@@ -99,6 +104,20 @@ public final class Legacy {
         ScaledBlock data = data(patch);
         return BuiltInRegistries.ITEM.wrapAsHolder(data == null ? Items.AIR : itemOf(BuiltInRegistries.BLOCK.getValue(data.block())));
     }
+    //#else
+    //$$ /** What a stack read from a save really is: 1.x items become their 2.x item (with the scale stamp), everything else stays. */
+    //$$ public static net.minecraft.world.item.ItemStack convert(net.minecraft.world.item.ItemStack read) {
+    //$$     if (SCALED_BLOCK == null || !read.is(SCALED_BLOCK) && !read.is(RESIZING_WAND)) return read;
+    //$$     if (read.is(RESIZING_WAND)) return new net.minecraft.world.item.ItemStack(GBItems.LATTICE_WAND, read.getCount());
+    //$$     ScaledBlock data = SCALED_BLOCK_DATA.get(read);
+    //$$     Item item = data == null ? Items.AIR : itemOf(BuiltInRegistries.BLOCK.getValue(data.block()));
+    //$$     if (item == Items.AIR) return net.minecraft.world.item.ItemStack.EMPTY;
+    //$$     net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(item, read.getCount());
+    //$$     int k = Math.max(-8, Math.min(8, data.step()));
+    //$$     if (k != 0) stack.set(GBComponents.SCALE, k);
+    //$$     return stack;
+    //$$ }
+    //#endif
 
     /**
      * The item that stands for a block: its own item; for a fluid block its
@@ -111,11 +130,13 @@ public final class Legacy {
         return item;
     }
 
+    //#if MC >= 1.20.5
     /** The scale (lattice) a decoded 1.x scaled block stack carries, or null when the patch isn't one. */
     public static @Nullable Integer scale(DataComponentPatch patch) {
         ScaledBlock data = data(patch);
         return data == null ? null : Math.max(-8, Math.min(8, data.step()));
     }
+    //#endif
 
     /** A 1.x scaled block stack as 1.x saved it (fixtures and tests; built without the converting constructor). */
     public static net.minecraft.world.item.ItemStack legacyStack(Identifier block, int step, int count) {

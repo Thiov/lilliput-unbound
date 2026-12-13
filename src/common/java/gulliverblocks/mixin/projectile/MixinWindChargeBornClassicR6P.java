@@ -1,4 +1,4 @@
-//#if MC < 1.21.2
+//#if MC < 1.21.2 && MC >= 1.20.5
 //$$ package gulliverblocks.mixin.projectile;
 //$$
 //$$ import gulliverblocks.projectile.ProjectileScale;

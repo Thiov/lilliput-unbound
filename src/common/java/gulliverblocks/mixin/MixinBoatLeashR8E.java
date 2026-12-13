@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.matter.Leads;
@@ -17,3 +18,4 @@ public abstract class MixinBoatLeashR8E {
         Leads.onLeashData(self, self, next);
     }
 }
+//#endif

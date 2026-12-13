@@ -3,7 +3,9 @@ package gulliverblocks.init;
 import com.mojang.serialization.Codec;
 import gulliverblocks.GulliverBlocks;
 import net.minecraft.core.component.DataComponentType;
+//#if MC >= 1.20.5
 import net.minecraft.network.codec.ByteBufCodecs;
+//#endif
 import net.minecraft.resources.Identifier;
 
 import java.util.function.BiConsumer;

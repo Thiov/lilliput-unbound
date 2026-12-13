@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.family;
 
 import gulliverblocks.family.Watchers;
@@ -20,3 +21,4 @@ public abstract class MixinTrialSpawnerTrackR6B {
         if (level instanceof LatticeLevel l) cir.setReturnValue(Watchers.untracked(l, pos, id));
     }
 }
+//#endif

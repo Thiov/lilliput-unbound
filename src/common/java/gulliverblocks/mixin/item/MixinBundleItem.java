@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.item.Containers;
@@ -68,3 +69,4 @@ public abstract class MixinBundleItem {
     //$$ }
     //#endif
 }
+//#endif

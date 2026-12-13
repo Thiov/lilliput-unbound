@@ -29,7 +29,8 @@
 // newest Minecraft names, and versions/<mc>/remap.txt lists "new old"
 // pairs applied to active Java code (whole words for names, literal text
 // for anything containing punctuation such as ".mainCamera()"; "\s" is a
-// space on either side).
+// space on either side). A line starting with "~" is a regular expression
+// and its replacement ("~(\\w+)\\.get\\(KEY\\) Helper.get($1)").
 
 import java.nio.file.Files
 
@@ -131,7 +132,7 @@ class GulliverPre {
     static final def DIRECTIVE = ~/^\s*\/\/#(if|elif|else|endif)\b(.*)$/
     static final def COMMENTED = ~/^(\s*)\/\/\$\$ ?(.*)$/
 
-    static List<List<String>> loadRemap(File f) {
+    static List<List> loadRemap(File f) {
         def rules = []
         if (!f.exists()) return rules
         f.eachLine('UTF-8') { String line ->
@@ -140,15 +141,23 @@ class GulliverPre {
             def parts = t.split(/\s+/)
             if (parts.length != 2) throw new GradleException("Bad remap line in $f: '$line'")
             // "\s" stands for a space on either side ("ChunkPos.containing( new\sChunkPos(")
+            if (parts[0].startsWith('~')) {
+                rules << [java.util.regex.Pattern.compile(parts[0].substring(1).replace('\\s', ' ')), parts[1].replace('\\s', ' ')]
+                return
+            }
             rules << [parts[0].replace('\\s', ' '), parts[1].replace('\\s', ' ')]
         }
         return rules
     }
 
-    static String remapLine(String line, List<List<String>> rules) {
+    static String remapLine(String line, List<List> rules) {
         if (rules.isEmpty() || line.trim().startsWith('//')) return line
         String out = line
         for (def r : rules) {
+            if (r[0] instanceof java.util.regex.Pattern) {
+                out = r[0].matcher(out).replaceAll((String) r[1])
+                continue
+            }
             String from = r[0], to = r[1]
             if (!out.contains(from)) continue
             if (from ==~ /[A-Za-z_][A-Za-z0-9_.]*/) {
@@ -162,7 +171,7 @@ class GulliverPre {
     }
 
     /** Returns null when the whole file is disabled. */
-    static String process(String text, Condition cond, boolean javaStyle, String fileName, List<List<String>> remap) {
+    static String process(String text, Condition cond, boolean javaStyle, String fileName, List<List> remap) {
         List<String> lines = text.split('\n', -1) as List<String>
 
         // Whole-file condition: first directive wraps everything.

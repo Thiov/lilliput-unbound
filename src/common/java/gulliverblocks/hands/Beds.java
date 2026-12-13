@@ -94,4 +94,14 @@ public final class Beds {
         //$$ return new TeleportTransition(world, at, t.speed(), t.yRot(), t.xRot(), t.missingRespawnBlock(), t.postTeleportTransition());
         //#endif
     }
+    //#if MC < 1.20.5
+    //$$
+    //$$ /** Where a player would respawn (null for the world spawn): the player list's own lookup, for the self-tests (D475). */
+    //$$ public static @Nullable TeleportTransition respawnOf(ServerPlayer p) {
+    //$$     ServerLevel level = p.level().getServer().getLevel(p.getRespawnDimension());
+    //$$     if (level == null || p.getRespawnPosition() == null) return null;
+    //$$     Vec3 at = net.minecraft.world.entity.player.Player.findRespawnPositionAndUseSpawnBlock(level, p.getRespawnPosition(), p.getRespawnAngle(), p.isRespawnForced(), false).orElse(null);
+    //$$     return at == null ? null : respawn(p, new TeleportTransition(level, at, Vec3.ZERO, p.getRespawnAngle(), 0.0F, TeleportTransition.DO_NOTHING));
+    //$$ }
+    //#endif
 }

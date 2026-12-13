@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.migrate.Legacy;
@@ -34,3 +35,4 @@ public abstract class MixinItemStackLegacy {
         if (k != 0 && !self.isEmpty()) self.set(gulliverblocks.init.GBComponents.SCALE, k);
     }
 }
+//#endif

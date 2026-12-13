@@ -2,7 +2,9 @@ package gulliverblocks.matter;
 
 import gulliverblocks.api.ItemScale;
 import net.minecraft.world.entity.Entity;
+//#if MC >= 1.20.5
 import net.minecraft.world.entity.Leashable;
+//#endif
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +25,7 @@ public final class Leads {
     /** Saved entity tag prefix: the lattice of the lead a mob is leashed with. */
     public static final String TAG = "gulliver_blocks.lead.";
 
+    //#if MC >= 1.20.5
     /** Mob.setLeashData: a new leash takes the scale of the lead in its player's hand; a dropped one keeps its holder's. */
     public static void onLeashData(Mob mob, Leashable.@Nullable LeashData next) {
         onLeashData(mob, mob, next);
@@ -44,6 +47,24 @@ public final class Leads {
             if (k != 0) set(mob, k);
         }
     }
+    //#else
+    //$$ /** Mob.setLeashedTo and dropLeash (null): a new leash takes the scale of the lead in its player's hand; a dropped one keeps its holder's. */
+    //$$ public static void onLeash(Mob mob, @Nullable Entity holder) {
+    //$$     if (mob.level().isClientSide()) return;
+    //$$     if (holder != null) {
+    //$$         if (holder instanceof Player player) {
+    //$$             ItemStack lead = player.getMainHandItem().is(Items.LEAD) ? player.getMainHandItem() : player.getOffhandItem();
+    //$$             if (lead.is(Items.LEAD)) set(mob, ItemScale.of(lead));
+    //$$         }
+    //$$         return;
+    //$$     }
+    //$$     Entity old = mob.getLeashHolder();
+    //$$     if (old != null && lattice(mob) == null) {
+    //$$         int k = EntityItems.home(old);
+    //$$         if (k != 0) set(mob, k);
+    //$$     }
+    //$$ }
+    //#endif
 
     /** Entity.spawnAtLocation: a plain lead dropped by a leashed mob is of its leash's lattice (the tag is used up). */
     public static ItemStack drop(Entity e, ItemStack stack) {

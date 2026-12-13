@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.api.ItemScale;
@@ -49,3 +50,4 @@ public abstract class MixinBundleItemTooltipR5 {
         //#endif
     }
 }
+//#endif

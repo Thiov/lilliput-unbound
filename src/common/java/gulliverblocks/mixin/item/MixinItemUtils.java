@@ -27,7 +27,7 @@ public abstract class MixinItemUtils {
     }
 
     /** What spills out of a destroyed container item (a bundle, a shulker box) has the container's scale (10.4; round 3, D156). */
-    //#if MC >= 26.1
+    //#if MC >= 26.1 || MC < 1.20.5
     @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "onContainerDestroyed", at = @At("HEAD"), argsOnly = true)
     private static java.util.stream.Stream<ItemStack> gb$r3tSpill(java.util.stream.Stream<ItemStack> contents, net.minecraft.world.entity.item.ItemEntity container) {
         int k = ItemScale.of(container.getItem());

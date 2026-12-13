@@ -10,4 +10,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface ItemCombinerMenuAccessor {
     @Accessor("resultSlots")
     ResultContainer gb$resultSlots();
+    //#if MC < 1.20.5
+    //$$
+    //$$ @Accessor("inputSlots")
+    //$$ net.minecraft.world.Container gb$inputSlots();
+    //#endif
 }
