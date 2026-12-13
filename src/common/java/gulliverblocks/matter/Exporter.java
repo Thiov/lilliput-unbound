@@ -185,6 +185,19 @@ public final class Exporter implements EntityExport {
         if (gulliverblocks.debug.SelfTest.ENABLED) Bodies.setTestSize(out, size);
     }
 
+    //#if MC < 1.20.5
+    //$$ /** Gives a body the Gulliver size of another (a slime's child: Gulliver passes sizes on in conversions only; D459). */
+    //$$ public static void gulliverSizeOf(Entity from, Entity to) {
+    //$$     int k = (int) Math.round(Math.log(Bodies.external(from) / Bodies.external(to)) / Math.log(2.0D));
+    //$$     Method m = k == 0 ? null : gulliver(k < 0);
+    //$$     if (m == null || !m.getDeclaringClass().isInstance(to)) return;
+    //$$     try {
+    //$$         for (int i = 0; i < Math.abs(k); i++) m.invoke(to);
+    //$$     } catch (ReflectiveOperationException ignored) {
+    //$$     }
+    //$$ }
+    //$$
+    //#endif
     private static @Nullable Method gulliver(boolean smaller) {
         if (!looked) {
             looked = true;

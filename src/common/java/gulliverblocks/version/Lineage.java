@@ -23,6 +23,9 @@
 //$$         keepHome(from, to);
 //$$         Double size = Bodies.testSize(from);
 //$$         if (size != null && Bodies.testSize(to) == null) Bodies.setTestSize(to, size);
+//#if MC < 1.20.5
+//$$         if (size == null) Exporter.gulliverSizeOf(from, to);
+//#endif
 //$$         to.refreshDimensions();
 //$$     }
 //$$ }
