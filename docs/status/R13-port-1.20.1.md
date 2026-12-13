@@ -67,8 +67,8 @@ DESIGN.md section 20). No new self-test part: the three targets run the existing
 
 ## Verified (this branch)
 
-Final code: **7396618** for every row (later commits change this note only). Counts are `selftest ok` lines of the place
-and verify logs; every run below had 0 failures.
+Final code: **7396618** for every row but the last (later commits change this note only). Counts are `selftest ok` lines of
+the place and verify logs; every row but the last had 0 failures.
 
 | Run | Result |
 |---|---|
