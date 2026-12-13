@@ -58,20 +58,23 @@ station is main's, unchanged.
 
 | Target | quickcheck | `scripts/selftest.sh <mc> forge` | shipped jar on a real Forge server (`scripts/prodserver.sh`, place) | `scripts/golden.sh <mc> forge` |
 |---|---|---|---|---|
-| 1.21.1 | OK | **1332 + 80**, 0 failures (again on the final code) | **1332**, 0 failures | **PASS**, first run (41 client checks) |
+| 1.21.1 | OK | **1332 + 80**, 0 failures (three runs since D490, the last on the final code) | **1332**, 0 failures | **PASS**, first run (41 client checks) |
 | 1.21.10 | OK | **1332 + 80**, 0 failures | **1332**, 0 failures | not run |
 | 1.21.11 | OK | **1332 + 80**, 0 failures | **1332**, 0 failures | not run |
 | 26.1.2 | OK | **1332 + 80**, 0 failures | **1332**, 0 failures | not run |
 | 26.2 | OK | **1332 + 80**, 0 failures | **1332**, 0 failures | not run |
-| 26.3 | OK | **1332 + 80**, 0 failures (one run on the final code had 4 failures, below) | **1332**, 0 failures | **PASS**, first run (41 client checks) |
+| 26.3 | OK | **1332 + 80**, 0 failures (four runs, the last on the final code; one of them had 4 failures, below) | **1332**, 0 failures | **PASS**, first run (41 client checks) |
 
-Spot check `scripts/selftest.sh 26.3 neoforge`: **1332 + 80**, 0 failures. @@QC@@
+Spot check `scripts/selftest.sh 26.3 neoforge`: **1332 + 80**, 0 failures. `scripts/quickcheck.sh` (all 21 targets): **OK** on
+all 18 from 1.21.1 up at 528b5db; the three of 1.20.1, 26.3 Forge and 1.21.1 Forge on the final code.
 
 **Which code ran**: the golden images, the shipped jars of 1.21.1 and 26.3 and the self-tests of 1.21.10 and 1.21.11 ran
 before `port-1.20.1` was merged; 26.1.2, 26.2 and the spot check after its first merge; 1.21.1 and 26.3 once more with
 all of it (190266f). On Forge 1.21.x the merges change only names, comments and an accessor's `remap` flag (compared
-on the preprocessed sources), plus two of 1.20.1's mixins that this branch keeps to `MC < 1.20.5`
-(`MixinVehicleRiderResyncForge`, `MixinForgeHooksNoConnection`: later Forge needs neither). @@FINAL@@
+on the preprocessed sources), plus mixins of 1.20.1's that this branch keeps to `MC < 1.20.5`
+(`MixinVehicleRiderResyncForge`, `MixinForgeHooksNoConnection`, `MixinNetworkHooksNoChannel`: later Forge needs none).
+The last merge (b1e4956) brings only such a mixin and 1.20.1's build files; quickcheck ran on it, no server run. 1.21.1 and 26.3
+passed their self-tests once more on the final code (942a39a): 1332 + 80 each.
 
 Failures on the way:
 
@@ -83,7 +86,7 @@ Failures on the way:
   tick 1 that look an entity up in the world right after adding it (exported item, broken stone's drop, XP, mob). The
   item's position was right and only the lookup came back empty. That fits the known hazard that an entity added one
   tick after its chunks are forced is not found until their entity storage has loaded (D182, R4-range.md, finding 4);
-  it was not proven for this run. The 18 other complete place runs of this package passed these checks. Waiting for the chunks
+  it was not proven for this run. The 20 other complete place runs of this package passed these checks. Waiting for the chunks
   in P5 would be the fix, for every loader; the self-test was left alone here.
 
 ## Open
