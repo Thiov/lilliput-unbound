@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -582,6 +583,7 @@ public final class LatticePlayerScenario {
         STATIONS.add(new OnTop("size 1: jump onto a 2x boat and stand on it", 296, 1, true));
         STATIONS.add(new OnTop("size 1: stand on a normal boat on water (vanilla, the reference)", 340, 0, false, 1));
         STATIONS.add(new OnTop("size 1: stand on a 2x boat on water", 336, 1, false, 1));
+        contactStations(600);
         if (!gulliver) {
             only();
             return;
@@ -595,7 +597,20 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Shot("size 1: shoot a 1/8 bow", 228, -3, "bow"));
         // play-test 7: a 1/8 arrow and then a normal one stuck in the player keep their sizes (D406)
         STATIONS.add(new Stuck("size 1: a 1/8 arrow, then a normal one, stick at their sizes", 220, new int[]{-3, 0}, new float[]{0.125F, 1.0F}));
+        // Round 13: a living mount too small for you (D438) is refused on the client too: no seat, no arm swing (D468).
+        STATIONS.add(new Mount("size 1: click a normal saddled pig, ride it (vanilla, the reference)", 360, "pig", 1.0D, 0.45D, true));
+        STATIONS.add(new Mount("size 1: click a 1/8 saddled pig, the arm stays still", 364, "pig", 0.125D, 0.06D, false));
+        STATIONS.add(new Mount("size 1: click a 1/8 saddled strider, the arm stays still", 368, "strider", 0.125D, 0.06D, false));
+        STATIONS.add(new Mount("size 1: click a 1/8 horse, the arm stays still", 372, "horse", 0.125D, 0.09D, false));
+        STATIONS.add(new Mount("size 1: click a 1/8 camel, the arm stays still", 376, "camel", 0.125D, 0.11D, false));
+        //#if MC >= 1.21.10
+        STATIONS.add(new Mount("size 1: click a 1/8 harnessed happy ghast, the arm stays still", 380, "happy_ghast", 0.125D, 0.25D, false));
+        //#endif
+        //#if MC >= 1.21.11
+        STATIONS.add(new Mount("size 1: click a 1/8 tame nautilus, the arm stays still", 384, "nautilus", 0.125D, 0.06D, false));
+        //#endif
         // Round 12 boats at 2x (Gulliver): a giant doesn't fit a normal boat, a 2x boat it does (D438).
+        STATIONS.add(new Mount("size 1: steer a 2x horse up a step of 2x blocks", 396, "horse", 2.0D, 1.4D, true).steered());
         STATIONS.add(new Command("become 2x", "basesize 2 @p", 100));
         STATIONS.add(new Board("2x: click a normal boat, stay out", 304, false, 0, false));
         STATIONS.add(new Board("2x: click a 2x boat, board it", 308, false, 1, true));
@@ -638,6 +653,7 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Boat("1/8: steer a 1/8 boat on normal water (baseline, unpredicted)", 248, false).asBaseline());
         STATIONS.add(new Boat("1/8: steer a 1/8 boat on 1/8 water", 240, true));
         STATIONS.add(new Boat("1/8: steer a 1/8 boat on normal water", 248, false));
+        STATIONS.add(new Mount("1/8: steer a 1/8 horse up a step of 1/8 blocks", 388, "horse", 0.125D, 0.09D, true).steered());
         // Round 12 boats at 1/8 (D438-D441): a tiny boards a normal and a 1/8 boat, gets as close to a 1/8 boat as it is
         // drawn, steps or jumps onto it and stands on it and on a normal boat without the server correcting it.
         STATIONS.add(new Board("1/8: click a normal boat, board it", 312, false, 0, true));
@@ -725,6 +741,69 @@ public final class LatticePlayerScenario {
     }
 
     /** GB_PLAYTEST_ONLY=a,b keeps only the stations whose name contains a or b (and the size command), for a quick look at one thing. */
+    // ---- contact across scales, run by the client too (round 13, D531) -------------------------------------------
+
+    /** Where the normal block's station ended: the x walked to, or the y fallen to. */
+    private static final double[] NORMAL_CONTACT = new double[4];
+
+    /**
+     * A walk through a row of normal blocks, then of 1/2 and 2x ones: the body is held as by the normal ones, without
+     * corrections. Before D531 the client didn't know of the scaled ones: it walked through at full speed and the server,
+     * whose own check allows a quarter of a block a tick, let it.
+     */
+    private static void contactStations(int z0) {
+        record Row(String name, BlockState state) {}
+        Row[] rows = {new Row("cobwebs", Blocks.COBWEB.defaultBlockState()), new Row("powder snow", Blocks.POWDER_SNOW.defaultBlockState()),
+                new Row("berry bushes", Blocks.SWEET_BERRY_BUSH.defaultBlockState())};
+        int z = z0;
+        for (int i = 0; i < rows.length; i++) {
+            Row row = rows[i];
+            int slot = i;
+            for (int k : new int[] {0, -1, 1}) {
+                int lane = z;
+                z += 8;
+                STATIONS.add(new Walk("contact: through " + row.name + " of lattice " + k, 0.5D, FLOOR + 1, lane + 1.0D, 30, 0, 0, w -> {
+                    fill(w, 0, -2, FLOOR, lane - 2, 12, FLOOR, lane + 3, Blocks.DIRT.defaultBlockState());
+                    int per = k == 1 ? 1 : k == 0 ? 2 : 4;   // blocks of the row per 2 world blocks
+                    int y = (FLOOR + 1) * per / 2;
+                    fill(w, k, per, y, lane * per / 2, 6 * per - 1, y, (lane + 2) * per / 2 - 1, row.state);
+                }, s -> {
+                    if (k == 0) {
+                        NORMAL_CONTACT[slot] = s.maxX;
+                        return s.maxX < 6.0D ? null : "the normal row didn't hold";
+                    }
+                    return Math.abs(s.maxX - NORMAL_CONTACT[slot]) < 0.35D ? null
+                            : String.format(java.util.Locale.ROOT, "normal blocks let the body come to x %.4f", NORMAL_CONTACT[slot]);
+                }));
+            }
+        }
+        // as it was: the client without the scaled blocks' contact isn't held, which the stations above would report
+        gulliverblocks.family.Contact.ClientCells cells = gulliverblocks.family.Contact.client;
+        STATIONS.add(new Walk("contact: through cobwebs of lattice -1, the client without its contact", 0.5D, FLOOR + 1, z0 + 9.0D, 30, 0, 0,
+                w -> gulliverblocks.family.Contact.client = null, s -> {
+            gulliverblocks.family.Contact.client = cells;
+            return s.maxX > NORMAL_CONTACT[0] + 1.0D ? null : "expected the old client to walk past x " + (NORMAL_CONTACT[0] + 1.0D);
+        }));
+        for (int k : new int[] {0, -1, 1}) {
+            int lane = z;
+            z += 8;
+            STATIONS.add(new Walk("contact: sliding down honey of lattice " + k, 1.72D, FLOOR + 13, lane + 1.0D, 30, 0, 0, w -> {
+                int per = k == 1 ? 1 : k == 0 ? 2 : 4;
+                fill(w, 0, -2, FLOOR, lane - 2, 3, FLOOR, lane + 3, Blocks.STONE.defaultBlockState());
+                fill(w, k, per, (FLOOR + 1) * per / 2, lane * per / 2, 2 * per - 1, (FLOOR + 15) * per / 2 - 1, (lane + 2) * per / 2 - 1,
+                        Blocks.HONEY_BLOCK.defaultBlockState());
+            }, s -> {
+                double fell = s.startY - s.minY;
+                if (k == 0) {
+                    NORMAL_CONTACT[3] = fell;
+                    return fell > 0.5D && fell < 9.0D ? null : "the normal honey didn't slow the fall: " + fell;
+                }
+                return Math.abs(fell - NORMAL_CONTACT[3]) < 0.5D ? null
+                        : String.format(java.util.Locale.ROOT, "fell %.4f, beside normal honey %.4f", fell, NORMAL_CONTACT[3]);
+            }));
+        }
+    }
+
     private static void only() {
         String only = System.getenv("GB_PLAYTEST_ONLY");
         if (only == null || only.isBlank()) return;
@@ -781,7 +860,7 @@ public final class LatticePlayerScenario {
                         boolean rim = x == 0 || x == 10 || z == z0 - 2 || z == z0 + 2;
                         w.place(0, x, FLOOR + 1, z, rim ? stone : water, true);
                     }
-                surface = FLOOR + 2;
+                surface = FLOOR + 1 + 8.0D / 9.0D; // normal water's own surface, where a finer body floats (D422)
             }
             command(server, "gamemode survival @p");
             command(server, "clear @p");
@@ -1021,6 +1100,198 @@ public final class LatticePlayerScenario {
             boolean ok = aimed && rides == want && serverRides == want && (want || rodeAt < 0);
             check(ok, name + ": " + (rides ? "riding" : "not riding") + (rodeAt >= 0 ? " (seated on the client at tick " + rodeAt + ")" : "")
                     + "; aim " + aim + "; " + server + "; size " + gulliverblocks.api.Bodies.size(p));
+            dropVehicle(mc, id);
+        }
+    }
+
+    /**
+     * Clicking a living mount (D438, D468): the player stands beside it, aims at it and clicks the use key once with an
+     * empty hand. One of its own size or bigger seats it and the arm swings (vanilla); a smaller one does neither, on the
+     * server or on the client. Sized by Gulliver's command.
+     */
+    private static final class Mount extends Station {
+        static final int SIZE_AT = 0, CLICK = 40;
+        final int lane;
+        final String type;
+        final double size, half;
+        final boolean want;
+        int id = -1, rodeAt = -1, swungAt = -1;
+        boolean aimed, ready;
+        /** Ridden on over a step of its own size (round 13, D534): how far, how high, how often the server put it back. */
+        boolean steered;
+        int predicted;
+        @Nullable Vec3 from, last;
+        double high;
+
+        /** Seated, the player steers it forward for three seconds. */
+        Mount steered() {
+            steered = true;
+            return this;
+        }
+        String aim = "";
+
+        Mount(String name, int lane, String type, double size, double half, boolean want) {
+            super(name);
+            this.lane = lane;
+            this.type = type;
+            this.size = size;
+            this.half = half;
+            this.want = want;
+        }
+
+        /** Saddle or harness of the animal's own size, once it has it (a normal one falls off a 1/8 animal, D313). */
+        private void gear(MinecraftServer server, net.minecraft.world.entity.Mob m) {
+            int k = (int) Math.round(Math.log(size) / Math.log(2.0D));
+            if (m instanceof net.minecraft.world.entity.animal.equine.AbstractHorse h && steered) {
+                h.setTamed(true);
+                // horses are born with a speed of their own, up to three times another's
+                h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.225D);
+            }
+            if (type.equals("pig") || type.equals("strider") || steered) {
+                //#if MC >= 1.21.2
+                m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.SADDLE, gulliverblocks.api.ItemScale.with(new ItemStack(Items.SADDLE), k));
+                //#elif MC >= 1.20.5
+                //$$ ((net.minecraft.world.entity.Saddleable) m).equipSaddle(new ItemStack(Items.SADDLE), null);
+                //#else
+                //$$ ((net.minecraft.world.entity.Saddleable) m).equipSaddle(null);
+                //#endif
+            }
+            if (type.equals("happy_ghast"))
+                command(server, "item replace entity @e[tag=gbmount] armor.body with minecraft:white_harness[gulliver_blocks:scale=" + k + "]");
+        }
+
+        /** Whether the client sees an animal a click asks to ride: saddled, harnessed or tame where it must be. */
+        private boolean ready(net.minecraft.world.entity.Mob m) {
+            //#if MC >= 1.21.10
+            if (type.equals("happy_ghast")) return m.isWearingBodyArmor();
+            //#endif
+            //#if MC >= 1.21.11
+            if (type.equals("nautilus")) return ((net.minecraft.world.entity.TamableAnimal) m).isTame();
+            //#endif
+            //#if MC >= 1.21.2
+            if (type.equals("pig") || type.equals("strider")) return m.isSaddled();
+            //#else
+            //$$ if (type.equals("pig") || type.equals("strider")) return ((net.minecraft.world.entity.Saddleable) m).isSaddled();
+            //#endif
+            return true;
+        }
+
+        private net.minecraft.world.entity.@Nullable Mob create(ServerLevel world) {
+            return switch (type) {
+                case "pig" -> net.minecraft.world.entity.EntityTypes.PIG.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                case "strider" -> net.minecraft.world.entity.EntityTypes.STRIDER.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                case "horse" -> net.minecraft.world.entity.EntityTypes.HORSE.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                case "camel" -> net.minecraft.world.entity.EntityTypes.CAMEL.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                //#if MC >= 1.21.10
+                case "happy_ghast" -> net.minecraft.world.entity.EntityTypes.HAPPY_GHAST.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                //#endif
+                //#if MC >= 1.21.11
+                case "nautilus" -> net.minecraft.world.entity.EntityTypes.NAUTILUS.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                //#endif
+                default -> null;
+            };
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            floor(LatticeWorld.of(world), lane);
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            ServerPlayer sp = player(server);
+            if (sp != null) sp.stopRiding();
+            if (steered) {
+                // a step one block of the mount's size high, 2 of them ahead, wide enough to ride on over
+                int k = (int) Math.round(Math.log(size) / Math.log(2.0D));
+                int x0 = (int) Math.ceil((VX + 2.0D * size) / size), zc = (int) Math.floor((lane + 0.5D) / size);
+                fill(LatticeWorld.of(world), k, x0, (int) Math.round((FLOOR + 1) / size), zc - 2, x0 + 15, (int) Math.round((FLOOR + 1) / size), zc + 2,
+                        Blocks.STONE.defaultBlockState());
+            }
+            net.minecraft.world.entity.Mob m = create(world);
+            if (m == null) return;
+            m.snapTo(VX, FLOOR + 1, lane + 0.5D, -90.0F, 0.0F);
+            m.setNoAi(true);
+            m.addTag("gbmount");
+            //#if MC >= 1.21.11
+            if (m instanceof net.minecraft.world.entity.TamableAnimal t && type.equals("nautilus")) t.setTame(true, true);
+            //#endif
+            world.addFreshEntity(m);
+            id = m.getId();
+            beside(server);
+        }
+
+        /** The player beside the mount, within its own reach. */
+        private void beside(MinecraftServer server) {
+            double gap = 0.8D * (steered ? Math.min(1.0D, size) : 1.0D);
+            command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f -90 0", VX - half - gap, FLOOR + 1, lane + 0.5D));
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            net.minecraft.world.entity.Entity v = mc.level == null ? null : mc.level.getEntity(id);
+            MinecraftServer server = mc.getSingleplayerServer();
+            // once more when the mount has its size: the normal one it was born as has pushed a 1/8 rider away
+            if (steered && t == 15 && server != null) server.execute(() -> beside(server));
+            if (t == SIZE_AT && server != null) server.execute(() -> {
+                if (size != 1.0D) command(server, "gulliver size @e[tag=gbmount] " + size);
+                if (server.overworld().getEntity(id) instanceof net.minecraft.world.entity.Mob m) gear(server, m);
+            });
+            if (p.getVehicle() != null && rodeAt < 0) rodeAt = t;
+            if (t > CLICK && p.isSwinging() && swungAt < 0) swungAt = t;
+            if (v != null && t <= CLICK) look(p, v.getBoundingBox().getCenter());
+            if (t == CLICK) {
+                aimed = v != null && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult eh && eh.getEntity() == v;
+                ready = v instanceof net.minecraft.world.entity.Mob m && ready(m);
+                aim = describe(mc) + (v == null ? ", the client has no mount" : String.format(java.util.Locale.ROOT, ", mount size %.4f, arm %s",
+                        gulliverblocks.api.Bodies.size(v), p.isSwinging() ? "already swinging" : "still"));
+                KeyMapping.click(mc.options.keyUse.getDefaultKey());
+            }
+            return steered ? steer(mc, p, v, server, t - CLICK - 30) : t >= CLICK + 30;
+        }
+
+        private boolean steer(Minecraft mc, LocalPlayer p, net.minecraft.world.entity.@Nullable Entity v, @Nullable MinecraftServer server, int d) {
+            if (d == -15 && server != null) server.execute(() -> {
+                if (server.overworld().getEntity(id) instanceof net.minecraft.world.entity.Mob m) m.setNoAi(false);
+            });
+            if (d < 0 || v == null || v != p.getVehicle()) return d >= 0;
+            if (d == 0) {
+                vehicleCorrections = corrections = 0;
+                from = v.position();
+                high = v.getY();
+            }
+            gulliverblocks.frame.ScaleFrame.ClientHook hook = gulliverblocks.frame.ScaleFrame.client;
+            if (hook != null && hook.predictsVehicle(v)) predicted++;
+            last = v.position();
+            high = Math.max(high, v.getY());
+            p.setYRot(-90.0F);
+            p.setXRot(0.0F);
+            // over the step and no further: the lane ends, and below it is the void
+            mc.options.keyUp.setDown(d < 60 && last.subtract(from).horizontalDistance() < 6.0D * size);
+            return d >= 75;
+        }
+
+        private void judgeSteered(Minecraft mc) {
+            double moved = from == null || last == null ? 0.0D : last.subtract(from).horizontalDistance();
+            String server = serverVehicle(mc, id);
+            boolean ok = moved > 3.0D * size && moved < 12.0D * size && Math.abs(high - (FLOOR + 1 + size)) < 0.01D * size && predicted > 60 && vehicleCorrections == 0 && corrections == 0
+                    && server.endsWith("riding true");
+            check(ok, String.format(java.util.Locale.ROOT, "%s: moved %.4f (%.2f of its blocks), up to y %.4f, predicted %d ticks, %d vehicle corrections, %d player corrections; %s; aim %s",
+                    name, moved, moved / size, high, predicted, vehicleCorrections, corrections, server, aim));
+            dropVehicle(mc, id);
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            if (steered) {
+                judgeSteered(mc);
+                return;
+            }
+            boolean rides = p.getVehicle() != null && p.getVehicle().getId() == id;
+            String server = serverVehicle(mc, id);
+            boolean serverRides = server.endsWith("riding true"), swung = swungAt >= 0;
+            // not geared up, the click would ask for no ride and the station would prove nothing
+            boolean ok = aimed && ready && rides == want && serverRides == want && swung == want && (want || rodeAt < 0);
+            check(ok, name + ": " + (ready ? "" : "NOT A MOUNT on the client (no saddle, harness or owner); ") + (rides ? "riding" : "not riding") + (rodeAt >= 0 ? " (seated on the client at tick " + rodeAt + ")" : "")
+                    + ", the arm " + (swung ? "swung at tick " + swungAt : "stayed still") + "; aim " + aim + "; " + server);
             dropVehicle(mc, id);
         }
     }

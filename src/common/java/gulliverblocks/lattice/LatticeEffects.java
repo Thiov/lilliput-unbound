@@ -119,8 +119,19 @@ public final class LatticeEffects {
             double range = sound.value().getRange(v);
             // a player acting on a lattice block is framed in it right now (Hands.framed): measure from its world position
             if (positionOf(p).distanceToSqr(wx, wy, wz) >= range * range) continue;
-            send(p, new ClientboundSoundPacket(sound, source, wx, wy, wz, v, pt, seed));
+            ClientboundSoundPacket packet = new ClientboundSoundPacket(sound, source, wx, wy, wz, v, pt, seed);
+            send(p, packet, pt, new EffectPayloads.Sound(packet, null));
         }
+    }
+
+    /**
+     * Vanilla's client clamps every pitch to one octave down and up, which costs a 1/8 (x 2.83) or 8x (x 0.35) note block
+     * its tune: such a sound goes as our payload, played at its real pitch (D532). All others are vanilla's packet.
+     */
+    private static void send(ServerPlayer p, Packet<?> packet, float pitch, EffectPayloads.Sound wide) {
+        boolean vanilla = pitch >= 0.5F && pitch <= 2.0F;
+        if (!vanilla) LatticeChunkTracker.deliver(p, wide);
+        if (vanilla || p.connection == null) send(p, packet); // a connectionless self-test player sees both
     }
 
     /**
@@ -137,7 +148,8 @@ public final class LatticeEffects {
             float v = (float) (volume * r), pt = (float) (pitch / Math.sqrt(r));
             double range = sound.value().getRange(v);
             if (positionOf(p).distanceToSqr(at) >= range * range) continue;
-            send(p, new ClientboundSoundEntityPacket(sound, source, sourceEntity, v, pt, seed));
+            ClientboundSoundEntityPacket packet = new ClientboundSoundEntityPacket(sound, source, sourceEntity, v, pt, seed);
+            send(p, packet, pt, new EffectPayloads.Sound(null, packet));
         }
     }
 

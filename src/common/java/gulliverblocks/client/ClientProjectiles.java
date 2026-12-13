@@ -122,20 +122,12 @@ public final class ClientProjectiles {
 
     // ------------------------------------------------------------------ particles of a projectile's own work
 
-    private static final float[] STACK = new float[16];
-    private static int depth;
-
-    /** Particles made from here until {@link #end} are drawn at this projectile's size (a client tick, an entity event). */
+    /** Particles made from here until {@link #end} are of this projectile's size (a client tick, an entity event); their speeds are the world's. */
     public static void begin(Entity e) {
-        if (depth < STACK.length) STACK[depth] = ClientLatticeLevel.particleScale;
-        depth++;
-        float s = particleScale(e);
-        if (s != 1.0F) ClientLatticeLevel.particleScale = s;
+        ScaledParticles.beginOwn(particleScale(e), true);
     }
 
     public static void end() {
-        if (depth == 0) return;
-        depth--;
-        if (depth < STACK.length) ClientLatticeLevel.particleScale = STACK[depth];
+        ScaledParticles.end();
     }
 }

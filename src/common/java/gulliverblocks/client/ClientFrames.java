@@ -66,6 +66,8 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
         ClientFrames hook = new ClientFrames();
         ScaleFrame.client = hook;
         Surfaces.client = hook;
+        gulliverblocks.family.Contact.client = ClientFrames::behind;
+        gulliverblocks.matter.Brushing.client = new ClientBrushing();
         // after ClientSeams.init: split cells of the coarse lattices 2 and up get their shape here (D251)
         Seams.ShapeSource seams = Seams.client;
         if (seams != null) {
@@ -318,19 +320,52 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
         return c == null ? null : resolve(c, 6);
     }
 
-    /** The real block that covers a cell (LatticeWorld.ownerOf), or null. */
-    private static @Nullable BlockState owner(Cell c) {
+    /** The cell of the real block that covers a cell (LatticeWorld.ownerOf), or null. */
+    private static @Nullable Cell ownerCell(Cell c) {
         for (int j = ClientLattices.maxLattice(); j >= Math.max(c.k() + 1, 1); j--) {
             BlockState st = stored(c.ancestor(j));
             if (st.isAir()) continue;
-            return real(st) ? st : null;
+            return real(st) ? c.ancestor(j) : null;
         }
         for (int j = 0; j > c.k(); j--) {
             BlockState st = stored(c.ancestor(j));
             if (split(st)) continue;
-            return real(st) ? st : null;
+            return real(st) ? c.ancestor(j) : null;
         }
         return null;
+    }
+
+    /** The real block that covers a cell (LatticeWorld.ownerOf), or null. */
+    private static @Nullable BlockState owner(Cell c) {
+        Cell o = ownerCell(c);
+        return o == null ? null : stored(o);
+    }
+
+    // ------------------------------------------------------------------ contacts through markers (D531)
+
+    /** Contact.behind on client data: the block a cover slices, or the finer blocks of a split cell that the world box touches. */
+    private static java.util.List<gulliverblocks.family.Contact.Hit> behind(Level level, BlockPos pos, net.minecraft.world.phys.AABB box) {
+        Cell c = ClientSeams.cellOf(level, pos);
+        if (c == null) return java.util.List.of();
+        java.util.List<gulliverblocks.family.Contact.Hit> out = new java.util.ArrayList<>(2);
+        Cell owner = ownerCell(c);
+        if (owner != null) touch(owner, out);
+        else for (int i = 0; i < 8; i++) collect(c.child(i), box, out, 0);
+        return out;
+    }
+
+    private static void collect(Cell c, net.minecraft.world.phys.AABB box, java.util.List<gulliverblocks.family.Contact.Hit> out, int depth) {
+        double s = Math.scalb(1.0D, c.k());
+        if (c.k() < ClientLattices.minLattice()
+                || !box.intersects(c.x() * s, c.y() * s, c.z() * s, (c.x() + 1) * s, (c.y() + 1) * s, (c.z() + 1) * s)) return;
+        BlockState st = at(c);
+        if (real(st)) touch(c, out);
+        else if (split(st) && depth < 8) for (int i = 0; i < 8; i++) collect(c.child(i), box, out, depth + 1);
+    }
+
+    private static void touch(Cell c, java.util.List<gulliverblocks.family.Contact.Hit> out) {
+        LatticeTargeting.Where w = LatticeTargeting.where(c);
+        if (w != null) out.add(new gulliverblocks.family.Contact.Hit(w.level(), w.pos(), stored(c), c.k()));
     }
 
     /** Surfaces.resolve on client data: a cover is its owner, a split cell the majority of its non-air children. */

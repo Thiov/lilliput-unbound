@@ -166,6 +166,7 @@ net/minecraft/util/BlockUtil; net/minecraft/BlockUtil;
 net/minecraft/util/Util; net/minecraft/Util;
 net/minecraft/world/entity/animal/chicken/Chicken; net/minecraft/world/entity/animal/Chicken;
 net/minecraft/world/entity/animal/equine/Horse; net/minecraft/world/entity/animal/horse/Horse;
+net/minecraft/world/entity/animal/equine/AbstractHorse; net/minecraft/world/entity/animal/horse/AbstractHorse;
 net/minecraft/world/entity/animal/feline/Cat; net/minecraft/world/entity/animal/Cat;
 net/minecraft/world/entity/animal/fox/Fox; net/minecraft/world/entity/animal/Fox;
 net/minecraft/world/entity/animal/golem/IronGolem; net/minecraft/world/entity/animal/IronGolem;
@@ -300,7 +301,7 @@ e.causeFallDamage(fd,\s1.0F, e.causeFallDamage((float)\sfd,\s1.0F,
 .fallOn(h.level(),\sh.state(),\sh.pos(),\se,\sfd) .fallOn(h.level(),\sh.state(),\sh.pos(),\se,\s(float)\sfd)
 block.fallOn(level,\sstate,\spos,\se,\sfd) block.fallOn(level,\sstate,\spos,\se,\s(float)\sfd)
 # contact: entityInside has no effect applier before 1.21.5
-.entityInside(h.level(),\sh.pos(),\se,\sapplier,\sprecise) .entityInside(h.level(),\sh.pos(),\se)
+.entityInside(h.at(),\sh.pos(),\se,\sapplier,\sprecise) .entityInside(h.at(),\sh.pos(),\se)
 # block state calls: the light block reads a level before 1.21.2 (a state constant for these callers), updateShape's
 # argument order, the comparator's output without the side asked from
 .getLightBlock() .getLightBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,\snet.minecraft.core.BlockPos.ZERO)

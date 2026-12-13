@@ -63,6 +63,7 @@ public interface SelfTestPart {
             new gulliverblocks.debug.SelfTestR12Boats(), // R12 boats: ride only your size or bigger, boats and carts pick up mobs by size (index 36)
             new gulliverblocks.debug.SelfTestR12Water(), // R12 water across scales, both directions, both build orders, the restart (index 33)
             new gulliverblocks.debug.SelfTestR12Life(), // R12 life: babies of scaled animals, drop velocity at scale, grazing (index 35)
-            new gulliverblocks.debug.SelfTestR13Life() // R13 life: feeding across scales, turtles' eggs, mobs that change blocks, slimes' children (index 37)
+            new gulliverblocks.debug.SelfTestR13Life(), // R13 life: feeding across scales, turtles' eggs, mobs that change blocks, slimes' children (index 37)
+            new gulliverblocks.debug.SelfTestR13Rest() // R13 rest: pitch beyond vanilla's limits, brushing at scale (index 38)
     );
 }

@@ -168,6 +168,7 @@ public final class ClientLattices {
             else if (payload instanceof gulliverblocks.network.FrameHandshake.Rules p) ClientFrames.onRules(p);
             else if (payload instanceof gulliverblocks.network.EffectPayloads.SignEditor p) onSignEditor(p);
             else if (payload instanceof gulliverblocks.network.EffectPayloads.Particles p) onParticles(p);
+            else if (payload instanceof gulliverblocks.network.EffectPayloads.Sound p) onSound(p);
             else if (payload instanceof gulliverblocks.network.ProjectilePayloads.Scale p) ClientProjectiles.onScale(p); // R6 projectiles (D345)
             else if (payload instanceof gulliverblocks.network.ProjectilePayloads.Stuck p) ClientProjectiles.onStuck(p); // R9 stuck arrows (D406)
             else if (payload instanceof gulliverblocks.network.EntityPayloads.Home p) onHome(p);
@@ -329,15 +330,25 @@ public final class ClientLattices {
             //#endif
     }
 
+    /** A lattice's sound beyond vanilla's pitch limits (D532): vanilla's handling, played at its real pitch. */
+    static void onSound(gulliverblocks.network.EffectPayloads.Sound p) {
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        if (connection == null) return;
+        WidePitch.playing(() -> {
+            if (p.at() != null) connection.handleSoundEvent(p.at());
+            else if (p.follow() != null) connection.handleSoundEntityEvent(p.follow());
+        });
+    }
+
     /** Particles a lattice level sent (D325): vanilla's handling, drawn at the lattice's size. */
     private static void onParticles(gulliverblocks.network.EffectPayloads.Particles p) {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         if (connection == null) return;
-        ClientLatticeLevel.particleScale = (float) Math.scalb(1.0D, p.lattice());
+        ScaledParticles.beginOwn((float) Math.scalb(1.0D, p.lattice()), true);
         try {
             connection.handleParticleEvent(p.packet());
         } finally {
-            ClientLatticeLevel.particleScale = 1.0F;
+            ScaledParticles.end();
         }
     }
 

@@ -5,6 +5,9 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Round 6 sounds, effects and menus (D320-D329), server to client: the sign editor of a lattice sign and the
@@ -57,6 +60,38 @@ public final class EffectPayloads {
 
         @Override
         public Type<Particles> type() {
+            return ID;
+        }
+    }
+
+    /**
+     * A lattice's sound whose pitch for this listener lies beyond vanilla's limits (half to double): vanilla's own
+     * packet, at a fixed place or following an entity, which the client plays at its real pitch (D398, D532).
+     */
+    public record Sound(@Nullable ClientboundSoundPacket at, @Nullable ClientboundSoundEntityPacket follow) implements GBPayload {
+        public static final CustomPacketPayload.Type<Sound> ID = new CustomPacketPayload.Type<>(GulliverBlocks.id("lattice_sound"));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeBoolean(at != null);
+            if (at != null) {
+                ClientboundSoundPacket.STREAM_CODEC.encode((RegistryFriendlyByteBuf) buf, at);
+            } else {
+                ClientboundSoundEntityPacket.STREAM_CODEC.encode((RegistryFriendlyByteBuf) buf, follow);
+            }
+        }
+
+        public static Sound read(FriendlyByteBuf buf) {
+            if (buf.readBoolean()) {
+                ClientboundSoundPacket at = ClientboundSoundPacket.STREAM_CODEC.decode((RegistryFriendlyByteBuf) buf);
+                return new Sound(at, null);
+            }
+            ClientboundSoundEntityPacket follow = ClientboundSoundEntityPacket.STREAM_CODEC.decode((RegistryFriendlyByteBuf) buf);
+            return new Sound(null, follow);
+        }
+
+        @Override
+        public Type<Sound> type() {
             return ID;
         }
     }
