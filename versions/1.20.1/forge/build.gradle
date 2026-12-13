@@ -25,8 +25,22 @@ dependencies {
 
 // Dev runtime only, off by default: Gulliver from a local jar (-PgulliverJar=/abs/path.jar, docs/status/R4-gulliver.md).
 if (project.hasProperty('gulliverJar')) {
+    // legacyforge remaps mod dependencies by coordinates, not files: the jar's folder as a repository
+    def gulliver = file(project.gulliverJar)
+    repositories {
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    url = gulliver.parentFile.toURI()
+                    patternLayout { artifact '[module].[ext]' }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeGroup 'gulliver.local' }
+        }
+    }
     dependencies {
-        modRuntimeOnly files(project.gulliverJar)
+        modRuntimeOnly "gulliver.local:${gulliver.name - '.jar'}:1"
     }
 }
 
