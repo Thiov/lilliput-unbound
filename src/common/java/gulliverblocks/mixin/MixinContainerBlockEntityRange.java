@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.hands.Hands;
@@ -19,3 +20,4 @@ public abstract class MixinContainerBlockEntityRange {
         if (in != null) cir.setReturnValue(in && self.getLevel().getBlockEntity(self.getBlockPos()) == self);
     }
 }
+//#endif

@@ -32,9 +32,9 @@ echo "eula=true" > "$RUN/eula.txt"
     # No vanilla watchdog: on a loaded machine the tick-1 chunk forcing can take over 60 s and the
     # watchdog killed passing runs; a real hang is still caught by run_phase's own timeout.
     echo "max-tick-time=-1"
-    # 1.21.1's bundles are an experiment: the self-test world turns it on so the bundle laws are tested (D456)
-    # and its dedicated server runs command blocks only when told to (the newer versions: a game rule, on)
-    case "$MC" in 1.21.1) echo "initial-enabled-packs=vanilla,bundle"; echo "enable-command-block=true" ;; esac
+    # 1.21.1's and 1.20.1's bundles are an experiment: the self-test world turns it on so the bundle laws are tested (D456)
+    # and their dedicated servers run command blocks only when told to (the newer versions: a game rule, on)
+    case "$MC" in 1.21.1|1.20.1) echo "initial-enabled-packs=vanilla,bundle"; echo "enable-command-block=true" ;; esac
 } > "$RUN/server.properties"
 mkdir -p "$RUN/config"
 printf '{\n  "minLattice": %d,\n  "maxLattice": %d,\n  "splitsPerTick": 4096\n}\n' "${GB_SELFTEST_MIN_LATTICE:--3}" "${GB_SELFTEST_MAX_LATTICE:-3}" > "$RUN/config/gulliver_blocks.json"

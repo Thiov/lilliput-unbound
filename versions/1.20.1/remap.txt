@@ -466,6 +466,7 @@ net.minecraft.world.item.alchemy.PotionContents gulliverblocks.version.classic.P
 .networkSynchronized(ByteBufCodecs.fromCodec(gulliverblocks.item.WandState.CODEC)) .networkSynchronized()
 # no payload types: version/classic's are ids the loaders' channels use (D471)
 net.minecraft.network.protocol.common.custom.CustomPacketPayload gulliverblocks.version.classic.CustomPacketPayload
+net.minecraft.network.codec.StreamCodec gulliverblocks.version.classic.StreamCodec
 RegistryFriendlyByteBuf FriendlyByteBuf
 net.minecraft.network.protocol.common. net.minecraft.network.protocol.game.
 # recipes read containers
@@ -529,7 +530,7 @@ Set<ResourceLocation>\sids Set<java.util.UUID>\sids
 modifier.id() modifier.getId()
 (m.id()) (m.getId())
 projectile.getWeaponItem() gulliverblocks.version.classic.Old.weapon(projectile,\smob)
-.getWeaponItem() .getMainHandItem()
+~(\w+)\.getWeaponItem\(\) gulliverblocks.version.classic.Old.weaponOf($1)
 ~(\w+)\.getPickupItemStackOrigin\(\) gulliverblocks.version.classic.Old.pickup($1)
 player.getChunkTrackingView().contains(at) gulliverblocks.version.classic.Old.sees(player,\sat)
 player.requestedViewDistance() server.getPlayerList().getViewDistance()
@@ -586,8 +587,6 @@ level.getChunkSource().drop(pos) level.getChunkSource().drop(pos.x,\spos.z)
 ~([\w.]+)\.STREAM_CODEC\.decode\( new\s$1(
 new\sFriendlyByteBuf(Unpooled.buffer(),\sl.registryAccess()) new\sFriendlyByteBuf(Unpooled.buffer())
 # self-tests
-spec.codec().encode(buf,\sp) p.write(buf)
-spec.codec().decode(buf) spec.reader().apply(buf)
 pull(st,\slevel,\spos,\snull) pull(st,\slevel,\spos)
 e.getItem().getComponentsPatch() e.getItem().getTag()
 Item.TooltipContext.EMPTY,\s \e
@@ -596,7 +595,7 @@ e.setAsInsidePortal((net.minecraft.world.level.block.Portal)\sBlocks.NETHER_PORT
 if\s(e.portalProcess\s!=\snull)\sseen\s=\se.portalProcess.getEntryPosition(); seen\s=\s((gulliverblocks.mixin.EntityRideInvokerClassic)\se).gb$portalEntrance();
 e.portalProcess\s=\snull; \e
 ~\bwc\.useWithoutItem\((\w+),\s(\w+),\s wc.use($1,\s$2,\snet.minecraft.world.InteractionHand.MAIN_HAND,\s
-~CrossbowItem\.getChargeDuration\((.*),\sp\) CrossbowItem.getChargeDuration($1)
+~CrossbowItem\.getChargeDuration\((.*),\sp\) gulliverblocks.version.classic.Old.chargeDuration($1,\sp)
 .getUseDuration(p) .getUseDuration()
 ~(encodeStart\(.*\))\.getOrThrow\(\) $1.getOrThrow(false,\ss\s->\s{})
 .resultOrPartial() .resultOrPartial(s\s->\s{})
@@ -605,8 +604,22 @@ e.portalProcess\s=\snull; \e
 p.pickupBlock(null,\s p.pickupBlock(
 ~(\((?:Button|Lever)Block\)\sBlocks\.\w+\)\.(?:press|pull)\(.*),\snull\) $1)
 .setTame(true,\sfalse) .setTame(true)
-new\sArrow(world,\sat.x,\sat.y,\sat.z,\sstack,\snull) new\sArrow(world,\sat.x,\sat.y,\sat.z)
+new\sArrow(world,\sat.x,\sat.y,\sat.z,\sstack,\snull) gulliverblocks.version.classic.Old.arrow(world,\sat.x,\sat.y,\sat.z,\sstack)
+.spawnOffspringFromSpawnEgg(null,\smother .spawnOffspringFromSpawnEgg(gulliverblocks.version.classic.Old.bystander(mother.level()),\smother
+world.damageSources().arrow(arrow,\snull) world.damageSources().arrow(arrow,\sarrow)
 sword.enchant(world.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT) sword.enchant(
 .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS),\s5) net.minecraft.world.item.enchantment.Enchantments.SHARPNESS,\s5)
 ,\s7,\snet.minecraft.core.component.DataComponentPatch.EMPTY) ,\s7)
 chunkMap.write(chunkPos,\schunk).join() chunkMap.write(chunkPos,\schunk)
+# mixin targets
+net/minecraft/world/entity/LivingEntity;getInBlockState() net/minecraft/world/entity/LivingEntity;getFeetBlockState()
+"handleNeighborChanged" "neighborChanged"
+"doKnockback" "onHitEntity"
+Holder<MobEffect> MobEffect
+Holder<net.minecraft.world.effect.MobEffect> net.minecraft.world.effect.MobEffect
+# a level's dimension type needs a key (D475)
+~Holder\.direct\((\S+\.dimensionType\(parent\.dimensionType\(\)\))\) new\sgulliverblocks.version.classic.OwnDimensionType($1,\sparent.dimensionTypeId())
+"sendChanges",\s"handleMinecartPosRot" "sendChanges"
+{"serverTick",\s"getDimensions"} {"tick",\s"getDimensions"}
+createRecipeInput() gb$recipeInput()
+tag.putString("primary_effect",\s"minecraft:speed") tag.putInt("Primary",\s1)

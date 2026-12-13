@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.life.Breeding;
@@ -30,3 +31,4 @@ public abstract class MixinAnimalMakeLoveReachR12L {
         return Breeding.reach(body, close);
     }
 }
+//#endif

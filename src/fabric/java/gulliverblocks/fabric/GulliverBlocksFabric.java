@@ -25,10 +25,19 @@ public final class GulliverBlocksFabric implements ModInitializer {
         //#if MC >= 1.21.2
         GBTickets.register((id, type) -> Registry.register(BuiltInRegistries.TICKET_TYPE, id, type));
         //#endif
+        //#if MC >= 1.20.5
         GBComponents.register((id, type) -> Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id, type));
+        //#else
+        //$$ // stacks keep NBT: the "components" are tag keys with an id, nothing to register (D470)
+        //$$ GBComponents.register((id, type) -> type.id(id));
+        //#endif
         // P8: what 1.x left in saves stays readable (ids of the old mod), and is converted when read.
         gulliverblocks.migrate.Legacy.registerItems((id, item) -> Registry.register(BuiltInRegistries.ITEM, id, item));
+        //#if MC >= 1.20.5
         gulliverblocks.migrate.Legacy.registerComponents((id, type) -> Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id, type));
+        //#else
+        //$$ gulliverblocks.migrate.Legacy.registerComponents((id, type) -> type.id(id));
+        //#endif
         FabricNetworking.registerCommon();
         CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> GBCommands.register(dispatcher, context));
     }

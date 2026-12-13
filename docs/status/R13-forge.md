@@ -10,7 +10,7 @@ and no changed station. Forge 1.20.1 is the 1.20.1 port's (branch `port-1.20.1`,
   64.1.3, 65.1.3, 66.1.0; Java 21 below 26.1, 25 from there; `eventbus-validator` from 1.21.10 on). Mojang's library
   repository comes before Maven Central, which lacks one of LWJGL's macOS natives. **All six run on Mojang names**, so
   there is no refmap and no reobfuscated jar to check; only Forge 1.20.1 ships SRG names.
-- `src/forge`: `GulliverBlocksForge` (entrypoint), `GulliverBlocksForgeClient`, `ForgePlatform`, `ForgeNetworking` (one
+- `src/forge`: `GulliverBlocksForge` (entrypoint), `ForgeClient`, `ForgePlatform`, `ForgeNetworking` (one
   optional payload channel), `ForgeHandEvents`, `META-INF/mods.toml`. Written for EventBus 7 (a bus per event, 1.21.6+);
   `//#else` is EventBus 6 for 1.21.1. The mixin config is named in the jar's manifest; dev runs pass it as an argument.
   The mod uses no MixinExtras, so nothing is shipped for Forge 1.21.1, which has none.

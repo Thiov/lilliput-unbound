@@ -95,8 +95,8 @@ public abstract class MixinItemStackLaws {
     //#elif MC < 1.20.5
     //$$ /** Before 1.20.5 hurt(..) takes the enchantments off and adds the rest to the damage: the wear is what it adds (D474). */
     //$$ @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "hurt", at = @At(value = "INVOKE",
-    //$$         target = "Lnet/minecraft/world/item/ItemStack;getDamageValue()I", ordinal = 1), argsOnly = true)
-    //$$ private int gb$wear(int amount, int amountAgain, net.minecraft.util.RandomSource random, net.minecraft.server.level.ServerPlayer user) {
+    //$$         target = "Lnet/minecraft/world/item/ItemStack;getDamageValue()I", ordinal = 1), argsOnly = true, ordinal = 0)
+    //$$ private int gb$wear(int amount, int hurt, net.minecraft.util.RandomSource random, net.minecraft.server.level.ServerPlayer user) {
     //$$     return ItemLaws.wear(user != null ? user : ItemLaws.wearUser(), (ItemStack) (Object) this, amount);
     //$$ }
     //$$

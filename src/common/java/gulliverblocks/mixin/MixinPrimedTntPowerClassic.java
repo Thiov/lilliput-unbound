@@ -28,9 +28,15 @@
 //$$         gb$explosionPower = power;
 //$$     }
 //$$
+    //#if MC >= 1.20.5
 //$$     @ModifyArg(method = "explode", at = @At(value = "INVOKE",
 //$$             target = "Lnet/minecraft/world/level/Level;explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)Lnet/minecraft/world/level/Explosion;"),
 //$$             index = 6)
+    //#else
+//$$     @ModifyArg(method = "explode", at = @At(value = "INVOKE",
+//$$             target = "Lnet/minecraft/world/level/Level;explode(Lnet/minecraft/world/entity/Entity;DDDFLnet/minecraft/world/level/Level$ExplosionInteraction;)Lnet/minecraft/world/level/Explosion;"),
+//$$             index = 4)
+    //#endif
 //$$     private float gb$ownPower(float power) {
 //$$         return gb$explosionPower;
 //$$     }

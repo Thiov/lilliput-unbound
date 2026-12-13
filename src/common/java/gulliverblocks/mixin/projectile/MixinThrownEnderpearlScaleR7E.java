@@ -13,7 +13,11 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(ThrownEnderpearl.class)
 public abstract class MixinThrownEnderpearlScaleR7E {
     @ModifyArg(method = "onHit", at = @At(value = "INVOKE",
+    //#if MC >= 1.20.5
             target = "Lnet/minecraft/server/level/ServerLevel;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z"))
+    //#else
+    //$$         target = "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z"))
+    //#endif
     private Entity gb$r7eEndermite(Entity made) {
         ProjectileScale.pearlBody((Projectile) (Object) this, made);
         return made;

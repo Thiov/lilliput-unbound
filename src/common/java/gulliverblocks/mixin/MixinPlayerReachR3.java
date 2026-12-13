@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.matter.ItemUse;
@@ -17,3 +18,4 @@ public abstract class MixinPlayerReachR3 {
         if (framed != range) cir.setReturnValue(framed);
     }
 }
+//#endif

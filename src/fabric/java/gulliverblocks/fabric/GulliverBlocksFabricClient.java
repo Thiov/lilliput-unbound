@@ -18,6 +18,10 @@ public final class GulliverBlocksFabricClient implements ClientModInitializer {
         //$$ net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin.register(ctx -> ctx.addModels(gulliverblocks.client.WandRendererClassic.MODELS));
         //$$ gulliverblocks.client.WandRendererClassic.models = id -> net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(id);
         //#endif
+        //#elif MC < 1.20.5
+        //$$ // the wand's extra models (D455)
+        //$$ net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin.register(ctx -> ctx.addModels(gulliverblocks.client.WandRendererClassic.MODELS));
+        //$$ gulliverblocks.client.WandRendererClassic.models = id -> net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(id);
         //#else
         //$$ // (no item model types before 1.21.4: the wand is drawn by MixinItemRendererWandClassic)
         //#endif

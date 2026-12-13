@@ -45,6 +45,9 @@ public abstract class MixinEntityFrame implements ScaleFrame.Body {
 
     @Inject(method = "getDimensions", at = @At("RETURN"), cancellable = true)
     private void gb$frameDimensions(Pose pose, CallbackInfoReturnable<EntityDimensions> cir) {
+        //#if MC < 1.20.5
+        //$$ if ((Object) this instanceof net.minecraft.world.entity.LivingEntity) return; // a living body's dimensions ask these and are scaled after
+        //#endif
         EntityDimensions d = ScaleFrame.bodyDimensions((Entity) (Object) this, cir.getReturnValue());
         if (d != null) cir.setReturnValue(d);
     }

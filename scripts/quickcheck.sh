@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds every target (which also runs the pure-Java tests) and runs the
-# static mixin checker on each, and on obfuscated Fabric targets the check
-# that the shipped jar renamed every mixin method (default: every target).
+# static mixin checker on each, and on obfuscated targets (Fabric before 26.1,
+# Forge and NeoForge 1.20.1) the check that the shipped jar renamed every
+# mixin method and has its refmap entries (default: every target).
 # Usage: scripts/quickcheck.sh [<mc>/<loader> ...]
 set -u
 cd "$(dirname "$0")/.."
@@ -15,7 +16,7 @@ jar_for() {
     esac
 }
 targets=("$@")
-[ ${#targets[@]} -eq 0 ] && targets=(26.3/fabric 26.3/neoforge 26.3/forge 26.2/fabric 26.2/neoforge 26.2/forge 26.1.2/fabric 26.1.2/neoforge 26.1.2/forge 1.21.11/fabric 1.21.11/neoforge 1.21.11/forge 1.21.10/fabric 1.21.10/neoforge 1.21.10/forge 1.21.1/fabric 1.21.1/neoforge 1.21.1/forge)
+[ ${#targets[@]} -eq 0 ] && targets=(26.3/fabric 26.3/neoforge 26.3/forge 26.2/fabric 26.2/neoforge 26.2/forge 26.1.2/fabric 26.1.2/neoforge 26.1.2/forge 1.21.11/fabric 1.21.11/neoforge 1.21.11/forge 1.21.10/fabric 1.21.10/neoforge 1.21.10/forge 1.21.1/fabric 1.21.1/neoforge 1.21.1/forge 1.20.1/forge 1.20.1/neoforge 1.20.1/fabric)
 fail=0
 for t in "${targets[@]}"; do
     mc="${t%/*}"
@@ -23,13 +24,14 @@ for t in "${targets[@]}"; do
         echo "BUILD FAIL $t"; echo "$out" | grep -E 'error:|\.java:[0-9]+|FAILED|Test.*>' | head -40; fail=1; continue
     fi
     jar=$(jar_for "$mc")
-    # NeoForge targets are checked against NeoForge's own patched Minecraft (its fields and overloads), which moddev
+    # NeoForge and Forge targets are checked against the loader's own patched Minecraft (its fields and overloads), which moddev
     # leaves next to the build; the plain Minecraft jar otherwise
-    case "$t" in */neoforge)
+    case "$t" in */neoforge|*/forge)
         patched=$(ls "versions/$t/build/moddev/artifacts/"*-merged.jar 2>/dev/null | head -1)
         [ -n "$patched" ] && jar="$patched" ;;
+    esac
     # Forge 1.21.1+ targets against Forge's own (ForgeGradle 7's mavenizer makes it; Mojang names, as it runs)
-    */forge)
+    case "$t" in 1.20.1/*) ;; */forge)
         patched=$(ls "versions/$t/.gradle/mavenizer/repo/net/minecraftforge/forge/"*/forge-*.jar 2>/dev/null | grep -v -- '-sources' | head -1)
         [ -n "$patched" ] && jar="$patched" ;;
     esac
@@ -42,6 +44,12 @@ for t in "${targets[@]}"; do
         built=$(ls "versions/$t/build/libs/"*.jar 2>/dev/null | grep -v -- '-sources' | head -1)
         if ! res=$(python3 scripts/check_remapped_jar.py "$built" 2>&1); then
             echo "REMAP FAIL $t"; echo "$res" | tail -10; fail=1; continue
+        fi ;;
+    # Forge and NeoForge 1.20.1 ship SRG names and a refmap
+    1.20.1/*)
+        built=$(ls "versions/$t/build/libs/"*.jar 2>/dev/null | grep -v -- '-sources' | head -1)
+        if ! res=$(python3 scripts/check_srg_jar.py "$built" 2>&1); then
+            echo "SRG FAIL $t"; echo "$res" | tail -10; fail=1; continue
         fi ;;
     esac
     echo "OK $t"

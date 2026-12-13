@@ -18,6 +18,10 @@
     "III"
   ],
   "result": {
+//#if MC >= 1.20.5
     "id": "gulliver_blocks:press"
+//#else
+    "item": "gulliver_blocks:press"
+//#endif
   }
 }

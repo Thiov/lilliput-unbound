@@ -35,9 +35,9 @@
 //$$     /** {@code Player.blockInteractionRange}: 4.5 blocks, 5 in creative (Forge: its reach attribute). */
 //$$     public static double reach(Player p) {
         //#if FORGE
-//$$         return p.getBlockReach();
+//$$         return gulliverblocks.matter.ItemUse.reach(p, p.getBlockReach());
         //#else
-//$$         return p.isCreative() ? 5.0D : 4.5D;
+//$$         return gulliverblocks.matter.ItemUse.reach(p, p.isCreative() ? 5.0D : 4.5D);
         //#endif
 //$$     }
 //$$
@@ -45,6 +45,30 @@
 //$$     public static boolean canInteract(Player p, BlockPos pos, double buffer) {
 //$$         double r = reach(p) + buffer;
 //$$         return new AABB(pos).distanceToSqr(p.getEyePosition()) < r * r;
+//$$     }
+//$$
+//$$     /** {@code LivingEntity.getWeaponItem} with Lilliput's holding law: nothing when the body can't hold what is in its hand. */
+//$$     public static ItemStack weaponOf(net.minecraft.world.entity.LivingEntity body) {
+//$$         ItemStack main = body.getMainHandItem();
+//$$         boolean usable = body instanceof Player ? main.isEmpty() || gulliverblocks.item.ItemLaws.canHold(body, main) : gulliverblocks.matter.MobGear.usable(body, main);
+//$$         return usable ? main : ItemStack.EMPTY;
+//$$     }
+//$$
+//$$     private static final java.util.Map<ItemStack, java.lang.ref.WeakReference<net.minecraft.world.entity.LivingEntity>> DRAWN = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+//$$
+//$$     /** This body starts using this stack (a crossbow's charge time depends on it). */
+//$$     public static void draws(ItemStack stack, net.minecraft.world.entity.LivingEntity user) {
+//$$         if (stack.getItem() instanceof net.minecraft.world.item.CrossbowItem) DRAWN.put(stack, new java.lang.ref.WeakReference<>(user));
+//$$     }
+//$$
+//$$     public static net.minecraft.world.entity.@Nullable LivingEntity drawer(ItemStack stack) {
+//$$         var user = DRAWN.get(stack);
+//$$         return user == null ? null : user.get();
+//$$     }
+//$$
+//$$     public static int chargeDuration(ItemStack stack, net.minecraft.world.entity.LivingEntity user) {
+//$$         draws(stack, user);
+//$$         return net.minecraft.world.item.CrossbowItem.getChargeDuration(stack);
 //$$     }
 //$$
 //$$     public static String name(GameEvent event) {
@@ -98,6 +122,20 @@
 //$$     public static void feed(FoodData data, int nutrition, float saturation) {
 //$$         data.eat(nutrition, 0.0F);
 //$$         data.setSaturation(Math.min(data.getSaturationLevel() + saturation, data.getFoodLevel()));
+//$$     }
+//$$
+//$$     /** A normal arrow made from an arrow item, as a bow makes it (the self-tests' arrow without owner). */
+//$$     public static net.minecraft.world.entity.projectile.Arrow arrow(Level level, double x, double y, double z, ItemStack stack) {
+//$$         var shooter = new net.minecraft.world.entity.decoration.ArmorStand(level, x, y, z);
+//$$         var arrow = (net.minecraft.world.entity.projectile.Arrow) ((net.minecraft.world.item.ArrowItem) stack.getItem()).createArrow(level, stack, shooter);
+//$$         arrow.setOwner(null);
+//$$         arrow.setPos(x, y, z);
+//$$         return arrow;
+//$$     }
+//$$
+//$$     /** Somebody, where vanilla asks for a player it only looks at (self-tests). */
+//$$     public static Player bystander(Level level) {
+//$$         return new ServerPlayer(level.getServer(), (net.minecraft.server.level.ServerLevel) level, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("bystander".getBytes()), "bystander"));
 //$$     }
 //$$
 //$$     public static void encode(net.minecraft.network.FriendlyByteBuf buf, net.minecraft.network.protocol.Packet<?> packet) {

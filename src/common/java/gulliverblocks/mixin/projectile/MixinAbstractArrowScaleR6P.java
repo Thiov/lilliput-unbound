@@ -19,12 +19,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(AbstractArrow.class)
 public abstract class MixinAbstractArrowScaleR6P {
+    //#if MC >= 1.20.5
     @Inject(method = "getPickupItem", at = @At("RETURN"), cancellable = true)
     private void gb$r6pPickup(CallbackInfoReturnable<ItemStack> cir) {
         int k = ProjectileScale.lattice((AbstractArrow) (Object) this);
         ItemStack s = cir.getReturnValue();
         if (k != 0 && !s.isEmpty() && ItemScale.of(s) == 0) cir.setReturnValue(ItemScale.with(s, k));
     }
+    //#endif
 
     @Redirect(method = "onHitEntity", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;getDeltaMovement()Lnet/minecraft/world/phys/Vec3;", ordinal = 0))

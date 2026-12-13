@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.item.ItemLaws;
@@ -18,3 +19,4 @@ public abstract class MixinCrossbowItem {
         if (draw != 1.0D) cir.setReturnValue(Math.max(1, (int) Math.round(cir.getReturnValueI() * draw)));
     }
 }
+//#endif

@@ -23,11 +23,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(Player.class)
 public abstract class MixinPlayerTooBigR6 {
+    //#if MC >= 1.20.5
     @Inject(method = "getWeaponItem", at = @At("RETURN"), cancellable = true)
     private void gb$r6iWeapon(CallbackInfoReturnable<ItemStack> cir) {
         ItemStack weapon = cir.getReturnValue();
         if (weapon != null && !weapon.isEmpty() && !ItemLaws.canHold((Player) (Object) this, weapon)) cir.setReturnValue(ItemStack.EMPTY);
     }
+    //#endif
 
     @Inject(method = "hasCorrectToolForDrops(Lnet/minecraft/world/level/block/state/BlockState;)Z", at = @At("HEAD"), cancellable = true)
     private void gb$r6iDrops(BlockState state, CallbackInfoReturnable<Boolean> cir) {

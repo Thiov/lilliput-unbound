@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.client.ClientProjectiles;
@@ -24,3 +25,4 @@ public abstract class MixinProjectileGravityR9 {
         if (k != 0) cir.setReturnValue(g * Math.scalb(1.0D, k));
     }
 }
+//#endif

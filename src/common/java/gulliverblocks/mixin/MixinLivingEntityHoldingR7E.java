@@ -17,11 +17,13 @@ import java.util.function.Predicate;
  */
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntityHoldingR7E {
+    //#if MC >= 1.20.5
     @Inject(method = "getWeaponItem", at = @At("RETURN"), cancellable = true)
     private void gb$r7eMobWeapon(CallbackInfoReturnable<ItemStack> cir) {
         ItemStack weapon = cir.getReturnValue();
         if (weapon != null && !MobGear.usable((LivingEntity) (Object) this, weapon)) cir.setReturnValue(ItemStack.EMPTY);
     }
+    //#endif
 
     @Inject(method = "isHolding(Ljava/util/function/Predicate;)Z", at = @At("HEAD"), cancellable = true)
     private void gb$r7eMobHolding(Predicate<ItemStack> test, CallbackInfoReturnable<Boolean> cir) {

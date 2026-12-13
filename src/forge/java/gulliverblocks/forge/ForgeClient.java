@@ -12,8 +12,8 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.network.PacketDistributor;
 
 /** Client only: what the NeoForgeClient* classes do there. Kept apart so a dedicated server never loads it. */
-final class GulliverBlocksForgeClient {
-    private GulliverBlocksForgeClient() {}
+final class ForgeClient {
+    private ForgeClient() {}
 
     //#if MC >= 1.21.2
     static void init(FMLJavaModLoadingContext context) {

@@ -42,14 +42,14 @@ public final class GulliverBlocksForge {
             unscaleGulliver(e);
             return false;
         });
-        if (FMLEnvironment.dist == Dist.CLIENT) GulliverBlocksForgeClient.init(context);
+        if (FMLEnvironment.dist == Dist.CLIENT) ForgeClient.init(context);
         //#else
         //$$ IEventBus modBus = context.getModEventBus();
         //$$ modBus.addListener(GulliverBlocksForge::onRegister);
         //$$ MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> GBCommands.register(e.getDispatcher(), e.getBuildContext()));
         //$$ // As on NeoForge (D244): Gulliver applies its "speed x size" through this event, undone here before the ratio law.
         //$$ MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (PlayerEvent.BreakSpeed e) -> unscaleGulliver(e));
-        //$$ if (FMLEnvironment.dist == Dist.CLIENT) GulliverBlocksForgeClient.init(context, modBus);
+        //$$ if (FMLEnvironment.dist == Dist.CLIENT) ForgeClient.init(context, modBus);
         //#endif
     }
 
