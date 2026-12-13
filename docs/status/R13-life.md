@@ -49,7 +49,7 @@ must not work, `v` = vanilla's control.
 - **Turtles**: 1/8 on 1/8 sand, on normal sand, on stone*, 20 of its blocks from sand*; normal v; 2x on 2x sand; a
   hatched turtle's home; one with its own AI walks to a normal beach and lays there; one walks home. Verify phase: the
   1/8 eggs are still there.
-- **Mobs**: rabbit (normal crop*, 1/8 crop on normal farmland, v), fox (normal bush*, 1/8 bush and its mouth, 1/8 glow
+- **Mobs**: rabbit (normal crop*, 1/8 crop on normal farmland, v, a 2x one at a normal crop), fox (normal bush*, 1/8 bush and its mouth, 1/8 glow
   berries, v), snow golem (1/8, v), zombie (normal door*, 1/8 door, v), enderman (normal dirt*, takes 1/8, places 1/8, v),
   silverfish (normal stone*, 1/8 stone, v).
 - **Slimes**: the children's offsets of a normal (v) and a 1/8 slime of size 4.
@@ -81,7 +81,7 @@ RUNS
 - Other block changes by mobs, still in world units: a bee growing the crop under it (`BeeGrowCropGoal`), a ravager's
   trampled leaves and crops, a wither's and an ender dragon's destruction, the rose of a mob killed by a wither.
 - Not station-checked: luring (`TemptGoal`, the brains' sensor), trampled turtle eggs (zombies' `RemoveBlockGoal`), cats',
-  striders' and turtles' ways to beds, lava and water, opening doors, a bigger mob's fallback to the world, a hurt
+  striders' and turtles' ways to beds, lava and water, opening doors, a hurt
   silverfish waking others, magma cubes.
 - Villagers share and eat food of any scale (they aren't animals fed by hand; D375's holding law decides what they pick up).
 - An iron golem takes a 1/8 ingot's repair (not food).

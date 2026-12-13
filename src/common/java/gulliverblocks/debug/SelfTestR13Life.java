@@ -391,10 +391,11 @@ public final class SelfTestR13Life implements SelfTestPart {
 
     private void rabbits(ServerLevel world, LatticeWorld w) {
         BlockState ripe = Blocks.CARROTS.defaultBlockState().setValue(CropBlock.AGE, 7);
-        BlockPos a = new BlockPos(OX + 2, OY, OZ + 18), b = a.offset(8, 0, 0), c = a.offset(16, 0, 0);
-        for (BlockPos p : new BlockPos[]{a, b, c}) set(world, p.below(), Blocks.FARMLAND.defaultBlockState());
+        BlockPos a = new BlockPos(OX + 2, OY, OZ + 18), b = a.offset(8, 0, 0), c = a.offset(16, 0, 0), d = a.offset(24, 0, 0);
+        for (BlockPos p : new BlockPos[]{a, b, c, d}) set(world, p.below(), Blocks.FARMLAND.defaultBlockState());
         set(world, a, ripe);
         set(world, c, ripe);
+        set(world, d, ripe);
         boolean placed = put(w, fine(10, 18, 3, 0, 3), ripe);
         boolean began = drive(blockGoal(mob(world, EntityTypes.RABBIT, Vec3.atBottomCenterOf(a), K), MoveToBlockGoal.class), 1, 5);
         check(!began && age(world.getBlockState(a)) == 7, "a 1/8 rabbit leaves a normal carrot crop alone (D517): age " + age(world.getBlockState(a)));
@@ -403,6 +404,8 @@ public final class SelfTestR13Life implements SelfTestPart {
                 "a 1/8 rabbit raids 1/8 carrots on normal farmland (D517): began " + began + ", age " + age(state(w, fine(10, 18, 3, 0, 3))));
         began = drive(blockGoal(mob(world, EntityTypes.RABBIT, Vec3.atBottomCenterOf(c), 0), MoveToBlockGoal.class), 1, 5);
         check(began && age(world.getBlockState(c)) == 6, "a normal rabbit raids normal carrots (vanilla): age " + age(world.getBlockState(c)));
+        began = drive(blockGoal(mob(world, EntityTypes.RABBIT, Vec3.atBottomCenterOf(d), 1), MoveToBlockGoal.class), 1, 5);
+        check(began && age(world.getBlockState(d)) == 6, "a 2x rabbit, whose frame has no crop, raids normal carrots as vanilla does (D517): age " + age(world.getBlockState(d)));
     }
 
     private static int berries(BlockState s) {
