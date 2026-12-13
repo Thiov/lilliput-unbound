@@ -19,5 +19,10 @@
 //$$     private static void gb$noChannel(Connection connection, CallbackInfoReturnable<ConnectionData> cir) {
 //$$         if (connection.channel() == null) cir.setReturnValue(null);
 //$$     }
+//$$
+//$$     @Inject(method = "getChannelList", at = @At("HEAD"), cancellable = true)
+//$$     private static void gb$noChannelList(Connection connection, CallbackInfoReturnable<net.minecraftforge.network.MCRegisterPacketHandler.ChannelList> cir) {
+//$$         if (connection.channel() == null) cir.setReturnValue(null);
+//$$     }
 //$$ }
 //#endif
