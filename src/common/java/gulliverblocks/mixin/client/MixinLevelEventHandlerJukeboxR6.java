@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.client;
 
 import gulliverblocks.client.ClientLatticeLevel;
@@ -30,3 +31,4 @@ public abstract class MixinLevelEventHandlerJukeboxR6 {
         return SimpleSoundInstance.forJukeboxSong(sound, pos);
     }
 }
+//#endif

@@ -9,6 +9,10 @@
 //#endif
   ],
   "result": {
+//#if MC >= 1.20.5
     "id": "gulliver_blocks:lattice_wand"
+//#else
+    "item": "gulliver_blocks:lattice_wand"
+//#endif
   }
 }

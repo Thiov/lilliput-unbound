@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.item;
 
 import gulliverblocks.item.ItemLaws;
@@ -18,3 +19,4 @@ public abstract class MixinLivingEntityKnockback {
         if ((Object) this instanceof Player player) cir.setReturnValue(ItemLaws.knockback(player, cir.getReturnValueF()));
     }
 }
+//#endif

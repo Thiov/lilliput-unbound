@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.lattice.LatticeLevel;
@@ -56,3 +57,4 @@ public abstract class MixinContainerOpenersCounterR5 {
         //#endif
     }
 }
+//#endif

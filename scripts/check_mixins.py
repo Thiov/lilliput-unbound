@@ -557,8 +557,11 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                 if not re.search(r"argsOnly\s*=\s*true", ann) or not h["descs"]:
                     continue
                 var = h["descs"][0]
-                om = re.search(r"\bordinal\s*=\s*(\d+)", ann)
-                xm = re.search(r"\bindex\s*=\s*(\d+)", ann)
+                own = ann  # the variable's own ordinal and index, not its @At's
+                for at_m in re.finditer(r"@At\s*\(", ann):
+                    own = own.replace(ann[at_m.start():balanced(ann, at_m.end() - 1)], "")
+                om = re.search(r"\bordinal\s*=\s*(\d+)", own)
+                xm = re.search(r"\bindex\s*=\s*(\d+)", own)
                 ok = False
                 for c, n, d, st in cands:
                     same = [s for s, p in arg_slots(d, st) if p == var]

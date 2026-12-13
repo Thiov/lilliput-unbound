@@ -66,6 +66,7 @@ public abstract class MixinProjectileFrame {
      * their owner (an ender pearl's teleport, a potion's splash, dragon
      * breath) land in the world as a whole.
      */
+    //#if MC >= 1.20.5
     @Redirect(method = "hitTargetOrDeflectSelf", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/projectile/Projectile;onHit(Lnet/minecraft/world/phys/HitResult;)V"))
     private void gb$p3cLandInWorld(Projectile self, HitResult hit) {
@@ -83,6 +84,9 @@ public abstract class MixinProjectileFrame {
         else world = hit;
         ScaleFrame.outside(self, () -> onHit(world));
     }
+    //#else
+    //$$ // (MixinThrowableLandClassic, MixinHurtingLandClassic)
+    //#endif
 
     /** Whether the projectile has left its owner compares its box with the owner's: both in world units. */
     //#if MC >= 1.21.2

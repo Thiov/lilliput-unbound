@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin.family;
 
 import gulliverblocks.family.Targets;
@@ -20,3 +21,4 @@ public abstract class MixinCompassLodestoneR7B {
         return Targets.lodestone(context.getLevel(), dimension, pos);
     }
 }
+//#endif

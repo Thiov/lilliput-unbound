@@ -133,6 +133,15 @@ class GulliverPre {
     static final def DIRECTIVE = ~/^\s*\/\/#(if|elif|else|endif)\b(.*)$/
     static final def COMMENTED = ~/^(\s*)\/\/\$\$ ?(.*)$/
 
+    /** A data file's path before 1.21. */
+    static String pluralData(String rel) {
+        return rel.replace(File.separator, '/')
+                .replaceFirst('^(data/[^/]+)/recipe/', '$1/recipes/')
+                .replaceFirst('^(data/[^/]+)/loot_table/', '$1/loot_tables/')
+                .replaceFirst('^(data/[^/]+)/advancement/', '$1/advancements/')
+                .replaceFirst('^(data/[^/]+/tags)/(block|item|entity_type|fluid)/', '$1/$2s/')
+    }
+
     static List<List> loadRemap(File f) {
         def rules = []
         if (!f.exists()) return rules
@@ -318,12 +327,15 @@ def preprocess = tasks.register('gulliverBlocksPreprocess') {
         javaOut.mkdirs()
         resOut.mkdirs()
 
+        // 1.21 renamed the data folders (recipes -> recipe, ...): the sources have the new names
+        def pluralData = GulliverPre.cmp(GulliverPre.parseV(mc), GulliverPre.parseV('1.21')) < 0
         def copyTree = { List<File> roots, File dest, boolean java ->
             roots.each { File root ->
                 if (!root.exists()) return
                 root.eachFileRecurse(groovy.io.FileType.FILES) { File f ->
                     if (f.name == '.DS_Store') return
                     def rel = root.toPath().relativize(f.toPath()).toString()
+                    if (!java && pluralData) rel = GulliverPre.pluralData(rel)
                     def target = new File(dest, rel)
                     def ext = f.name.contains('.') ? f.name.substring(f.name.lastIndexOf('.') + 1) : ''
                     if (textExtensions.contains(ext)) {

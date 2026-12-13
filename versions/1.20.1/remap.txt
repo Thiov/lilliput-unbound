@@ -529,7 +529,7 @@ Set<ResourceLocation>\sids Set<java.util.UUID>\sids
 modifier.id() modifier.getId()
 (m.id()) (m.getId())
 projectile.getWeaponItem() gulliverblocks.version.classic.Old.weapon(projectile,\smob)
-.getWeaponItem() .getMainHandItem()
+~(\w+)\.getWeaponItem\(\) gulliverblocks.version.classic.Old.weaponOf($1)
 ~(\w+)\.getPickupItemStackOrigin\(\) gulliverblocks.version.classic.Old.pickup($1)
 player.getChunkTrackingView().contains(at) gulliverblocks.version.classic.Old.sees(player,\sat)
 player.requestedViewDistance() server.getPlayerList().getViewDistance()
@@ -596,7 +596,7 @@ e.setAsInsidePortal((net.minecraft.world.level.block.Portal)\sBlocks.NETHER_PORT
 if\s(e.portalProcess\s!=\snull)\sseen\s=\se.portalProcess.getEntryPosition(); seen\s=\s((gulliverblocks.mixin.EntityRideInvokerClassic)\se).gb$portalEntrance();
 e.portalProcess\s=\snull; \e
 ~\bwc\.useWithoutItem\((\w+),\s(\w+),\s wc.use($1,\s$2,\snet.minecraft.world.InteractionHand.MAIN_HAND,\s
-~CrossbowItem\.getChargeDuration\((.*),\sp\) CrossbowItem.getChargeDuration($1)
+~CrossbowItem\.getChargeDuration\((.*),\sp\) gulliverblocks.version.classic.Old.chargeDuration($1,\sp)
 .getUseDuration(p) .getUseDuration()
 ~(encodeStart\(.*\))\.getOrThrow\(\) $1.getOrThrow(false,\ss\s->\s{})
 .resultOrPartial() .resultOrPartial(s\s->\s{})
@@ -610,3 +610,9 @@ sword.enchant(world.registryAccess().lookupOrThrow(net.minecraft.core.registries
 .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS),\s5) net.minecraft.world.item.enchantment.Enchantments.SHARPNESS,\s5)
 ,\s7,\snet.minecraft.core.component.DataComponentPatch.EMPTY) ,\s7)
 chunkMap.write(chunkPos,\schunk).join() chunkMap.write(chunkPos,\schunk)
+# mixin targets
+net/minecraft/world/entity/LivingEntity;getInBlockState() net/minecraft/world/entity/LivingEntity;getFeetBlockState()
+"handleNeighborChanged" "neighborChanged"
+"doKnockback" "onHitEntity"
+Holder<MobEffect> MobEffect
+Holder<net.minecraft.world.effect.MobEffect> net.minecraft.world.effect.MobEffect

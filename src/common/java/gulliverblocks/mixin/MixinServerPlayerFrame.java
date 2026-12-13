@@ -11,7 +11,11 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** A framed server player's damage is deferred at the outermost override, so every player rule runs once, in the world (D115). */
+//#if MC >= 1.20.5
 @Mixin(ServerPlayer.class)
+//#else
+//$$ @Mixin(net.minecraft.world.entity.player.Player.class) // the statistics are the player's own there, on both sides
+//#endif
 public abstract class MixinServerPlayerFrame {
     //#if MC >= 1.21.2
     @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
@@ -45,7 +49,7 @@ public abstract class MixinServerPlayerFrame {
 
     @org.spongepowered.asm.mixin.Unique
     private double gb$p3cRiding(double d) {
-        ScaleFrame.State s = ScaleFrame.activeFrame(((ServerPlayer) (Object) this).getRootVehicle());
+        ScaleFrame.State s = ScaleFrame.activeFrame(((net.minecraft.world.entity.Entity) (Object) this).getRootVehicle());
         return s == null ? d : Math.scalb(d, s.lattice());
     }
 }

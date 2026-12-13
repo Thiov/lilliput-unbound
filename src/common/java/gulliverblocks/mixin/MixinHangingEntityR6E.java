@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.matter.Hanging;
@@ -51,3 +52,4 @@ public abstract class MixinHangingEntityR6E {
     //$$ }
     //#endif
 }
+//#endif

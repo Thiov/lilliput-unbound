@@ -1,3 +1,4 @@
+//#if MC >= 1.20.5
 package gulliverblocks.mixin;
 
 import gulliverblocks.frame.Matter;
@@ -27,3 +28,4 @@ public abstract class MixinItemEntityGravityR5T {
         if (k != 0) cir.setReturnValue(Math.scalb(cir.getReturnValueD(), k));
     }
 }
+//#endif
