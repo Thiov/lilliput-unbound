@@ -223,15 +223,15 @@ public final class SelfTestR13Life implements SelfTestPart {
     private static final int MEAT = 1;
     //#endif
 
-    /** Offers a stack of two to a mob: how many it used up. A refusal (none) must swing no arm. */
+    /** Offers a stack of eight to a mob: how many it used up. A refusal (none) must swing no arm. */
     private static int offer(ServerPlayer p, Mob mob, Item food, int k) {
-        ItemStack held = at(food, 2, k);
+        ItemStack held = at(food, 8, k);
         p.setItemInHand(InteractionHand.MAIN_HAND, held);
         p.snapTo(mob.getX(), mob.getY(), mob.getZ() + 1.0D, 0.0F, 0.0F);
         InteractionResult r = click(mob, p);
         int left = p.getItemInHand(InteractionHand.MAIN_HAND).getCount();
-        if (left == 2 && r != InteractionResult.PASS) throw new IllegalStateException("nothing used, but the click on " + mob + " answered " + r);
-        return 2 - left;
+        if (left == 8 && r != InteractionResult.PASS) throw new IllegalStateException("nothing used, but the click on " + mob + " answered " + r);
+        return 8 - left;
     }
 
     private static String size(int k) {

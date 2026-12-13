@@ -76,6 +76,15 @@ part 37**: 6 for feeding, 7 for turtles, 13 for the mobs, 1 for slimes; vanilla'
 
 RUNS
 
+## Found in NeoForge, not ours
+
+NeoForge 26.1.2, 26.2 and 26.3 use up two pieces when a tamed animal that heals through `TamableAnimal.feed` (a hurt dog)
+is fed one: their patched `feed` calls `usePlayerItem` twice (the patch that adds the `EAT` game event repeats the call;
+read in the patched sources of 26.1.2.112, 26.2.0.88 and 26.3.0.97, seen in the self-test). NeoForge 1.21.1, 1.21.10 and
+1.21.11 have no `feed`, Fabric and Forge use one. Lilliput leaves it alone. The feeding stations count pieces exactly
+(a stack of eight: one used, none on a refusal); only the dog's meat on NeoForge 26.1+ must be exactly two, so the
+station fails, and says so, once NeoForge fixes it.
+
 ## Open
 
 - Other block changes by mobs, still in world units: a bee growing the crop under it (`BeeGrowCropGoal`), a ravager's
