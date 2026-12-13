@@ -61,7 +61,7 @@ DESIGN.md section 20). No new self-test part: the three targets run the existing
 | D476 | Before 1.20.5 a scaled or framed body is asked its eye height with its unscaled dimensions and the answer is scaled (constants included: a player's 1.62, primed TNT's 0.15); a body's dimensions are scaled once, at the living body's (players, armor stands and the three mobs with pose dimensions at their own); a boat's seat height and fore-aft offset scale with its lattice, a rider's own offset with its size (without Gulliver's share, which Gulliver applies) | 1.20.1 keeps eye heights, seats and riding offsets as constants in code; the newer versions scale them with the dimensions |
 | D477 | Before 1.20.5 a mob's squared melee reach, (2 x own width)² + the target's width, takes the target's width times the mob's size; spiders, killer rabbits and polar bears (4 + width) have the 4 in their own blocks | adding blocks to square blocks doesn't scale: a 1/8 spider would hit from two blocks away (sixteen of its own). Ravagers, vindicators on ravagers and axolotls keep vanilla's formula (Open) |
 | D478 | Self-test stations of features 1.20.1 doesn't have run the same law on what it has, keeping the count (D452's rule): a dropper for the crafter's menu range, a water cauldron for the vault, a lava cauldron for the decorated pot (it holds nothing yet), a leashed chicken for the leashed boat; explosion damage is whole points (the expected range is cut the same way); an arrow's knockback has the arrow as attacker; the dispensed and test arrows are made by the arrow item. Server properties as D456 | the laws must hold on 1.20.1 too; only vanilla's mechanics differ |
-| D479 | Before 1.20.5 a player without a connection is paired with no entity, and Forge's block-break hook doesn't tell it anything | the self-test's players have no connection: the newer versions ask the chunk view (empty then), 1.20.1 only the distance, and Forge sends without asking. No real player is without a connection |
+| D479 | Before 1.20.5 a player without a connection is paired with no entity, and Forge's block-break hook doesn't tell it anything; a connection without a netty channel has no mod channels | the self-test's players have no connection: the newer versions ask the chunk view (empty then), 1.20.1 only the distance, and Forge sends without asking. No real player is without a connection |
 | D480 | Forge 1.20.1 and NeoForge 1.20.1 are one source set (`src/forge`, preprocessor flag `FORGE`); a patch only one of them has is hooked with `require = 0` (NeoForge's rider resync in the vehicle packet) | the fork changed a few methods, not its API; a second set would be a copy |
 
 ## Verified (this branch)
@@ -70,7 +70,26 @@ VERIFIED_TABLE
 
 ## Open
 
-OPEN_LIST
+- **Golden light reference**: the known flake (R12 "Open", every target) also shows here: the first of two Forge runs read
+  lattice 0's world light across the chunk border at x 1599 as 0 and failed the light check and the night pictures; the
+  second passed. Forge's first run started while a server self-test and another checkout's builds kept the machine busy.
+- **The fishing line's start** (R12 fishline, D442–D444) has no counterpart before 1.21.2, as on 1.21.1: six of the item
+  check's 47 stations fail for it ("nothing drawn": its probes are in the render-state mixins). Gulliver's held-item
+  correction likewise.
+- **1.21.1's wand look (found here, not changed)**: `GulliverBlocksFabricClient` and `GulliverBlocksNeoForge` register the
+  wand's extra models inside a block that is only active on 1.21.2+ (the 1.21.1 branch is a comment), so on 1.21.1
+  `WandRendererClassic.models` stays null and the wand has no GUI, recharging, sparkle or glow model (read in the source,
+  not run; `scripts/itemcheck.sh 1.21.1` would show it). 1.20.1 registers them on all three loaders, and its item check
+  shows the wand with block and glow. The fix is to call `NeoForgeClientModels.init(modBus)` and the Fabric lines for
+  `MC < 1.21.2` as 1.20.1 does.
+- Not run on 1.20.1: golden images on NeoForge (the same classes as Forge's), the item check on NeoForge and Fabric, the
+  player scenario, the frame check, claims (Open Parties and Claims), Jade in a client (compiled against 11.13.3).
+- Melee reach (D477): ravagers, vindicators riding them and axolotls keep vanilla's formula across sizes.
+- `./gradlew -p versions/<mc>/fabric prodServer` keeps `run-prod/world`: delete it before a second run (a run on a used
+  world failed thousands of stations here). `scripts/prodserver.sh` deletes it.
+- `scripts/golden.sh` and `scripts/selftest.sh` close every game JVM of their checkout when they end, the Fabric
+  `prodServer` included: run them one after another.
+
 
 ## For Forge 1.21.1 and newer
 
