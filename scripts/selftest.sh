@@ -12,8 +12,8 @@
 # give a heavily loaded machine longer.
 # GB_SELFTEST_GULLIVER_JAR=/abs/gulliver.jar puts that Gulliver build on the
 # dev runtime (debug/SelfTestGulliver, docs/status/R4-gulliver.md).
-# Runs of different checkouts (worktrees) may overlap; two runs in the same
-# checkout may not.
+# Runs of different targets or checkouts (worktrees) may overlap (scripts/selftest-all.sh runs several at
+# once); two runs of one target in the same checkout may not.
 set -u
 cd "$(dirname "$0")/.."
 ROOT="$(pwd -P)"
@@ -55,14 +55,13 @@ run_phase() { # phase timeout-seconds
     # A passing phase halts its server, which saves the world; wait for that before stopping anything.
     local settle=0
     while kill -0 $pid 2>/dev/null && [ $settle -lt 60 ]; do sleep 2; settle=$((settle + 2)); done
-    # Stop the JVMs this run started for this checkout only (its own game server),
-    # never a Gradle daemon and never another worktree's run: self-tests of
-    # different worktrees may run in parallel.
+    # Stop the JVMs this run started for this target of this checkout only (its own game server),
+    # never a Gradle daemon and never another target's or worktree's run: they may run in parallel.
     for p in $(pgrep -f java); do
         case "$before" in *" $p "*) continue ;; esac
         cmd=$(ps -o command= -p "$p")
         echo "$cmd" | grep -q "GradleDaemon" && continue
-        echo "$cmd" | grep -qF "$ROOT/versions/" || continue
+        echo "$cmd" | grep -qF "$ROOT/$DIR/" || continue
         kill "$p" >/dev/null 2>&1
     done
     kill $pid >/dev/null 2>&1; wait $pid 2>/dev/null
