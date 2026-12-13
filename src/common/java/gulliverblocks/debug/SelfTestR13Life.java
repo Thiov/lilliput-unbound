@@ -335,10 +335,11 @@ public final class SelfTestR13Life implements SelfTestPart {
         check(placed && laid && egg.is(Blocks.TURTLE_EGG), "a 2x turtle lays 2x eggs on 2x sand (D516): " + egg);
         // a turtle hatched in the lattice has its home in the world
         var nest = w.at(fine(2, 12, 3, 1, 3));
-        Turtle hatched = EntityTypes.TURTLE.create(nest.level(), EntitySpawnReason.BREEDING);
+        ServerLevel lattice = nest.level();
+        Turtle hatched = EntityTypes.TURTLE.create(lattice, EntitySpawnReason.BREEDING);
         hatched.setHomePos(nest.pos());
         hatched.snapTo(nest.pos().getX() + 0.5D, nest.pos().getY(), nest.pos().getZ() + 0.5D, 0.0F, 0.0F);
-        nest.level().addFreshEntity(hatched);
+        lattice.addFreshEntity(hatched);
         Entity out = Exporter.exportedAs(hatched);
         if (out != null) bodies.add(out);
         BlockPos home = out instanceof Turtle t ? ((TurtleInvokerR13L) t).gb$r13lHome() : null;
