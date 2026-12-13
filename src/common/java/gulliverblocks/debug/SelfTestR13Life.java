@@ -213,15 +213,25 @@ public final class SelfTestR13Life implements SelfTestPart {
         //#endif
     }
 
-    /** Offers one stack of two to a mob; whether one was taken, and that a refusal took nothing and swung no arm. */
-    private static boolean offer(ServerPlayer p, Mob mob, Item food, int k) {
+    /**
+     * Pieces of a dog's meat one click uses up: one; exactly two on NeoForge 26.1 and newer, a bug of NeoForge's own (its
+     * patched {@code TamableAnimal.feed} calls {@code usePlayerItem} twice). When NeoForge fixes it this fails and says so.
+     */
+    //#if NEOFORGE && MC >= 26.1
+    //$$ private static final int MEAT = 2;
+    //#else
+    private static final int MEAT = 1;
+    //#endif
+
+    /** Offers a stack of two to a mob: how many it used up. A refusal (none) must swing no arm. */
+    private static int offer(ServerPlayer p, Mob mob, Item food, int k) {
         ItemStack held = at(food, 2, k);
         p.setItemInHand(InteractionHand.MAIN_HAND, held);
         p.snapTo(mob.getX(), mob.getY(), mob.getZ() + 1.0D, 0.0F, 0.0F);
         InteractionResult r = click(mob, p);
         int left = p.getItemInHand(InteractionHand.MAIN_HAND).getCount();
         if (left == 2 && r != InteractionResult.PASS) throw new IllegalStateException("nothing used, but the click on " + mob + " answered " + r);
-        return left < 2; // one; two for a dog's meat on NeoForge 26.3, whose patched TamableAnimal.feed uses the stack twice
+        return 2 - left;
     }
 
     private static String size(int k) {
@@ -240,40 +250,44 @@ public final class SelfTestR13Life implements SelfTestPart {
             int[] c = love[i];
             Animal cow = mob(world, EntityTypes.COW, spot(2.5D + 4 * i, 2.5D), c[0]);
             cow.setAge(0);
-            boolean took = offer(p, cow, Items.WHEAT, c[1]);
+            int took = offer(p, cow, Items.WHEAT, c[1]);
             boolean want = c[2] == 1;
-            check(took == want && cow.isInLove() == want, "a " + size(c[0]) + " cow " + (want ? "falls in love with " : "refuses ") + size(c[1]) + " wheat (D515): used up " + took
+            check(took == c[2] && cow.isInLove() == want, "a " + size(c[0]) + " cow " + (want ? "falls in love with " : "refuses ") + size(c[1]) + " wheat (D515): used up " + took
                     + ", in love " + cow.isInLove());
         }
         // growing
         Animal calf = mob(world, EntityTypes.COW, spot(2.5D, 6.5D), 0), tinyCalf = mob(world, EntityTypes.COW, spot(6.5D, 6.5D), K);
         calf.setAge(-24000);
         tinyCalf.setAge(-24000);
-        boolean crumb = offer(p, calf, Items.WHEAT, K);
+        int crumb = offer(p, calf, Items.WHEAT, K);
         int after = calf.getAge();
-        boolean meal = offer(p, calf, Items.WHEAT, 0), tinyMeal = offer(p, tinyCalf, Items.WHEAT, K);
-        check(!crumb && after == -24000 && meal && calf.getAge() > -24000 && tinyMeal && tinyCalf.getAge() > -24000,
-                "a normal calf doesn't grow on 1/8 wheat, does on normal wheat; a 1/8 calf does on 1/8 wheat (D515): ages " + after + ", " + calf.getAge() + ", " + tinyCalf.getAge());
+        int meal = offer(p, calf, Items.WHEAT, 0), tinyMeal = offer(p, tinyCalf, Items.WHEAT, K);
+        check(crumb == 0 && after == -24000 && meal == 1 && calf.getAge() > -24000 && tinyMeal == 1 && tinyCalf.getAge() > -24000,
+                "a normal calf doesn't grow on 1/8 wheat, does on normal wheat; a 1/8 calf does on 1/8 wheat (D515): ages " + after + ", " + calf.getAge() + ", " + tinyCalf.getAge()
+                        + "; used up " + crumb + ", " + meal + ", " + tinyMeal);
         // taming
         var wolf = mob(world, EntityTypes.WOLF, spot(10.5D, 6.5D), 0);
         var tinyWolf = mob(world, EntityTypes.WOLF, spot(14.5D, 6.5D), K);
-        boolean splinter = offer(p, wolf, Items.BONE, K), tamed = wolf.isTame(), bone = offer(p, wolf, Items.BONE, 0), tinyBone = offer(p, tinyWolf, Items.BONE, K);
-        check(!splinter && !tamed && bone && tinyBone, "a normal wolf ignores a 1/8 bone and takes a normal one; a 1/8 wolf takes a 1/8 bone (D515): " + splinter + ", " + bone + ", " + tinyBone);
+        int splinter = offer(p, wolf, Items.BONE, K);
+        boolean tamed = wolf.isTame();
+        int bone = offer(p, wolf, Items.BONE, 0), tinyBone = offer(p, tinyWolf, Items.BONE, K);
+        check(splinter == 0 && !tamed && bone == 1 && tinyBone == 1, "a normal wolf ignores a 1/8 bone and takes a normal one; a 1/8 wolf takes a 1/8 bone (D515): used up " + splinter + ", " + bone + ", " + tinyBone);
         // healing; a refused crumb doesn't make the dog sit or stand either
         TamableAnimal dog = mob(world, EntityTypes.WOLF, spot(18.5D, 6.5D), 0);
         dog.tame(p);
         dog.setOrderedToSit(false);
         dog.setHealth(2.0F);
-        boolean scrap = offer(p, dog, Items.COOKED_BEEF, K);
+        int scrap = offer(p, dog, Items.COOKED_BEEF, K);
         float sick = dog.getHealth();
-        boolean sat = dog.isOrderedToSit(), steak = offer(p, dog, Items.COOKED_BEEF, 0);
-        check(!scrap && sick == 2.0F && !sat && steak && dog.getHealth() > 2.0F, "a hurt normal dog isn't healed by (nor sits for) 1/8 beef, is healed by normal beef (D515): health "
-                + sick + ", sitting " + sat + ", then " + dog.getHealth() + "; used up " + scrap + ", " + steak + ", left " + p.getItemInHand(InteractionHand.MAIN_HAND));
+        boolean sat = dog.isOrderedToSit();
+        int steak = offer(p, dog, Items.COOKED_BEEF, 0);
+        check(scrap == 0 && sick == 2.0F && !sat && steak == MEAT && dog.getHealth() > 2.0F, "a hurt normal dog isn't healed by (nor sits for) 1/8 beef, is healed by normal beef (D515): health "
+                + sick + ", sitting " + sat + ", then " + dog.getHealth() + "; used up " + scrap + ", " + steak + " (want 0, " + MEAT + ")");
         // curing a zombie villager is feeding it an apple
         Mob zombie = mob(world, EntityTypes.ZOMBIE_VILLAGER, spot(22.5D, 6.5D), 0);
         zombie.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 1000));
-        boolean pip = offer(p, zombie, Items.GOLDEN_APPLE, K), apple = offer(p, zombie, Items.GOLDEN_APPLE, 0);
-        check(!pip && apple, "a normal zombie villager isn't cured by a 1/8 golden apple, takes a normal one (D515): " + pip + ", " + apple);
+        int pip = offer(p, zombie, Items.GOLDEN_APPLE, K), apple = offer(p, zombie, Items.GOLDEN_APPLE, 0);
+        check(pip == 0 && apple == 1, "a normal zombie villager isn't cured by a 1/8 golden apple, takes a normal one (D515): used up " + pip + ", " + apple);
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
