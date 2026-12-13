@@ -73,6 +73,8 @@ public final class ItemCheck {
     public static final String WORLD = "itemcheck";
     /** GB_ITEMCHECK_ONLY=fishing runs only the fishing line stations (round 12), for quick runs. */
     private static final boolean FISHING_ONLY = "fishing".equals(System.getenv("GB_ITEMCHECK_ONLY"));
+    /** GB_ITEMCHECK_ONLY=particles: only the particle stations (R13). */
+    private static final boolean PARTICLES_ONLY = "particles".equals(System.getenv("GB_ITEMCHECK_ONLY"));
 
     private ItemCheck() {}
 
@@ -213,6 +215,7 @@ public final class ItemCheck {
             mc.gui.setScreen(null);
         }
         ticks++;
+        for (Track t : TRACKS) t.tick();
         while (next < STEPS.size() && ticks >= due) {
             Step s = STEPS.get(next++);
             try {
@@ -271,9 +274,126 @@ public final class ItemCheck {
                 look(p, 0.0D, TOP + 0.45D, -1.6D, 0.0F, 10.0F);
             });
         });
-        if (!FISHING_ONLY) itemStations(mc, server);
-        fishingStations(mc, server);
+        if (!FISHING_ONLY) particleStations(mc, server);
+        if (!FISHING_ONLY && !PARTICLES_ONLY) itemStations(mc, server);
+        if (!PARTICLES_ONLY) fishingStations(mc, server);
         step(40, () -> finish(mc));
+    }
+
+    // ---- particles born from a lattice's particles (round 13, D530) --------------------------------------------
+
+    /** A particle of the running particle station: what it was drawn at, its box, and its way. */
+    private static final class Track {
+        final net.minecraft.client.particle.Particle p;
+        final double x0, y0, z0;
+        final int born = ticks;
+        double top, low, size;
+        int died = -1;
+
+        Track(net.minecraft.client.particle.Particle p) {
+            this.p = p;
+            Vec3 at = ((ScaledParticles.Tree) p).gb$r7ePos();
+            x0 = at.x;
+            y0 = at.y;
+            z0 = at.z;
+            top = low = at.y;
+        }
+
+        void tick() {
+            if (died >= 0) return;
+            double y = ((ScaledParticles.Tree) p).gb$r7ePos().y;
+            top = Math.max(top, y);
+            low = Math.min(low, y);
+            if (p instanceof net.minecraft.client.particle.SingleQuadParticle q) size = Math.max(size, q.getQuadSize(0.0F));
+            if (!p.isAlive()) died = ticks;
+        }
+    }
+
+    private static final List<Track> TRACKS = new ArrayList<>();
+    /** The normal size's numbers: the falling drop's ticks; the embers' mean size and rise, their smoke's mean size. */
+    private static final double[] NORMAL = new double[4];
+    private static final int EMBERS = 60;
+
+    private static void emit(Minecraft mc, double s, net.minecraft.core.particles.ParticleOptions o, double x, double y, double z) {
+        if (s == 1.0D) {
+            mc.level.addParticle(o, x, y, z, 0.0D, 0.0D, 0.0D);
+            return;
+        }
+        for (ClientLatticeLevel l : ClientLattices.levels()) {
+            if (l.transform().scale() != s) continue;
+            l.addParticle(o, l.transform().toLevelX(x), l.transform().toLevelY(y), l.transform().toLevelZ(z), 0.0D, 0.0D, 0.0D);
+            return;
+        }
+    }
+
+    private static boolean near(double got, double want, double factor) {
+        return got > want / factor && got < want * factor;
+    }
+
+    /**
+     * A hanging drop three blocks (of its size) above the platform lets go, falls and splashes; lava embers fly and
+     * smoke: at 1/8 and 2x as at size 1, all lengths times the scale, in the same time.
+     */
+    private static void particleStations(Minecraft mc, MinecraftServer server) {
+        step(40, () -> server(server, p -> {
+            LatticeWorld w = LatticeWorld.of((ServerLevel) p.level());
+            check(w.place(-3, 8 * 7, 8 * TOP, 8 * 7, Blocks.STONE.defaultBlockState(), true) == null, "particles: a 1/8 block placed");
+            check(w.place(1, 3, TOP / 2, 3, Blocks.STONE.defaultBlockState(), true) == null, "particles: a 2x block placed");
+        }));
+        for (double s : new double[] {1.0D, 0.125D, 2.0D}) {
+            String what = "particles of size " + s + ": ";
+            step(40, () -> {
+                TRACKS.clear();
+                ScaledParticles.probe = p -> TRACKS.add(new Track(p));
+                emit(mc, s, net.minecraft.core.particles.ParticleTypes.DRIPPING_WATER, 0.5D, TOP + 3.0D * s, 0.5D);
+            });
+            step(75, () -> {
+                check(TRACKS.size() == 3, what + "a hanging drop, a falling one and a splash: " + TRACKS.size() + " particles");
+                if (TRACKS.size() != 3) return;
+                Track hang = TRACKS.get(0), fall = TRACKS.get(1), splash = TRACKS.get(2);
+                int t = fall.died - fall.born;
+                if (s == 1.0D) NORMAL[0] = t;
+                check(hang.size / s > 0.09D && hang.size / s < 0.21D, what + "the hanging drop's size " + hang.size);
+                check(fall.size / s > 0.09D && fall.size / s < 0.21D, what + "the falling drop's size " + fall.size);
+                check(splash.size / s > 0.09D && splash.size / s < 0.21D, what + "the splash's size " + splash.size);
+                check(fall.died >= 0 && Math.abs(fall.low - TOP) < 0.05D && Math.abs(t - NORMAL[0]) <= 1.0D,
+                        what + "fell to " + fall.low + " in " + t + " ticks, at size 1 " + NORMAL[0]);
+                check(splash.top - splash.y0 < 0.6D * s, what + "the splash rose " + (splash.top - splash.y0));
+            });
+            step(20, () -> {
+                TRACKS.clear();
+                for (int i = 0; i < EMBERS; i++) emit(mc, s, net.minecraft.core.particles.ParticleTypes.LAVA, 0.5D, TOP + 0.1D * s, 0.5D);
+            });
+            step(140, () -> {
+                double size = 0.0D, rise = 0.0D, smoke = 0.0D;
+                int puffs = TRACKS.size() - EMBERS;
+                for (int i = 0; i < TRACKS.size(); i++) {
+                    Track t = TRACKS.get(i);
+                    if (i < EMBERS) {
+                        size += t.size / EMBERS / s;
+                        rise += (t.top - t.y0) / EMBERS / s;
+                    } else {
+                        smoke += t.size / puffs / s;
+                    }
+                }
+                if (s == 1.0D) {
+                    NORMAL[1] = size;
+                    NORMAL[2] = rise;
+                    NORMAL[3] = smoke;
+                }
+                String n = String.format(java.util.Locale.ROOT, "%d embers of %.3f rose %.3f, %d puffs of %.3f (in blocks of their size; at size 1 %.3f, %.3f, %.3f)",
+                        EMBERS, size, rise, puffs, smoke, NORMAL[1], NORMAL[2], NORMAL[3]);
+                check(puffs > EMBERS && near(size, NORMAL[1], 1.6D), what + "embers' size: " + n);
+                check(puffs > EMBERS && near(rise, NORMAL[2], 1.6D), what + "embers' rise: " + n);
+                check(puffs > EMBERS && near(smoke, NORMAL[3], 1.5D), what + "embers' smoke: " + n);
+                TRACKS.clear();
+                ScaledParticles.probe = null;
+            });
+        }
+        step(2, () -> server(server, p -> {
+            command(server, "gulliver_blocks remove -3 7.05 " + TOP + ".05 7.05");
+            command(server, "gulliver_blocks remove 1 6.5 " + TOP + ".5 6.5");
+        }));
     }
 
     /** Sections 1 to 5: drops, held items, the wand and the press, the hotbar, a mined 1/2 block. */
@@ -1088,7 +1208,7 @@ public final class ItemCheck {
     }
 
     private static void finish(Minecraft mc) {
-        if (!FISHING_ONLY) pictures();
+        if (!FISHING_ONLY && !PARTICLES_ONLY) pictures();
         boolean ok = true;
         for (String[] c : CHECKS) {
             GulliverBlocks.LOGGER.info("item check {}: {}", c[0], c[1]);

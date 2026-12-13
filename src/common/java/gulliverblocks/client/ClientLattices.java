@@ -333,11 +333,11 @@ public final class ClientLattices {
     private static void onParticles(gulliverblocks.network.EffectPayloads.Particles p) {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         if (connection == null) return;
-        ClientLatticeLevel.particleScale = (float) Math.scalb(1.0D, p.lattice());
+        ScaledParticles.beginOwn((float) Math.scalb(1.0D, p.lattice()), true);
         try {
             connection.handleParticleEvent(p.packet());
         } finally {
-            ClientLatticeLevel.particleScale = 1.0F;
+            ScaledParticles.end();
         }
     }
 

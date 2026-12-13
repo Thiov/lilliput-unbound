@@ -21,6 +21,7 @@ import net.minecraft.util.random.WeightedList;
 //$$
 //#endif
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -32,11 +33,16 @@ import java.util.Set;
  * splashes and lingering clouds.
  *
  * <p>While an effect of size s is being made ({@link #begin}), every particle that enters the particle engine is
- * taken into the effect's frame: its offset from the effect's anchor and its velocity (and gravity) times s, its size
- * times s (MixinParticleEngineScaleR5 for {@code createParticle}, here for particles added directly). Such a particle
- * keeps s, and what it makes in its own tick (an explosion emitter's puffs, a firework's sparks and their trails) is
- * taken into a frame anchored at it. Explosion block particles, which vanilla spreads over the (already scaled) radius
- * in the next ticks, run in a tracker of their own size. Client thread only.
+ * taken into the effect's frame: its offset from the effect's anchor and its size times s. Its speed and gravity stay
+ * the frame's numbers (vanilla's): what it moves by each tick is times s (MixinParticleMoveR13), so everything vanilla
+ * adds to the speed in a tick keeps its proportion. Such a particle keeps s, and what it makes in its own tick (an
+ * explosion emitter's puffs, a firework's sparks and their trails) is taken into a frame anchored at it. Explosion block
+ * particles, which vanilla spreads over the (already scaled) radius in the next ticks, run in a tracker of their own
+ * size. Client thread only.
+ *
+ * <p>Round 13 (D530): the particles of lattice blocks (D287, D325) and of scaled projectiles are such effects too, each
+ * particle anchored where it is made ({@link #beginOwn}): the drop a 1/8 drop lets go, its splash and the smoke of a
+ * 1/8 lava ember are 1/8, and a 1/8 ember jumps an eighth as high.
  */
 public final class ScaledParticles {
     private ScaledParticles() {}
@@ -47,56 +53,89 @@ public final class ScaledParticles {
 
         Vec3 gb$r7ePos();
 
-        /** Takes the particle into an effect of size s: anchor {@code from} moves to {@code to}, offsets, speeds, gravity x s. */
-        void gb$r7eAdopt(float s, boolean remap, double fx, double fy, double fz, double tx, double ty, double tz, boolean resize);
+        /** Takes the particle into an effect of size s: anchor {@code from} moves to {@code to}, offsets and size x s. */
+        void gb$r7eAdopt(float s, double fx, double fy, double fz, double tx, double ty, double tz);
     }
 
-    private record Frame(float scale, boolean remap, double fx, double fy, double fz, double tx, double ty, double tz, float before) {}
+    /**
+     * One open effect. Positions are mapped from {@code from} to {@code to}, or about the {@code maker}'s position when
+     * the particle is made; without either ({@code own}) each particle is anchored where it is made. {@code worldSpeed}:
+     * the speeds handed to the engine are in world units already.
+     */
+    private record Frame(float scale, @Nullable Vec3 from, @Nullable Vec3 to, @Nullable Particle maker, boolean own, boolean worldSpeed) {}
 
     private static final Frame[] STACK = new Frame[16];
     private static int depth;
-    /** Inside {@code ParticleEngine.createParticle}: its own hook sizes the particle. */
+    /** Inside {@code ParticleEngine.createParticle}, and where that particle is made. */
     private static int creating;
+    private static double atX, atY, atZ;
+    /** Item check: every particle that enters the engine, after it was taken into its effect. */
+    public static java.util.function.@Nullable Consumer<Particle> probe;
 
     /**
      * Particles made from here until {@link #end} belong to an effect of size s; with {@code remap}, positions are
      * mapped from anchor {@code from} (where vanilla centres the effect) to {@code to} (where the effect is).
      */
     public static void begin(float s, boolean remap, Vec3 from, Vec3 to) {
-        if (depth < STACK.length) STACK[depth] = new Frame(s, remap, from.x, from.y, from.z, to.x, to.y, to.z, ClientLatticeLevel.particleScale);
+        push(new Frame(s, remap ? from : null, remap ? to : null, null, false, false));
+    }
+
+    /**
+     * Particles made from here until {@link #end} are of size s, each anchored where it is made; with {@code worldSpeed}
+     * the speeds handed over are in world units already (else in the frame's, as vanilla's blocks give them).
+     */
+    public static void beginOwn(float s, boolean worldSpeed) {
+        push(new Frame(s, null, null, null, true, worldSpeed));
+    }
+
+    private static void push(Frame f) {
+        if (depth < STACK.length) STACK[depth] = f;
         depth++;
-        ClientLatticeLevel.particleScale = s;
     }
 
     public static void end() {
-        if (depth == 0) return;
-        depth--;
-        if (depth < STACK.length) ClientLatticeLevel.particleScale = STACK[depth].before();
+        if (depth > 0) depth--;
     }
 
-    private static Frame top() {
+    private static @Nullable Frame top() {
         return depth > 0 && depth <= STACK.length ? STACK[depth - 1] : null;
     }
 
-    public static void creating(boolean in) {
-        creating = Math.max(0, creating + (in ? 1 : -1));
+    public static void creating(double x, double y, double z) {
+        creating++;
+        atX = x;
+        atY = y;
+        atZ = z;
+    }
+
+    public static void created() {
+        creating = Math.max(0, creating - 1);
+    }
+
+    /** A speed handed to {@code ParticleEngine.createParticle}, in the open effect's units. */
+    public static double speed(double v) {
+        Frame f = top();
+        return f == null || !f.worldSpeed() ? v : v / f.scale();
     }
 
     /** ParticleEngine.add: a particle made inside an effect is taken into it. */
     public static void adopt(Particle p) {
         Frame f = top();
-        if (f == null || f.scale() == 1.0F) return;
-        ((Tree) p).gb$r7eAdopt(f.scale(), f.remap(), f.fx(), f.fy(), f.fz(), f.tx(), f.ty(), f.tz(), creating == 0);
+        if (f != null && f.scale() != 1.0F) {
+            Tree t = (Tree) p;
+            Vec3 from = f.from(), to = f.to();
+            if (f.maker() != null) from = to = ((Tree) f.maker()).gb$r7ePos();
+            else if (f.own() && creating > 0) from = to = new Vec3(atX, atY, atZ);
+            else if (from == null || to == null) from = to = t.gb$r7ePos();
+            t.gb$r7eAdopt(f.scale(), from.x, from.y, from.z, to.x, to.y, to.z);
+        }
+        if (probe != null) probe.accept(p);
     }
 
-    /** Around a particle's tick: what a scaled particle makes is anchored at it. True when a frame was opened. */
-    public static boolean enter(Particle p) {
-        Tree t = (Tree) p;
-        float s = t.gb$r7eTree();
-        if (s == 1.0F) return false;
-        Vec3 at = t.gb$r7ePos();
-        begin(s, true, at, at);
-        return true;
+    /** Around a particle's tick: what a scaled particle makes is anchored at it. */
+    public static void enter(Particle p) {
+        float s = ((Tree) p).gb$r7eTree();
+        if (s != 1.0F) push(new Frame(s, null, null, p, false, false));
     }
 
     public static void exit(Particle p) {

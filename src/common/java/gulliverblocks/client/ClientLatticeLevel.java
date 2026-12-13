@@ -339,20 +339,15 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
                 transform.toWorldZ(pos.z));
     }
 
-    /**
-     * The size particles of lattice blocks are made at (D287): set around the world's particle call, read when the
-     * particle engine creates the particle (MixinParticleEngineScaleR5). Client thread only.
-     */
-    public static float particleScale = 1.0F;
+    // Particles of lattice blocks (D287) are effects of the lattice's size (D530): made in the world, with vanilla's own speeds.
 
     @Override
     public void addParticle(ParticleOptions particle, double x, double y, double z, double xd, double yd, double zd) {
-        double s = transform.scale();
-        particleScale = (float) s;
+        ScaledParticles.beginOwn((float) transform.scale(), false);
         try {
-            parent.addParticle(particle, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd * s, yd * s, zd * s);
+            parent.addParticle(particle, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd, yd, zd);
         } finally {
-            particleScale = 1.0F;
+            ScaledParticles.end();
         }
     }
 
@@ -360,49 +355,45 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
     @Override
     public void addParticle(ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z,
                             double xd, double yd, double zd) {
-        double s = transform.scale();
-        particleScale = (float) s;
+        ScaledParticles.beginOwn((float) transform.scale(), false);
         try {
             parent.addParticle(particle, overrideLimiter, alwaysShow, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z),
-                    xd * s, yd * s, zd * s);
+                    xd, yd, zd);
         } finally {
-            particleScale = 1.0F;
+            ScaledParticles.end();
         }
     }
     //#else
     //$$ @Override
     //$$ public void addParticle(ParticleOptions particle, boolean overrideLimiter, double x, double y, double z, double xd, double yd, double zd) {
-    //$$     double s = transform.scale();
-    //$$     particleScale = (float) s;
+    //$$     ScaledParticles.beginOwn((float) transform.scale(), false);
     //$$     try {
-    //$$         parent.addParticle(particle, overrideLimiter, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd * s, yd * s, zd * s);
+    //$$         parent.addParticle(particle, overrideLimiter, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd, yd, zd);
     //$$     } finally {
-    //$$         particleScale = 1.0F;
+    //$$         ScaledParticles.end();
     //$$     }
     //$$ }
     //#endif
 
     @Override
     public void addAlwaysVisibleParticle(ParticleOptions particle, double x, double y, double z, double xd, double yd, double zd) {
-        double s = transform.scale();
-        particleScale = (float) s;
+        ScaledParticles.beginOwn((float) transform.scale(), false);
         try {
-            parent.addAlwaysVisibleParticle(particle, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd * s, yd * s, zd * s);
+            parent.addAlwaysVisibleParticle(particle, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), xd, yd, zd);
         } finally {
-            particleScale = 1.0F;
+            ScaledParticles.end();
         }
     }
 
     @Override
     public void addAlwaysVisibleParticle(ParticleOptions particle, boolean overrideLimiter, double x, double y, double z,
                                          double xd, double yd, double zd) {
-        double s = transform.scale();
-        particleScale = (float) s;
+        ScaledParticles.beginOwn((float) transform.scale(), false);
         try {
             parent.addAlwaysVisibleParticle(particle, overrideLimiter, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z),
-                    xd * s, yd * s, zd * s);
+                    xd, yd, zd);
         } finally {
-            particleScale = 1.0F;
+            ScaledParticles.end();
         }
     }
 
@@ -428,7 +419,6 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
         if (state.isAir()) return;
         destroyEffectsShown++;
         net.minecraft.world.phys.shapes.VoxelShape shape = state.getShape(this, pos);
-        float s = (float) transform.scale();
         net.minecraft.client.particle.ParticleEngine engine = Minecraft.getInstance().particleEngine;
         shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> {
             double wx = Math.min(1.0D, x2 - x1), wy = Math.min(1.0D, y2 - y1), wz = Math.min(1.0D, z2 - z1);
@@ -440,7 +430,7 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
                     for (int zz = 0; zz < cz; zz++) {
                         double rx = (xx + 0.5D) / cx, ry = (yy + 0.5D) / cy, rz = (zz + 0.5D) / cz;
                         burst(engine, state, pos.getX() + rx * wx + x1, pos.getY() + ry * wy + y1, pos.getZ() + rz * wz + z1,
-                                rx - 0.5D, ry - 0.5D, rz - 0.5D, s, s);
+                                rx - 0.5D, ry - 0.5D, rz - 0.5D, 1.0F, 1.0F);
                     }
         });
     }
@@ -477,16 +467,20 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
             case WEST -> x = pos.getX() + b.minX - 0.1D;
             case EAST -> x = pos.getX() + b.maxX + 0.1D;
         }
-        float s = (float) transform.scale();
-        burst(Minecraft.getInstance().particleEngine, state, x, y, z, 0.0D, 0.0D, 0.0D, 0.2F * s, 0.6F * s);
+        burst(Minecraft.getInstance().particleEngine, state, x, y, z, 0.0D, 0.0D, 0.0D, 0.2F, 0.6F);
     }
 
-    /** One terrain particle at a level position, in the world: speed and size scaled with the lattice. */
+    /** One terrain particle at a level position, in the world, an effect of the lattice's size (power and size are vanilla's). */
     private void burst(net.minecraft.client.particle.ParticleEngine engine, BlockState state, double x, double y, double z,
                        double xa, double ya, double za, float power, float size) {
         double wx = transform.toWorldX(x), wy = transform.toWorldY(y), wz = transform.toWorldZ(z);
-        engine.add(new net.minecraft.client.particle.TerrainParticle(parent, wx, wy, wz, xa, ya, za, state, BlockPos.containing(wx, wy, wz))
-                .setPower(power).scale(size));
+        ScaledParticles.beginOwn((float) transform.scale(), false);
+        try {
+            engine.add(new net.minecraft.client.particle.TerrainParticle(parent, wx, wy, wz, xa, ya, za, state, BlockPos.containing(wx, wy, wz))
+                    .setPower(power).scale(size));
+        } finally {
+            ScaledParticles.end();
+        }
     }
 
     /** Breaking progress of one lattice block (14.5), drawn by {@link LatticeRenderer} with the lattice pose. */
