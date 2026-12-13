@@ -1,0 +1,89 @@
+plugins {
+    id 'java-library'
+    id 'net.minecraftforge.gradle' version '[7.0.17,8)'
+}
+
+version = "${project.mod_version}+forge-${project.minecraft_version}"
+group = 'gulliverblocks'
+
+base {
+    archivesName = 'gulliver_blocks'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// Before the shared script's own: Mojang's library repository has natives Maven Central lacks.
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+apply from: '../../../gradle/gulliverblocks.gradle'
+
+// Dev runtime only, off by default: Gulliver from a local jar (-PgulliverJar=/abs/path.jar, docs/status/R4-gulliver.md).
+if (project.hasProperty('gulliverJar')) {
+    dependencies {
+        runtimeOnly files(project.gulliverJar)
+    }
+}
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir('run')
+            // The jar's manifest names the mixin config in production; dev runs need it spelled out.
+            args '--mixin.config=gulliver_blocks.mixins.json'
+            if (project.hasProperty('selftest')) systemProperty 'gulliver_blocks.selftest', 'true'
+            if (project.hasProperty('selftestPhase')) systemProperty 'gulliver_blocks.selftest.phase', project.selftestPhase.toString()
+            if (project.hasProperty('golden')) systemProperty 'gulliver_blocks.golden', 'true'
+            if (project.hasProperty('waterShots')) systemProperty 'gulliver_blocks.watershots', 'true'
+            if (project.hasProperty('playtest')) systemProperty 'gulliver_blocks.playtest', 'true'
+            if (project.hasProperty('itemcheck')) systemProperty 'gulliver_blocks.itemcheck', 'true'
+            // R5 frames (scripts/framecheck.sh, docs/status/R5-frames.md)
+            if (project.hasProperty('framecheck')) systemProperty 'gulliver_blocks.framecheck', 'true'
+            if (project.hasProperty('framecheckSizes')) systemProperty 'gulliver_blocks.framecheck.sizes', project.framecheckSizes.toString()
+            if (project.hasProperty('clientFrames')) systemProperty 'gulliver_blocks.clientFrames', project.clientFrames.toString()
+            // Showcase video tour (scripts/showcase.sh, docs/status/R9-showcase.md)
+            if (project.hasProperty('showcase')) systemProperty 'gulliver_blocks.showcase', 'true'
+            if (project.hasProperty('showcaseOnly')) systemProperty 'gulliver_blocks.showcase.only', project.showcaseOnly.toString()
+            if (project.hasProperty('showcaseRate')) systemProperty 'gulliver_blocks.showcase.rate', project.showcaseRate.toString()
+            // Store-page pictures (scripts/gallery.sh, docs/status/R12-gallery.md) and the debug skin (any run)
+            if (project.hasProperty('gallery')) systemProperty 'gulliver_blocks.gallery', project.gallery.toString()
+            if (project.hasProperty('gallerySeed')) systemProperty 'gulliver_blocks.gallery.seed', project.gallerySeed.toString()
+            if (project.hasProperty('skin')) systemProperty 'gulliver_blocks.skin', project.skin.toString()
+            if (project.hasProperty('skinModel')) systemProperty 'gulliver_blocks.skinModel', project.skinModel.toString()
+        }
+        register('client') {
+            // GLFW on macOS must own the first thread.
+            if (System.getProperty('os.name').toLowerCase().contains('mac')) jvmArgs '-XstartOnFirstThread'
+            if (project.hasProperty('selftest')) args('--quickPlaySingleplayer', 'selftest')
+            // P1 golden images (docs/status/P1.md): only when the owner allows a client.
+            if (project.hasProperty('golden')) args('--quickPlaySingleplayer', 'golden')
+            // Round 5 player scenario (scripts/playtest.sh, docs/status/R5-client.md).
+            if (project.hasProperty('playtest')) args('--quickPlaySingleplayer', 'playtest')
+            // Round 5 item check (scripts/itemcheck.sh, docs/status/R5-items.md).
+            if (project.hasProperty('itemcheck')) args('--quickPlaySingleplayer', 'itemcheck')
+            if (project.hasProperty('framecheck')) args('--quickPlaySingleplayer', 'framecheck')
+            if (project.hasProperty('showcase')) args('--quickPlaySingleplayer', 'showcase')
+            if (project.hasProperty('gallery')) args('--quickPlaySingleplayer', 'gallery')
+            // R12 water: the owner's 1/8 channel against a normal pond (scripts/watershots.sh)
+            if (project.hasProperty('waterShots')) args('--quickPlaySingleplayer', 'watershots')
+        }
+        register('server') {
+            args '--nogui'
+        }
+    }
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}")
+    annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.5'
+}
+
+jar {
+    manifest {
+        attributes('MixinConfigs': 'gulliver_blocks.mixins.json')
+    }
+}
