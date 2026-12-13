@@ -14,8 +14,9 @@ For every mixin class in a preprocessed source tree:
 
 A target on the line after a "// loader patch" comment (a method Forge or
 NeoForge patch into vanilla) may be missing from the vanilla jar; checked
-against NeoForge's patched jar (a jar named *neoforge*) it must be there
-(NeoForge 21.1 names its overload getDigSpeed, not getDestroySpeed).
+against NeoForge's or Forge's patched jar (a jar named *neoforge* or
+forge-*) it must be there (NeoForge 21.1 names its overload getDigSpeed,
+not getDestroySpeed).
 
 Usage: check_mixins.py <preprocessed-java-dir> <minecraft.jar> [more.jar...]
 Exit code 1 when something is wrong. Uses the JDK's javap (JAVAP env var).
@@ -31,7 +32,7 @@ JAVAP = os.environ.get("JAVAP", "javap")
 src, jars = sys.argv[1], sys.argv[2:]
 cp = os.pathsep.join(jars)
 # a loader's patched jar has its loader patches: "// loader patch" targets are checked like any other
-LOADER_JAR = any("neoforge" in os.path.basename(j).lower() for j in jars)
+LOADER_JAR = any("neoforge" in os.path.basename(j).lower() or os.path.basename(j).lower().startswith("forge-") for j in jars)
 
 PRIMS = {"void": "V", "boolean": "Z", "byte": "B", "char": "C", "short": "S",
          "int": "I", "long": "J", "float": "F", "double": "D"}

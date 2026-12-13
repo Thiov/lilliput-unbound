@@ -194,6 +194,8 @@ public final class LatticeLevels {
         //#if NEOFORGE && MC < 26.3
         //$$ // NeoForge before 26.3 ticks a cached copy of the level map, renewed only when told (D413)
         //$$ server.markWorldsDirty();
+        //#elif FORGE
+        //$$ server.markWorldsDirty(); // Forge ticks a cached copy of the level map on every version (D413)
         //#endif
     }
 }

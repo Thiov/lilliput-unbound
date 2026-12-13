@@ -35,7 +35,15 @@ public abstract class MixinHangingEntityR6E {
         Hanging.markersSupport(((Entity) (Object) this).level(), calculateSupportBox(), (HangingEntity) (Object) this);
     }
 
-    //#if MC >= 26.3
+    //#if MC >= 26.3 && FORGE
+    //$$ /** As below; Forge's patch scans for a block that does not support (true: one was found). */
+    //$$ @Redirect(method = "survives", at = @At(value = "INVOKE",
+    //$$         // loader patch
+    //$$         target = "Lnet/minecraft/world/level/blockscan/BlockMatcher;forEachUntil(Lnet/minecraft/world/level/blockscan/BlockStateConsumer;)Z"))
+    //$$ private boolean gb$r6eMarkerWall(BlockMatcher matcher, net.minecraft.world.level.blockscan.BlockStateConsumer unsupported) {
+    //$$     return matcher.forEachUntil(unsupported) && !Hanging.markersSupported();
+    //$$ }
+    //#elif MC >= 26.3
     /** Vanilla's block scan reads chunk sections, where a lattice level's covers are air: the wall is checked block by block. */
     @Redirect(method = "survives", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/blockscan/BlockMatcher;allMatched()Z"))

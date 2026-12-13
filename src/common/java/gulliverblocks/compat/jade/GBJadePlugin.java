@@ -1,3 +1,4 @@
+//#if !FORGE || MC < 1.20.5
 package gulliverblocks.compat.jade;
 
 import snownee.jade.api.IWailaClientRegistration;
@@ -18,3 +19,4 @@ public class GBJadePlugin implements IWailaPlugin {
         GBJadeClient.register(registration);
     }
 }
+//#endif

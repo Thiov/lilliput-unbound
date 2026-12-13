@@ -345,7 +345,7 @@ public final class SeamRedstone {
 
     private static boolean offers(LatticeWorld.At at, Direction direction, boolean sameFloor) {
         if (at.state().getBlock() instanceof RedstoneWireBlock) return sameFloor;
-        //#if MC >= 26.3
+        //#if MC >= 26.3 && !FORGE
         return at.state().shouldRedstoneWireConnectTo(at.level(), at.pos(), direction);
         //#elif NEOFORGE || FORGE
         //$$ return at.state().canRedstoneConnectTo(at.level(), at.pos(), direction);

@@ -1,3 +1,4 @@
+//#if !FORGE || MC < 1.20.5
 package gulliverblocks.compat.jade;
 
 import gulliverblocks.client.LatticeTargeting;
@@ -48,3 +49,4 @@ final class GBJadeClient {
         });
     }
 }
+//#endif

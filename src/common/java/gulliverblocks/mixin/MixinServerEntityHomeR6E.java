@@ -33,7 +33,7 @@ public abstract class MixinServerEntityHomeR6E {
 
     //#if MC >= 1.20.5
     @Inject(method = "sendPairingData", at = @At("TAIL"))
-    //#if MC >= 1.21.2 || FABRIC
+    //#if MC >= 1.21.2 || FABRIC || FORGE
     private void gb$r6eSendHome(ServerPlayer player, Consumer<Packet<? super ClientGamePacketListener>> broadcast, CallbackInfo ci) {
     //#else
     //$$ // NeoForge 21.1 hands its pairing packets to an acceptor of packets and payloads
@@ -44,7 +44,12 @@ public abstract class MixinServerEntityHomeR6E {
         int k = EntityItems.home(entity);
         if (k == 0) return;
         EntityPayloads.Home home = new EntityPayloads.Home(entity.getId(), k);
+        //#if FORGE
+        //$$ // Forge's payload channels send their own packet (vanilla's can't encode a channel's payload)
+        //$$ if (Services.platform().canSend(player, home)) broadcast.accept(gulliverblocks.forge.ForgeNetworking.packet(home));
+        //#else
         if (Services.platform().canSend(player, home)) broadcast.accept(new ClientboundCustomPayloadPacket(home));
+        //#endif
     }
     //#else
     //$$ /** Before 1.20.5 the pairing packets are vanilla's only: ours goes right after their bundle. */

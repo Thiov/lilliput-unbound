@@ -129,12 +129,12 @@ public final class LatticeMarkerBlock extends Block implements net.minecraft.wor
     }
 
     /** Dust connects only where the touching face offers a connection (D332). */
-    //#if MC >= 26.3
+    //#if MC >= 26.3 && !FORGE
     @Override
     protected boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
         return gulliverblocks.seam.SeamRedstone.wireConnects(split, level, pos, direction);
     }
-    //#elif NEOFORGE
+    //#elif NEOFORGE || FORGE
     //$$ @Override
     //$$ public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
     //$$     return gulliverblocks.seam.SeamRedstone.wireConnects(split, level, pos, direction);

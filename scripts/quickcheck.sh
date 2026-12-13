@@ -15,7 +15,7 @@ jar_for() {
     esac
 }
 targets=("$@")
-[ ${#targets[@]} -eq 0 ] && targets=(26.3/fabric 26.3/neoforge 26.2/fabric 26.2/neoforge 26.1.2/fabric 26.1.2/neoforge 1.21.11/fabric 1.21.11/neoforge 1.21.10/fabric 1.21.10/neoforge 1.21.1/fabric 1.21.1/neoforge)
+[ ${#targets[@]} -eq 0 ] && targets=(26.3/fabric 26.3/neoforge 26.3/forge 26.2/fabric 26.2/neoforge 26.2/forge 26.1.2/fabric 26.1.2/neoforge 26.1.2/forge 1.21.11/fabric 1.21.11/neoforge 1.21.11/forge 1.21.10/fabric 1.21.10/neoforge 1.21.10/forge 1.21.1/fabric 1.21.1/neoforge 1.21.1/forge)
 fail=0
 for t in "${targets[@]}"; do
     mc="${t%/*}"
@@ -27,6 +27,10 @@ for t in "${targets[@]}"; do
     # leaves next to the build; the plain Minecraft jar otherwise
     case "$t" in */neoforge)
         patched=$(ls "versions/$t/build/moddev/artifacts/"*-merged.jar 2>/dev/null | head -1)
+        [ -n "$patched" ] && jar="$patched" ;;
+    # Forge 1.21.1+ targets against Forge's own (ForgeGradle 7's mavenizer makes it; Mojang names, as it runs)
+    */forge)
+        patched=$(ls "versions/$t/.gradle/mavenizer/repo/net/minecraftforge/forge/"*/forge-*.jar 2>/dev/null | grep -v -- '-sources' | head -1)
         [ -n "$patched" ] && jar="$patched" ;;
     esac
     if [ -z "$jar" ]; then echo "SKIP mixin check $t (no mapped jar)"; continue; fi

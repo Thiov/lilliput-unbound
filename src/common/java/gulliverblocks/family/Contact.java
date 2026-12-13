@@ -466,6 +466,13 @@ public final class Contact {
                     new net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent(h.level(), h.pos(), h.state(), fd, e);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
             if (event.isCanceled()) continue;
+            //#elif FORGE && MC >= 1.21.2
+            //$$ // Forge's own rules (D386), as NeoForge's above
+            //$$ boolean griefing = e instanceof Player p ? !world.getServer().isUnderSpawnProtection(h.level(), h.pos(), p)
+            //$$         : net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(world, e);
+            //$$ if (!griefing || (OWN_TRAMPLE.get(e.getClass()) && !e.canTrample(h.level(), h.state(), h.pos(), fd))) continue;
+            //$$ if (net.minecraftforge.event.level.BlockEvent.FarmlandTrampleEvent.BUS.post(
+            //$$         new net.minecraftforge.event.level.BlockEvent.FarmlandTrampleEvent(h.level(), h.pos(), h.state(), fd, e))) continue;
             //#elif FORGE
             //$$ // Forge's own rules (D386), as NeoForge's above
             //$$ boolean griefing = e instanceof Player p ? !world.getServer().isUnderSpawnProtection(h.level(), h.pos(), p)
@@ -489,7 +496,7 @@ public final class Contact {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                //#if NEOFORGE
+                //#if NEOFORGE || MC >= 1.21.2
                 return type.getMethod("canTrample", ServerLevel.class, BlockState.class, BlockPos.class, double.class).getDeclaringClass() != Entity.class;
                 //#else
                 //$$ Class<?> owner = type.getMethod("canTrample", BlockState.class, BlockPos.class, float.class).getDeclaringClass();

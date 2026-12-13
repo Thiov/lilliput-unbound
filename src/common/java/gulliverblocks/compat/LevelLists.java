@@ -30,6 +30,9 @@ public final class LevelLists {
      */
     public static final List<String> BUILT_IN = List.of("journeymap.", "xaero.map.", "xaero.minimap.", "xaero.hud.", "xaero.common.");
     private static final List<String> NEVER = List.of("net.minecraft.", "com.mojang.", "gulliverblocks.", "net.fabricmc.", "net.neoforged.",
+            //#if FORGE
+            //$$ "net.minecraftforge.",
+            //#endif
             "java.", "jdk.", "org.spongepowered.");
 
     private static volatile List<String> deny = BUILT_IN;

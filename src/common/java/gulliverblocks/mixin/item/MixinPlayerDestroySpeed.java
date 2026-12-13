@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MixinPlayerDestroySpeed {
     //#if NEOFORGE || FORGE
     // loader patch: NeoForge's own overload (the vanilla one only delegates to it)
-    //#if MC >= 1.21.2
+    //#if MC >= 1.21.2 || FORGE && MC >= 1.20.5
     @Inject(method = "getDestroySpeed(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)F", at = @At("RETURN"), cancellable = true)
     //#elif FORGE
     //$$ @Inject(method = "getDigSpeed(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)F", at = @At("RETURN"), cancellable = true, remap = false)

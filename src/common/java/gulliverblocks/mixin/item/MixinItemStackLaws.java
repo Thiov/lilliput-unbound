@@ -73,6 +73,25 @@ public abstract class MixinItemStackLaws {
     //$$                     java.util.function.Consumer<net.minecraft.world.item.Item> onBreak) {
     //$$     return ItemLaws.wear(user, stack, net.minecraft.world.item.enchantment.EnchantmentHelper.processDurabilityChange(level, stack, amount));
     //$$ }
+    //#elif FORGE && MC >= 1.21.2
+    //$$ // loader patch: Forge's own overload (the vanilla one only delegates to it)
+    //$$ @Inject(method = "processDurabilityChange(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/server/level/ServerPlayer;ZLjava/util/function/Consumer;)I", at = @At("RETURN"), cancellable = true)
+    //$$ private void gb$wear(int amount, ServerLevel level, net.minecraft.server.level.ServerPlayer user, boolean canBreak, java.util.function.Consumer<?> onBreak,
+    //$$                      CallbackInfoReturnable<Integer> cir) {
+    //$$     LivingEntity u = user != null ? user : ItemLaws.wearUser();
+    //$$     cir.setReturnValue(ItemLaws.wear(u, (ItemStack) (Object) this, cir.getReturnValueI()));
+    //$$ }
+    //$$
+    //$$ /** Vanilla passes no user for mobs' equipment: remember it around the slot overload. */
+    //$$ @Inject(method = "hurtAndBreak(ILnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;)V", at = @At("HEAD"))
+    //$$ private void gb$wearUserStart(int amount, LivingEntity owner, EquipmentSlot slot, CallbackInfo ci) {
+    //$$     ItemLaws.setWearUser(owner);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "hurtAndBreak(ILnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;)V", at = @At("RETURN"))
+    //$$ private void gb$wearUserEnd(int amount, LivingEntity owner, EquipmentSlot slot, CallbackInfo ci) {
+    //$$     ItemLaws.setWearUser(null);
+    //$$ }
     //#elif MC < 1.20.5
     //$$ /** Before 1.20.5 hurt(..) takes the enchantments off and adds the rest to the damage: the wear is what it adds (D474). */
     //$$ @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "hurt", at = @At(value = "INVOKE",
