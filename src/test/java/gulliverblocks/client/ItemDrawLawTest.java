@@ -25,6 +25,17 @@ class ItemDrawLawTest {
     }
 
     @Test
+    void proportionalIsTheTrueRatio() {
+        // D467: with Gulliver's "proportional" look an item is drawn at its true size next to the body, without limits
+        assertEquals(8.0F, ItemDrawLaw.heldTrueSize(1.0D, 0.125D), 0.0F);
+        assertEquals(1.0F, ItemDrawLaw.heldTrueSize(0.125D, 0.125D), 0.0F);
+        assertEquals(0.125F, ItemDrawLaw.heldTrueSize(0.125D, 1.0D), 0.0F);
+        assertEquals(0.5F, ItemDrawLaw.heldTrueSize(1.0D, 2.0D), 0.0F);
+        assertEquals(1.0F, ItemDrawLaw.heldTrueSize(1.0D, 0.0D), 0.0F);
+        assertEquals(1.0F, ItemDrawLaw.heldTrueSize(Double.NaN, 1.0D), 0.0F);
+    }
+
+    @Test
     void sizesArePowersOfTwo() {
         for (int k = -5; k <= 5; k++) assertEquals(Math.pow(2.0D, k), ItemDrawLaw.size(k), 0.0D);
     }

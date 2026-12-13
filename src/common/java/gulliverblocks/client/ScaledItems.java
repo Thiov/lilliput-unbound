@@ -73,8 +73,10 @@ public final class ScaledItems {
     /**
      * The scale of an item render state filled for this context and owner (D260):
      * GUI 1 (the badge shows the scale); an item entity 1 (its renderer scales
-     * the whole drop, bob and spin included); held by a body: item size / body
-     * size, with Gulliver's first-person factor undone (D261); anything else
+     * the whole drop, bob and spin included); held by a body: the square root of
+     * item size / body size (D285), or that ratio itself with Gulliver's
+     * "proportional" held-item look (D467), with Gulliver's first-person factor
+     * undone (D261); anything else
      * (item frames, display entities, thrown items, shelves): the item's size.
      */
     public static float factor(ItemDisplayContext context, ItemStack stack, @Nullable ItemOwner owner) {
@@ -85,7 +87,8 @@ public final class ScaledItems {
             double item = stack.getItem() instanceof gulliverblocks.item.WandItem ? Bodies.size(body) : ItemDrawLaw.size(k);
             // an item the body can't hold (more than 8 times its size, D310) isn't drawn in its hand
             if (!gulliverblocks.item.ItemLaws.canHold(body, stack)) return 0.0F;
-            float f = ItemDrawLaw.held(item, Bodies.size(body), context.firstPerson());
+            float f = gulliverProportional() ? ItemDrawLaw.heldTrueSize(item, Bodies.size(body))
+                    : ItemDrawLaw.held(item, Bodies.size(body), context.firstPerson());
             if (context.firstPerson() && body == Minecraft.getInstance().player) f *= firstPersonUndo(body);
             return f;
         }
@@ -106,6 +109,9 @@ public final class ScaledItems {
     private static @Nullable Class<?> glideState;
     private static java.lang.reflect.@Nullable Field configInstance, configClient;
     private static java.lang.reflect.@Nullable Method proportional;
+    //#if MC < 1.21.2
+    //$$ private static @Nullable MethodHandle inPreview, logicalSize, renderScale;
+    //#endif
 
     private static boolean gulliver() {
         if (looked) return visualSize != null;
@@ -121,6 +127,11 @@ public final class ScaledItems {
             configInstance = cfg.getField("INSTANCE");
             configClient = cfg.getField("client");
             proportional = configClient.getType().getMethod("proportionalHeldItems");
+            //#if MC < 1.21.2
+            //$$ inPreview = l.findStatic(vs, "inPreview", MethodType.methodType(boolean.class));
+            //$$ logicalSize = l.findStatic(vs, "logical", MethodType.methodType(float.class, Entity.class));
+            //$$ renderScale = l.findStatic(vs, "renderScale", MethodType.methodType(float.class, Entity.class));
+            //#endif
             visualSize = l.findStatic(vs, "of", MethodType.methodType(float.class, Entity.class));
         } catch (ReflectiveOperationException | RuntimeException e) {
             gulliverblocks.GulliverBlocks.LOGGER.warn("Gulliver's held-item drawing not found, items may be drawn at Gulliver's size twice: {}", e.toString());
@@ -131,13 +142,23 @@ public final class ScaledItems {
 
     /** Whether Gulliver draws held items its "classic" way (1/sqrt(size)), not "proportional". */
     public static boolean gulliverClassic() {
-        if (!gulliver()) return false;
+        return Boolean.FALSE.equals(look());
+    }
+
+    /** Whether Gulliver is set to its "proportional" held-item look (client.heldItemScaling); never without Gulliver. */
+    public static boolean gulliverProportional() {
+        return Boolean.TRUE.equals(look());
+    }
+
+    /** Gulliver's held-item look now: true "proportional", false "classic", null without Gulliver (or when it can't be read). */
+    private static @Nullable Boolean look() {
+        if (!gulliver()) return null;
         try {
             Object config = configInstance.get(null);
             Object client = config == null ? null : configClient.get(config);
-            return client != null && !(Boolean) proportional.invoke(client);
+            return client == null ? null : (Boolean) proportional.invoke(client);
         } catch (ReflectiveOperationException | RuntimeException e) {
-            return false;
+            return null;
         }
     }
 
@@ -186,6 +207,23 @@ public final class ScaledItems {
         return ItemDrawLaw.undo(gulliverClassic(), m, ItemDrawLaw.gulliverThirdPerson(m));
     }
 
+    //#if MC < 1.21.2
+    //$$ /**
+    //$$  * Before 1.21.2 (no render states): undoes Gulliver's third-person held-item factor for an item in this holder's hand
+    //$$  * (its MixinItemInHandLayer scales by 1/sqrt of the size it draws the body at, in a GUI preview of its real size).
+    //$$  */
+    //$$ public static float thirdPersonUndo(ItemDisplayContext context, @Nullable Entity holder) {
+    //$$     if (context != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND && context != ItemDisplayContext.THIRD_PERSON_LEFT_HAND) return 1.0F;
+    //$$     if (!enabled || !(holder instanceof LivingEntity) || !gulliverClassic()) return 1.0F;
+    //$$     try {
+    //$$         float m = (boolean) inPreview.invokeExact() ? (float) logicalSize.invokeExact(holder) : (float) renderScale.invokeExact(holder);
+    //$$         return ItemDrawLaw.undo(true, m, ItemDrawLaw.gulliverThirdPerson(m));
+    //$$     } catch (Throwable t) {
+    //$$         return 1.0F;
+    //$$     }
+    //$$ }
+    //$$
+    //#endif
     // ---- what Lilliput adds to the look a held item has anyway (the fishing line, D442) -----------------------
 
     /**
@@ -211,6 +249,41 @@ public final class ScaledItems {
         if (!gulliver() || !gulliverClassic()) return 1.0F;
         float m = drawnSize(body);
         return m == 1.0F ? 1.0F : gulliverFirstPerson(m);
+    }
+
+    /**
+     * What moves the start of this player's fishing line to the tip of the rod as it is drawn (D442): third person, what
+     * to add to vanilla's point (world x, y, z); first person, to vanilla's point of the screen (across, up). Vanilla and
+     * Gulliver keep their own parts (D443).
+     */
+    public static double[] lineShift(net.minecraft.world.entity.player.Player owner, float partialTicks) {
+        //#if MC >= 1.21.2
+        net.minecraft.world.entity.HumanoidArm arm = net.minecraft.client.renderer.entity.FishingHookRenderer.getHoldingArm(owner);
+        //#else
+        //$$ net.minecraft.world.entity.HumanoidArm arm = owner.getMainHandItem().getItem() instanceof net.minecraft.world.item.FishingRodItem
+        //$$         ? owner.getMainArm() : owner.getMainArm().getOpposite();
+        //#endif
+        ItemStack rod = arm == owner.getMainArm() ? owner.getMainHandItem() : owner.getOffhandItem();
+        boolean right = arm == net.minecraft.world.entity.HumanoidArm.RIGHT;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.getCameraType().isFirstPerson() && owner == mc.player) {
+            double k = gulliverFirstPersonLook(owner), q = onLook(owner, rod, true, right);
+            //#if MC < 1.20.5
+            //$$ // Gulliver leaves vanilla's line alone there: its own look of the rod is this mod's to follow too
+            //$$ q *= k;
+            //$$ k = 1.0D;
+            //#endif
+            double aspect = mc.getWindow().getHeight() > 0 ? (double) mc.getWindow().getWidth() / mc.getWindow().getHeight() : 1.0D;
+            double[] d = ScaledFishingLine.firstPerson(k, q, right ? 1.0D : -1.0D, aspect);
+            return new double[] {0.0D, 0.0D, 0.0D, d[0], d[1]};
+        }
+        double scale = 1.0D; // before 1.20.5 vanilla's line doesn't know a scale attribute
+        //#if MC >= 1.20.5
+        scale = owner.getScale();
+        //#endif
+        double yaw = net.minecraft.util.Mth.lerp(partialTicks, owner.yBodyRotO, owner.yBodyRot) * (Math.PI / 180.0D);
+        double[] d = ScaledFishingLine.thirdPerson(onLook(owner, rod, false, right), scale, yaw);
+        return new double[] {d[0], d[1], d[2], 0.0D, 0.0D};
     }
 
     // ---- inventory badge (D262) ---------------------------------------------
