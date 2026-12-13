@@ -47,13 +47,17 @@ jobs:
         with:
           distribution: temurin
           # Gradle runs on 25; older targets compile through toolchains.
+          # 17 exactly as tested: 17.0.21's javac rejects the self-tests' anonymous ServerPlayers on 1.20.1 Forge.
           java-version: |
-            17
+            17.0.19
             21
             25
       - uses: gradle/actions/setup-gradle@v4
       - name: Build
-        run: ./gradlew -p versions/${{ matrix.mc }}/${{ matrix.loader }} build --console=plain
+        run: >-
+          ./gradlew -p versions/${{ matrix.mc }}/${{ matrix.loader }} build --console=plain
+          -Porg.gradle.java.installations.auto-detect=false
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
       - uses: actions/upload-artifact@v4
         with:
           name: lilliput-${{ matrix.loader }}-${{ matrix.mc }}
