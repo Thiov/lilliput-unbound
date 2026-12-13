@@ -221,7 +221,7 @@ public final class SelfTestR13Life implements SelfTestPart {
         InteractionResult r = click(mob, p);
         int left = p.getItemInHand(InteractionHand.MAIN_HAND).getCount();
         if (left == 2 && r != InteractionResult.PASS) throw new IllegalStateException("nothing used, but the click on " + mob + " answered " + r);
-        return left == 1;
+        return left < 2; // one; two for a dog's meat on NeoForge 26.3, whose patched TamableAnimal.feed uses the stack twice
     }
 
     private static String size(int k) {
@@ -268,7 +268,7 @@ public final class SelfTestR13Life implements SelfTestPart {
         float sick = dog.getHealth();
         boolean sat = dog.isOrderedToSit(), steak = offer(p, dog, Items.COOKED_BEEF, 0);
         check(!scrap && sick == 2.0F && !sat && steak && dog.getHealth() > 2.0F, "a hurt normal dog isn't healed by (nor sits for) 1/8 beef, is healed by normal beef (D515): health "
-                + sick + ", sitting " + sat + ", then " + dog.getHealth());
+                + sick + ", sitting " + sat + ", then " + dog.getHealth() + "; used up " + scrap + ", " + steak + ", left " + p.getItemInHand(InteractionHand.MAIN_HAND));
         // curing a zombie villager is feeding it an apple
         Mob zombie = mob(world, EntityTypes.ZOMBIE_VILLAGER, spot(22.5D, 6.5D), 0);
         zombie.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 1000));
