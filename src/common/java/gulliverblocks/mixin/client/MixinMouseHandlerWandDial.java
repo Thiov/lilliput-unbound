@@ -16,9 +16,11 @@ public abstract class MixinMouseHandlerWandDial {
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void gb$r5WandDial(long handle, double xoffset, double yoffset, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.gui.screen() != null || yoffset == 0.0D || !mc.player.isShiftKeyDown()
+        // macOS turns the wheel sideways while shift is held: read it as vanilla does for the hotbar (1.0.1)
+        double wheel = yoffset == 0.0D ? -xoffset : yoffset;
+        if (mc.player == null || mc.gui.screen() != null || wheel == 0.0D || !mc.player.isShiftKeyDown()
                 || !(mc.player.getMainHandItem().getItem() instanceof WandItem) || !GBNetwork.toServer.available(WandDial.ID)) return;
-        GBNetwork.toServer.send(new WandDial(yoffset > 0.0D ? 1 : -1));
+        GBNetwork.toServer.send(new WandDial(wheel > 0.0D ? 1 : -1));
         ci.cancel();
     }
 }
