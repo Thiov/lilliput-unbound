@@ -34,3 +34,6 @@ com.mojang.renderpearl.api.commands com.mojang.blaze3d.systems
 com.mojang.renderpearl.api.textures com.mojang.blaze3d.textures
 # a thrown potion's water splash
 affectEntitiesAround onHitAsWater
+# R13 life: mobs that change blocks
+CatLieOnBlockGoal CatLieOnBedGoal
+Enderman EnderMan

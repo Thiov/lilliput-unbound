@@ -623,3 +623,10 @@ Holder<net.minecraft.world.effect.MobEffect> net.minecraft.world.effect.MobEffec
 {"serverTick",\s"getDimensions"} {"tick",\s"getDimensions"}
 createRecipeInput() gb$recipeInput()
 tag.putString("primary_effect",\s"minecraft:speed") tag.putInt("Primary",\s1)
+# R13 life: mobs that change blocks
+CatLieOnBlockGoal CatLieOnBedGoal
+Enderman EnderMan
+net.minecraft.world.entity.animal.turtle.Turtle net.minecraft.world.entity.animal.Turtle
+net.minecraft.world.entity.animal.rabbit.Rabbit net.minecraft.world.entity.animal.Rabbit
+net.minecraft.world.entity.animal.golem.SnowGolem net.minecraft.world.entity.animal.SnowGolem
+isWithinHome isWithinRestriction

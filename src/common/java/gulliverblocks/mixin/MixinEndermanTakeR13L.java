@@ -1,0 +1,38 @@
+package gulliverblocks.mixin;
+
+import gulliverblocks.lattice.LatticeLevel;
+import gulliverblocks.life.BlockGoals;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enderman;
+import org.jspecify.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+
+/** {@code MixinEndermanLeaveR13L} for the other of an enderman's two block goals. */
+@Mixin(targets = "net.minecraft.world.entity.monster.Enderman$EndermanTakeBlockGoal")
+public abstract class MixinEndermanTakeR13L implements BlockGoals.Framed, BlockGoals.OwnScaleOnly {
+    @Shadow @Final private Enderman enderman;
+    @Unique private @Nullable LatticeLevel gb$r13lLevel;
+
+    @Override
+    public Mob gb$r13lMob() {
+        return this.enderman;
+    }
+
+    @Override
+    public @Nullable LatticeLevel gb$r13lLevel() {
+        return this.gb$r13lLevel;
+    }
+
+    @Override
+    public void gb$r13lLevel(@Nullable LatticeLevel level) {
+        this.gb$r13lLevel = level;
+    }
+
+    @Override
+    public boolean gb$r13lAgain() {
+        return true;
+    }
+}

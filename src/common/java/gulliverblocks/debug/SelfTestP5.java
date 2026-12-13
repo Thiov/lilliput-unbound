@@ -70,11 +70,31 @@ public final class SelfTestP5 implements SelfTestPart {
         return "P5";
     }
 
+    /** The harness's place tick at which this part's own tick 1 was; -1 while its chunks don't tick their entities yet. */
+    private int start = -1;
+    private static final int READY_BY = 200;
+
     @Override
-    public void place(MinecraftServer server, ServerLevel world, LatticeWorld w, int t) {
+    public void place(MinecraftServer server, ServerLevel world, LatticeWorld w, int tick) {
         // Tick 0 is the main test's registration check (an empty 1/8 tile 0 0): start at tick 1.
-        if (t == 1) {
+        if (tick == 1) {
             prepare(world, w);
+            SelfTest.forceArea(world, AREA.minX(), AREA.minZ(), AREA.maxX(), O + 60, true); // round 3's part of it, too
+        }
+        if (tick < 1) {
+            SelfTestP5R3.place(server, world, w, tick);
+            return;
+        }
+        // The exports below are looked up right after they were added: the chunks' entity sections must be open (D519).
+        if (start < 0) {
+            boolean ready = SelfTest.entitiesTick(world, AREA.minX(), AREA.minZ(), AREA.maxX(), O + 60);
+            if (!ready && tick <= READY_BY) return;
+            if (!ready) check(false, "P5: its chunks tick entities " + READY_BY + " ticks after they were forced");
+            if (tick > 1) gulliverblocks.GulliverBlocks.LOGGER.info("selftest P5 waited until place tick {} for its chunks", tick);
+            start = tick;
+        }
+        int t = tick - start + 1;
+        if (t == 1) {
             export(world, w);
             explosionSetup(world, w);
             fluidSetup(world, w);
