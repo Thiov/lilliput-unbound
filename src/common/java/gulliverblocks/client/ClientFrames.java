@@ -67,6 +67,7 @@ public final class ClientFrames implements ScaleFrame.ClientHook, Surfaces.Clien
         ScaleFrame.client = hook;
         Surfaces.client = hook;
         gulliverblocks.family.Contact.client = ClientFrames::behind;
+        gulliverblocks.matter.Brushing.client = new ClientBrushing();
         // after ClientSeams.init: split cells of the coarse lattices 2 and up get their shape here (D251)
         Seams.ShapeSource seams = Seams.client;
         if (seams != null) {

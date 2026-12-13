@@ -104,7 +104,9 @@ public final class ItemUse {
         int ki = ItemScale.of(stack), kb = hit.lattice();
         // An item that makes an entity (a cart, an armor stand, a frame, a crystal, an egg) acts in its own lattice (D340):
         // the entity is the item's matter. A spawn egg on a spawner changes the spawner, at the spawner's lattice.
-        int k = EntityItems.placesEntity(stack.getItem()) && !spawnerHit(w, stack, hit) ? ki : Math.min(ki, kb);
+        // A brush moves no matter: it works on the block that is there, in its lattice (D533).
+        int k = EntityItems.placesEntity(stack.getItem()) && !spawnerHit(w, stack, hit) ? ki
+                : stack.getItem() instanceof net.minecraft.world.item.BrushItem ? kb : Math.min(ki, kb);
         if (k < w.minLattice() || k > w.maxLattice()) return InteractionResult.FAIL;
         if (!Hands.mayUse(p, k)) return InteractionResult.PASS;
         Cell cell = hit.cell();

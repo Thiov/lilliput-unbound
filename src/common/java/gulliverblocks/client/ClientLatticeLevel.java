@@ -310,8 +310,8 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
 
     @Override
     public void playLocalSound(double x, double y, double z, SoundEvent sound, SoundSource source, float volume, float pitch, boolean distanceDelay) {
-        parent.playLocalSound(transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), sound, source, volume(volume), pitch(pitch),
-                distanceDelay);
+        WidePitch.playing(() -> parent.playLocalSound(transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), sound, source,
+                volume(volume), pitch(pitch), distanceDelay));
     }
 
     //#if MC >= 1.21.2
@@ -328,15 +328,15 @@ public final class ClientLatticeLevel extends ClientLevel implements gulliverblo
             parent.playSeededSound(except, x, y, z, sound, source, volume, pitch, seed);
             return;
         }
-        parent.playSeededSound(except, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), sound, source, volume(volume),
-                pitch(pitch), seed);
+        WidePitch.playing(() -> parent.playSeededSound(except, transform.toWorldX(x), transform.toWorldY(y), transform.toWorldZ(z), sound, source,
+                volume(volume), pitch(pitch), seed));
     }
 
     /** A jukebox song of this lattice (D327): in the world at the mapped position, as loud and high as the jukebox is big to the listener. */
     public net.minecraft.client.resources.sounds.SimpleSoundInstance jukeboxSong(SoundEvent sound, net.minecraft.world.phys.Vec3 pos) {
-        return new net.minecraft.client.resources.sounds.SimpleSoundInstance(sound, SoundSource.RECORDS, volume(4.0F), pitch(1.0F),
+        return WidePitch.playing(() -> new net.minecraft.client.resources.sounds.SimpleSoundInstance(sound, SoundSource.RECORDS, volume(4.0F), pitch(1.0F),
                 net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(), transform.toWorldX(pos.x), transform.toWorldY(pos.y),
-                transform.toWorldZ(pos.z));
+                transform.toWorldZ(pos.z)));
     }
 
     // Particles of lattice blocks (D287) are effects of the lattice's size (D530): made in the world, with vanilla's own speeds.

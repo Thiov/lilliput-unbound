@@ -610,6 +610,7 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Mount("size 1: click a 1/8 tame nautilus, the arm stays still", 384, "nautilus", 0.125D, 0.06D, false));
         //#endif
         // Round 12 boats at 2x (Gulliver): a giant doesn't fit a normal boat, a 2x boat it does (D438).
+        STATIONS.add(new Mount("size 1: steer a 2x horse up a step of 2x blocks", 396, "horse", 2.0D, 1.4D, true).steered());
         STATIONS.add(new Command("become 2x", "basesize 2 @p", 100));
         STATIONS.add(new Board("2x: click a normal boat, stay out", 304, false, 0, false));
         STATIONS.add(new Board("2x: click a 2x boat, board it", 308, false, 1, true));
@@ -652,6 +653,7 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Boat("1/8: steer a 1/8 boat on normal water (baseline, unpredicted)", 248, false).asBaseline());
         STATIONS.add(new Boat("1/8: steer a 1/8 boat on 1/8 water", 240, true));
         STATIONS.add(new Boat("1/8: steer a 1/8 boat on normal water", 248, false));
+        STATIONS.add(new Mount("1/8: steer a 1/8 horse up a step of 1/8 blocks", 388, "horse", 0.125D, 0.09D, true).steered());
         // Round 12 boats at 1/8 (D438-D441): a tiny boards a normal and a 1/8 boat, gets as close to a 1/8 boat as it is
         // drawn, steps or jumps onto it and stands on it and on a normal boat without the server correcting it.
         STATIONS.add(new Board("1/8: click a normal boat, board it", 312, false, 0, true));
@@ -1115,6 +1117,17 @@ public final class LatticePlayerScenario {
         final boolean want;
         int id = -1, rodeAt = -1, swungAt = -1;
         boolean aimed, ready;
+        /** Ridden on over a step of its own size (round 13, D534): how far, how high, how often the server put it back. */
+        boolean steered;
+        int predicted;
+        @Nullable Vec3 from, last;
+        double high;
+
+        /** Seated, the player steers it forward for three seconds. */
+        Mount steered() {
+            steered = true;
+            return this;
+        }
         String aim = "";
 
         Mount(String name, int lane, String type, double size, double half, boolean want) {
@@ -1129,7 +1142,8 @@ public final class LatticePlayerScenario {
         /** Saddle or harness of the animal's own size, once it has it (a normal one falls off a 1/8 animal, D313). */
         private void gear(MinecraftServer server, net.minecraft.world.entity.Mob m) {
             int k = (int) Math.round(Math.log(size) / Math.log(2.0D));
-            if (type.equals("pig") || type.equals("strider")) {
+            if (m instanceof net.minecraft.world.entity.animal.equine.AbstractHorse h && steered) h.setTamed(true);
+            if (type.equals("pig") || type.equals("strider") || steered) {
                 //#if MC >= 1.21.2
                 m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.SADDLE, gulliverblocks.api.ItemScale.with(new ItemStack(Items.SADDLE), k));
                 //#elif MC >= 1.20.5
@@ -1181,6 +1195,13 @@ public final class LatticePlayerScenario {
             command(server, "clear @p");
             ServerPlayer sp = player(server);
             if (sp != null) sp.stopRiding();
+            if (steered) {
+                // a step one block of the mount's size high, 2 of them ahead, wide enough to ride on over
+                int k = (int) Math.round(Math.log(size) / Math.log(2.0D));
+                int x0 = (int) Math.ceil((VX + 2.0D * size) / size), zc = (int) Math.floor((lane + 0.5D) / size);
+                fill(LatticeWorld.of(world), k, x0, (int) Math.round((FLOOR + 1) / size), zc - 2, x0 + 15, (int) Math.round((FLOOR + 1) / size), zc + 2,
+                        Blocks.STONE.defaultBlockState());
+            }
             net.minecraft.world.entity.Mob m = create(world);
             if (m == null) return;
             m.snapTo(VX, FLOOR + 1, lane + 0.5D, -90.0F, 0.0F);
@@ -1212,11 +1233,45 @@ public final class LatticePlayerScenario {
                         gulliverblocks.api.Bodies.size(v), p.isSwinging() ? "already swinging" : "still"));
                 KeyMapping.click(mc.options.keyUse.getDefaultKey());
             }
-            return t >= CLICK + 30;
+            return steered ? steer(mc, p, v, server, t - CLICK - 30) : t >= CLICK + 30;
+        }
+
+        private boolean steer(Minecraft mc, LocalPlayer p, net.minecraft.world.entity.@Nullable Entity v, @Nullable MinecraftServer server, int d) {
+            if (d == -15 && server != null) server.execute(() -> {
+                if (server.overworld().getEntity(id) instanceof net.minecraft.world.entity.Mob m) m.setNoAi(false);
+            });
+            if (d < 0 || v == null || v != p.getVehicle()) return d >= 0;
+            if (d == 0) {
+                vehicleCorrections = corrections = 0;
+                from = v.position();
+                high = v.getY();
+            }
+            gulliverblocks.frame.ScaleFrame.ClientHook hook = gulliverblocks.frame.ScaleFrame.client;
+            if (hook != null && hook.predictsVehicle(v)) predicted++;
+            last = v.position();
+            high = Math.max(high, v.getY());
+            p.setYRot(-90.0F);
+            p.setXRot(0.0F);
+            mc.options.keyUp.setDown(d < 60);
+            return d >= 75;
+        }
+
+        private void judgeSteered(Minecraft mc) {
+            double moved = from == null || last == null ? 0.0D : last.distanceTo(from);
+            String server = serverVehicle(mc, id);
+            boolean ok = moved > 3.0D * size && Math.abs(high - (FLOOR + 1 + size)) < 0.01D * size && predicted > 60 && vehicleCorrections == 0 && corrections == 0
+                    && server.endsWith("riding true");
+            check(ok, String.format(java.util.Locale.ROOT, "%s: moved %.4f (%.2f of its blocks), up to y %.4f, predicted %d ticks, %d vehicle corrections, %d player corrections; %s",
+                    name, moved, moved / size, high, predicted, vehicleCorrections, corrections, server));
+            dropVehicle(mc, id);
         }
 
         @Override
         void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            if (steered) {
+                judgeSteered(mc);
+                return;
+            }
             boolean rides = p.getVehicle() != null && p.getVehicle().getId() == id;
             String server = serverVehicle(mc, id);
             boolean serverRides = server.endsWith("riding true"), swung = swungAt >= 0;

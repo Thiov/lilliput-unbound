@@ -275,6 +275,8 @@ public final class ItemCheck {
             });
         });
         if (!FISHING_ONLY) particleStations(mc, server);
+        if (!FISHING_ONLY) pitchStation(mc, server);
+        if (!FISHING_ONLY) brushStation(mc, server);
         if (!FISHING_ONLY && !PARTICLES_ONLY) itemStations(mc, server);
         if (!PARTICLES_ONLY) fishingStations(mc, server);
         step(40, () -> finish(mc));
@@ -394,6 +396,93 @@ public final class ItemCheck {
             command(server, "gulliver_blocks remove -3 7.05 " + TOP + ".05 7.05");
             command(server, "gulliver_blocks remove 1 6.5 " + TOP + ".5 6.5");
         }));
+    }
+
+    // ---- pitch beyond vanilla's limits (round 13, D532) -----------------------------------------------------------
+
+    /** A note block's note (pitch 1) and its lowest and highest, of 1/8 and 8x blocks, as the sound engine plays them; a normal sound stays clamped. */
+    private static void pitchStation(Minecraft mc, MinecraftServer server) {
+        step(2, () -> server(server, p -> {
+            LatticeWorld w = LatticeWorld.of((ServerLevel) p.level());
+            check(w.place(-3, 8 * 5, 8 * TOP, 8 * 5, Blocks.STONE.defaultBlockState(), true) == null
+                    && w.place(3, -1, (TOP + 4) / 8, 1, Blocks.STONE.defaultBlockState(), true) == null, "pitch: a 1/8 and an 8x block placed");
+        }));
+        step(40, () -> {
+            var engine = ((gulliverblocks.mixin.client.SoundManagerAccessorR13) mc.getSoundManager()).gb$r13Engine();
+            var note = net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HARP;
+            List<net.minecraft.client.resources.sounds.SoundInstance> made = WidePitch.made = new ArrayList<>();
+            for (float pitch : new float[] {0.5F, 1.0F, 2.0F}) {
+                for (int k : new int[] {-3, 3}) {
+                    double heard = Math.scalb(1.0D, k) / gulliverblocks.api.Bodies.size(mc.player);
+                    float want = Math.max(0.125F, Math.min(8.0F, (float) (pitch / Math.sqrt(heard))));
+                    made.clear();
+                    for (ClientLatticeLevel l : ClientLattices.levels()) {
+                        if (l.transform().scale() != Math.scalb(1.0D, k)) continue;
+                        l.playSeededSound(null, l.transform().toLevelX(0.5D), l.transform().toLevelY(TOP + 1.0D), l.transform().toLevelZ(0.5D), note,
+                                net.minecraft.sounds.SoundSource.RECORDS, 1.0F, pitch, 1L);
+                        break;
+                    }
+                    // the server's payload for the same note
+                    ClientLattices.onSound(new gulliverblocks.network.EffectPayloads.Sound(new net.minecraft.network.protocol.game.ClientboundSoundPacket(note,
+                            net.minecraft.sounds.SoundSource.RECORDS, 0.5D, TOP + 1.0D, 0.5D, 1.0F, (float) (pitch / Math.sqrt(heard)), 1L), null));
+                    StringBuilder got = new StringBuilder();
+                    boolean ok = made.size() == 2;
+                    for (var s : made) {
+                        float at = ((gulliverblocks.mixin.client.SoundEngineAccessorR13) engine).gb$r13CalculatePitch(s);
+                        got.append(' ').append(at);
+                        ok &= Math.abs(at - want) < 1.0e-3F;
+                    }
+                    check(ok, "pitch: a note of " + pitch + " of a block of size " + Math.scalb(1.0D, k) + " plays at" + got + ", want " + want);
+                }
+            }
+            made.clear();
+            mc.level.playLocalSound(0.5D, TOP + 1.0D, 0.5D, net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 3.4F, false);
+            check(made.size() == 1 && ((gulliverblocks.mixin.client.SoundEngineAccessorR13) engine).gb$r13CalculatePitch(made.get(0)) == 2.0F,
+                    "pitch: vanilla's own sounds keep vanilla's limit");
+            WidePitch.made = null;
+            server(server, p -> {
+                command(server, "gulliver_blocks remove -3 5.05 " + TOP + ".05 5.05");
+                command(server, "gulliver_blocks remove 3 -4 " + (TOP + 8) + " 12");
+            });
+        });
+        step(5, () -> {});
+    }
+
+    // ---- brushing at scale (round 13, D533) ----------------------------------------------------------------------
+
+    /** Holding the use key with a brush on 1/8 suspicious sand: dust of its size on the client, and after ten strokes it is sand. */
+    private static void brushStation(Minecraft mc, MinecraftServer server) {
+        LatticeOctree.Cell sand = new LatticeOctree.Cell(-3, 4, 8 * TOP, 12);
+        step(2, () -> server(server, p -> {
+            LatticeWorld w = LatticeWorld.of((ServerLevel) p.level());
+            check(w.place(sand.k(), sand.x(), sand.y(), sand.z(), Blocks.SUSPICIOUS_SAND.defaultBlockState(), true) == null, "brush: 1/8 suspicious sand placed");
+            LatticeWorld.At at = w.at(sand);
+            if (at.level().getBlockEntity(at.pos()) instanceof net.minecraft.world.level.block.entity.BrushableBlockEntity b)
+                b.setLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.DESERT_WELL_ARCHAEOLOGY, 7L);
+            p.setGameMode(GameType.SURVIVAL);
+            hands(p, new ItemStack(Items.BRUSH), ItemStack.EMPTY);
+            look(p, 0.5625D, TOP + p.getEyeHeight(), 0.3D, 0.0F, (float) Math.toDegrees(Math.atan2(p.getEyeHeight() - 0.1D, 1.2625D)));
+        }));
+        step(40, () -> {
+            ClientBrushing.bursts = 0;
+            mc.options.keyUse.setDown(true);
+        });
+        step(125, () -> {
+            mc.options.keyUse.setDown(false);
+            LatticeTargeting.Where w = LatticeTargeting.where(sand);
+            BlockState now = w == null ? null : w.state();
+            check(now != null && now.is(Blocks.SAND) && ClientBrushing.bursts >= 10 && ClientBrushing.bursts <= 13,
+                    "brush: 1/8 suspicious sand is " + now + " after " + ClientBrushing.bursts + " bursts of dust");
+            server(server, p -> {
+                check(p.getMainHandItem().getDamageValue() == 1, "brush: worn by " + p.getMainHandItem().getDamageValue());
+                command(server, "gulliver_blocks remove -3 0.55 " + TOP + ".05 1.55");
+                command(server, "kill @e[type=item]");
+                p.setGameMode(GameType.SPECTATOR);
+                hands(p, ItemStack.EMPTY, ItemStack.EMPTY);
+                look(p, 0.0D, TOP + 0.45D, -1.6D, 0.0F, 10.0F);
+            });
+        });
+        step(20, () -> {});
     }
 
     /** Sections 1 to 5: drops, held items, the wand and the press, the hotbar, a mined 1/2 block. */
