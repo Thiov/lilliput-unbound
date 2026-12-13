@@ -42,6 +42,7 @@
 //$$ import net.minecraft.world.level.block.state.BlockState;
 //$$ import net.minecraft.world.phys.AABB;
 //$$ import net.minecraft.world.phys.Vec3;
+//$$ import org.joml.Matrix4f;
 //$$ import org.jspecify.annotations.Nullable;
 //$$
 //$$ import java.nio.ByteBuffer;
@@ -299,16 +300,19 @@
 //$$     // ------------------------------------------------------------------ drawing
 //$$
 //$$     /**
-//$$      * Draws every lattice section's mesh of this layer with the shader vanilla's sections of the layer were just drawn
-//$$      * with (its render state still set up, MixinLevelRendererLatticeClassic): each at its world offset from the
-//$$      * camera in the shader's chunk offset. A failure is logged once and turns lattice drawing off for the session.
+//$$      * Draws every lattice section's mesh of this layer right after vanilla's call that draws the layer
+//$$      * (MixinLevelRendererLatticeClassic), each at its world offset from the camera in the shader's chunk offset. It sets
+//$$      * up the layer's render state and vanilla's shader with its uniforms itself and puts back what it changed: with
+//$$      * Sodium or Embeddium vanilla's own layer method never ran (D541). A failure is logged once and turns lattice
+//$$      * drawing off for the session.
 //$$      */
-//$$     public static void drawLayer(RenderType layer, double camX, double camY, double camZ, @Nullable Frustum frustum) {
+//$$     public static void drawLayer(RenderType layer, Vec3 cam, @Nullable Frustum frustum, Matrix4f modelView, Matrix4f projection) {
 //$$         if (MESHES.isEmpty() || drawingOff) return;
+//$$         ShaderInstance shader = null; // set up with the first section that is drawn
+//$$         ShaderInstance shaderBefore = RenderSystem.getShader();
+//$$         int texture0 = RenderSystem.getShaderTexture(0), texture2 = RenderSystem.getShaderTexture(2);
+//$$         boolean setUp = false;
 //$$         try {
-//$$             ShaderInstance shader = RenderSystem.getShader();
-//$$             if (shader == null || shader.CHUNK_OFFSET == null) return;
-//$$             com.mojang.blaze3d.shaders.Uniform offset = shader.CHUNK_OFFSET;
 //$$             for (Map.Entry<ClientLatticeLevel, Long2ObjectOpenHashMap<Mesh>> e : MESHES.entrySet()) {
 //$$                 Long2ObjectOpenHashMap<Mesh> meshes = e.getValue();
 //$$                 if (meshes.isEmpty()) continue;
@@ -320,20 +324,61 @@
 //$$                     AABB box = sectionBox(t, node);
 //$$                     if (frustum != null && !frustum.isVisible(box)) continue;
 //$$                     // The config's latticeRenderDistance (19): fine lattices beyond it aren't drawn.
-//$$                     if (LatticeRenderDistance.beyond(e.getKey().key().lattice(), box, camX, camZ)) continue;
-//$$                     offset.set((float) (t.toWorldX(SectionPos.x(node) << 4) - camX), (float) (t.toWorldY(SectionPos.y(node) << 4) - camY),
-//$$                             (float) (t.toWorldZ(SectionPos.z(node) << 4) - camZ));
+//$$                     if (LatticeRenderDistance.beyond(e.getKey().key().lattice(), box, cam.x, cam.z)) continue;
+//$$                     if (!setUp) {
+//$$                         setUp = true;
+//$$                         layer.setupRenderState();
+//$$                         ShaderInstance own = RenderSystem.getShader();
+//$$                         if (own == null || own.CHUNK_OFFSET == null) return;
+//$$                         shader = own;
+//$$                         setUniforms(own, modelView, projection);
+//$$                         own.apply();
+//$$                     }
+//$$                     com.mojang.blaze3d.shaders.Uniform offset = shader.CHUNK_OFFSET;
+//$$                     offset.set((float) (t.toWorldX(SectionPos.x(node) << 4) - cam.x), (float) (t.toWorldY(SectionPos.y(node) << 4) - cam.y),
+//$$                             (float) (t.toWorldZ(SectionPos.z(node) << 4) - cam.z));
 //$$                     offset.upload();
 //$$                     vb.bind();
 //$$                     vb.draw();
 //$$                     sectionsDrawn++;
 //$$                 }
 //$$             }
-//$$             offset.set(0.0F, 0.0F, 0.0F);
 //$$         } catch (RuntimeException ex) {
 //$$             drawingOff = true;
 //$$             GulliverBlocks.LOGGER.error("Lattice drawing failed and is off for this session", ex);
+//$$         } finally {
+//$$             if (shader != null) {
+//$$                 shader.CHUNK_OFFSET.set(0.0F, 0.0F, 0.0F);
+//$$                 shader.clear();
+//$$                 VertexBuffer.unbind();
+//$$             }
+//$$             if (setUp) {
+//$$                 layer.clearRenderState();
+//$$                 RenderSystem.setShader(() -> shaderBefore);
+//$$                 RenderSystem.setShaderTexture(0, texture0);
+//$$                 RenderSystem.setShaderTexture(2, texture2);
+//$$             }
 //$$         }
+//$$     }
+//$$
+//$$     /** Vanilla's uniforms of a terrain layer: samplers, matrices, colour, fog, game time, lights. */
+//$$     private static void setUniforms(ShaderInstance shader, Matrix4f modelView, Matrix4f projection) {
+//#if MC >= 1.20.5
+//$$         shader.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView, projection, Minecraft.getInstance().getWindow());
+//#else
+//$$         for (int i = 0; i < 12; i++) shader.setSampler("Sampler" + i, RenderSystem.getShaderTexture(i));
+//$$         if (shader.MODEL_VIEW_MATRIX != null) shader.MODEL_VIEW_MATRIX.set(modelView);
+//$$         if (shader.PROJECTION_MATRIX != null) shader.PROJECTION_MATRIX.set(projection);
+//$$         if (shader.COLOR_MODULATOR != null) shader.COLOR_MODULATOR.set(RenderSystem.getShaderColor());
+//$$         if (shader.GLINT_ALPHA != null) shader.GLINT_ALPHA.set(RenderSystem.getShaderGlintAlpha());
+//$$         if (shader.FOG_START != null) shader.FOG_START.set(RenderSystem.getShaderFogStart());
+//$$         if (shader.FOG_END != null) shader.FOG_END.set(RenderSystem.getShaderFogEnd());
+//$$         if (shader.FOG_COLOR != null) shader.FOG_COLOR.set(RenderSystem.getShaderFogColor());
+//$$         if (shader.FOG_SHAPE != null) shader.FOG_SHAPE.set(RenderSystem.getShaderFogShape().getIndex());
+//$$         if (shader.TEXTURE_MATRIX != null) shader.TEXTURE_MATRIX.set(RenderSystem.getTextureMatrix());
+//$$         if (shader.GAME_TIME != null) shader.GAME_TIME.set(RenderSystem.getShaderGameTime());
+//$$         RenderSystem.setupShaderLights(shader);
+//#endif
 //$$     }
 //$$
 //$$     /** The pose lattice things are drawn from, relative to the camera. */

@@ -33,9 +33,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 //#endif
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-//#if MC < 26.2
-//$$ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-//#endif
 
 /**
  * Lattice meshes are drawn inside vanilla's terrain passes (DESIGN.md 14.2):
@@ -43,7 +40,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * after the world's translucent terrain (classic, or each OIT stage with
  * "improved transparency"), with the terrain samplers vanilla just bound;
  * lattice block entities are submitted with the world's. Before 26.3 the
- * terrain passes are drawn by MixinChunkSectionsToRenderLattice (D411).
+ * lattice layers of a terrain group are drawn in a pass of their own (D411).
  */
 @Mixin(LevelRenderer.class)
 public abstract class MixinLevelRendererLattice {
@@ -54,6 +51,9 @@ public abstract class MixinLevelRendererLattice {
     //#if MC >= 26.3
     @Shadow
     private GpuSampler chunkLayerSampler;
+    //#elif MC >= 1.21.11
+    //$$ @Shadow
+    //$$ private com.mojang.blaze3d.textures.GpuSampler chunkLayerSampler;
     //#endif
 
     /**
@@ -85,25 +85,30 @@ public abstract class MixinLevelRendererLattice {
     //$$     LatticeRenderer.beginFrame(levelRenderState.cameraRenderState.viewRotationMatrix);
     //$$ }
     //#elif MC >= 26.1
-    //$$ /** Before 26.2 the chunk draws are prepared while the level is extracted, with the view rotation as their matrix. */
-    //$$ @Inject(method = "prepareChunkRenders", at = @At("HEAD"))
-    //$$ private void gb$latticeFrame(org.joml.Matrix4fc modelViewMatrix, CallbackInfoReturnable<?> cir) {
-    //$$     LatticeRenderer.beginFrame(modelViewMatrix);
+    //$$ /**
+    //$$  * Before 26.2 {@code prepareChunkRenders} runs while the level is extracted (before 26.1 in the main pass); it is one
+    //$$  * of the methods Sodium replaces, so the frame begins with the main pass, which carries the same view rotation (D541).
+    //$$  */
+    //$$ @Inject(method = "addMainPass", at = @At("HEAD"))
+    //$$ private void gb$latticeFrame(com.mojang.blaze3d.framegraph.FrameGraphBuilder frameGraph, net.minecraft.client.renderer.culling.Frustum frustum,
+    //$$                              org.joml.Matrix4fc modelView, com.mojang.blaze3d.buffers.GpuBufferSlice terrainFog, boolean renderOutline,
+    //$$                              LevelRenderState levelRenderState, net.minecraft.client.DeltaTracker deltaTracker,
+    //$$                              net.minecraft.util.profiling.ProfilerFiller profiler,
+    //$$                              net.minecraft.client.renderer.chunk.ChunkSectionsToRender sections, CallbackInfo ci) {
+    //$$     LatticeRenderer.beginFrame(modelView);
     //$$ }
     //#else
-    //$$ /** Before 26.1 the main pass prepares the chunk draws (with the view rotation and the camera) right before the opaque group. */
-    //$$ @Inject(method = "prepareChunkRenders", at = @At("HEAD"))
-    //$$ private void gb$latticeFrame(org.joml.Matrix4fc modelViewMatrix, double camX, double camY, double camZ, CallbackInfoReturnable<?> cir) {
-    //$$     LatticeRenderer.beginFrame(modelViewMatrix);
-    //$$ }
-    //$$
-    //$$ /** The main pass's culling frustum (the camera's render state has none before 26.1, D417). */
+    //$$ /**
+    //$$  * The frame begins with the main pass, with its view rotation and its culling frustum (the camera's render state has
+    //$$  * none before 26.1, D417); not at {@code prepareChunkRenders}, which Sodium replaces (D541).
+    //$$  */
     //$$ @Inject(method = "addMainPass", at = @At("HEAD"))
-    //$$ private void gb$latticeFrustum(com.mojang.blaze3d.framegraph.FrameGraphBuilder frameGraph, net.minecraft.client.renderer.culling.Frustum frustum,
-    //$$                               org.joml.Matrix4f modelView, com.mojang.blaze3d.buffers.GpuBufferSlice terrainFog, boolean renderOutline,
-    //$$                               LevelRenderState levelRenderState, net.minecraft.client.DeltaTracker deltaTracker,
-    //$$                               net.minecraft.util.profiling.ProfilerFiller profiler, CallbackInfo ci) {
+    //$$ private void gb$latticeFrame(com.mojang.blaze3d.framegraph.FrameGraphBuilder frameGraph, net.minecraft.client.renderer.culling.Frustum frustum,
+    //$$                              org.joml.Matrix4f modelView, com.mojang.blaze3d.buffers.GpuBufferSlice terrainFog, boolean renderOutline,
+    //$$                              LevelRenderState levelRenderState, net.minecraft.client.DeltaTracker deltaTracker,
+    //$$                              net.minecraft.util.profiling.ProfilerFiller profiler, CallbackInfo ci) {
     //$$     LatticeRenderer.frameFrustum(frustum);
+    //$$     LatticeRenderer.beginFrame(modelView);
     //$$ }
     //#endif
 
@@ -131,6 +136,95 @@ public abstract class MixinLevelRendererLattice {
         sections.renderOit(sampler, stage, params, atlas, lightmap);
         LatticeRenderer.drawOit(sampler, stage, params, atlas, lightmap);
     }
+    //#elif MC >= 26.1
+    //$$ /**
+    //$$  * Before 26.3 (D411): the group's lattice layers right after each call in the main pass that draws a terrain group, in a
+    //$$  * pass of their own. At the call, never inside {@code renderGroup}: Sodium cancels that method at its head (D541). The
+    //$$  * main pass is a lambda; Fabric's mapped versions know it by its intermediary name.
+    //$$  */
+    //$$ @Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 0,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/blaze3d/textures/GpuSampler;)V"))
+    //$$ private void gb$latticeOpaque(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.OPAQUE, chunkLayerSampler);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 1,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/blaze3d/textures/GpuSampler;)V"))
+    //$$ private void gb$latticeTranslucent(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.TRANSLUCENT, chunkLayerSampler);
+    //$$ }
+    //#elif MC >= 1.21.11 && FABRIC
+    //$$ @Inject(method = "method_62214", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 0,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/blaze3d/textures/GpuSampler;)V"))
+    //$$ private void gb$latticeOpaque(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.OPAQUE, chunkLayerSampler);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "method_62214", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 1,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/blaze3d/textures/GpuSampler;)V"))
+    //$$ private void gb$latticeTranslucent(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.TRANSLUCENT, chunkLayerSampler);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "method_62214", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 2,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/blaze3d/textures/GpuSampler;)V"))
+    //$$ private void gb$latticeTripwire(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.TRIPWIRE, chunkLayerSampler);
+    //$$ }
+    //#elif MC >= 1.21.11
+    //$$ @Inject(method = "lambda$addMainPass$1", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 0,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/blaze3d/textures/GpuSampler;)V"))
+    //$$ private void gb$latticeOpaque(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.OPAQUE, chunkLayerSampler);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "lambda$addMainPass$1", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 1,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/blaze3d/textures/GpuSampler;)V"))
+    //$$ private void gb$latticeTranslucent(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.TRANSLUCENT, chunkLayerSampler);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "lambda$addMainPass$1", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 2,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/blaze3d/textures/GpuSampler;)V"))
+    //$$ private void gb$latticeTripwire(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.TRIPWIRE, chunkLayerSampler);
+    //$$ }
+    //#elif FABRIC
+    //$$ @Inject(method = "method_62214", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 0,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;)V"))
+    //$$ private void gb$latticeOpaque(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.OPAQUE);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "method_62214", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 1,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;)V"))
+    //$$ private void gb$latticeTranslucent(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.TRANSLUCENT);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "method_62214", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 2,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;)V"))
+    //$$ private void gb$latticeTripwire(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.TRIPWIRE);
+    //$$ }
+    //#else
+    //$$ @Inject(method = "lambda$addMainPass$1", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 0,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;)V"))
+    //$$ private void gb$latticeOpaque(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.OPAQUE);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "lambda$addMainPass$1", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 1,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;)V"))
+    //$$ private void gb$latticeTranslucent(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.TRANSLUCENT);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "lambda$addMainPass$1", at = @At(value = "INVOKE", shift = At.Shift.AFTER, ordinal = 2,
+    //$$         target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;)V"))
+    //$$ private void gb$latticeTripwire(CallbackInfo ci) {
+    //$$     LatticeRenderer.draw(net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup.TRIPWIRE);
+    //$$ }
     //#endif
 
     @Inject(method = "submitBlockEntities", at = @At("TAIL"))

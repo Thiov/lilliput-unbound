@@ -10,7 +10,9 @@ For every mixin class in a preprocessed source tree:
   - handler signatures fit the target: @Inject arguments and
     CallbackInfo/CallbackInfoReturnable, @Redirect and @ModifyArg against
     the invoked method, @ModifyVariable(argsOnly) ordinals and indices,
-    @ModifyConstant constants actually present in the target's bytecode.
+    @ModifyConstant constants actually present in the target's bytecode;
+  - no injection goes into a method Sodium, Embeddium and their kin
+    overwrite or cancel (REPLACED below, D541): hook the call instead.
 
 A target on the line after a "// loader patch" comment (a method Forge or
 NeoForge patch into vanilla) may be missing from the vanilla jar; checked
@@ -38,6 +40,19 @@ PRIMS = {"void": "V", "boolean": "Z", "byte": "B", "char": "C", "short": "S",
          "int": "I", "long": "J", "float": "F", "double": "D"}
 JAVA_LANG = {"Object", "String", "Boolean", "Integer", "Float", "Double", "Long",
              "Short", "Byte", "Character", "Void", "Iterable", "Runnable", "Class"}
+
+# Vanilla methods that Sodium and its forks overwrite, or cancel at their head. An injection into one of them crashes
+# the game at startup (an injection point that is gone with the overwritten body) or silently never runs; inject at the
+# place that calls it. From Embeddium 1.0.15 (1.21.1: every @Overwrite on LevelRenderer), their 1.20.1 names, and what
+# Sodium takes over on 1.21.10 and later (the chunk draws' preparation and the terrain groups).
+REPLACED = {
+    "net.minecraft.client.renderer.LevelRenderer": {
+        "renderSectionLayer", "renderChunkLayer", "setupRender", "isSectionCompiled", "isChunkCompiled",
+        "prepareChunkRenders", "prepareChunkRendersIndirect", "countRenderedSections", "countRenderedChunks",
+        "hasRenderedAllSections", "hasRenderedAllChunks", "iterateVisibleBlockEntities", "getSectionStatistics",
+        "getChunkStatistics", "setBlocksDirty", "setBlockDirty", "setSectionDirty", "setSectionDirtyWithNeighbors"},
+    "net.minecraft.client.renderer.chunk.ChunkSectionsToRender": {"renderGroup", "renderOit"},
+}
 
 
 class Info:
@@ -400,6 +415,12 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
 
         def bad(msg):
             problems.append(f"{f}: {msg}")
+
+        for ann_m in re.finditer(INJECTORS, live):
+            for spec in method_specs(live[ann_m.start():balanced(live, ann_m.end() - 1)]):
+                for cls in targets:
+                    if spec.split("(")[0].rstrip("*") in REPLACED.get(cls, ()):
+                        bad(f"injects into {cls}.{spec}, which Sodium-family mods replace: hook its call sites (D541)")
 
         for cls in targets:
             info = members(cls)
