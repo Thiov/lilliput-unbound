@@ -70,6 +70,9 @@ import java.util.Set;
  * is at least half the body (a 1/8 cobweb holds a 1/8 body, a normal body walks through it); farmland is trampled by
  * vanilla's own test (fall distance, body volume) measured in the farmland's blocks. Damage lands in the body's world
  * ({@code MixinHurtInWorldR6B}, frames: Appendix A). Blocks of the body's own level stay vanilla's (and Gulliver's).
+ *
+ * The client runs the part that moves a body ({@link #moves}: cobwebs, powder snow, berry bushes, honey) on its own
+ * cells (round 13, D531): a player's movement is its client's, so without it scaled cobwebs held no player at all.
  */
 public final class Contact {
     private Contact() {}
@@ -113,8 +116,24 @@ public final class Contact {
         };
     }
 
-    /** A real block behind a marker: its level, position, state and lattice. */
-    private record Hit(ServerLevel level, BlockPos pos, BlockState state, int k) {
+    /** A real block behind a marker: its level (the server's or the client's), position, state and lattice. */
+    public record Hit(Level at, BlockPos pos, BlockState state, int k) {
+        /** The server's level. */
+        ServerLevel level() {
+            return (ServerLevel) at;
+        }
+    }
+
+    /** The client's cells: the real blocks behind the marker at {@code pos}, within a world box (ClientFrames). */
+    public interface ClientCells {
+        List<Hit> behind(Level level, BlockPos pos, AABB box);
+    }
+
+    public static volatile @Nullable ClientCells client;
+
+    /** The contacts that change how a body moves: the client runs these too, with vanilla's numbers. */
+    private static boolean moves(Block b) {
+        return b instanceof WebBlock || b instanceof PowderSnowBlock || b instanceof SweetBerryBushBlock || b instanceof HoneyBlock;
     }
 
     private record Key(int body, Object level, long pos, int event) {
@@ -212,28 +231,45 @@ public final class Contact {
     //#else
     //$$ public static void inside(Level level, BlockPos pos, Entity e) {
     //#endif
-        if (!(level instanceof ServerLevel sl) || !e.isAlive()) return;
-        LatticeWorld w = worldOf(sl);
-        if (w == null) return;
+        if (!e.isAlive()) return;
         AABB box = toWorld(level, e.getBoundingBox().deflate(1.0E-5F));
+        ServerLevel sl = level instanceof ServerLevel server ? server : null;
+        List<Hit> hits;
+        if (sl != null) {
+            LatticeWorld w = worldOf(sl);
+            if (w == null) return;
+            hits = behind(w, cellOf(sl, pos), box);
+        } else {
+            ClientCells cells = client;
+            if (cells == null) return;
+            hits = cells.behind(level, pos, box);
+        }
         double size = Bodies.size(e);
-        for (Hit h : behind(w, cellOf(sl, pos), box)) {
+        for (Hit h : hits) {
             Effect eff = effect(h.state().getBlock());
             Block b = h.state().getBlock();
+            if (sl == null && !moves(b)) continue;
             if (eff == Effect.TRAMPLE || eff == Effect.CRUSH || eff == Effect.TOUCH || eff == Effect.SURFACE || b instanceof MagmaBlock
                     || b instanceof PointedDripstoneBlock) continue;
-            if (!acts(eff, Math.scalb(1.0D, h.k()), size) || !(b instanceof PowderSnowBlock || inShape(h, e, box)) || !fresh(sl, e, h, 0)) continue;
+            if (!acts(eff, Math.scalb(1.0D, h.k()), size) || !(b instanceof PowderSnowBlock || inShape(h, e, box)) || (sl != null && !fresh(sl, e, h, 0))) continue;
             if (b instanceof HoneyBlock) {
                 honey(h, level, e);
                 continue;
             }
             if (h.state().getBlock() instanceof PowderSnowBlock && e instanceof LivingEntity) {
                 // vanilla holds a living body only when its feet are in the snow (its "in block"): read at the snow's scale
-                if (!touches(cellOf(h.level(), h.pos()), feet(level, e))) continue;
+                AABB feet = toLevel(h.at(), feet(level, e));
+                BlockPos snow = h.pos();
+                if (!feet.intersects(snow.getX(), snow.getY(), snow.getZ(), snow.getX() + 1, snow.getY() + 1, snow.getZ() + 1)) continue;
+                if (sl == null) {
+                    // vanilla's hold only: its flakes are placed by the body's coordinates, which are another level's here
+                    e.makeStuckInBlock(h.state(), new Vec3(0.9D, 1.5D, 0.9D));
+                    continue;
+                }
                 EntityFrameAccessor a = (EntityFrameAccessor) e;
                 a.gb$setInBlockState(h.state());
                 try {
-                    h.state().entityInside(h.level(), h.pos(), e, applier, precise);
+                    h.state().entityInside(h.at(), h.pos(), e, applier, precise);
                 } finally {
                     a.gb$setInBlockState(null);
                 }
@@ -243,19 +279,19 @@ public final class Contact {
                 // Lilliput's rule decided (D388): Gulliver's absolute prick-proof size doesn't override it for scaled spines
                 PRICKING.set(Boolean.TRUE);
                 try {
-                    h.state().entityInside(h.level(), h.pos(), e, applier, precise);
+                    h.state().entityInside(h.at(), h.pos(), e, applier, precise);
                 } finally {
                     PRICKING.remove();
                 }
                 continue;
             }
             //#if MC >= 1.21.2
-            h.state().entityInside(h.level(), h.pos(), e, applier, precise);
+            h.state().entityInside(h.at(), h.pos(), e, applier, precise);
             //#else
             //$$ // a block that tests the body's coordinates (a cauldron's content) gets its box in the block's units
-            //$$ INSIDE_BOX.set(toLevel(h.level(), box));
+            //$$ INSIDE_BOX.set(toLevel(h.at(), box));
             //$$ try {
-            //$$     h.state().entityInside(h.level(), h.pos(), e);
+            //$$     h.state().entityInside(h.at(), h.pos(), e);
             //$$ } finally {
             //$$     INSIDE_BOX.remove();
             //$$ }
@@ -285,9 +321,9 @@ public final class Contact {
     /** Vanilla's entity-inside test (D385): the block's entity-inside shape, not its whole cell (a cauldron's content). */
     //#if MC >= 1.21.2
     private static boolean inShape(Hit h, Entity e, AABB worldBox) {
-        VoxelShape shape = h.state().getEntityInsideCollisionShape(h.level(), h.pos(), e);
+        VoxelShape shape = h.state().getEntityInsideCollisionShape(h.at(), h.pos(), e);
         if (shape == Shapes.block()) return true;
-        AABB local = toLevel(h.level(), worldBox);
+        AABB local = toLevel(h.at(), worldBox);
         for (AABB a : shape.move(h.pos()).toAabbs()) if (a.intersects(local)) return true;
         return false;
     }
@@ -318,7 +354,7 @@ public final class Contact {
      */
     private static void honey(Hit h, Level bodyLevel, Entity e) {
         if (e.onGround()) return;
-        Vec3 p = toLevel(h.level(), pointToWorld(bodyLevel, e.position()));
+        Vec3 p = toLevel(h.at(), pointToWorld(bodyLevel, e.position()));
         if (p.y > h.pos().getY() + 0.9375D - 1.0E-7D) return;
         Vec3 d = e.getDeltaMovement();
         double old = d.y / 0.98F + 0.08D;

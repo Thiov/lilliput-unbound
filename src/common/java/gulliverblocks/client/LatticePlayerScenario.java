@@ -583,6 +583,7 @@ public final class LatticePlayerScenario {
         STATIONS.add(new OnTop("size 1: jump onto a 2x boat and stand on it", 296, 1, true));
         STATIONS.add(new OnTop("size 1: stand on a normal boat on water (vanilla, the reference)", 340, 0, false, 1));
         STATIONS.add(new OnTop("size 1: stand on a 2x boat on water", 336, 1, false, 1));
+        contactStations(600);
         if (!gulliver) {
             only();
             return;
@@ -738,6 +739,69 @@ public final class LatticePlayerScenario {
     }
 
     /** GB_PLAYTEST_ONLY=a,b keeps only the stations whose name contains a or b (and the size command), for a quick look at one thing. */
+    // ---- contact across scales, run by the client too (round 13, D531) -------------------------------------------
+
+    /** Where the normal block's station ended: the x walked to, or the y fallen to. */
+    private static final double[] NORMAL_CONTACT = new double[4];
+
+    /**
+     * A walk through a row of normal blocks, then of 1/2 and 2x ones: the body is held as by the normal ones, without
+     * corrections. Before D531 the client didn't know of the scaled ones: it walked through at full speed and the server,
+     * whose own check allows a quarter of a block a tick, let it.
+     */
+    private static void contactStations(int z0) {
+        record Row(String name, BlockState state) {}
+        Row[] rows = {new Row("cobwebs", Blocks.COBWEB.defaultBlockState()), new Row("powder snow", Blocks.POWDER_SNOW.defaultBlockState()),
+                new Row("berry bushes", Blocks.SWEET_BERRY_BUSH.defaultBlockState())};
+        int z = z0;
+        for (int i = 0; i < rows.length; i++) {
+            Row row = rows[i];
+            int slot = i;
+            for (int k : new int[] {0, -1, 1}) {
+                int lane = z;
+                z += 8;
+                STATIONS.add(new Walk("contact: through " + row.name + " of lattice " + k, 0.5D, FLOOR + 1, lane + 1.0D, 30, 0, 0, w -> {
+                    fill(w, 0, -2, FLOOR, lane - 2, 12, FLOOR, lane + 3, Blocks.DIRT.defaultBlockState());
+                    int per = k == 1 ? 1 : k == 0 ? 2 : 4;   // blocks of the row per 2 world blocks
+                    int y = (FLOOR + 1) * per / 2;
+                    fill(w, k, per, y, lane * per / 2, 6 * per - 1, y, (lane + 2) * per / 2 - 1, row.state);
+                }, s -> {
+                    if (k == 0) {
+                        NORMAL_CONTACT[slot] = s.maxX;
+                        return s.maxX < 6.0D ? null : "the normal row didn't hold";
+                    }
+                    return Math.abs(s.maxX - NORMAL_CONTACT[slot]) < 0.35D ? null
+                            : String.format(java.util.Locale.ROOT, "normal blocks let the body come to x %.4f", NORMAL_CONTACT[slot]);
+                }));
+            }
+        }
+        // as it was: the client without the scaled blocks' contact isn't held, which the stations above would report
+        gulliverblocks.family.Contact.ClientCells cells = gulliverblocks.family.Contact.client;
+        STATIONS.add(new Walk("contact: through cobwebs of lattice -1, the client without its contact", 0.5D, FLOOR + 1, z0 + 9.0D, 30, 0, 0,
+                w -> gulliverblocks.family.Contact.client = null, s -> {
+            gulliverblocks.family.Contact.client = cells;
+            return s.maxX > NORMAL_CONTACT[0] + 1.0D ? null : "expected the old client to walk past x " + (NORMAL_CONTACT[0] + 1.0D);
+        }));
+        for (int k : new int[] {0, -1, 1}) {
+            int lane = z;
+            z += 8;
+            STATIONS.add(new Walk("contact: sliding down honey of lattice " + k, 1.72D, FLOOR + 13, lane + 1.0D, 30, 0, 0, w -> {
+                int per = k == 1 ? 1 : k == 0 ? 2 : 4;
+                fill(w, 0, -2, FLOOR, lane - 2, 3, FLOOR, lane + 3, Blocks.STONE.defaultBlockState());
+                fill(w, k, per, (FLOOR + 1) * per / 2, lane * per / 2, 2 * per - 1, (FLOOR + 15) * per / 2 - 1, (lane + 2) * per / 2 - 1,
+                        Blocks.HONEY_BLOCK.defaultBlockState());
+            }, s -> {
+                double fell = s.startY - s.minY;
+                if (k == 0) {
+                    NORMAL_CONTACT[3] = fell;
+                    return fell > 0.5D && fell < 9.0D ? null : "the normal honey didn't slow the fall: " + fell;
+                }
+                return Math.abs(fell - NORMAL_CONTACT[3]) < 0.5D ? null
+                        : String.format(java.util.Locale.ROOT, "fell %.4f, beside normal honey %.4f", fell, NORMAL_CONTACT[3]);
+            }));
+        }
+    }
+
     private static void only() {
         String only = System.getenv("GB_PLAYTEST_ONLY");
         if (only == null || only.isBlank()) return;
