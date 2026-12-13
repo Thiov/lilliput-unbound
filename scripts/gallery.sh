@@ -8,7 +8,9 @@
 # GB_GULLIVER_JAR=/abs/gulliver.jar      Gulliver on the run classpath
 # GB_GALLERY_SKIN=/abs/skin.png          the local player's skin (DebugSkin), GB_GALLERY_SKIN_MODEL=classic|slim
 # GB_GALLERY_SEED=<seed>                 the world's seed (a new world only)
-# GB_GALLERY_KEEP=1                      keep the world of the last run (default: generated again)
+# GB_GALLERY_WORLD=/abs/world            start in a fresh copy of this saved world instead of a new one (the showcase
+#                                        world: build/showcase-world/world from scripts/showcase-world.sh)
+# GB_GALLERY_KEEP=1                      keep the world of the last run (default: generated or copied again)
 # Pictures: versions/<mc>/<loader>/run/gallery/shots/<name>.png (1920 x 1080: a 960 x 540 window on a Retina screen).
 # Opens a game window (one client at a time: scripts/client-lock.sh).
 set -u
@@ -22,6 +24,12 @@ LOG_DIR="build/gallery"
 mkdir -p "$RUN" "$LOG_DIR"
 [ "$PLAN" = repl ] || PLAN="$(cd "$(dirname "$PLAN")" && pwd -P)/$(basename "$PLAN")"
 [ "${GB_GALLERY_KEEP:-}" = 1 ] || rm -rf "$RUN/saves/gallery" "$RUN"/saves/gallery_*
+if [ -n "${GB_GALLERY_WORLD:-}" ] && [ ! -d "$RUN/saves/gallery" ]; then
+    [ -f "$GB_GALLERY_WORLD/level.dat" ] || { echo "no world in $GB_GALLERY_WORLD"; exit 1; }
+    mkdir -p "$RUN/saves"
+    cp -R "$GB_GALLERY_WORLD" "$RUN/saves/gallery"
+    rm -f "$RUN/saves/gallery/session.lock"
+fi
 rm -rf "$RUN/gallery"
 mkdir -p "$RUN/gallery/inbox" "$RUN/gallery/shots"
 # Fixed client options: the pictures must not depend on the machine's last session.

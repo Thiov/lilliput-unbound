@@ -1,0 +1,29 @@
+# 4. Redstone across sizes: the "dust joins" demo at dusk. The player at 1/8 flips the 1/8 lever (its own use key), the 1/8
+# dust runs into normal dust and the normal lamp lights. The second demo behind it (normal lever to a 1/8 lamp) is
+# cleared; a burst, because the powered dust's particles sometimes stand before the lamp.
+log picture 4: redstone
+cam off
+view first
+qcmd gulliver size @p 1
+qcmd tp @p -225.5 72 -228.5 160 10
+wait 60
+qcmd fill -227 72 -234 -223 72 -232 minecraft:air
+qcmd gulliver size @p 0.125
+qcmd tp @p -225.85 72 -229.32 160 10
+wait 60
+lookat -225.9375 72.03 -229.5625
+wait 5
+key use click
+wait 20
+qcmd time set 12800
+qcmd kill @e[type=item]
+look 65 5
+wait 10
+view back
+fov 60
+camat -226.35 72.3 -228.75 -224.6 72.4 -229.7
+wait 20
+settle 900 6
+burst 04-redstone 10 10
+wait 130
+qcmd time set 7500

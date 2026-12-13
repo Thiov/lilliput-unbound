@@ -1,0 +1,46 @@
+# 5. Boats of every size: the lake's boats (1/8, 1/4, 1/2, 1, 2, 4) moved together into one line, each with a villager of its
+# size, the player in the normal one; seen from the north shore against the hill.
+log picture 5: boats
+cam off
+view first
+qcmd clear @p
+qcmd gulliver size @p 1
+qcmd tp @p -299 73 -214 -110 0
+wait 100
+# the biggest first: a boat moved to another one's old place would be caught by that one's selector
+qcmd tp @e[type=minecraft:oak_boat,x=-284,y=71,z=-207,distance=..2] -309.2 70.0 -200.8 -110 0
+qcmd tp @e[type=minecraft:oak_boat,x=-291,y=72,z=-207,distance=..1.5] -302.8 71.05 -203.6 -110 0
+qcmd tp @e[type=minecraft:oak_boat,x=-297,y=72,z=-207,distance=..1] -299.2 71.52 -206.0 -110 0
+qcmd tp @e[type=minecraft:oak_boat,x=-302,y=72,z=-207,distance=..1] -297.1 71.76 -207.5 -110 0
+qcmd tp @e[type=minecraft:oak_boat,x=-306,y=72,z=-207,distance=..1] -295.9 71.88 -208.3 -110 0
+qcmd tp @e[type=minecraft:oak_boat,x=-310,y=72,z=-207,distance=..1] -295.1 71.83 -208.9 -110 0
+wait 5
+qcmd summon minecraft:villager -295 73 -214 {NoAI:1b,Rotation:[-130.0f,0.0f],Tags:["gal","m1"],VillagerData:{type:"minecraft:plains",profession:"minecraft:farmer",level:1}}
+qcmd summon minecraft:villager -296 73 -214 {NoAI:1b,Rotation:[-130.0f,0.0f],Tags:["gal","m2"],VillagerData:{type:"minecraft:plains",profession:"minecraft:librarian",level:1}}
+qcmd summon minecraft:villager -297 73 -214 {NoAI:1b,Rotation:[-130.0f,0.0f],Tags:["gal","m3"],VillagerData:{type:"minecraft:plains",profession:"minecraft:fisherman",level:1}}
+qcmd summon minecraft:villager -302 73 -214 {NoAI:1b,Rotation:[-130.0f,0.0f],Tags:["gal","m5"],VillagerData:{type:"minecraft:plains",profession:"minecraft:armorer",level:1}}
+qcmd summon minecraft:villager -308 73 -214 {NoAI:1b,Rotation:[-130.0f,0.0f],Tags:["gal","m6"],VillagerData:{type:"minecraft:plains",profession:"minecraft:shepherd",level:1}}
+qcmd gulliver size @e[tag=m1] 0.125
+qcmd gulliver size @e[tag=m2] 0.25
+qcmd gulliver size @e[tag=m3] 0.5
+qcmd gulliver size @e[tag=m5] 2
+qcmd gulliver size @e[tag=m6] 4
+wait 30
+cmd ride @e[tag=m1,limit=1] mount @e[type=minecraft:oak_boat,x=-295.1,y=71.8,z=-208.9,distance=..0.4,limit=1]
+cmd ride @e[tag=m2,limit=1] mount @e[type=minecraft:oak_boat,x=-295.9,y=71.9,z=-208.3,distance=..0.4,limit=1]
+cmd ride @e[tag=m3,limit=1] mount @e[type=minecraft:oak_boat,x=-297.1,y=71.8,z=-207.5,distance=..0.5,limit=1]
+cmd ride @p mount @e[type=minecraft:oak_boat,x=-299.2,y=71.5,z=-206.0,distance=..0.6,limit=1]
+cmd ride @e[tag=m5,limit=1] mount @e[type=minecraft:oak_boat,x=-302.8,y=71.0,z=-203.6,distance=..1,limit=1]
+cmd ride @e[tag=m6,limit=1] mount @e[type=minecraft:oak_boat,x=-309.2,y=70,z=-200.8,distance=..1.5,limit=1]
+wait 10
+wait 20
+look -150 5
+qcmd kill @e[type=item]
+wait 10
+view back
+fov 46
+camat -294.6 72.6 -213.3 -301.1 73.9 -204.2
+settle 900 10
+shot 05-boats
+view first
+qcmd ride @p dismount

@@ -1,0 +1,29 @@
+# 2. Live at 1/8: the player and two villagers at 1/8 on the square of the 1/8 village (well, house, lamp), a normal cow
+# behind the house. The plants on the one normal block the camera stands in are cleared (not the farm south of it).
+log picture 2: village
+cam off
+view first
+qcmd clear @p
+qcmd gulliver size @p 1
+qcmd tp @p -255.6 72 -240.9 0 0
+wait 40
+qcmd fill -256 72 -240 -256 73 -239 minecraft:air
+qcmd gulliver size @p 0.125
+qcmd tp @p -255.6 72 -240.85 0 0
+wait 60
+qcmd summon minecraft:cow -254.95 72 -245.3 {NoAI:1b,OnGround:1b,Tags:["gal"]}
+qcmd summon minecraft:villager -256.2 72 -240.95 {NoAI:1b,OnGround:1b,Tags:["gal","va"],VillagerData:{type:"minecraft:plains",profession:"minecraft:farmer",level:1}}
+qcmd summon minecraft:villager -255.15 72 -241.5 {NoAI:1b,OnGround:1b,Tags:["gal","va","vb"],VillagerData:{type:"minecraft:plains",profession:"minecraft:librarian",level:1}}
+qcmd gulliver size @e[tag=va] 0.125
+wait 5
+qcmd rotate @e[tag=va] -50 0
+qcmd rotate @e[tag=vb] 40 0
+qcmd kill @e[type=item]
+look -15 -3
+wait 10
+view back
+fov 58
+camat -255.35 72.26 -239.98 -255.72 72.36 -241.6
+settle 900 6
+shot 02-village
+qcmd kill @e[tag=gal]
