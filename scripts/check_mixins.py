@@ -235,6 +235,26 @@ def split_desc(desc):
     return params, desc[i + 1:]
 
 
+BOXED = {"Z": "Boolean", "B": "Byte", "C": "Character", "S": "Short", "I": "Integer", "J": "Long", "F": "Float", "D": "Double"}
+
+
+def callback_type(param):
+    """'CallbackInfoReturnable<a.B<C>>' -> 'B'; None for a raw, wildcard or type-variable callback."""
+    if "<" not in param:
+        return None
+    t = param[param.index("<") + 1:param.rindex(">")].strip()
+    t = re.sub(r"@[\w.]+\s+", "", re.sub(r"@[\w.]+(?=\w*\s)", "", t))
+    t = t.split("<", 1)[0].strip()
+    if not t or t.startswith("?") or t == "Object" or re.fullmatch(r"[A-Z]\d?", t):
+        return None
+    return t.split(".")[-1]
+
+
+def return_name(desc):
+    """A return descriptor's simple name, boxed: 'Z' -> 'Boolean', 'La/B$C;' -> 'C'."""
+    return BOXED.get(desc) or re.split(r"[/$]", desc.strip("[;L") if desc.startswith("[") else desc[1:].rstrip(";"))[-1]
+
+
 def to_internal(fqcn):
     parts = fqcn.split(".")
     for k, p in enumerate(parts):
@@ -547,6 +567,14 @@ for root, _, files in os.walk(os.path.join(src, "gulliverblocks", "mixin")):
                 if not ok:
                     bad(f"{where}: arguments {pre} + {'CallbackInfoReturnable' if cir else 'CallbackInfo'} "
                         f"fit none of {[d for _, _, d, _ in cands]}")
+                elif cir:
+                    # the callback's type must be the method's return type: the compiler can't see it, the mixin applies,
+                    # and the game crashes at the first call (1.0.0: scaled buckets on 1.21.1 answered an
+                    # InteractionResult where BucketItem.use returns an InteractionResultHolder)
+                    want = callback_type(h["params"][cb])
+                    got = {return_name(split_desc(d)[1]) for _, _, d, _ in cands if not pre or split_desc(d)[0] == pre}
+                    if want and want not in got and "Object" not in got:
+                        bad(f"{where}: CallbackInfoReturnable<{want}>, but the method returns {sorted(got)}")
 
             elif kind in ("Redirect", "ModifyArg"):
                 t = re.search(r'target\s*=\s*"L([^;"]+);([^"(:]+)(\([^"]*)"', ann)

@@ -77,3 +77,7 @@ scripts/prodserver.sh 1.20.1 forge        # the built jar on a real Forge server
 ```
 
 The self-test builds stations for every feature in a fresh world, restarts the server and checks them again (more than 1,300 checks). The design, with every decision and the reasons for it, is in [docs/DESIGN.md](docs/DESIGN.md).
+
+## License
+
+Copyright © 2026 Thiov. All rights reserved.

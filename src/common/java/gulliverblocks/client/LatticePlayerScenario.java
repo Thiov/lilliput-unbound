@@ -547,6 +547,11 @@ public final class LatticePlayerScenario {
         // Play-test 4 (R5 hands timing, D290-D299).
         STATIONS.add(new Place("place a 1/2 dirt on a normal block in a fresh area", new Vec3(6.25D, FLOOR + 1.0D, 128.25D),
                 new Cell(-1, 12, 2 * (FLOOR + 1), 256), 4.5D, 128.25D));
+        // Items whose use aims by itself (1.0.0 play-test: a scaled bucket crashed the 1.21.1 client at the click).
+        STATIONS.add(new Pour("pour a 1/2 water bucket by the use key", "water_bucket", new Vec3(6.25D, FLOOR + 1.0D, 704.25D),
+                new Cell(-1, 12, 2 * (FLOOR + 1), 1408), 4.5D, 704.25D, Blocks.WATER));
+        STATIONS.add(new Pour("put a 1/2 lily pad on 1/2 water by the use key", "lily_pad", new Vec3(6.25D, FLOOR + 1.4D, 704.25D),
+                new Cell(-1, 12, 2 * (FLOOR + 1) + 1, 1408), 4.5D, 704.25D, Blocks.LILY_PAD));
         STATIONS.add(new UseClose("open a 1/2 chest from up close", new Cell(-1, 12, 2 * (FLOOR + 1), 2 * 136), 136, null));
         STATIONS.add(new UseClose("open a 1/2 chest from up close holding a 1/2 dirt", new Cell(-1, 12, 2 * (FLOOR + 1), 2 * 138), 138,
                 "minecraft:dirt[lilliput_unbound:scale=-1] 8"));
@@ -1575,6 +1580,50 @@ public final class LatticePlayerScenario {
      * Placing a scaled block with the use key on the top of a world block (D282): the arm swings, the place
      * sound plays on the placer's client, the block appears at its scale, and no normal-size block ever does.
      */
+    /** One click of the use key with a scaled item that casts its own ray (buckets, lily pads): its block appears in its lattice. */
+    private static final class Pour extends Station {
+        final String item;
+        final Vec3 aim;
+        final Cell expect;
+        final double standX, standZ;
+        final net.minecraft.world.level.block.Block block;
+        int shownAt = -1;
+
+        Pour(String name, String item, Vec3 aim, Cell expect, double standX, double standZ, net.minecraft.world.level.block.Block block) {
+            super(name);
+            this.item = item;
+            this.aim = aim;
+            this.expect = expect;
+            this.standX = standX;
+            this.standZ = standZ;
+            this.block = block;
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            floor(LatticeWorld.of(world), (int) Math.floor(standZ));
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            command(server, "item replace entity @p weapon.mainhand with minecraft:" + item + "[lilliput_unbound:scale=" + expect.k() + "] 1");
+            command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f", standX, FLOOR + 1, standZ));
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            look(p, aim);
+            if (t == 5) KeyMapping.click(mc.options.keyUse.getDefaultKey());
+            LatticeTargeting.Where w = LatticeTargeting.where(expect);
+            if (t > 5 && shownAt < 0 && w != null && w.state().is(block)) shownAt = t - 5;
+            return t >= 30;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            LatticeTargeting.Where w = LatticeTargeting.where(expect);
+            check(shownAt >= 0, name + ": shown " + shownAt + " ticks after the click, the cell has " + (w == null ? null : w.state()) + ", hand " + p.getMainHandItem());
+        }
+    }
+
     private static final class Place extends Station {
         final Vec3 aim;
         final Cell expect;

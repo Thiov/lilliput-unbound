@@ -20,8 +20,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin({BucketItem.class, PlaceOnWaterBlockItem.class})
 public abstract class MixinAimingItemsClientR5 {
+    //#if MC >= 1.21.2
     @Inject(method = "use", at = @At("HEAD"), cancellable = true)
     private void gb$r5NoScaledPrediction(Level level, Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
         if (level.isClientSide() && ItemScale.of(player.getItemInHand(hand)) != 0) cir.setReturnValue(InteractionResult.SUCCESS);
     }
+    //#else
+    //$$ @Inject(method = "use", at = @At("HEAD"), cancellable = true)
+    //$$ private void gb$r5NoScaledPrediction(Level level, Player player, InteractionHand hand,
+    //$$                                       CallbackInfoReturnable<net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack>> cir) {
+    //$$     net.minecraft.world.item.ItemStack stack = player.getItemInHand(hand);
+    //$$     if (level.isClientSide() && ItemScale.of(stack) != 0) cir.setReturnValue(net.minecraft.world.InteractionResultHolder.success(stack));
+    //$$ }
+    //#endif
 }

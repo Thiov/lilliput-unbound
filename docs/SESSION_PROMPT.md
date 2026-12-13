@@ -13,7 +13,7 @@ Check usage before and after every larger step. The hard stop is 98 % (the owner
 ## Owner rules
 
 - Minecraft 26.3 first, Fabric + NeoForge; the owner approved ports to Gulliver's other versions on 2026-12-11 (see "Ports").
-- Decide design questions yourself on objective grounds and record them in DESIGN.md section 20 (next free number **D544**). Don't ask the owner what you can decide.
+- Decide design questions yourself on objective grounds and record them in DESIGN.md section 20 (next free number **D545**). Don't ask the owner what you can decide.
 - Game windows (runClient, golden.sh) are allowed, one client at a time; close it when done.
 - Never enter, paste or store tokens or passwords. GitHub login only through `gh auth login --web` (account Thiov), approved by the owner in the browser. The active gh account on this Mac may be another one; push with a per-command credential helper that asks `gh auth token --user Thiov`, don't switch the active account (other sessions use it).
 - Commit and push straight to main, no PRs, and only when the checks are green. Identity in both repos: `git config user.name Thiov`, `git config user.email 50300622+Thiov@users.noreply.github.com`. Never the owner's real name, no Claude/AI attribution in commit messages.
