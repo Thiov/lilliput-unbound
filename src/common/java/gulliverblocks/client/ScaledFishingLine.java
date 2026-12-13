@@ -26,6 +26,8 @@ public final class ScaledFishingLine {
 
     /** The rod's part of vanilla's third-person offset: from the hand holding it to vanilla's line start. */
     public static final double ROD_FORWARD = 0.51D, ROD_UP = 0.40D;
+    /** The hand holding the rod, from the eye (the player model; Gulliver's FishingLine has the same numbers). */
+    static final double HAND_SIDE = 0.35D, HAND_FORWARD = 0.29D, HAND_DOWN = 0.85D;
     /** First person: the grip (the item's anchor) in the hands' view, and the rod tip from it. */
     static final double GRIP_X = 0.56D, GRIP_Y = -0.52D, GRIP_Z = -0.72D;
     static final double TIP_UP = 0.4671D, TIP_DEPTH = -0.0836D;
@@ -43,6 +45,19 @@ public final class ScaledFishingLine {
         if (q == 1.0D || !(q > 0.0D) || Double.isInfinite(q)) return NONE.clone();
         double d = (q - 1.0D) * scale;
         return new double[] {-Math.sin(yaw) * ROD_FORWARD * d, ROD_UP * d, Math.cos(yaw) * ROD_FORWARD * d};
+    }
+
+    /**
+     * Third person where Gulliver leaves vanilla's line alone (1.20.1): what to add to vanilla's line start (x, y, z) for a
+     * body drawn at {@code size} with the rod at {@code kq} of the size vanilla draws it in this hand (Gulliver's look
+     * times this mod's): the whole of Gulliver's map and {@link #thirdPerson}'s, about the eye. {@code side} is 1 for the
+     * right hand, -1 for the left, {@code crouch} what vanilla lowers a crouching player's line by.
+     */
+    public static double[] thirdPersonWhole(double size, double kq, double side, double crouch, double yaw) {
+        if (!(size > 0.0D) || !(kq > 0.0D) || Double.isInfinite(size) || Double.isInfinite(kq)) return NONE.clone();
+        double s = size - 1.0D, r = size * kq - 1.0D, sin = Math.sin(yaw), cos = Math.cos(yaw);
+        double across = side * HAND_SIDE * s, ahead = HAND_FORWARD * s + ROD_FORWARD * r;
+        return new double[] {-cos * across - sin * ahead, -HAND_DOWN * s + ROD_UP * r + crouch * s, -sin * across + cos * ahead};
     }
 
     /**

@@ -74,4 +74,26 @@ class ScaledFishingLineTest {
         assertEquals(-d[0], left[0], EPS);
         assertEquals(d[1], left[1], EPS);
     }
+
+    @Test
+    void thirdPersonWholeIsVanillasPointAtTheBodysSizeWithTheRodAtItsLook() {
+        double yaw = 0.7D, sin = Math.sin(yaw), cos = Math.cos(yaw);
+        for (double side : new double[] {1.0D, -1.0D}) {
+            for (double size : new double[] {0.125D, 1.0D, 2.0D}) {
+                for (double kq : new double[] {0.354D, 1.0D, 2.83D, 8.0D}) {
+                    // vanilla: the hand and the rod out of it; drawn: both at the body's size, the rod at kq of that
+                    double[] v = point(side, 1.0D, 1.0D, sin, cos), w = point(side, size, size * kq, sin, cos);
+                    double[] d = ScaledFishingLine.thirdPersonWhole(size, kq, side, 0.0D, yaw);
+                    assertArrayEquals(w, new double[] {v[0] + d[0], v[1] + d[1], v[2] + d[2]}, 1.0E-12D);
+                }
+            }
+            // a body of size 1: the rod's part alone, as on the newer versions
+            assertArrayEquals(ScaledFishingLine.thirdPerson(0.354D, 1.0D, yaw), ScaledFishingLine.thirdPersonWhole(1.0D, 0.354D, side, -0.1875D, yaw), 1.0E-12D);
+        }
+    }
+
+    private static double[] point(double side, double hand, double rod, double sin, double cos) {
+        double r = side * 0.35D * hand, f = 0.29D * hand + 0.51D * rod;
+        return new double[] {-cos * r - sin * f, -0.85D * hand + 0.40D * rod, -sin * r + cos * f};
+    }
 }

@@ -41,9 +41,17 @@
 //$$     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", ordinal = 0, shift = At.Shift.AFTER))
 //$$     private void gb$r5iScaled(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose, MultiBufferSource buffers, int light,
 //$$                               int overlay, BakedModel model, CallbackInfo ci) {
-//$$         float s = ScaledItems.factor(context, stack, ScaledItems.owner());
-//$$         if (ItemCheck.ENABLED) ItemCheck.submitted(context, s, 1.0F, pose.last().pose());
+//$$         float s = ScaledItems.factor(context, stack, ScaledItems.owner()), undo = ScaledItems.thirdPersonUndo(context, ScaledItems.owner());
+//$$         if (ItemCheck.ENABLED) ItemCheck.submitted(context, s, undo, pose.last().pose());
+//$$         s *= undo;
 //$$         if (s != 1.0F) pose.scale(s, s, s);
+//$$     }
+//$$
+//$$     /** The item check's probe of where the item's quads are drawn (round 13; MixinSubmitNodeCollectionR12F on 1.21.2+). */
+//$$     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V", ordinal = 0, shift = At.Shift.AFTER))
+//$$     private void gb$r13cItemPose(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose, MultiBufferSource buffers, int light,
+//$$                                  int overlay, BakedModel model, CallbackInfo ci) {
+//$$         if (ItemCheck.ENABLED) ItemCheck.itemPose(context, pose.last().pose());
 //$$     }
 //$$ }
 //#endif

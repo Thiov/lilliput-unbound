@@ -166,6 +166,7 @@ net/minecraft/util/BlockUtil; net/minecraft/BlockUtil;
 net/minecraft/util/Util; net/minecraft/Util;
 net/minecraft/world/entity/animal/chicken/Chicken; net/minecraft/world/entity/animal/Chicken;
 net/minecraft/world/entity/animal/equine/Horse; net/minecraft/world/entity/animal/horse/Horse;
+net/minecraft/world/entity/animal/equine/AbstractHorse; net/minecraft/world/entity/animal/horse/AbstractHorse;
 net/minecraft/world/entity/animal/feline/Cat; net/minecraft/world/entity/animal/Cat;
 net/minecraft/world/entity/animal/fox/Fox; net/minecraft/world/entity/animal/Fox;
 net/minecraft/world/entity/animal/golem/IronGolem; net/minecraft/world/entity/animal/IronGolem;

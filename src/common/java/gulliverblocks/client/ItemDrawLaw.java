@@ -10,9 +10,11 @@ package gulliverblocks.client;
  *   <li>A held item is drawn at {@code sqrt(item size / body size)} (Gulliver's
  *       classic law on the handling ratio, D285) relative to vanilla's hand transform, which already carries the body's size in
  *       third person (Gulliver scales the model) and is body-independent in
- *       first person (the hand is drawn in screen space). Either way the
- *       item ends up at its true size in the world: a 1/8 player's 1/8
+ *       first person (the hand is drawn in screen space): a 1/8 player's 1/8
  *       sword looks exactly like a normal sword in a normal hand.</li>
+ *   <li>With Gulliver's "proportional" held-item look a held item is drawn at
+ *       its true size next to the body instead: {@code item size / body size}
+ *       (D260's law again, D467).</li>
  *   <li>Gulliver's own "classic" held-item factor (first person
  *       {@code clamp(1/sqrt(size), 0.35, 2.83)}, third person
  *       {@code 1/sqrt(size)} inside the size-scaled model) assumes every
@@ -39,6 +41,15 @@ public final class ItemDrawLaw {
         if (!(bodySize > 0.0D) || !(itemSize > 0.0D)) return 1.0F;
         float f = (float) Math.sqrt(itemSize / bodySize);
         return firstPerson ? Math.max(0.35F, Math.min(2.83F, f)) : f;
+    }
+
+    /**
+     * The same with Gulliver's "proportional" held-item look (D467): the item at its true size next to the body, item
+     * size / body size, in first and third person (D260's law; no limits: an item more than 8 times the body isn't held).
+     */
+    public static float heldTrueSize(double itemSize, double bodySize) {
+        if (!(bodySize > 0.0D) || !(itemSize > 0.0D)) return 1.0F;
+        return (float) (itemSize / bodySize);
     }
 
     /** Gulliver's classic first-person factor for a body of this drawn size (gulliver.client.VisualSize.heldItemScale). */

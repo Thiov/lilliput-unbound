@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -595,6 +596,18 @@ public final class LatticePlayerScenario {
         STATIONS.add(new Shot("size 1: shoot a 1/8 bow", 228, -3, "bow"));
         // play-test 7: a 1/8 arrow and then a normal one stuck in the player keep their sizes (D406)
         STATIONS.add(new Stuck("size 1: a 1/8 arrow, then a normal one, stick at their sizes", 220, new int[]{-3, 0}, new float[]{0.125F, 1.0F}));
+        // Round 13: a living mount too small for you (D438) is refused on the client too: no seat, no arm swing (D468).
+        STATIONS.add(new Mount("size 1: click a normal saddled pig, ride it (vanilla, the reference)", 360, "pig", 1.0D, 0.45D, true));
+        STATIONS.add(new Mount("size 1: click a 1/8 saddled pig, the arm stays still", 364, "pig", 0.125D, 0.06D, false));
+        STATIONS.add(new Mount("size 1: click a 1/8 saddled strider, the arm stays still", 368, "strider", 0.125D, 0.06D, false));
+        STATIONS.add(new Mount("size 1: click a 1/8 horse, the arm stays still", 372, "horse", 0.125D, 0.09D, false));
+        STATIONS.add(new Mount("size 1: click a 1/8 camel, the arm stays still", 376, "camel", 0.125D, 0.11D, false));
+        //#if MC >= 1.21.10
+        STATIONS.add(new Mount("size 1: click a 1/8 harnessed happy ghast, the arm stays still", 380, "happy_ghast", 0.125D, 0.25D, false));
+        //#endif
+        //#if MC >= 1.21.11
+        STATIONS.add(new Mount("size 1: click a 1/8 tame nautilus, the arm stays still", 384, "nautilus", 0.125D, 0.06D, false));
+        //#endif
         // Round 12 boats at 2x (Gulliver): a giant doesn't fit a normal boat, a 2x boat it does (D438).
         STATIONS.add(new Command("become 2x", "basesize 2 @p", 100));
         STATIONS.add(new Board("2x: click a normal boat, stay out", 304, false, 0, false));
@@ -1021,6 +1034,132 @@ public final class LatticePlayerScenario {
             boolean ok = aimed && rides == want && serverRides == want && (want || rodeAt < 0);
             check(ok, name + ": " + (rides ? "riding" : "not riding") + (rodeAt >= 0 ? " (seated on the client at tick " + rodeAt + ")" : "")
                     + "; aim " + aim + "; " + server + "; size " + gulliverblocks.api.Bodies.size(p));
+            dropVehicle(mc, id);
+        }
+    }
+
+    /**
+     * Clicking a living mount (D438, D468): the player stands beside it, aims at it and clicks the use key once with an
+     * empty hand. One of its own size or bigger seats it and the arm swings (vanilla); a smaller one does neither, on the
+     * server or on the client. Sized by Gulliver's command.
+     */
+    private static final class Mount extends Station {
+        static final int SIZE_AT = 0, CLICK = 40;
+        final int lane;
+        final String type;
+        final double size, half;
+        final boolean want;
+        int id = -1, rodeAt = -1, swungAt = -1;
+        boolean aimed, ready;
+        String aim = "";
+
+        Mount(String name, int lane, String type, double size, double half, boolean want) {
+            super(name);
+            this.lane = lane;
+            this.type = type;
+            this.size = size;
+            this.half = half;
+            this.want = want;
+        }
+
+        /** Saddle or harness of the animal's own size, once it has it (a normal one falls off a 1/8 animal, D313). */
+        private void gear(MinecraftServer server, net.minecraft.world.entity.Mob m) {
+            int k = (int) Math.round(Math.log(size) / Math.log(2.0D));
+            if (type.equals("pig") || type.equals("strider")) {
+                //#if MC >= 1.21.2
+                m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.SADDLE, gulliverblocks.api.ItemScale.with(new ItemStack(Items.SADDLE), k));
+                //#elif MC >= 1.20.5
+                //$$ ((net.minecraft.world.entity.Saddleable) m).equipSaddle(new ItemStack(Items.SADDLE), null);
+                //#else
+                //$$ ((net.minecraft.world.entity.Saddleable) m).equipSaddle(null);
+                //#endif
+            }
+            if (type.equals("happy_ghast"))
+                command(server, "item replace entity @e[tag=gbmount] armor.body with minecraft:white_harness[gulliver_blocks:scale=" + k + "]");
+        }
+
+        /** Whether the client sees an animal a click asks to ride: saddled, harnessed or tame where it must be. */
+        private boolean ready(net.minecraft.world.entity.Mob m) {
+            //#if MC >= 1.21.10
+            if (type.equals("happy_ghast")) return m.isWearingBodyArmor();
+            //#endif
+            //#if MC >= 1.21.11
+            if (type.equals("nautilus")) return ((net.minecraft.world.entity.TamableAnimal) m).isTame();
+            //#endif
+            //#if MC >= 1.21.2
+            if (type.equals("pig") || type.equals("strider")) return m.isSaddled();
+            //#else
+            //$$ if (type.equals("pig") || type.equals("strider")) return ((net.minecraft.world.entity.Saddleable) m).isSaddled();
+            //#endif
+            return true;
+        }
+
+        private net.minecraft.world.entity.@Nullable Mob create(ServerLevel world) {
+            return switch (type) {
+                case "pig" -> net.minecraft.world.entity.EntityTypes.PIG.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                case "strider" -> net.minecraft.world.entity.EntityTypes.STRIDER.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                case "horse" -> net.minecraft.world.entity.EntityTypes.HORSE.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                case "camel" -> net.minecraft.world.entity.EntityTypes.CAMEL.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                //#if MC >= 1.21.10
+                case "happy_ghast" -> net.minecraft.world.entity.EntityTypes.HAPPY_GHAST.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                //#endif
+                //#if MC >= 1.21.11
+                case "nautilus" -> net.minecraft.world.entity.EntityTypes.NAUTILUS.create(world, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                //#endif
+                default -> null;
+            };
+        }
+
+        @Override
+        void setup(MinecraftServer server, ServerLevel world) {
+            floor(LatticeWorld.of(world), lane);
+            command(server, "gamemode survival @p");
+            command(server, "clear @p");
+            ServerPlayer sp = player(server);
+            if (sp != null) sp.stopRiding();
+            net.minecraft.world.entity.Mob m = create(world);
+            if (m == null) return;
+            m.snapTo(VX, FLOOR + 1, lane + 0.5D, -90.0F, 0.0F);
+            m.setNoAi(true);
+            m.addTag("gbmount");
+            //#if MC >= 1.21.11
+            if (m instanceof net.minecraft.world.entity.TamableAnimal t && type.equals("nautilus")) t.setTame(true, true);
+            //#endif
+            world.addFreshEntity(m);
+            id = m.getId();
+            command(server, String.format(java.util.Locale.ROOT, "tp @p %.4f %d %.4f -90 0", VX - half - 0.8D, FLOOR + 1, lane + 0.5D));
+        }
+
+        @Override
+        boolean drive(Minecraft mc, LocalPlayer p, int t) {
+            net.minecraft.world.entity.Entity v = mc.level == null ? null : mc.level.getEntity(id);
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (t == SIZE_AT && server != null) server.execute(() -> {
+                if (size != 1.0D) command(server, "gulliver size @e[tag=gbmount] " + size);
+                if (server.overworld().getEntity(id) instanceof net.minecraft.world.entity.Mob m) gear(server, m);
+            });
+            if (p.getVehicle() != null && rodeAt < 0) rodeAt = t;
+            if (t > CLICK && p.isSwinging() && swungAt < 0) swungAt = t;
+            if (v != null && t <= CLICK) look(p, v.getBoundingBox().getCenter());
+            if (t == CLICK) {
+                aimed = v != null && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult eh && eh.getEntity() == v;
+                ready = v instanceof net.minecraft.world.entity.Mob m && ready(m);
+                aim = describe(mc) + (v == null ? ", the client has no mount" : String.format(java.util.Locale.ROOT, ", mount size %.4f, arm %s",
+                        gulliverblocks.api.Bodies.size(v), p.isSwinging() ? "already swinging" : "still"));
+                KeyMapping.click(mc.options.keyUse.getDefaultKey());
+            }
+            return t >= CLICK + 30;
+        }
+
+        @Override
+        void judge(Minecraft mc, LocalPlayer p, @Nullable ServerPlayer sp) {
+            boolean rides = p.getVehicle() != null && p.getVehicle().getId() == id;
+            String server = serverVehicle(mc, id);
+            boolean serverRides = server.endsWith("riding true"), swung = swungAt >= 0;
+            // not geared up, the click would ask for no ride and the station would prove nothing
+            boolean ok = aimed && ready && rides == want && serverRides == want && swung == want && (want || rodeAt < 0);
+            check(ok, name + ": " + (ready ? "" : "NOT A MOUNT on the client (no saddle, harness or owner); ") + (rides ? "riding" : "not riding") + (rodeAt >= 0 ? " (seated on the client at tick " + rodeAt + ")" : "")
+                    + ", the arm " + (swung ? "swung at tick " + swungAt : "stayed still") + "; aim " + aim + "; " + server);
             dropVehicle(mc, id);
         }
     }
