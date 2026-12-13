@@ -1,4 +1,4 @@
-//#if FORGE
+//#if FORGE && MC < 1.20.5
 //$$ package gulliverblocks.mixin;
 //$$
 //$$ import net.minecraft.network.protocol.Packet;

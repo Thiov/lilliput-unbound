@@ -53,7 +53,38 @@ and no changed station. Forge 1.20.1 is the 1.20.1 port's (branch `port-1.20.1`,
 
 ## Verified (this branch)
 
-@@VERIFIED@@
+Counts are `selftest ok` lines, place + verify; every target has main's counts (26.3 and 1.21.1: 1332 + 80). Every
+station is main's, unchanged.
+
+| Target | quickcheck | `scripts/selftest.sh <mc> forge` | shipped jar on a real Forge server (`scripts/prodserver.sh`, place) | `scripts/golden.sh <mc> forge` |
+|---|---|---|---|---|
+| 1.21.1 | OK | **1332 + 80**, 0 failures (again on the final code) | **1332**, 0 failures | **PASS**, first run (41 client checks) |
+| 1.21.10 | OK | **1332 + 80**, 0 failures | **1332**, 0 failures | not run |
+| 1.21.11 | OK | **1332 + 80**, 0 failures | **1332**, 0 failures | not run |
+| 26.1.2 | OK | **1332 + 80**, 0 failures | **1332**, 0 failures | not run |
+| 26.2 | OK | **1332 + 80**, 0 failures | **1332**, 0 failures | not run |
+| 26.3 | OK | **1332 + 80**, 0 failures (one run on the final code had 4 failures, below) | **1332**, 0 failures | **PASS**, first run (41 client checks) |
+
+Spot check `scripts/selftest.sh 26.3 neoforge`: **1332 + 80**, 0 failures. @@QC@@
+
+**Which code ran**: the golden images, the shipped jars of 1.21.1 and 26.3 and the self-tests of 1.21.10 and 1.21.11 ran
+before `port-1.20.1` was merged; 26.1.2, 26.2 and the spot check after its first merge; 1.21.1 and 26.3 once more with
+all of it (190266f). On Forge 1.21.x the merges change only names, comments and an accessor's `remap` flag (compared
+on the preprocessed sources), plus two of 1.20.1's mixins that this branch keeps to `MC < 1.20.5`
+(`MixinVehicleRiderResyncForge`, `MixinForgeHooksNoConnection`: later Forge needs neither). @@FINAL@@
+
+Failures on the way:
+
+- 1.21.1, first run: 1331 + 1 FAIL, the axe's sound on a 1/8 log (Forge 52's bug, D490).
+- 26.1.2 and 26.2, first runs: 1325 + 7 FAIL each, the same seven bundle checks (Forge's bug, D491).
+- 1.21.1, first run of the shipped jar: the server ran out of memory, because `prodserver.sh` capped the heap at 3 GB; the
+  cap is gone (the dev runs have none).
+- **26.3, second self-test run: 1328 + 4 FAIL, 80 in verify; the rerun of the same code passed.** The four are P5's checks at place
+  tick 1 that look an entity up in the world right after adding it (exported item, broken stone's drop, XP, mob). The
+  item's position was right and only the lookup came back empty. That fits the known hazard that an entity added one
+  tick after its chunks are forced is not found until their entity storage has loaded (D182, R4-range.md, finding 4);
+  it was not proven for this run. The 18 other complete place runs of this package passed these checks. Waiting for the chunks
+  in P5 would be the fix, for every loader; the self-test was left alone here.
 
 ## Open
 
